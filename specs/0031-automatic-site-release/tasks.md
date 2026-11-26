@@ -58,7 +58,7 @@ first real test, and it releases v0.17.0.
 - **Verify**: `go test ./internal/changelog/`
 
 ### 3. Parse commits and work out the next release
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Code can read a Conventional Commits subject, decide
   whether a commit makes a release, and choose its number
 - **Boundary**: `internal/changelog/` or `internal/release/` (new),
@@ -226,3 +226,19 @@ A merge whose fragment is later deleted and added again by a newer
 merge falls back to its title, since the fragment moved on. Run on
 this repository since v0.16.0, it lists PR #39 by its title and this
 branch's task 1 commit by its subject.
+
+### 2026-11-27: Task 3
+
+Added `ParseSubject`, `IsBreaking` and `NextRelease` to
+`internal/changelog`. Two points the tasks did not spell out:
+
+- The count uses every non-merge commit since the last tag, including
+  those on merged branches. A merge commit's subject has no type, so
+  the types come from the commits of the pull request it merges
+- From 1.0.0 on, a breaking change raises the major number, as
+  Conventional Commits says. Only the step from 0.x to 1.0.0 stays a
+  manual tag
+
+On this branch, `NextRelease` gives v0.17.0, and every non-merge
+subject since v0.16.0 parses. A test keeps `feat: call foo() once`
+valid, after a first version mistook the `()` for an empty scope.

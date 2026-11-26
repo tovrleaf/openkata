@@ -297,9 +297,12 @@ func (g *gitRunner) revParse(rev string) (string, error) {
 
 // releaseTags lists the vX.Y.Z tags with the commit each points to,
 // annotated or not, and the tag's date.
-func (g *gitRunner) releaseTags() (tagSet, error) {
-	out, err := g.run(nil, "for-each-ref", "refs/tags/v*",
-		"--format=%(refname:short)%09%(objectname)%09%(*objectname)%09%(creatordate:short)")
+// Extra arguments, such as --merged=<commit>, narrow the list.
+func (g *gitRunner) releaseTags(extra ...string) (tagSet, error) {
+	args := append([]string{"for-each-ref",
+		"--format=%(refname:short)%09%(objectname)%09%(*objectname)%09%(creatordate:short)"},
+		extra...)
+	out, err := g.run(nil, append(args, "refs/tags/v*")...)
 	if err != nil {
 		return tagSet{}, err
 	}
