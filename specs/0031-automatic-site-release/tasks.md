@@ -82,7 +82,7 @@ first real test, and it releases v0.17.0.
 - **Verify**: `go test ./internal/...`
 
 ### 4. Update the git-naming rule
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The rule matches Conventional Commits 1.0.0 and the
   checks that enforce it
 - **Boundary**: `rules/git-naming/RULE.md`, its `CHANGELOG.md` and
@@ -96,8 +96,8 @@ first real test, and it releases v0.17.0.
     minor number while the major is 0
   - `RULE.md` stays under 100 lines, and every new line can be
     checked by reading it
-  - The version is raised to 1.2.0, with a changelog entry. The
-    `rules/git-naming/v1.2.0` tag is made only after the user agrees
+  - The version is 1.1.0, with a changelog entry. The
+    `rules/git-naming/v1.1.0` tag is made only after the user agrees
 - **Verify**: `wc -l rules/git-naming/RULE.md`, and the
   clear-writing check
 
@@ -242,3 +242,16 @@ Added `ParseSubject`, `IsBreaking` and `NextRelease` to
 On this branch, `NextRelease` gives v0.17.0, and every non-merge
 subject since v0.16.0 parses. A test keeps `feat: call foo() once`
 valid, after a first version mistook the `()` for an empty scope.
+
+### 2026-11-27: Task 4
+
+The git-naming rule links Conventional Commits 1.0.0, and allows an
+optional scope and `!`. It adds `revert`, and describes the
+`BREAKING CHANGE:` footer. Its frontmatter had no `version`, so
+one is added, as `RELEASING.md` asks. The rule is 90 lines.
+
+Only 1.0.0 was ever published: 1.1.0 had a release commit but no
+tag. So these changes join the 1.1.0 entry, dated today, and the
+release is 1.1.0, not 1.2.0. A patch, 1.1.1, would not fit,
+because the changes add to the rule. The v1.1.0 tag waits for the
+user's yes.
