@@ -28,7 +28,7 @@ first real test, and it releases v0.17.0.
 - **Verify**: `go test ./internal/changelog/`
 
 ### 2. Build the changelog from git
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The whole changelog can be rebuilt from tags and
   fragments at any commit
 - **Boundary**: `internal/changelog/`, which reads history, tags and
@@ -208,3 +208,21 @@ the file and line, and wraps `ErrFragment`. The `vX.Y.Z` anchor
 moved to the page task, now task 6. The Markdown stays plain Keep a
 Changelog, because GitHub would show `{#id}` syntax as text in the
 release notes. The page renderer sets the id instead.
+
+### 2026-11-27: Task 2
+
+`Releases` and `Generate` rebuild the changelog from git with four
+git processes, however long the history is. Two choices the spec
+left open:
+
+- A commit without a fragment stands in for itself only when it
+  changes a shipped file. Otherwise every plan-only pull request
+  would show up in the site's notes
+- A lightweight tag has no date of its own, so its release shows its
+  commit's date. Task 7 makes annotated tags, which carry the day of
+  the release
+
+A merge whose fragment is later deleted and added again by a newer
+merge falls back to its title, since the fragment moved on. Run on
+this repository since v0.16.0, it lists PR #39 by its title and this
+branch's task 1 commit by its subject.
