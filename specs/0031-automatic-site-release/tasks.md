@@ -1,14 +1,14 @@
 # Tasks: Automatic Site Release
 
-Tasks 1–4 build and test the tools with no change to CI or the
-site. Task 5 adds the page and the footer link. Task 6 changes the
-workflows. The merge of this spec's pull request is its first real
-test, and it releases v0.17.0.
+Tasks 1–5 build and test the tools and the rule with no change to
+CI or the site. Task 6 adds the page and the footer link. Task 7
+changes the workflows. The merge of this spec's pull request is its
+first real test, and it releases v0.17.0.
 
 ## Tasks
 
 ### 1. Parse and check changelog fragments
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Code can read a fragment, reject a malformed one and
   write release sections in Keep a Changelog form
 - **Boundary**: `internal/changelog/` (new): fragment parsing,
@@ -23,8 +23,8 @@ test, and it releases v0.17.0.
     empty file is an error that names the line
   - Entries from several fragments merge under each heading, in
     Keep a Changelog order, keeping the order they came in
-  - A section renders as `## [X.Y.Z] - YYYY-MM-DD` with the anchor
-    `vX.Y.Z`, and `## [Unreleased]` with no date
+  - A section renders as `## [X.Y.Z] - YYYY-MM-DD`, and
+    `## [Unreleased]` with no date
 - **Verify**: `go test ./internal/changelog/`
 
 ### 2. Build the changelog from git
@@ -57,48 +57,79 @@ test, and it releases v0.17.0.
   - A shallow clone is an error that says so, and nothing is written
 - **Verify**: `go test ./internal/changelog/`
 
-### 3. Work out the next release
+### 3. Parse commits and work out the next release
 - **Status**: Pending
-- **Goal**: Code can decide whether a commit makes a release, and
-  which number it gets
+- **Goal**: Code can read a Conventional Commits subject, decide
+  whether a commit makes a release, and choose its number
 - **Boundary**: `internal/changelog/` or `internal/release/` (new),
   with tests on temporary repositories
 - **Key files**: `internal/siteversion/siteversion.go` for reading
-  and comparing tags
+  and comparing tags, `rules/git-naming/RULE.md` for the types
 - **Depends**: 2
 - **Done when**:
+  - A subject parses into type, optional scope and the `!` marker.
+    An unknown type, a missing `: ` or an empty description is an
+    error that says which. A `BREAKING CHANGE:` footer marks the
+    commit as breaking
   - No release when no commit since the newest tag changes `cmd/`,
     `internal/`, `web/`, `go.mod` or `go.sum`
-  - An Added, Removed or Deprecated entry raises the minor number
-    and resets the patch. Anything else raises the patch. Table
-    tests cover both, and a missing previous tag
+  - Only commits that change a shipped file count, and merge commits
+    do not. A `feat` or a breaking commit raises the minor number and
+    resets the patch while the major is 0. Anything else raises the
+    patch. Table tests cover each case, and a missing previous tag
   - A commit that already has a release tag gives that tag back,
     marked as not new
 - **Verify**: `go test ./internal/...`
 
-### 4. Commands and the committed changelog
+### 4. Update the git-naming rule
 - **Status**: Pending
-- **Goal**: The deploy, the pull request build and a contributor can
-  run the logic from the command line
+- **Goal**: The rule matches Conventional Commits 1.0.0 and the
+  checks that enforce it
+- **Boundary**: `rules/git-naming/RULE.md`, its `CHANGELOG.md` and
+  `RATIONALE.md`
+- **Key files**: `web/docs/reference/versioning.md`,
+  `rules/git-naming/CHANGELOG.md`
+- **Depends**: None
+- **Done when**:
+  - The rule lists `revert`, and describes the `!` marker and the
+    `BREAKING CHANGE:` footer. It says a breaking change raises the
+    minor number while the major is 0
+  - `RULE.md` stays under 100 lines, and every new line can be
+    checked by reading it
+  - The version is raised to 1.2.0, with a changelog entry. The
+    `rules/git-naming/v1.2.0` tag is made only after the user agrees
+- **Verify**: `wc -l rules/git-naming/RULE.md`, and the
+  clear-writing check
+
+### 5. Commands, the hook and the committed changelog
+- **Status**: Pending
+- **Goal**: The deploy, the pull request build, the hook and a
+  contributor can run the logic from the command line
 - **Boundary**: `cmd/changelog/` and `cmd/release/` (new),
-  `CHANGELOG.md` (new), `.changes/` (new) with this spec's fragment
+  `scripts/githook/commit-msg`, `CHANGELOG.md` (new), `.changes/`
+  (new) with this spec's fragment
 - **Key files**: `cmd/site-version/main.go`, `cmd/docs-dates/`
-- **Depends**: 3
+- **Depends**: 3, 4
 - **Done when**:
   - `changelog -check` fails on a malformed fragment in `.changes/`
   - `changelog -unreleased` prints the notes not yet released, and
     says when a change to a shipped file has no fragment
   - `changelog -o <file>` writes the whole changelog, and
     `changelog -notes vX.Y.Z` prints one release without its heading
+  - `changelog -check-commits <range>` fails on a non-merge commit
+    whose subject breaks the format, and names each one
   - `release` prints the next version and whether it is new, or
     nothing when the commit makes no release
+  - The `commit-msg` hook rejects a subject that breaks the format,
+    before it runs the clear-writing check
   - `CHANGELOG.md` holds the preamble and the pointer to the GitHub
     releases for v0.16.0 and earlier
   - `.changes/0031-automatic-site-release.md` describes this feature
-- **Verify**: `go test ./cmd/changelog/ ./cmd/release/`, and the
-  commands run on this branch print the expected notes and v0.17.0
+- **Verify**: `go test ./cmd/changelog/ ./cmd/release/`. On this
+  branch the commands print the expected notes and v0.17.0, and a
+  commit with a bad subject is stopped by the hook
 
-### 5. Changelog page and footer link
+### 6. Changelog page and footer link
 - **Status**: Pending
 - **Goal**: Visitors can read the changelog, and the release number
   in the footer takes them to its section
@@ -108,10 +139,11 @@ test, and it releases v0.17.0.
 - **Key files**: `cmd/openkata-web/docs_render.go`,
   `cmd/openkata-web/templates/footer.templ`,
   `cmd/openkata-web/docs.go` for `web/docs/generated/`
-- **Depends**: 4
+- **Depends**: 5
 - **Done when**:
   - `/changelog/` renders `web/docs/generated/CHANGELOG.md` with
-    the docs renderer, and the section anchors are `vX.Y.Z`
+    the docs renderer. The renderer gives each release heading the
+    id `vX.Y.Z`
   - Without a generated file, the page shows the committed
     `CHANGELOG.md`
   - The footer links `Release vX.Y.Z` to `/changelog/#vX.Y.Z` in the
@@ -121,7 +153,7 @@ test, and it releases v0.17.0.
 - **Verify**: `go test ./cmd/openkata-web/...`, and the local site
   shows the page, the `Unreleased` section and the footer link
 
-### 6. Release from the workflows
+### 7. Release from the workflows
 - **Status**: Pending
 - **Goal**: A merge that changes the site is tagged, deployed and
   released with no manual step
@@ -129,10 +161,11 @@ test, and it releases v0.17.0.
   `.github/workflows/build.yaml`, `scripts/deploy-web.sh`,
   `scripts/deploy-mcp.sh`
 - **Key files**: the current workflows and deploy scripts
-- **Depends**: 5
+- **Depends**: 6
 - **Done when**:
-  - The pull request build checks out full history, runs
-    `changelog -check` and prints `changelog -unreleased`
+  - The pull request build checks out full history. It runs
+    `changelog -check-commits` on the pull request's commits and
+    `changelog -check`, and prints `changelog -unreleased`
   - On a push to `main`, a first job runs `release`. Both deploy
     jobs tag the commit locally with its output before they build
   - `deploy-web.sh` writes the changelog into `web/docs/generated/`
@@ -141,26 +174,37 @@ test, and it releases v0.17.0.
     release if it exists
   - A push that makes no release deploys as before
   - A tag pushed by hand still deploys
-- **Verify**: on this spec's pull request, the build prints the
-  unreleased notes. After the merge, v0.17.0 is tagged, the footer
-  links to `/changelog/#v0.17.0`, and the GitHub release holds the
-  same notes
+- **Verify**: on this spec's pull request, the build checks the
+  commits and prints the unreleased notes. After the merge, v0.17.0
+  is tagged, the footer links to `/changelog/#v0.17.0`, and the
+  GitHub release holds the same notes
 
-### 7. Docs
+### 8. Docs
 - **Status**: Pending
-- **Goal**: Contributors and agents know how releases work and how
-  to write a fragment
+- **Goal**: Contributors and agents know how releases work, how to
+  write a fragment and which commit format is checked
 - **Boundary**: `web/docs/contributing/release-site.md`,
   `web/docs/contributing/conventions.md`, `AGENTS.md`
 - **Key files**: the spec's requirements
-- **Depends**: 6
+- **Depends**: 7
 - **Done when**:
-  - `release-site.md` describes the automatic release, the number,
-    a manual release and the changelog page, and links to it
-  - `conventions.md` shows how to name and write a fragment
+  - `release-site.md` describes the automatic release, how commit
+    types choose the number, a manual release and the changelog
+    page, and links to it
+  - `conventions.md` shows how to name and write a fragment, and
+    says the hook and the build check commit subjects
   - `AGENTS.md` tells agents to add a fragment to a pull request
     that changes the site
 - **Verify**: `go test ./cmd/openkata-web/ -run Embedded`, and the
   clear-writing check
 
 ## Progress Log
+
+### 2026-11-27: Task 1
+
+Added `internal/changelog` with `ParseFragment`, `Notes`, `Section`
+and `Body`. A malformed fragment returns a `FragmentError` that names
+the file and line, and wraps `ErrFragment`. The `vX.Y.Z` anchor
+moved to the page task, now task 6. The Markdown stays plain Keep a
+Changelog, because GitHub would show `{#id}` syntax as text in the
+release notes. The page renderer sets the id instead.
