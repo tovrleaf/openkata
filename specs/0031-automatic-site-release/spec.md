@@ -70,11 +70,31 @@ and I never tag or write release notes by hand.
   never releases twice
 - A release tag pushed by hand still deploys and releases as today
 
+### Commit messages
+
+- Commit messages follow Conventional Commits 1.0.0:
+  `type(scope)!: description`, with an optional scope and `!`. The
+  types are those in the git-naming rule, which also gains `revert`
+- A breaking change is marked with `!` before the colon, or with a
+  `BREAKING CHANGE:` footer
+- The `commit-msg` hook rejects a subject that does not follow the
+  format or uses an unknown type, and says what is wrong
+- The pull request build checks the subject of every commit in the
+  pull request the same way. Merge commits are not checked
+- The git-naming rule describes `!`, the footer and `revert`. It
+  also says how a breaking change counts while the major number is
+  0. The rule gets a new version, changelog entry and tag
+
 ### The release number
 
-- The number raises the newest release tag. While the major number is
-  0, an Added, Removed or Deprecated entry in the release raises the
-  minor number and resets the patch. Otherwise the patch goes up
+- The number raises the newest release tag. It is chosen from the
+  types of the commits that count: those since that tag that change a
+  shipped file. Merge commits do not count
+- A `feat` commit raises the minor number and resets the patch. Any
+  other counted commit raises the patch
+- A breaking change raises the major number under Conventional
+  Commits. While the major number is 0 it raises the minor number
+  instead, as Semantic Versioning allows for 0.x
 - Raising the major number stays a manual tag
 
 ### Order and failure
@@ -155,7 +175,10 @@ and I never tag or write release notes by hand.
 
 - **Notes from commit subjects.** Commit messages are written for
   contributors. Sorting them by type gives a list of steps, not what
-  changed for a visitor
+  changed for a visitor. The commit types still choose the number
+- **The number from fragment headings.** Conventional Commits already
+  ties `feat` and `fix` to Semantic Versioning. Every commit has a
+  type, while a fragment is optional
 - **Committing `CHANGELOG.md` to `main` on each release.** `main`
   takes no pushes from a workflow. Doing it through a pull request
   needs a repository setting, and every open pull request would then
