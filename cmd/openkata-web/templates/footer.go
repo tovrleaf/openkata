@@ -2,13 +2,15 @@ package templates
 
 import "github.com/tovrleaf/openkata/internal/siteversion"
 
-const releasesURL = "https://github.com/tovrleaf/openkata/releases/tag/"
+// ChangelogPath is where the site shows its changelog.
+const ChangelogPath = "/changelog/"
 
-// releaseURL returns the GitHub page of a release, or "" for a build that
-// has none, so the footer shows the version as plain text.
+// releaseURL returns the release's section on the changelog page, whose
+// anchor is the version, such as /changelog/#v0.17.0. A build without a
+// release links to the top of the page, where the unreleased changes are.
 func releaseURL(version string) string {
 	if version == "" || version == siteversion.Dev {
-		return ""
+		return ChangelogPath
 	}
-	return releasesURL + version
+	return ChangelogPath + "#" + version
 }

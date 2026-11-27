@@ -24,7 +24,7 @@ func renderFooter(t *testing.T, release string) string {
 func TestFooterLinksTheRelease(t *testing.T) {
 	got := renderFooter(t, "v0.14.0")
 	for _, want := range []string{
-		`href="https://github.com/tovrleaf/openkata/releases/tag/v0.14.0"`,
+		`href="/changelog/#v0.14.0"`,
 		"Release v0.14.0</a>",
 		"© 2026 OPENKATA.dev",
 	} {
@@ -47,21 +47,27 @@ func TestFooterLinks(t *testing.T) {
 	}
 }
 
+func TestFooterReleaseOpensInTheSameTab(t *testing.T) {
+	got := renderFooter(t, "v0.14.0")
+	start := strings.Index(got, `href="/changelog/`)
+	end := strings.Index(got[start:], ">")
+	if tag := got[start : start+end]; strings.Contains(tag, "_blank") {
+		t.Errorf("Footer() release link %s, want it in the same tab", tag)
+	}
+}
+
 func TestFooterWithoutARelease(t *testing.T) {
 	got := renderFooter(t, "")
-	if !strings.Contains(got, "Release dev") {
-		t.Errorf("Footer() = %s\nwant it to say Release dev", got)
-	}
-	if strings.Contains(got, "releases/tag") {
-		t.Errorf("Footer() = %s\nwant no link to a release for a dev build", got)
+	if !strings.Contains(got, `<a href="/changelog/">Release dev</a>`) {
+		t.Errorf("Footer() = %s\nwant Release dev linked to the top of the changelog", got)
 	}
 }
 
 func TestReleaseURL(t *testing.T) {
 	tests := []struct{ in, want string }{
-		{"v0.14.0", "https://github.com/tovrleaf/openkata/releases/tag/v0.14.0"},
-		{siteversion.Dev, ""},
-		{"", ""},
+		{"v0.14.0", "/changelog/#v0.14.0"},
+		{siteversion.Dev, "/changelog/"},
+		{"", "/changelog/"},
 	}
 	for _, tt := range tests {
 		if got := releaseURL(tt.in); got != tt.want {

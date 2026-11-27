@@ -130,7 +130,7 @@ first real test, and it releases v0.17.0.
   commit with a bad subject is stopped by the hook
 
 ### 6. Changelog page and footer link
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Visitors can read the changelog, and the release number
   in the footer takes them to its section
 - **Boundary**: `cmd/openkata-web/` (handler, route, tests),
@@ -275,3 +275,21 @@ The `commit-msg` hook checks the subject with
 check. A bad subject was stopped and a good one passed, in under a
 second. On this branch `release` prints v0.17.0, and
 `check-commits main..HEAD` passes.
+
+### 2026-11-27: Task 6
+
+`/changelog/` renders the changelog with the docs Markdown renderer.
+Release headings get the id `vX.Y.Z`, and the Unreleased heading
+gets `unreleased`. The footer links `Release vX.Y.Z` to its section,
+and `Release dev` to the top of the page, both in the same tab.
+
+In Lambda the page reads the file the deploy writes into
+`web/docs/generated/`, and renders it once. Locally the page builds
+the changelog from git on every request, with the unreleased changes
+and `-base origin/main`. That replaces the `make dev` step in the
+task: a committed fragment shows without a rebuild. Without usable
+history it shows `CHANGELOG.md` as it is.
+
+On the local server, `/changelog` redirects to `/changelog/`. The
+page lists this branch's fragment under Unreleased, with PR #39 by
+its title, and the footer links `Release dev` to the page.

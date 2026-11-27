@@ -1,0 +1,20 @@
+package templates
+
+import "github.com/tovrleaf/openkata/internal/assets"
+
+// ChangelogPage shows the site's changelog, rendered like a docs page.
+// Each release section's heading has the version as its id, which the
+// footer's release link points to.
+templ ChangelogPage(body string) {
+	@Layout("Changelog") {
+		@Nav()
+		<main class="docs">
+			<h1>Changelog</h1>
+			<div class="docs-content">
+				@templ.Raw(body)
+			</div>
+		</main>
+		@Footer()
+		<script src={ assets.URL("js/docs.js") } defer></script>
+	}
+}
