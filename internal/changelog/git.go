@@ -43,7 +43,17 @@ type Options struct {
 	// Unreleased lists the changes after the newest release in an
 	// Unreleased section.
 	Unreleased bool
+	// Base, such as "origin/main", treats the commits after it as one
+	// pull request that is not merged yet. Their fragments count
+	// together, and when they add none, one entry stands in for all of
+	// them. A pull request build sets it, so its own commits are listed
+	// as they will be once merged.
+	Base string
 }
+
+// PendingTitle stands in for a pull request that is not merged yet and
+// adds no fragment, since its title is not in git.
+const PendingTitle = "This pull request, which adds no fragment"
 
 // Release is one release, or the unreleased changes when Version is
 // empty.
@@ -51,6 +61,9 @@ type Release struct {
 	Version string // "0.17.0", without the v
 	Date    string // the tag's date, YYYY-MM-DD
 	Notes   Notes
+	// StandIns are the entries that stand in for a missing fragment:
+	// commits that change a shipped path and add none.
+	StandIns []string
 }
 
 var releaseTag = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
@@ -100,6 +113,11 @@ func (g *gitRunner) releases(target string, opt Options) ([]Release, error) {
 	if err != nil {
 		return nil, err
 	}
+	if opt.Base != "" {
+		if commits, err = g.collapse(commits, opt.Base, target); err != nil {
+			return nil, err
+		}
+	}
 
 	// Fragment text at the target commit, read in one git process.
 	var paths []string
@@ -112,7 +130,7 @@ func (g *gitRunner) releases(target string, opt Options) ([]Release, error) {
 	}
 
 	var releases []Release
-	var pending Notes
+	var pending Release
 	for _, c := range commits {
 		if err := addCommit(&pending, c, texts); err != nil {
 			return nil, err
@@ -121,18 +139,20 @@ func (g *gitRunner) releases(target string, opt Options) ([]Release, error) {
 		if !ok || (hasSince && !versionNewer(tag.nums, since.nums)) {
 			continue
 		}
-		releases = append(releases, Release{Version: tag.name[1:], Date: tag.date, Notes: pending})
-		pending = Notes{}
+		pending.Version, pending.Date = tag.name[1:], tag.date
+		releases = append(releases, pending)
+		pending = Release{}
 	}
-	if opt.Unreleased && !pending.Empty() {
-		releases = append(releases, Release{Notes: pending})
+	if opt.Unreleased && !pending.Notes.Empty() {
+		releases = append(releases, pending)
 	}
 	slices.Reverse(releases)
 	return releases, nil
 }
 
-// addCommit adds a commit's fragments to notes, or its stand-in entry.
-func addCommit(notes *Notes, c commit, texts map[string][]byte) error {
+// addCommit adds a commit's fragments to the release, or its stand-in
+// entry.
+func addCommit(r *Release, c commit, texts map[string][]byte) error {
 	added := false
 	for _, path := range c.fragments {
 		text, ok := texts[path]
@@ -143,12 +163,13 @@ func addCommit(notes *Notes, c commit, texts map[string][]byte) error {
 		if err != nil {
 			return err
 		}
-		notes.Merge(n)
+		r.Notes.Merge(n)
 		added = true
 	}
 	if !added && c.shipped {
 		if title := standIn(c); title != "" {
-			notes.Add("Changed", title)
+			r.Notes.Add("Changed", title)
+			r.StandIns = append(r.StandIns, title)
 		}
 	}
 	return nil
@@ -453,4 +474,36 @@ func (g *gitRunner) readFiles(commit string, paths []string) (map[string][]byte,
 		files[p] = data[:size]
 	}
 	return files, nil
+}
+
+// collapse joins the commits after base into one commit at the end, as
+// the merge of a pull request would be: it adds all their fragments, and
+// changes a shipped path when any of them does.
+func (g *gitRunner) collapse(commits []commit, base, target string) ([]commit, error) {
+	baseHash, err := g.revParse(base)
+	if err != nil {
+		return nil, err
+	}
+	out, err := g.run(nil, "rev-list", baseHash+".."+target)
+	if err != nil {
+		return nil, err
+	}
+	after := map[string]bool{}
+	for _, h := range strings.Fields(string(out)) {
+		after[h] = true
+	}
+	pending := commit{hash: target, merge: true, subject: PendingTitle}
+	kept := commits[:0:0]
+	for _, c := range commits {
+		if !after[c.hash] {
+			kept = append(kept, c)
+			continue
+		}
+		pending.fragments = append(pending.fragments, c.fragments...)
+		pending.shipped = pending.shipped || c.shipped
+	}
+	if len(kept) == len(commits) {
+		return commits, nil
+	}
+	return append(kept, pending), nil
 }

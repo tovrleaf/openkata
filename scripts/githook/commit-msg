@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
-# Check the commit message with the clear-writing script and stop the
-# commit when a sentence is flagged. Git comments and the diff that
-# "git commit -v" adds below the scissors line are not checked.
+# Check the commit message and stop the commit when a check fails. The
+# subject must follow Conventional Commits, and the clear-writing script
+# must flag no sentence. Git comments and the diff that "git commit -v"
+# adds below the scissors line are not checked.
 # Turn the hooks on with "make hooks".
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 check="${root}/.agents/skills/clear-writing/scripts/check.py"
 
-if ! sed '/^# -\{24\} >8 -\{24\}$/,$d' "${1}" \
-  | git stripspace --strip-comments \
-  | python3 -B "${check}" -; then
+message="$(sed '/^# -\{24\} >8 -\{24\}$/,$d' "${1}" \
+  | git stripspace --strip-comments)"
+
+if ! printf '%s\n' "${message}" \
+  | (cd "${root}" && go run ./cmd/changelog check-message -); then
+  echo "commit-msg: write the subject as type(scope): description," \
+    "as the git-naming rule says" >&2
+  exit 1
+fi
+
+if ! printf '%s\n' "${message}" | python3 -B "${check}" -; then
   echo "commit-msg: rewrite the flagged sentences, or keep them with" \
     "git commit --no-verify" >&2
   exit 1

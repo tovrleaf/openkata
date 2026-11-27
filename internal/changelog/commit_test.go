@@ -2,6 +2,7 @@ package changelog
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -150,4 +151,29 @@ func TestNextReleaseOnMerges(t *testing.T) {
 			t.Errorf("NextRelease(v0.16.0) = %+v, want %+v", got, want)
 		}
 	})
+}
+
+func TestCheckSubjects(t *testing.T) {
+	r := newRepo(t)
+	base := r.git("", "rev-parse", "HEAD")
+	r.commit("2026-01-02", "feat(web): add a page", map[string]string{"web/p.txt": "p"})
+	r.commit("2026-01-03", "Fix the page", map[string]string{"web/p.txt": "p2"})
+	r.merge("2026-01-04", "Add more", map[string]string{"web/m.txt": "m"})
+	r.commit("2026-01-05", "feature: more", map[string]string{"web/m.txt": "m2"})
+
+	bad, err := CheckSubjects(r.dir, base+"..HEAD")
+	if err != nil {
+		t.Fatalf("CheckSubjects() error = %v", err)
+	}
+	// The merge's own subject is not checked; its branch commit is fine.
+	var subjects []string
+	for _, b := range bad {
+		if !errors.Is(b.Err, ErrSubject) || b.Hash == "" {
+			t.Errorf("CheckSubjects() bad entry %+v, want a hash and an %v error", b, ErrSubject)
+		}
+		subjects = append(subjects, b.Err.Error())
+	}
+	if len(bad) != 2 || !strings.Contains(subjects[0], "Fix the page") || !strings.Contains(subjects[1], "feature: more") {
+		t.Errorf("CheckSubjects() = %q, want the two bad subjects, oldest first", subjects)
+	}
 }

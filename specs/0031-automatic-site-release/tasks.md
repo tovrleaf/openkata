@@ -102,7 +102,7 @@ first real test, and it releases v0.17.0.
   clear-writing check
 
 ### 5. Commands, the hook and the committed changelog
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The deploy, the pull request build, the hook and a
   contributor can run the logic from the command line
 - **Boundary**: `cmd/changelog/` and `cmd/release/` (new),
@@ -111,12 +111,12 @@ first real test, and it releases v0.17.0.
 - **Key files**: `cmd/site-version/main.go`, `cmd/docs-dates/`
 - **Depends**: 3, 4
 - **Done when**:
-  - `changelog -check` fails on a malformed fragment in `.changes/`
-  - `changelog -unreleased` prints the notes not yet released, and
+  - `changelog check` fails on a malformed fragment in `.changes/`
+  - `changelog unreleased` prints the notes not yet released, and
     says when a change to a shipped file has no fragment
-  - `changelog -o <file>` writes the whole changelog, and
-    `changelog -notes vX.Y.Z` prints one release without its heading
-  - `changelog -check-commits <range>` fails on a non-merge commit
+  - `changelog write <file>` writes the whole changelog, and
+    `changelog notes vX.Y.Z` prints one release without its heading
+  - `changelog check-commits <range>` fails on a non-merge commit
     whose subject breaks the format, and names each one
   - `release` prints the next version and whether it is new, or
     nothing when the commit makes no release
@@ -164,13 +164,13 @@ first real test, and it releases v0.17.0.
 - **Depends**: 6
 - **Done when**:
   - The pull request build checks out full history. It runs
-    `changelog -check-commits` on the pull request's commits and
-    `changelog -check`, and prints `changelog -unreleased`
+    `changelog check-commits` on the pull request's commits and
+    `changelog check`, and prints `changelog unreleased -base`
   - On a push to `main`, a first job runs `release`. Both deploy
     jobs tag the commit locally with its output before they build
   - `deploy-web.sh` writes the changelog into `web/docs/generated/`
   - After both deploys succeed, a last job pushes the tag and
-    creates the GitHub release from `changelog -notes`, or skips the
+    creates the GitHub release from `changelog notes`, or skips the
     release if it exists
   - A push that makes no release deploys as before
   - A tag pushed by hand still deploys
@@ -255,3 +255,23 @@ tag. So these changes join the 1.1.0 entry, dated today, and the
 release is 1.1.0, not 1.2.0. A patch, 1.1.1, would not fit,
 because the changes add to the rule. The v1.1.0 tag waits for the
 user's yes.
+
+### 2026-11-27: Task 5
+
+`cmd/changelog` has subcommands instead of the flags the task named:
+`check`, `unreleased`, `write`, `notes`, `check-commits` and
+`check-message`. Each takes its own arguments, which flags would
+blur. `cmd/release` prints `version=` and `new=` lines that the
+workflow can append to `$GITHUB_OUTPUT`.
+
+On a branch that is not merged yet, its commits sit on its own
+first-parent history. Each of them stood in for a missing fragment,
+although the merge would add one. `unreleased -base REF` now counts
+the commits after REF as one pull request. With no fragment, a
+single line stands in for them.
+
+The `commit-msg` hook checks the subject with
+`go run ./cmd/changelog check-message` before the clear-writing
+check. A bad subject was stopped and a good one passed, in under a
+second. On this branch `release` prints v0.17.0, and
+`check-commits main..HEAD` passes.

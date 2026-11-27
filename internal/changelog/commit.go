@@ -153,3 +153,34 @@ func NextRelease(dir, commit string) (Next, error) {
 	}
 	return Next{Version: fmt.Sprintf("v%d.%d.%d", v[0], v[1], v[2]), New: true}, nil
 }
+
+// BadSubject is a commit whose subject does not parse.
+type BadSubject struct {
+	Hash string
+	Err  error
+}
+
+// CheckSubjects parses the subject of every non-merge commit in
+// rangeArg, such as "origin/main..HEAD", and returns those that do not
+// follow Conventional Commits, oldest first.
+func CheckSubjects(dir, rangeArg string) ([]BadSubject, error) {
+	g, err := newGitRunner(dir)
+	if err != nil {
+		return nil, err
+	}
+	out, err := g.run(nil, "log", "--no-merges", "--reverse", "--format=%h"+fieldSep+"%s", rangeArg)
+	if err != nil {
+		return nil, err
+	}
+	var bad []BadSubject
+	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+		hash, subject, ok := strings.Cut(line, fieldSep)
+		if !ok {
+			continue
+		}
+		if _, err := ParseSubject(subject); err != nil {
+			bad = append(bad, BadSubject{Hash: hash, Err: err})
+		}
+	}
+	return bad, nil
+}

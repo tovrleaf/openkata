@@ -195,6 +195,16 @@ func TestReleasesAssignsFragments(t *testing.T) {
 		{"0.2.0", "2026-01-03", []string{"Added: The A page"}},
 	})
 
+	t.Run("stand-ins are recorded", func(t *testing.T) {
+		want := []string{"The footer link", "Tidy the footer"}
+		if !slices.Equal(got[1].StandIns, want) {
+			t.Errorf("release 0.3.0 StandIns = %q, want %q", got[1].StandIns, want)
+		}
+		if len(got[0].StandIns) != 0 {
+			t.Errorf("Unreleased StandIns = %q, want none", got[0].StandIns)
+		}
+	})
+
 	t.Run("without unreleased", func(t *testing.T) {
 		got, err := Releases(r.dir, Options{Since: "v0.1.0"})
 		if err != nil {
@@ -392,4 +402,47 @@ func TestRender(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestReleasesWithBase(t *testing.T) {
+	r := newRepo(t)
+	r.tag("2026-01-01", "v0.1.0", false)
+	r.merge("2026-01-02", "Add A", map[string]string{"web/a.txt": "2"})
+
+	// A pull request branch with two commits, one of them adding a
+	// fragment.
+	r.git("2026-01-03", "switch", "-q", "-c", "feature/b")
+	r.commit("2026-01-03", "feat(web): add B", map[string]string{"web/b.txt": "b"})
+	r.commit("2026-01-04", "docs: describe B", map[string]string{".changes/b.md": "### Added\n- B\n"})
+
+	got, err := Releases(r.dir, Options{Since: "v0.1.0", Unreleased: true, Base: "main"})
+	if err != nil {
+		t.Fatalf("Releases(Base main) error = %v", err)
+	}
+	checkReleases(t, got, []wantRelease{{"", "", []string{"Added: B", "Changed: Add A"}}})
+	if want := []string{"Add A"}; !slices.Equal(got[0].StandIns, want) {
+		t.Errorf("StandIns = %q, want %q: only the merged pull request without a fragment", got[0].StandIns, want)
+	}
+
+	t.Run("without base each commit stands alone", func(t *testing.T) {
+		got, err := Releases(r.dir, Options{Since: "v0.1.0", Unreleased: true})
+		if err != nil {
+			t.Fatalf("Releases() error = %v", err)
+		}
+		if want := []string{"Add A", "Add B"}; !slices.Equal(got[0].StandIns, want) {
+			t.Errorf("StandIns without Base = %q, want %q", got[0].StandIns, want)
+		}
+	})
+
+	t.Run("a branch without a fragment", func(t *testing.T) {
+		r.git("2026-01-05", "switch", "-q", "-c", "feature/c", "main")
+		r.commit("2026-01-05", "fix(web): mend C", map[string]string{"web/c.txt": "c"})
+		got, err := Releases(r.dir, Options{Since: "v0.1.0", Unreleased: true, Base: "main"})
+		if err != nil {
+			t.Fatalf("Releases(Base main) error = %v", err)
+		}
+		if want := []string{"Add A", PendingTitle}; !slices.Equal(got[0].StandIns, want) {
+			t.Errorf("StandIns = %q, want %q", got[0].StandIns, want)
+		}
+	})
 }
