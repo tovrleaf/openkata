@@ -12,6 +12,11 @@ echo "Stamping docs last-updated dates..."
 # never ships with the "not committed yet" placeholder.
 go run ./cmd/docs-dates -require
 
+echo "Writing the changelog..."
+# Built from the release tags and fragments in git. Fails on a shallow
+# clone. The binary embeds web/docs/generated/.
+go run ./cmd/changelog write web/docs/generated/CHANGELOG.md
+
 echo "Reading the release..."
 # Fails if the commit has no release tag, so the site never ships "dev".
 RELEASE="$(go run ./cmd/site-version -require)"

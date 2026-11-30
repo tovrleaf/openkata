@@ -154,7 +154,7 @@ first real test, and it releases v0.17.0.
   shows the page, the `Unreleased` section and the footer link
 
 ### 7. Release from the workflows
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A merge that changes the site is tagged, deployed and
   released with no manual step
 - **Boundary**: `.github/workflows/deploy.yaml`,
@@ -293,3 +293,27 @@ history it shows `CHANGELOG.md` as it is.
 On the local server, `/changelog` redirects to `/changelog/`. The
 page lists this branch's fragment under Unreleased, with PR #39 by
 its title, and the footer links `Release dev` to the page.
+
+### 2026-11-27: Task 7
+
+The deploy has four jobs. `release` checks the ref and runs
+`cmd/release`, and picks the tag date. Both deploy jobs tag the
+commit locally before they build. `publish-release` runs only when
+both deploys succeed: it pushes the tag, then creates the GitHub
+release from `changelog notes` unless it exists. `deploy-web.sh`
+writes the changelog into `web/docs/generated/`.
+
+The tag is made by `scripts/tag-release.sh`, which is outside the
+task's boundary. Each job runs it with the same version, date and
+tagger, so every job makes the same tag object: two clones gave the
+same hash. A tag that already marks HEAD is accepted, so a job run
+again does not fail.
+
+The pull request build checks out the merge of the pull request, so
+it checks `HEAD^1..HEAD^2` and prints `unreleased -base HEAD^1`. I
+merged this branch into `main` in a scratch clone and ran the checks.
+The subjects pass and the fragment is valid. The notes list the
+fragment, with PR #39 by its title. actionlint did not run: it is not installed here.
+
+The rest of Verify waits for the merge: the tag, the footer link and
+the GitHub release.

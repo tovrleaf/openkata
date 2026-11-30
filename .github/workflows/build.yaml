@@ -8,11 +8,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Full history: the commit and changelog checks read the commits
+      # and tags. The checkout is the merge of the pull request into
+      # main: HEAD^1 is main and HEAD^2 is the pull request's head.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+
+      - name: Check commit subjects
+        run: go run ./cmd/changelog check-commits HEAD^1..HEAD^2
+
+      - name: Check changelog fragments
+        run: go run ./cmd/changelog check
+
+      # For the reviewer: what the merge would release. It does not fail
+      # when the pull request adds no fragment.
+      - name: Show the unreleased changes
+        run: go run ./cmd/changelog unreleased -base HEAD^1
 
       - name: Install templ
         run: go install github.com/a-h/templ/cmd/templ@v0.3.1001

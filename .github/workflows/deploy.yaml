@@ -3,12 +3,12 @@ name: Deploy
 on:
   push:
     branches: [main]
-    # A release of the site: the footer shows the newest release tag, so
-    # pushing one deploys again with it.
+    # A release tag pushed by hand deploys and releases that commit
     tags: ['v[0-9]*']
 
 # A push to main and a release tag arrive together and would update the
-# same functions at the same time
+# same functions at the same time. Queued runs also see the tags that
+# the run before them pushed.
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -18,11 +18,17 @@ permissions:
   contents: read
 
 jobs:
-  deploy-web:
+  # Works out what this push deploys and which release it makes, for the
+  # jobs after it
+  release:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.ref.outputs.deploy }}
+      version: ${{ steps.release.outputs.version }}
+      new: ${{ steps.release.outputs.new }}
+      date: ${{ steps.release.outputs.date }}
     steps:
-      # Full history: the docs last-updated dates and the release come
-      # from git
+      # Full history: the release comes from the tags and commits
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -45,22 +51,55 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Configure AWS credentials
+      # version is empty when no shipped file changed. new is false when
+      # the commit already has its tag, which happens on a tag pushed by
+      # hand or a run started again.
+      - name: Work out the release
+        id: release
         if: steps.ref.outputs.deploy == 'true'
+        run: |
+          go run ./cmd/release | tee -a "${GITHUB_OUTPUT}"
+          echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${GITHUB_OUTPUT}"
+
+  deploy-web:
+    needs: release
+    if: needs.release.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: the docs last-updated dates, the changelog and the
+      # release come from git
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # The build reads the release from the tags, so the new tag is
+      # made here too. It is pushed only after both deploys succeed.
+      - name: Tag the release
+        if: needs.release.outputs.new == 'true'
+        run: >-
+          ./scripts/tag-release.sh
+          "${{ needs.release.outputs.version }}"
+          "${{ needs.release.outputs.date }}"
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::152406482128:role/openkata-ci
           aws-region: eu-north-1
 
       - name: Install templ
-        if: steps.ref.outputs.deploy == 'true'
         run: go install github.com/a-h/templ/cmd/templ@v0.3.1001
 
       - name: Deploy
-        if: steps.ref.outputs.deploy == 'true'
         run: ./scripts/deploy-web.sh
 
   deploy-mcp:
+    needs: release
+    if: needs.release.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       # Full history: the release comes from git tags
@@ -68,29 +107,61 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check the ref
-        id: ref
-        run: |
-          deploy=true
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]] \
-            && [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
-            deploy=false
-            echo "::notice::${GITHUB_REF_NAME} is not the head of main, nothing is deployed"
-          fi
-          echo "deploy=${deploy}" >> "${GITHUB_OUTPUT}"
+      - name: Tag the release
+        if: needs.release.outputs.new == 'true'
+        run: >-
+          ./scripts/tag-release.sh
+          "${{ needs.release.outputs.version }}"
+          "${{ needs.release.outputs.date }}"
 
       - uses: actions/setup-go@v6
-        if: steps.ref.outputs.deploy == 'true'
         with:
           go-version-file: go.mod
 
       - name: Configure AWS credentials
-        if: steps.ref.outputs.deploy == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::152406482128:role/openkata-ci
           aws-region: eu-north-1
 
       - name: Deploy
-        if: steps.ref.outputs.deploy == 'true'
         run: ./scripts/deploy-mcp.sh
+
+  # Runs only when both deploys succeed. If either fails, nothing is
+  # tagged and the next push to main releases these changes with its own.
+  publish-release:
+    needs: [release, deploy-web, deploy-mcp]
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      # A tag pushed with the workflow's token starts no other workflow,
+      # so this does not deploy again.
+      - name: Push the tag
+        if: needs.release.outputs.new == 'true'
+        run: |
+          ./scripts/tag-release.sh "${VERSION}" "${{ needs.release.outputs.date }}"
+          git push origin "refs/tags/${VERSION}"
+
+      - name: Create the GitHub release
+        run: |
+          if gh release view "${VERSION}" >/dev/null 2>&1; then
+            echo "::notice::The GitHub release ${VERSION} exists already"
+            exit 0
+          fi
+          notes="$(mktemp)"
+          go run ./cmd/changelog notes "${VERSION}" > "${notes}"
+          gh release create "${VERSION}" --verify-tag --latest \
+            --title "${VERSION}" --notes-file "${notes}"
