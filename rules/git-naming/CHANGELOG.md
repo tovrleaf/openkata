@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   breaking change, also while the major version is 0
 - `revert` commit type, for a commit that undoes an earlier one
 - `version` in the frontmatter
+- References to Conventional Commits and Semantic Versioning
 
 ### Changed
 
