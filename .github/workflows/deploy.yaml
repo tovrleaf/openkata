@@ -57,7 +57,10 @@ jobs:
       - name: Work out the release
         id: release
         if: steps.ref.outputs.deploy == 'true'
+        # pipefail: a failed release must fail the step, not leave an
+        # empty version behind tee
         run: |
+          set -o pipefail
           go run ./cmd/release | tee -a "${GITHUB_OUTPUT}"
           echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "${GITHUB_OUTPUT}"
 
