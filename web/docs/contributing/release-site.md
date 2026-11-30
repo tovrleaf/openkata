@@ -181,8 +181,10 @@ The [changelog page](/changelog/) lists the site's releases, newest
 first, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 format. The deploy builds it from git: from the release tags, and from
 the fragments that each merge on `main` added. Each release section
-holds the entries of its fragments. A merge that added no fragment is
-listed by its pull request title, under Changed. CI never commits the
+holds the entries of its fragments. A merge that changes a shipped file
+and adds no fragment is listed by its pull request title, under
+Changed. A commit on `main` that is not a merge is listed the same way,
+by its subject. Both lose their type and scope. CI never commits the
 changelog. The committed `CHANGELOG.md` holds only its introduction,
 and a pointer to the GitHub releases for v0.16.0 and earlier.
 

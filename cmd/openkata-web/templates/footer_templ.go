@@ -12,7 +12,7 @@ import "github.com/tovrleaf/openkata/internal/siteversion"
 
 // Footer is the footer of every page: what the site is, links to the
 // community and the rest of the site, and below them the copyright and the
-// release of the site, linked to its page on GitHub.
+// release of the site, linked to its section on the changelog page.
 func Footer() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

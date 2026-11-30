@@ -91,7 +91,9 @@ and I never tag or write release notes by hand.
 
 - The number raises the newest release tag. It is chosen from the
   types of the commits that count: those since that tag that change a
-  shipped file. Merge commits do not count
+  shipped file. Merge commits do not count, so a shipped change made
+  only in a merge, such as a conflict resolution, waits for the next
+  release
 - A `feat` commit raises the minor number and resets the patch. Any
   other counted commit raises the patch
 - A breaking change raises the major number under Conventional
@@ -121,8 +123,8 @@ and I never tag or write release notes by hand.
 - A merge in a release that changes a shipped file and adds no
   fragment is listed by its pull request title under Changed. Such
   a commit on the first-parent history that is not a merge is listed
-  by its subject. The subject loses its type and scope, and starts
-  with a capital letter. A change to no shipped file is listed only
+  by its subject. A title or subject loses its type and scope, and
+  starts with a capital letter. A change to no shipped file is listed only
   through its fragment
 - The committed `CHANGELOG.md` holds the preamble and, below the
   generated releases, a pointer to the GitHub releases for v0.16.0
