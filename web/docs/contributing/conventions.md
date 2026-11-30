@@ -56,6 +56,32 @@ request the same way, except merge commits. The types also choose the
 site's next release number, as described in
 [releasing a new version of the site](release-site.md#when-a-merge-makes-a-release).
 
+### What counts as a breaking change
+
+No tool detects a breaking change. The author of the commit decides,
+and marks it. A change to the site or the MCP server is breaking when
+something outside this repository that relies on it stops working:
+
+- an MCP tool is removed or renamed, or its parameters or result
+  change so that an existing client fails
+- a public URL goes away without a redirect, such as a docs page, an
+  artifact's page or an endpoint
+- the manifest or the version index changes so that an existing
+  reader fails
+
+A new tool, page or optional field is not breaking. Nor is a redesign,
+an internal refactor or a bug fix, even one that people notice.
+
+A missed mark gives the release a smaller number. Before you merge,
+check the number with `go run ./cmd/release`. If it is too low, reword
+the commit with `git rebase`. Once the tag is pushed, the number stays.
+
+```text
+feat(mcp)!: rename the search tool to find
+
+BREAKING CHANGE: clients that call the search tool must call find.
+```
+
 ### The Assisted-by trailer
 
 Every commit that an AI agent helped with ends with a trailer naming
