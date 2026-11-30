@@ -332,3 +332,16 @@ The `CHANGELOG.md` introduction no longer tells contributors what to
 do, since the site shows it too. It says how releases are built and
 links to the GitHub releases. The instructions moved to the
 conventions page.
+
+### 2026-11-30: Fixes after validation
+
+The first validation found three partial requirements and one minor
+issue. Two release tags on one commit are now an error that names
+both, since one would drop out of the changelog. The manual v1.0.0
+release now tags a merge that changes no shipped file. The local site
+logs the fallback to `CHANGELOG.md` once.
+
+The spec now says what the code does in two places. After v1.0.0, a
+breaking change raises the major number on its own. A change with no
+fragment is listed only when it changes a shipped file, and a subject
+loses its type and scope.

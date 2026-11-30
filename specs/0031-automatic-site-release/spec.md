@@ -69,6 +69,8 @@ and I never tag or write release notes by hand.
   GitHub release if it is missing. Running a workflow again therefore
   never releases twice
 - A release tag pushed by hand still deploys and releases as today
+- Two release tags on one commit are an error that names both tags,
+  so a tag made by hand never hides an automatic release
 
 ### Commit messages
 
@@ -95,7 +97,8 @@ and I never tag or write release notes by hand.
 - A breaking change raises the major number under Conventional
   Commits. While the major number is 0 it raises the minor number
   instead, as Semantic Versioning allows for 0.x
-- Raising the major number stays a manual tag
+- The first major release, v1.0.0, is a manual tag. After it, a
+  breaking change raises the major number on its own
 
 ### Order and failure
 
@@ -115,9 +118,12 @@ and I never tag or write release notes by hand.
 - Each release is a `## [X.Y.Z] - YYYY-MM-DD` section, newest first,
   with its headings in Keep a Changelog order and only those that
   have entries. The date is the date of the tag
-- A merge in a release that adds no fragment is listed by its pull
-  request title under Changed. A commit on the first-parent history
-  that is not a merge is listed by its subject
+- A merge in a release that changes a shipped file and adds no
+  fragment is listed by its pull request title under Changed. Such
+  a commit on the first-parent history that is not a merge is listed
+  by its subject. The subject loses its type and scope, and starts
+  with a capital letter. A change to no shipped file is listed only
+  through its fragment
 - The committed `CHANGELOG.md` holds the preamble and, below the
   generated releases, a pointer to the GitHub releases for v0.16.0
   and earlier. The generated changelog is that file with the
@@ -148,7 +154,7 @@ and I never tag or write release notes by hand.
 
 - `make dev` builds the changelog with an `Unreleased` section for
   fragments not yet released. On a shallow clone it prints a warning
-  and the site shows `CHANGELOG.md` as it is
+  once and the site shows `CHANGELOG.md` as it is
 
 ### Tools and docs
 
@@ -168,7 +174,7 @@ and I never tag or write release notes by hand.
   changelogs and workflow
 - Moving the notes of v0.16.0 and earlier into the changelog. They
   stay as GitHub releases
-- Raising the major number automatically
+- Releasing v1.0.0 automatically
 - Requiring a fragment on every pull request
 
 ## Rejected Approaches

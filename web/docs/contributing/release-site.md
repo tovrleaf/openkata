@@ -99,7 +99,7 @@ Merge commits do not count.
 - A `feat` commit raises the minor number and resets the patch.
 - A breaking change, marked with `!` or a `BREAKING CHANGE:` footer,
   raises the major number. While the major number is 0 it raises the
-  minor number instead.
+  minor number instead, so `v1.0.0` is released by hand.
 - Any other commit raises the patch.
 
 To see the number your branch would release once merged, run
@@ -107,16 +107,24 @@ To see the number your branch would release once merged, run
 
 ### Releasing by hand
 
-Raising the major number, such as to `v1.0.0`, is a manual release.
-Tag the head of `main` once the change is merged, as an annotated tag,
-and push it. `make push` pushes tags that were not pushed yet, and asks
-first.
+The first major release, `v1.0.0`, is made by hand. A commit can hold
+only one release tag, and the deploy fails when it finds two. A merge
+that changes a shipped file gets its tag from the deploy, so tag a
+merge that changes none:
+
+1. Open a pull request that changes no shipped file, such as one that
+   adds only a fragment that announces the release.
+2. Merge it. The deploy runs and makes no release.
+3. Tag the merge, the head of `main`, with an annotated tag, and push
+   it. `make push` pushes tags that were not pushed yet, and asks
+   first.
 
 ```bash
 git tag -a v1.0.0 -m "Release v1.0.0"
 ```
 
-The tag starts the Deploy workflow, which deploys the commit and
+The release holds the fragments merged since the last release. The
+tag starts the Deploy workflow, which deploys the commit and
 creates the GitHub release for it. The deploy of a tag does nothing
 unless the tag is on the head of `main`. So a tag on an older commit,
 such as one made to record the past, never puts old code in
