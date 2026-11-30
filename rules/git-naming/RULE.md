@@ -4,6 +4,7 @@ description: >
   Branch naming, commit message format, and trailer conventions
   for git operations.
 metadata:
+  version: "1.1.0"
   tags: "category:conventions, tool:git"
 ---
 
@@ -25,10 +26,11 @@ Types: `feature/`, `fix/`, `refactor/`, `docs/`, `test/`,
 
 ## Commit Messages
 
-Conventional Commits format:
+[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+format:
 
 ```text
-type(scope): description
+type(scope)!: description
 
 Body explaining why. Wrap at 72-74 characters.
 
@@ -38,10 +40,21 @@ Footer references.
 Header rules:
 - Max 72 characters
 - Imperative mood, lowercase, no trailing period
-- Scope is the area of the codebase affected
+- One space after the colon
+- Scope is optional. When given, it is the area of the codebase
+  affected, and it is not empty
+- `!` before the colon marks a breaking change
 
 Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`,
-`chore`, `perf`, `ci`, `build`, `release`
+`chore`, `perf`, `ci`, `build`, `revert`, `release`
+
+A breaking change has `!` in the header, a
+`BREAKING CHANGE: <what breaks>` footer, or both. Mark it while
+the major version is 0 too, where it raises the minor version.
+
+`revert` is for a commit that undoes an earlier one. The
+description is the reverted commit's header, and the body names
+its hash: `revert: feat(web): add a stats page`.
 
 `release` is for the commit that releases an artifact or the
 site. The scope is the artifact type, or `site`, and the

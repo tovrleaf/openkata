@@ -91,6 +91,8 @@ func main() {
 		mux.HandleFunc("/stats/detail", handleStatsDetail)
 	}
 	mux.HandleFunc("/docs/", docsHandler(docsSiteLoader(os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "")))
+	inLambda := os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != ""
+	mux.HandleFunc("/changelog/", changelogHandler(changelogLoader(inLambda), inLambda))
 
 	handler := requestLogger(mux)
 

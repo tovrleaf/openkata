@@ -4,7 +4,7 @@ import "github.com/tovrleaf/openkata/internal/siteversion"
 
 // Footer is the footer of every page: what the site is, links to the
 // community and the rest of the site, and below them the copyright and the
-// release of the site, linked to its page on GitHub.
+// release of the site, linked to its section on the changelog page.
 templ Footer() {
 	<footer class="footer">
 		<div class="footer-columns">
@@ -25,11 +25,7 @@ templ Footer() {
 		<div class="footer-bottom">
 			<span>© 2026 OPENKATA.dev. All rights reserved.</span>
 			<span class="footer-release">
-				if url := releaseURL(siteversion.Current()); url != "" {
-					<a href={ templ.SafeURL(url) } target="_blank" rel="noopener">Release { siteversion.Current() }</a>
-				} else {
-					Release { siteversion.Current() }
-				}
+				<a href={ templ.SafeURL(releaseURL(siteversion.Current())) }>Release { siteversion.Current() }</a>
 			</span>
 		</div>
 	</footer>
