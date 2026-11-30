@@ -1,6 +1,6 @@
 ---
 title: Repository conventions
-description: How branches, commits, pull requests, code, tests, scripts, markdown, changelogs and styles are written in this repository.
+description: How branches, commits, pull requests, code, tests, scripts, markdown, changelogs, changelog fragments and styles are written in this repository.
 order: 5
 ---
 
@@ -24,10 +24,11 @@ A branch name is `type/short-description`.
 
 ## Commits
 
-Commit messages follow Conventional Commits:
+Commit messages follow
+[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
 
 ```text
-type(scope): description
+type(scope)!: description
 
 Body explaining why. Wrap at 72-74 characters.
 
@@ -35,16 +36,25 @@ Footer references.
 ```
 
 - **The header** is at most 72 characters, in the imperative mood,
-  lowercase, with no period at the end. The scope is the area of the
-  codebase that changed.
+  lowercase, with no period at the end. The scope is optional, and
+  names the area of the codebase that changed.
 - **The types** are `feat`, `fix`, `docs`, `style`, `refactor`, `test`,
-  `chore`, `perf`, `ci`, `build` and `release`. `release` is for the
-  commit that releases an artifact or the site, as in
-  `release(skills): grill-me v1.0.1` or `release(site): v0.15.0`.
+  `chore`, `perf`, `ci`, `build`, `release` and `revert`. `release` is
+  for the commit that releases an artifact, as in
+  `release(skills): grill-me v1.0.1`.
+- **A breaking change** has `!` before the colon, or a
+  `BREAKING CHANGE:` footer.
 - **The body** is optional when the diff is under 20 lines and touches
   one file. It is required when the change involves a decision, a
   trade-off, or behavior that is not obvious. If someone would ask
   "why?", write the body.
+
+The `commit-msg` hook rejects a subject that does not follow the format
+or uses an unknown type, and says what is wrong. Turn the hooks on with
+`make hooks`. The pull request build checks every commit in the pull
+request the same way, except merge commits. The types also choose the
+site's next release number, as described in
+[releasing a new version of the site](release-site.md#when-a-merge-makes-a-release).
 
 ### The Assisted-by trailer
 
@@ -224,6 +234,45 @@ first. Entries say
 what changed in a sentence. "Fixed bug" is not enough, and "Fixed crash
 when uploading files larger than 10MB" is. A changelog does not mention
 the tessl files.
+
+The site's changelog is the exception. Its releases are built from
+fragments, so do not edit `CHANGELOG.md` at the root.
+
+### Changelog fragments
+
+A pull request that changes the site adds a fragment: a file in
+`.changes/` with the changelog entries it ships. A change ships to the
+site when it touches `cmd/`, `internal/`, `web/`, `go.mod` or `go.sum`.
+Name the file after the branch, without its type, as in
+`.changes/0031-automatic-site-release.md` for
+`feature/0031-automatic-site-release`.
+
+```markdown
+### Added
+- A changelog page at `/changelog/`
+
+### Fixed
+- The footer link opens the release in the same tab
+```
+
+- Use only the Keep a Changelog headings, `### Added`, `### Changed`,
+  `### Deprecated`, `### Removed`, `### Fixed` and `### Security`,
+  each with a list of entries.
+- Write each entry for a visitor of the site, as one sentence about
+  what changed. Leave out how it was built.
+- Keep the fragment when the pull request is merged. The deploy reads
+  it from git, so no one moves or deletes it.
+
+The pull request build fails when a fragment has another heading, text
+outside a list or no entries. It prints the notes the merge would
+release. A pull request that changes the site and adds no fragment
+still passes, and its title stands in as one entry under Changed. Check
+a fragment before you push:
+
+```bash
+go run ./cmd/changelog check
+go run ./cmd/changelog unreleased -base main
+```
 
 ## Templates and CSS
 

@@ -180,7 +180,7 @@ first real test, and it releases v0.17.0.
   GitHub release holds the same notes
 
 ### 8. Docs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Contributors and agents know how releases work, how to
   write a fragment and which commit format is checked
 - **Boundary**: `web/docs/contributing/release-site.md`,
@@ -317,3 +317,18 @@ fragment, with PR #39 by its title. actionlint did not run: it is not installed 
 
 The rest of Verify waits for the merge: the tag, the footer link and
 the GitHub release.
+
+### 2026-11-30: Task 8
+
+`release-site.md` now describes the automatic release, how commit
+types choose the number, a release by hand, the four deploy jobs and
+the changelog page. The old steps for tagging by hand are gone, along
+with `release(site)` commits. `conventions.md` gives the full commit
+format, says the hook and the build check it, and has a new section
+on fragments. `AGENTS.md` tells agents to add a fragment and not to
+tag the site by hand.
+
+The `CHANGELOG.md` introduction no longer tells contributors what to
+do, since the site shows it too. It says how releases are built and
+links to the GitHub releases. The instructions moved to the
+conventions page.

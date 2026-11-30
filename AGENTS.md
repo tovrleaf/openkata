@@ -142,6 +142,14 @@ is a command:
 
 ## Releasing
 
+- The site and the MCP server are released by the deploy workflow on
+  every merge that changes `cmd/`, `internal/`, `web/`, `go.mod` or
+  `go.sum`. Commit types choose the number. Do not tag them by hand,
+  except to raise the major number
+- A pull request that changes those paths adds a changelog fragment,
+  `.changes/<branch-without-type>.md`. Never edit the root
+  `CHANGELOG.md` for a release. See
+  [conventions](web/docs/contributing/conventions.md#changelog-fragments)
 - Distributable artifacts get git tags:
   `skills/<name>/v<version>`
 - Local artifacts (in `.agents/`) are not tagged
