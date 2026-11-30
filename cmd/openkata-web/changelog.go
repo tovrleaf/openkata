@@ -29,11 +29,13 @@ const changelogSince = "v0.16.0"
 // it is the file the deploy generated into the binary. Locally it is built
 // from git on every request, with the unreleased changes, so a committed
 // fragment shows without a rebuild. Without usable history, such as in a
-// shallow clone, it falls back to CHANGELOG.md on disk.
+// shallow clone, it falls back to CHANGELOG.md on disk, and says so in
+// the log once.
 func changelogLoader(inLambda bool) func() ([]byte, error) {
 	if inLambda {
 		return func() ([]byte, error) { return fs.ReadFile(docs.FS, generatedChangelog) }
 	}
+	var warn sync.Once
 	return func() ([]byte, error) {
 		opt := changelog.Options{Since: changelogSince, Unreleased: true, Base: "origin/main"}
 		data, err := changelog.Generate(".", opt)
@@ -46,7 +48,7 @@ func changelogLoader(inLambda bool) func() ([]byte, error) {
 		if err == nil {
 			return data, nil
 		}
-		log.Printf("changelog: %v; showing CHANGELOG.md as it is", err)
+		warn.Do(func() { log.Printf("changelog: %v; showing CHANGELOG.md as it is", err) })
 		return os.ReadFile("CHANGELOG.md")
 	}
 }

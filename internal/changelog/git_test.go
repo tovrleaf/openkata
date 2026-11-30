@@ -328,6 +328,23 @@ func TestReleasesRefusesShallowClone(t *testing.T) {
 	}
 }
 
+func TestReleasesRejectsTwoTagsOnOneCommit(t *testing.T) {
+	r := newRepo(t)
+	r.merge("2026-02-01", "Add b", map[string]string{"web/b.txt": "b"})
+	r.tag("2026-02-01", "v0.17.0", true)
+	r.tag("2026-02-02", "v1.0.0", true)
+	_, err := Releases(r.dir, Options{})
+	if !errors.Is(err, ErrSharedCommit) {
+		t.Fatalf("Releases(v0.17.0 and v1.0.0 on one commit) error = %v, want %v", err, ErrSharedCommit)
+	}
+	if !strings.Contains(err.Error(), "v0.17.0 and v1.0.0") {
+		t.Errorf("Releases() error = %q, want it to name both tags", err)
+	}
+	if _, err := NextRelease(r.dir, "HEAD"); !errors.Is(err, ErrSharedCommit) {
+		t.Errorf("NextRelease(v0.17.0 and v1.0.0 on one commit) error = %v, want %v", err, ErrSharedCommit)
+	}
+}
+
 func TestGenerate(t *testing.T) {
 	r := newRepo(t)
 	r.tag("2026-01-01", "v0.1.0", false)

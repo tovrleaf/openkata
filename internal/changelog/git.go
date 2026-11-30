@@ -22,6 +22,10 @@ var (
 	// ErrNoChangelog means the commit has no CHANGELOG.md to put the
 	// releases in.
 	ErrNoChangelog = errors.New("no CHANGELOG.md in the commit")
+	// ErrSharedCommit means two release tags point to one commit. Only
+	// one of them could hold the commit's changes, so the other would
+	// drop out of the changelog.
+	ErrSharedCommit = errors.New("two release tags on one commit")
 )
 
 // FragmentDir holds the changelog fragments, relative to the repository.
@@ -259,7 +263,7 @@ type tag struct {
 
 type tagSet struct {
 	byName   map[string]tag
-	byCommit map[string]tag // the newest release tag on each commit
+	byCommit map[string]tag // the release tag on each commit
 }
 
 func versionNewer(a, b [3]int) bool {
@@ -317,8 +321,9 @@ func (g *gitRunner) revParse(rev string) (string, error) {
 }
 
 // releaseTags lists the vX.Y.Z tags with the commit each points to,
-// annotated or not, and the tag's date.
-// Extra arguments, such as --merged=<commit>, narrow the list.
+// annotated or not, and the tag's date. Two release tags on one commit
+// are an error. Extra arguments, such as --merged=<commit>, narrow the
+// list.
 func (g *gitRunner) releaseTags(extra ...string) (tagSet, error) {
 	args := append([]string{"for-each-ref",
 		"--format=%(refname:short)%09%(objectname)%09%(*objectname)%09%(creatordate:short)"},
@@ -341,10 +346,16 @@ func (g *gitRunner) releaseTags(extra ...string) (tagSet, error) {
 		for i := range t.nums {
 			t.nums[i], _ = strconv.Atoi(m[i+1])
 		}
-		set.byName[t.name] = t
-		if prev, ok := set.byCommit[t.commit]; !ok || versionNewer(t.nums, prev.nums) {
-			set.byCommit[t.commit] = t
+		if prev, ok := set.byCommit[t.commit]; ok {
+			older, newer := prev.name, t.name
+			if versionNewer(prev.nums, t.nums) {
+				older, newer = newer, older
+			}
+			return tagSet{}, fmt.Errorf("%w: %s and %s both tag %.7s; delete one of them",
+				ErrSharedCommit, older, newer, t.commit)
 		}
+		set.byName[t.name] = t
+		set.byCommit[t.commit] = t
 	}
 	return set, nil
 }
