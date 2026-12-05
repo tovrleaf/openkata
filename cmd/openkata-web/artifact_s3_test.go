@@ -194,6 +194,12 @@ func TestLoadArtifactDetailS3Missing(t *testing.T) {
 		t.Errorf("skill as rule: detail = %+v, want nil", d)
 	}
 
+	// A version with no files is not a page: it must be a 404 and must not
+	// join the version list.
+	if d := loadArtifactDetailS3(ctx, "skills", "with-bench", "9.9.9", "SKILL.md"); d != nil {
+		t.Errorf("unknown version: detail = %+v, want nil", d)
+	}
+
 	objects := testObjects()
 	delete(objects, "versions.json")
 	useFakeBucket(t, objects)

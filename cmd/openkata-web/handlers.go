@@ -436,7 +436,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		Bucket: &bucket,
 		Prefix: &prefix,
 	})
-	if err != nil {
+	if err != nil || len(listResp.Contents) == 0 {
 		return nil
 	}
 
