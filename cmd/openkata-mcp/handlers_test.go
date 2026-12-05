@@ -193,6 +193,7 @@ func TestListHandlers(t *testing.T) {
 		{"profiles", listProfilesHandler, nil, []listEntry{
 			{"validator", "0.1.0", "Validator.", "", 1},
 		}},
+		{"no match", listSkillsHandler, map[string]any{"tag": "none"}, []listEntry{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -203,6 +204,9 @@ func TestListHandlers(t *testing.T) {
 			var got []listEntry
 			if err := json.Unmarshal([]byte(text), &got); err != nil {
 				t.Fatalf("decode %q: %v", text, err)
+			}
+			if got == nil {
+				t.Fatalf("got %s, want a JSON array", text)
 			}
 			if len(got) != len(tt.want) {
 				t.Fatalf("got %+v, want %+v", got, tt.want)

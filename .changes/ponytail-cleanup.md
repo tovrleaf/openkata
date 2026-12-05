@@ -9,3 +9,5 @@
   could not read it at start-up
 - Changelog entries that start with a letter such as "é" or an emoji
   show it whole instead of as broken characters
+- The MCP list tools return an empty list instead of `null` when no
+  artifact has the tag asked for

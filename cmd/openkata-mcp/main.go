@@ -177,7 +177,7 @@ func listArtifacts(ctx context.Context, req mcp.CallToolRequest, artifactType st
 		Tags        string `json:"tags,omitempty"`
 		Downloads   int    `json:"downloads"`
 	}
-	var result []entry
+	result := []entry{}
 	for name, info := range index(ctx).Of(artifactType) {
 		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
 			continue
