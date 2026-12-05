@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# A branch in its own git worktree, shown as a Herdr space (HERDR.md).
+#
+#   scripts/worktree.sh new <type/name> <brief-file>
+#     Makes .worktrees/<name> on branch <type/name> from main, links in
+#     the local files git doesn't keep, and opens a Herdr space for it:
+#     a shell on the left for the user, a Claude session on the right
+#     started with the brief.
+#
+#   scripts/worktree.sh remove <type/name>
+#     Removes the worktree, deletes the branch and closes the Herdr
+#     space. Stops before anything is removed if the worktree has
+#     uncommitted changes or the branch isn't merged.
+set -euo pipefail
+
+# Gitignored local files every worktree shares with the main checkout
+readonly LINKS=(TODO.md .local .kiro/settings)
+
+common="$(git rev-parse --path-format=absolute --git-common-dir)"
+root="$(dirname "${common}")"
+readonly common root
+
+die() {
+  echo "worktree: $*" >&2
+  exit 1
+}
+
+# Claude Code asks once per folder whether to trust it, and the main
+# checkout's answer doesn't carry over to folders inside it. Record a
+# worktree as trusted when it's made and forget it when it's removed.
+# Only folders under .worktrees/; written to a temporary file and
+# renamed, so a running session never reads half a file.
+trust() { # trust <dir> true|false
+  [[ "$1" == "${root}/.worktrees/"* ]] \
+    || die "won't change Claude Code's trust outside .worktrees/: $1"
+  python3 - "$1" "$2" <<'EOF'
+import json, os, sys
+d, on = sys.argv[1], sys.argv[2] == "true"
+base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~")
+f = os.path.join(base, ".claude.json")
+if not os.path.exists(f):
+    sys.exit(0)
+c = json.load(open(f))
+p = c.setdefault("projects", {})
+if on:
+    p[d] = {**p.get(d, {}), "hasTrustDialogAccepted": True}
+else:
+    p.pop(d, None)
+fd = os.open(f + ".worktree-tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
+             0o600)
+with os.fdopen(fd, "w") as out:
+    json.dump(c, out, indent=2)
+os.replace(f + ".worktree-tmp", f)
+EOF
+}
+
+# The Herdr space showing a folder, by its folder
+space_of() {
+  herdr-app ls 2>/dev/null | python3 -c '
+import json, sys
+s = [x for x in json.load(sys.stdin).get("spaces", [])
+     if x.get("folder") == sys.argv[1]]
+if s: print(s[0]["id"])' "$1" || true
+}
+
+# Makes the worktree and its space: a shell left, Claude right
+new() {
+  local branch="$1" brief="$2" name dir f out pane split
+  [[ "${branch}" =~ ^[a-z]+/[a-z0-9][a-z0-9-]*$ ]] \
+    || die "branch '${branch}' must be type/kebab-name"
+  [[ -f "${brief}" ]] || die "no brief file ${brief}"
+  [[ "$(git rev-parse --path-format=absolute --git-dir)" == "${common}" ]] \
+    || die "already in a worktree; work here"
+  command -v herdr-app >/dev/null || die "herdr-app isn't on PATH"
+  name="${branch#*/}"
+  dir="${root}/.worktrees/${name}"
+  [[ ! -e "${dir}" ]] || die "${dir} exists"
+
+  git -C "${root}" worktree add -b "${branch}" "${dir}" main
+  for f in "${LINKS[@]}"; do
+    if [[ -e "${root}/${f}" ]]; then
+      mkdir -p "$(dirname "${dir}/${f}")"
+      ln -s "${root}/${f}" "${dir}/${f}"
+    fi
+    # .gitignore's "dir/" patterns don't match links: exclude by name
+    mkdir -p "${common}/info"
+    grep -qxF "/${f}" "${common}/info/exclude" 2>/dev/null \
+      || echo "/${f}" >> "${common}/info/exclude"
+  done
+  trust "${dir}" true
+
+  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
+    --folder "${dir}" --focus false)"
+  # space.new answers with the terminal; the split needs its pane
+  pane="$(herdr-app ls | python3 -c '
+import json, sys
+t = json.loads(sys.argv[1])["terminal"]
+for s in json.load(sys.stdin)["spaces"]:
+    for tab in s["tabs"]:
+        for x in tab["terminals"]:
+            if x["terminal"] == t: print(x["pane"]); sys.exit()
+sys.exit(1)' "${out}")" || die "no pane for the new space: ${out}"
+  # Herdr starts programs without the user's shell profile, so pass on
+  # CLAUDE_CONFIG_DIR or Claude uses another login and trust list
+  split="$(python3 - "${pane}" "${brief}" <<'EOF'
+import json, os, sys
+pane, brief = sys.argv[1:]
+claude = ["claude", open(brief).read().rstrip()]
+cfg = os.environ.get("CLAUDE_CONFIG_DIR")
+argv = ["/usr/bin/env", f"CLAUDE_CONFIG_DIR={cfg}", *claude] if cfg \
+    else claude
+print(json.dumps({"direction": "right", "pane": pane, "argv": argv}))
+EOF
+)"
+  herdr-app do pane.split "${split}" >/dev/null
+  echo "worktree: ${dir} on ${branch}, Herdr space \"${branch}\""
+}
+
+# Removes the worktree and branch, then closes the space
+remove() {
+  local branch="$1" dir space
+  dir="$(git -C "${root}" worktree list --porcelain \
+    | awk -v b="refs/heads/${branch}" \
+      '/^worktree /{w=substr($0,10)} $0=="branch "b{print w}')"
+  [[ -n "${dir}" ]] || die "no worktree on branch ${branch}"
+  [[ -z "$(git -C "${dir}" status --porcelain)" ]] \
+    || die "${dir} has uncommitted changes"
+  git -C "${root}" merge-base --is-ancestor "${branch}" main \
+    || die "${branch} isn't merged into main"
+  space="$(space_of "${dir}")"
+
+  git -C "${root}" worktree remove --force "${dir}"
+  trust "${dir}" false
+  git -C "${root}" branch -d "${branch}"
+  echo "worktree: ${branch} and its worktree removed"
+  # Last: closing the space ends its terminals, maybe this one
+  if [[ -n "${space}" ]]; then
+    herdr-app do space.close \
+      "{\"id\":\"${space}\",\"confirmed\":true}" >/dev/null
+  fi
+}
+
+main() {
+  local usage="usage: new <type/name> <brief-file> | remove <type/name>"
+  case "${1:-}" in
+    new) [[ $# == 3 ]] || die "${usage}"; new "$2" "$3" ;;
+    remove) [[ $# == 2 ]] || die "${usage}"; remove "$2" ;;
+    *) die "${usage}" ;;
+  esac
+}
+
+main "$@"
