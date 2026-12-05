@@ -167,8 +167,12 @@ func profileVersionsTool() mcp.Tool {
 // --- Handlers ---
 
 func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return listArtifacts(ctx, req, "skills")
+}
+
+func listArtifacts(ctx context.Context, req mcp.CallToolRequest, artifactType string) (*mcp.CallToolResult, error) {
 	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "skills")
+	counts := loadCounts(ctx, artifactType)
 	type entry struct {
 		Name        string `json:"name"`
 		Version     string `json:"version"`
@@ -177,7 +181,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 		Downloads   int    `json:"downloads"`
 	}
 	var result []entry
-	for name, info := range versions.Skills {
+	for name, info := range versions.Of(artifactType) {
 		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
 			continue
 		}
@@ -186,7 +190,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 			Version:     info.Version,
 			Description: info.Description,
 			Tags:        info.Tags,
-			Downloads:   counts["skills/"+name],
+			Downloads:   counts[artifactType+"/"+name],
 		})
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
@@ -195,31 +199,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 }
 
 func listRulesHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "rules")
-	type entry struct {
-		Name        string `json:"name"`
-		Version     string `json:"version"`
-		Description string `json:"description"`
-		Tags        string `json:"tags,omitempty"`
-		Downloads   int    `json:"downloads"`
-	}
-	var result []entry
-	for name, info := range versions.Rules {
-		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
-			continue
-		}
-		result = append(result, entry{
-			Name:        name,
-			Version:     info.Version,
-			Description: info.Description,
-			Tags:        info.Tags,
-			Downloads:   counts["rules/"+name],
-		})
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
+	return listArtifacts(ctx, req, "rules")
 }
 
 func installSkillHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -231,31 +211,7 @@ func installRuleHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.Call
 }
 
 func listProfilesHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "profiles")
-	type entry struct {
-		Name        string `json:"name"`
-		Version     string `json:"version"`
-		Description string `json:"description"`
-		Tags        string `json:"tags,omitempty"`
-		Downloads   int    `json:"downloads"`
-	}
-	var result []entry
-	for name, info := range versions.Profiles {
-		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
-			continue
-		}
-		result = append(result, entry{
-			Name:        name,
-			Version:     info.Version,
-			Description: info.Description,
-			Tags:        info.Tags,
-			Downloads:   counts["profiles/"+name],
-		})
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
+	return listArtifacts(ctx, req, "profiles")
 }
 
 func installProfileHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -278,16 +234,7 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 	}
 
 	// Resolve version
-	var info versionindex.Artifact
-	var found bool
-	switch artifactType {
-	case "skills":
-		info, found = versions.Skills[name]
-	case "rules":
-		info, found = versions.Rules[name]
-	case "profiles":
-		info, found = versions.Profiles[name]
-	}
+	info, found := versions.Of(artifactType)[name]
 	if !found {
 		return mcp.NewToolResultError(fmt.Sprintf("%s %q not found", paramName, name)), nil
 	}
