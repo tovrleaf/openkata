@@ -123,3 +123,64 @@ func TestPush(t *testing.T) {
 		t.Errorf("remote unreachable: exit %d, output:\n%s", code, out)
 	}
 }
+
+// runIsolated runs a script with a fake herdr-app first on PATH and an
+// empty Claude config folder, so nothing outside the test is touched.
+func runIsolated(t *testing.T, dir, script string, args ...string) (string, int) {
+	t.Helper()
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "herdr-app"), []byte("#!/bin/sh\nexit 1\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	return run(t, dir, script, args...)
+}
+
+func TestWorktreeRemove(t *testing.T) {
+	for _, onMain := range []bool{true, false} {
+		root := t.TempDir()
+		git(t, root, "init", "-q", "-b", "main")
+		git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+		git(t, root, "branch", "other")
+		wt := filepath.Join(root, ".worktrees", "x")
+		git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+		git(t, wt, "commit", "-q", "--allow-empty", "-m", "feature")
+		git(t, root, "merge", "-q", "--no-ff", "-m", "merge", "feature/x")
+		if !onMain {
+			// -d would compare with this branch, which lacks the feature.
+			git(t, root, "checkout", "-q", "other")
+		}
+
+		out, code := runIsolated(t, root, "worktree.sh", "remove", "feature/x")
+		if code != 0 {
+			t.Errorf("onMain=%v: exit %d, output:\n%s", onMain, code, out)
+		}
+		if _, err := os.Stat(wt); !os.IsNotExist(err) {
+			t.Errorf("onMain=%v: worktree still there", onMain)
+		}
+		if got := git(t, root, "branch", "--list", "feature/x"); got != "" {
+			t.Errorf("onMain=%v: branch still there: %q", onMain, got)
+		}
+	}
+}
+
+// With branch -D, the merge check is the only guard for unmerged work.
+func TestWorktreeRemoveKeepsUnmerged(t *testing.T) {
+	root := t.TempDir()
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+	wt := filepath.Join(root, ".worktrees", "x")
+	git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+	git(t, wt, "commit", "-q", "--allow-empty", "-m", "not merged")
+
+	if out, code := runIsolated(t, root, "worktree.sh", "remove", "feature/x"); code == 0 {
+		t.Errorf("unmerged branch removed, output:\n%s", out)
+	}
+	if _, err := os.Stat(wt); err != nil {
+		t.Errorf("worktree gone: %v", err)
+	}
+	if git(t, root, "branch", "--list", "feature/x") == "" {
+		t.Error("branch gone")
+	}
+}

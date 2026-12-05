@@ -131,7 +131,9 @@ remove() {
 
   git -C "${root}" worktree remove --force "${dir}"
   trust "${dir}" false
-  git -C "${root}" branch -d "${branch}"
+  # -D: the merge into main was checked above. -d would compare with the
+  # branch the main checkout is on, which may not be main.
+  git -C "${root}" branch -D "${branch}"
   echo "worktree: ${branch} and its worktree removed"
   # Last: closing the space ends its terminals, maybe this one
   if [[ -n "${space}" ]]; then
