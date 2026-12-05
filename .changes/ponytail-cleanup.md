@@ -15,3 +15,5 @@
   load, and a tie for the best score always names the same model
 - Paths below the catalog and getting-started pages, such as
   `/catalog/x`, show "not found" instead of the page
+- An artifact name is linked in a paragraph even when the same name
+  first appears there inside a longer word

@@ -48,3 +48,14 @@ func TestArtifactLinksLambda(t *testing.T) {
 		t.Errorf("after the index appears: %s", got)
 	}
 }
+
+// A name inside a longer word is skipped, and a later whole-word use in
+// the same text is still linked.
+func TestLinkSegmentSkipsPartOfWord(t *testing.T) {
+	links := map[string]string{"create-adr": "/skills/create-adr/"}
+	got := linkSegment("my_create-adr, then create-adr.", []string{"create-adr"}, links, "")
+	want := `my_create-adr, then <a href="/skills/create-adr/" class="artifact-link">create-adr</a>.`
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}

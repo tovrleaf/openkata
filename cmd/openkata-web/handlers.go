@@ -934,14 +934,8 @@ func linkSegment(segment string, names []string, links map[string]string, selfUR
 	placeholder := "\x00LINK"
 
 	for _, name := range names {
-		idx := strings.Index(segment, name)
+		idx := wordIndex(segment, name)
 		if idx == -1 {
-			continue
-		}
-		// Check word boundaries
-		before := idx > 0 && isWordChar(segment[idx-1])
-		after := idx+len(name) < len(segment) && isWordChar(segment[idx+len(name)])
-		if before || after {
 			continue
 		}
 
@@ -967,6 +961,23 @@ func linkSegment(segment string, names []string, links map[string]string, selfUR
 		segment = strings.Replace(segment, marker, link, 1)
 	}
 	return segment
+}
+
+// wordIndex returns the index of the first use of word in s that is not
+// part of a longer word, or -1.
+func wordIndex(s, word string) int {
+	for from := 0; ; {
+		i := strings.Index(s[from:], word)
+		if i == -1 {
+			return -1
+		}
+		i += from
+		end := i + len(word)
+		if (i == 0 || !isWordChar(s[i-1])) && (end == len(s) || !isWordChar(s[end])) {
+			return i
+		}
+		from = i + 1
+	}
 }
 
 func isWordChar(b byte) bool {
