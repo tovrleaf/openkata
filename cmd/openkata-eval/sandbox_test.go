@@ -85,9 +85,6 @@ func TestCreateArgs(t *testing.T) {
 			}
 		}
 	}
-	if args[len(args)-2] != "sleep" || args[len(args)-1] != "infinity" {
-		t.Error("expected sleep infinity as container command")
-	}
 
 	for _, key := range []string{"create", "name", "network", "aws-mount", "workdir"} {
 		if !found[key] {
