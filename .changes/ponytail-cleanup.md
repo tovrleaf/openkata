@@ -11,3 +11,5 @@
   show it whole instead of as broken characters
 - The MCP list tools return an empty list instead of `null` when no
   artifact has the tag asked for
+- The skills list shows benchmark models in the same order on every
+  load, and a tie for the best score always names the same model

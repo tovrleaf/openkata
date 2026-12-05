@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1164,4 +1165,26 @@ func TestSkillDetailBenchmarksTab(t *testing.T) {
 			t.Error("detail page should not have benchmarks panel without data")
 		}
 	})
+}
+
+// The skills list shows models in the same order on every load, and a
+// tie for the best score goes to the first of them.
+func TestLoadArtifactListModelOrder(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	useFakeBucket(t, fakeBucket{"versions.json": `{"skills": {"s": {"version": "1.0.0",
+	  "models": {"d": {"label": "D", "effectiveness": 80}, "b": {"label": "B", "effectiveness": 90},
+	             "c": {"label": "C", "effectiveness": 90}, "a": {"label": "A", "effectiveness": 70}}}}}`})
+	for range 20 {
+		list := loadArtifactList(context.Background(), "skills")
+		if len(list) != 1 {
+			t.Fatalf("list = %+v", list)
+		}
+		var ids []string
+		for _, m := range list[0].Models {
+			ids = append(ids, m.ID)
+		}
+		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].BestModel != "B" || list[0].BestScore != 90 {
+			t.Fatalf("models %s, best %s %d; want a,b,c,d and B 90", got, list[0].BestModel, list[0].BestScore)
+		}
+	}
 }

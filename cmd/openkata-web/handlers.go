@@ -11,10 +11,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -362,16 +364,8 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
-			for id, m := range info.Models {
-				bm := templates.BenchmarkModel{
-					ID: id, Label: m.Label, Effectiveness: m.Effectiveness,
-				}
-				for _, s := range m.Scenarios {
-					bm.Scenarios = append(bm.Scenarios, templates.BenchmarkScenario{
-						Name: s.Name, Description: s.Description, Pass: s.Pass, Score: s.Score,
-					})
-				}
-				entry.Models = append(entry.Models, bm)
+			entry.Models = benchmarkModels(info.Models)
+			for _, m := range entry.Models {
 				if m.Effectiveness > entry.BestScore {
 					entry.BestScore = m.Effectiveness
 					entry.BestModel = m.Label
@@ -551,22 +545,24 @@ func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifa
 	}
 	detail.TesslScore = info.TesslScore
 	detail.Published = info.Published
+	detail.Models = benchmarkModels(info.Models)
+}
 
-	ids := make([]string, 0, len(info.Models))
-	for id := range info.Models {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		m := info.Models[id]
+// benchmarkModels returns the models sorted by ID, so pages show them in
+// the same order on every load.
+func benchmarkModels(models map[string]versionindex.Model) []templates.BenchmarkModel {
+	var out []templates.BenchmarkModel
+	for _, id := range slices.Sorted(maps.Keys(models)) {
+		m := models[id]
 		bm := templates.BenchmarkModel{ID: id, Label: m.Label, Effectiveness: m.Effectiveness}
 		for _, s := range m.Scenarios {
 			bm.Scenarios = append(bm.Scenarios, templates.BenchmarkScenario{
 				Name: s.Name, Description: s.Description, Pass: s.Pass, Score: s.Score,
 			})
 		}
-		detail.Models = append(detail.Models, bm)
+		out = append(out, bm)
 	}
+	return out
 }
 
 func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templates.ArtifactDetail {
