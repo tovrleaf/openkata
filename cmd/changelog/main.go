@@ -52,6 +52,9 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
+// errUsage is returned by a command whose flags are wrong.
+var errUsage = errors.New("usage")
+
 // run runs the command and returns the exit code: 0 on success, 1 when a
 // check fails or the command errs, 2 on a usage error.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -96,6 +99,9 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fs.Usage()
 		return 2
 	}
+	if errors.Is(err, errUsage) {
+		return 2 // the flag set has printed the error and usage
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, "changelog:", err)
 		return 1
@@ -139,7 +145,7 @@ func unreleased(dir, since string, args []string, out, log io.Writer) error {
 	fs.SetOutput(log)
 	base := fs.String("base", "", "count the commits after this ref as one pull request")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return errUsage
 	}
 	releases, err := changelog.Releases(dir, changelog.Options{Since: since, Unreleased: true, Base: *base})
 	if err != nil {
@@ -166,7 +172,7 @@ func write(dir, since string, args []string, log io.Writer) error {
 	fs.SetOutput(log)
 	withUnreleased := fs.Bool("unreleased", false, "add the notes not released yet")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return errUsage
 	}
 	if fs.NArg() != 1 {
 		return errors.New("write needs one file name")

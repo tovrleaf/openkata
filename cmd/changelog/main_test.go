@@ -213,7 +213,8 @@ func TestCheckCommits(t *testing.T) {
 }
 
 func TestUsage(t *testing.T) {
-	for _, args := range [][]string{nil, {"nope"}, {"notes"}, {"check-commits"}} {
+	for _, args := range [][]string{nil, {"nope"}, {"notes"}, {"check-commits"},
+		{"unreleased", "-nope"}, {"write", "-nope", "f"}} {
 		if code, _, _ := runCmd(t, "", args...); code != 2 {
 			t.Errorf("run(%q) = %d, want 2", args, code)
 		}
