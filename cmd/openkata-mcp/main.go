@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -29,11 +30,12 @@ import (
 const source = "github.com/tovrleaf/openkata"
 
 var (
-	bucket   string
-	table    string
-	s3Client *s3.Client
-	dbClient *dynamodb.Client
-	versions *versionindex.Index
+	bucket     string
+	table      string
+	s3Client   *s3.Client
+	dbClient   *dynamodb.Client
+	versions   *versionindex.Index // see index
+	versionsMu sync.Mutex
 )
 
 func main() {
@@ -55,13 +57,6 @@ func main() {
 
 	s3Client = s3.NewFromConfig(cfg)
 	dbClient = dynamodb.NewFromConfig(cfg)
-
-	// Load versions.json from S3
-	versions, err = loadVersions(ctx)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "load versions: %v\n", err)
-		versions = versionindex.New()
-	}
 
 	s := server.NewMCPServer("openkata", serverVersion(),
 		server.WithToolCapabilities(false),
@@ -181,7 +176,7 @@ func listArtifacts(ctx context.Context, req mcp.CallToolRequest, artifactType st
 		Downloads   int    `json:"downloads"`
 	}
 	var result []entry
-	for name, info := range versions.Of(artifactType) {
+	for name, info := range index(ctx).Of(artifactType) {
 		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
 			continue
 		}
@@ -234,7 +229,7 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 	}
 
 	// Resolve version
-	info, found := versions.Of(artifactType)[name]
+	info, found := index(ctx).Of(artifactType)[name]
 	if !found {
 		return mcp.NewToolResultError(fmt.Sprintf("%s %q not found", paramName, name)), nil
 	}
@@ -319,6 +314,22 @@ func listArtifactVersions(ctx context.Context, req mcp.CallToolRequest, artifact
 }
 
 // --- S3 helpers ---
+
+// index returns versions.json, read from the bucket on first use. A failed
+// read is not kept, so the next call tries again.
+func index(ctx context.Context) *versionindex.Index {
+	versionsMu.Lock()
+	defer versionsMu.Unlock()
+	if versions == nil {
+		idx, err := loadVersions(ctx)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "load versions: %v\n", err)
+			return versionindex.New()
+		}
+		versions = idx
+	}
+	return versions
+}
 
 func loadVersions(ctx context.Context) (*versionindex.Index, error) {
 	key := "versions.json"

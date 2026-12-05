@@ -343,3 +343,18 @@ func TestInstallReadsEveryFile(t *testing.T) {
 		}
 	})
 }
+
+// An index that failed to load at start-up is loaded again on the next
+// call, instead of leaving the instance empty until it is recycled.
+func TestIndexLoadsAgainAfterFailure(t *testing.T) {
+	f := &fakeAWS{objects: map[string]string{}}
+	useFakeAWS(t, f, nil)
+
+	if text, _ := call(t, listSkillsHandler, nil); strings.Contains(text, "alpha") {
+		t.Fatalf("no index yet, got %s", text)
+	}
+	f.objects["versions.json"] = `{"skills": {"alpha": {"version": "1.0.0"}}}`
+	if text, _ := call(t, listSkillsHandler, nil); !strings.Contains(text, `"alpha"`) {
+		t.Errorf("after the index appears: %s", text)
+	}
+}

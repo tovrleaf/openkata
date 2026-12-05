@@ -5,3 +5,5 @@
   `/skills/grill-me/9.9.9`, shows "not found" instead of an empty page
 - An MCP install returns an error instead of an incomplete artifact when
   a file cannot be read, and installs every file of a large artifact
+- The MCP server tries again to read the list of artifacts when it
+  could not read it at start-up
