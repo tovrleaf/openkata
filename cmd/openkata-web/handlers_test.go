@@ -213,9 +213,9 @@ func TestIsExcludedFile(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
-			got := exclude.FromFilesTab(tt.path)
+			got := exclude.FromInstall(tt.path)
 			if got != tt.want {
-				t.Errorf("exclude.FromFilesTab(%q) = %v, want %v", tt.path, got, tt.want)
+				t.Errorf("exclude.FromInstall(%q) = %v, want %v", tt.path, got, tt.want)
 			}
 		})
 	}

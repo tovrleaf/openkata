@@ -488,7 +488,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 					} else {
 						*target = renderMarkdown(data, name)
 					}
-					if !exclude.FromFilesTab(relPath) {
+					if !exclude.FromInstall(relPath) {
 						detail.FileContents[relPath] = string(data)
 						if strings.HasSuffix(relPath, ".md") {
 							detail.FileContents["__rendered__"+relPath] = renderMarkdownFull(data, name)
@@ -499,7 +499,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		}
 
 		// Only add non-excluded files to the Files tab and FileContents
-		if !exclude.FromFilesTab(relPath) {
+		if !exclude.FromInstall(relPath) {
 			detail.Files = append(detail.Files, relPath)
 			if target == nil {
 				getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
@@ -647,7 +647,7 @@ func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templ
 		}
 		relPath, _ := filepath.Rel(dir, path)
 		relPath = filepath.ToSlash(relPath)
-		if exclude.FromFilesTab(relPath) {
+		if exclude.FromInstall(relPath) {
 			return nil
 		}
 		detail.Files = append(detail.Files, relPath)
@@ -887,7 +887,6 @@ func linkArtifactReferences(html, self string) string {
 			openTag := html[:tagEnd+1]
 			content := html[tagEnd+1 : end]
 			// Check if content exactly matches an artifact name (skip self)
-			links := getArtifactLinks()
 			if content == self {
 				result.WriteString(html[:end+len(closeTag)])
 				html = html[end+len(closeTag):]
