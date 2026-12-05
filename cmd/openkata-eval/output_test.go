@@ -143,14 +143,14 @@ func TestParseSkillVersion(t *testing.T) {
 		want      string
 	}{
 		{
-			name: "version found",
+			name:      "version found",
 			changelog: "# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-06-01\n\n### Added\n- stuff\n",
-			want: "1.2.3",
+			want:      "1.2.3",
 		},
 		{
-			name: "no unreleased, direct version",
+			name:      "no unreleased, direct version",
 			changelog: "## [0.5.0] - 2026-01-01\n",
-			want: "0.5.0",
+			want:      "0.5.0",
 		},
 		{
 			name:      "no changelog file",

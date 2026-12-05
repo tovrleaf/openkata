@@ -21,13 +21,13 @@ import (
 )
 
 const (
-	statsDir       = ".local/stats"
-	cursorFile     = ".local/stats/cursor.json"
-	eventsFile     = ".local/stats/download-events.json"
-	metricsFile    = ".local/stats/page-metrics.json"
-	pathsFile      = ".local/stats/page-paths.json"
-	lambdaFunc     = "openkata-web"
-	logGroup       = "/aws/lambda/openkata-web"
+	statsDir    = ".local/stats"
+	cursorFile  = ".local/stats/cursor.json"
+	eventsFile  = ".local/stats/download-events.json"
+	metricsFile = ".local/stats/page-metrics.json"
+	pathsFile   = ".local/stats/page-paths.json"
+	lambdaFunc  = "openkata-web"
+	logGroup    = "/aws/lambda/openkata-web"
 )
 
 type cursor struct {

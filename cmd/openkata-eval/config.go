@@ -247,7 +247,7 @@ func discoverScenarios(skillPath string) ([]Scenario, error) {
 type parseMode int
 
 const (
-	modeSkill    parseMode = iota
+	modeSkill parseMode = iota
 	modeScenario
 )
 

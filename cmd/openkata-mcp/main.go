@@ -19,11 +19,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
 	"github.com/tovrleaf/openkata/internal/analytics"
 	"github.com/tovrleaf/openkata/internal/exclude"
 	"github.com/tovrleaf/openkata/internal/versionindex"
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 const source = "github.com/tovrleaf/openkata"
@@ -261,9 +261,9 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 
 	// Build manifest
 	manifest := map[string]interface{}{
-		"name":        name,
-		"version":     version,
-		"source":      source,
+		"name":      name,
+		"version":   version,
+		"source":    source,
 		"checksums": checksums,
 	}
 

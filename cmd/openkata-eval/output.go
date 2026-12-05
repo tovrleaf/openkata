@@ -51,7 +51,7 @@ type JSONOutput struct {
 	Skill             string           `json:"skill"`
 	SkillVersion      string           `json:"skill_version"`
 	Timestamp         string           `json:"timestamp"`
-	Config            JSONOutputConfig  `json:"config"`
+	Config            JSONOutputConfig `json:"config"`
 	Threshold         int              `json:"threshold"`
 	Scenarios         []JSONScenario   `json:"scenarios"`
 	OverallPercentage float64          `json:"overall_percentage"`

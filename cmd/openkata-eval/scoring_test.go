@@ -7,13 +7,13 @@ import (
 
 func TestScoreScenario(t *testing.T) {
 	tests := []struct {
-		name       string
-		verdicts   []Verdict
-		criteria   *CriteriaFile
-		wantScore  int
-		wantMax    int
-		wantPct    float64
-		wantPass   bool
+		name      string
+		verdicts  []Verdict
+		criteria  *CriteriaFile
+		wantScore int
+		wantMax   int
+		wantPct   float64
+		wantPass  bool
 	}{
 		{
 			name: "all pass",

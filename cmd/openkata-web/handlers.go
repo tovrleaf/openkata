@@ -65,7 +65,7 @@ var fileArtifactMap = map[string]string{
 	"tasks.md":                 "/skills/spec-workflow/",
 	"Makefile":                 "/skills/makefile-conventions/",
 	"mk/":                      "/skills/makefile-conventions/",
-	"profiles/":               "/profiles/",
+	"profiles/":                "/profiles/",
 	"validation-report.md":     "/profiles/spec-validator/",
 }
 
