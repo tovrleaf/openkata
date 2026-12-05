@@ -25,9 +25,13 @@ probe_url() {
 }
 
 main() {
-  local unpushed missing=() tag code failed=0 renamed=0
+  local remote unpushed missing=() tag code failed=0 renamed=0
 
-  unpushed="$(comm -23 <(local_tags) <(remote_tags))"
+  if ! remote="$(remote_tags)"; then
+    echo "error: cannot read the tags on ${REMOTE}" >&2
+    exit 2
+  fi
+  unpushed="$(comm -23 <(local_tags) <(printf '%s\n' "${remote}"))"
   if [[ -n "${unpushed}" ]]; then
     echo "Tags that exist only in this clone (never pushed):"
     echo "${unpushed}" | sed 's/^/  /'
@@ -51,7 +55,7 @@ main() {
       echo "error: ${tag} answered ${code}" >&2
       exit 2
     fi
-  done < <(remote_tags)
+  done <<< "${remote}"
 
   if (( ${#missing[@]} > 0 )); then
     echo "Pushed tags whose files are not on ${SITE}:"

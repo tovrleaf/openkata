@@ -12,11 +12,14 @@ local_tags() {
     | grep -E "${TAG_RE}" | sort || true
 }
 
-# Prints the release tags on the remote, sorted.
+# Prints the release tags on the remote, sorted. Fails when the remote
+# cannot be read, so that is not taken for a remote without tags.
 remote_tags() {
-  git ls-remote --tags "${REMOTE}" \
+  local refs
+  refs="$(git ls-remote --tags "${REMOTE}" \
     'refs/tags/skills/*' 'refs/tags/rules/*' 'refs/tags/profiles/*' \
-    'refs/tags/v[0-9]*' \
+    'refs/tags/v[0-9]*')" || return
+  printf '%s\n' "${refs}" \
     | sed -e 's/^[^[:space:]]*[[:space:]]*refs\/tags\///' \
       -e 's/\^{}$//' \
     | grep -E "${TAG_RE}" | sort -u || true
