@@ -15,6 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	cloudwatchtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
+	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/tovrleaf/openkata/internal/analytics"
@@ -259,41 +260,33 @@ func fetchPaths(ctx context.Context, cfg aws.Config, cur *cursor) {
 		path string
 		bot  bool
 	}
+	// Without results, write nothing and keep the cursor, so the next run
+	// asks for this window again.
+	waitCtx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	resp, err := waitForQuery(waitCtx, client, startResp.QueryId, time.Second)
+	if err != nil {
+		log.Printf("logs query: %v", err)
+		return
+	}
 	agg := make(map[pathKey]int)
-	for {
-		time.Sleep(time.Second)
-		resp, err := client.GetQueryResults(ctx, &cloudwatchlogs.GetQueryResultsInput{
-			QueryId: startResp.QueryId,
-		})
-		if err != nil {
-			log.Printf("get query results: %v", err)
-			break
+	for _, row := range resp.Results {
+		var path, ua string
+		var count int
+		for _, field := range row {
+			if field.Field != nil && field.Value != nil {
+				switch *field.Field {
+				case "path":
+					path = *field.Value
+				case "ua":
+					ua = *field.Value
+				case "cnt":
+					fmt.Sscanf(*field.Value, "%d", &count)
+				}
+			}
 		}
-		if resp.Status == "Complete" || resp.Status == "Failed" || resp.Status == "Cancelled" {
-			if resp.Status != "Complete" {
-				log.Printf("logs query status: %s", resp.Status)
-				break
-			}
-			for _, row := range resp.Results {
-				var path, ua string
-				var count int
-				for _, field := range row {
-					if field.Field != nil && field.Value != nil {
-						switch *field.Field {
-						case "path":
-							path = *field.Value
-						case "ua":
-							ua = *field.Value
-						case "cnt":
-							fmt.Sscanf(*field.Value, "%d", &count)
-						}
-					}
-				}
-				if path != "" {
-					agg[pathKey{path: path, bot: isBot(ua)}] += count
-				}
-			}
-			break
+		if path != "" {
+			agg[pathKey{path: path, bot: isBot(ua)}] += count
 		}
 	}
 
@@ -306,6 +299,37 @@ func fetchPaths(ctx context.Context, cfg aws.Config, cur *cursor) {
 	writeJSON(pathsFile, results)
 	cur.Paths = end.Format(time.RFC3339)
 	log.Printf("paths: %d entries", len(results))
+}
+
+// queryTimeout bounds the wait for a Logs Insights query.
+const queryTimeout = 5 * time.Minute
+
+type queryResultsAPI interface {
+	GetQueryResults(ctx context.Context, in *cloudwatchlogs.GetQueryResultsInput, opts ...func(*cloudwatchlogs.Options)) (*cloudwatchlogs.GetQueryResultsOutput, error)
+}
+
+// waitForQuery polls a Logs Insights query every interval until it is
+// complete. Any status other than Scheduled or Running is an error, and so
+// is the end of ctx.
+func waitForQuery(ctx context.Context, client queryResultsAPI, id *string, every time.Duration) (*cloudwatchlogs.GetQueryResultsOutput, error) {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(every):
+		}
+		resp, err := client.GetQueryResults(ctx, &cloudwatchlogs.GetQueryResultsInput{QueryId: id})
+		if err != nil {
+			return nil, err
+		}
+		switch resp.Status {
+		case logstypes.QueryStatusComplete:
+			return resp, nil
+		case logstypes.QueryStatusScheduled, logstypes.QueryStatusRunning:
+		default:
+			return nil, fmt.Errorf("status %s", resp.Status)
+		}
+	}
 }
 
 func isBot(ua string) bool {
