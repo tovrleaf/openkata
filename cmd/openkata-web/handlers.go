@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -1138,11 +1139,7 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 	}
 
 	// Collect files
-	type fileEntry struct {
-		path string
-		data []byte
-	}
-	var files []fileEntry
+	var files []archiveFile
 
 	for _, obj := range resp.Contents {
 		key := *obj.Key
@@ -1166,7 +1163,7 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 		if err != nil {
 			continue
 		}
-		files = append(files, fileEntry{path: relPath, data: data})
+		files = append(files, archiveFile{path: relPath, data: data})
 	}
 
 	if len(files) == 0 {
@@ -1174,48 +1171,10 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 		return
 	}
 
-	// Generate checksums
-	checksums := make(map[string]string)
-	for _, f := range files {
-		h := sha256Sum(f.data)
-		checksums[f.path] = "sha256:" + h
+	if err := writeArchive(w, name, version, files); err != nil {
+		log.Printf("archive %s/%s %s: %v", artifactType, name, version, err)
+		return
 	}
-	checksumJSON, _ := json.MarshalIndent(checksums, "    ", "  ")
-
-	manifest := fmt.Sprintf(`{
-  "name": %q,
-  "version": %q,
-  "source": "github.com/tovrleaf/openkata",
-  "checksums": %s
-}
-`, name, version, string(checksumJSON))
-
-	// Stream tar.gz response
-	filename := fmt.Sprintf("%s-%s.tar.gz", name, version)
-	w.Header().Set("Content-Type", "application/gzip")
-	w.Header().Set("Content-Disposition", "attachment; filename="+filename)
-
-	gw := gzip.NewWriter(w)
-	defer gw.Close()
-	tw := tar.NewWriter(gw)
-	defer tw.Close()
-
-	for _, f := range files {
-		tw.WriteHeader(&tar.Header{
-			Name: name + "/" + f.path,
-			Size: int64(len(f.data)),
-			Mode: 0644,
-		})
-		tw.Write(f.data)
-	}
-
-	// Write .openkata-manifest.json
-	tw.WriteHeader(&tar.Header{
-		Name: name + "/.openkata-manifest.json",
-		Size: int64(len(manifest)),
-		Mode: 0644,
-	})
-	tw.Write([]byte(manifest))
 
 	// Increment download counter
 	incrementDownload(ctx, artifactType+"/"+name)
@@ -1260,11 +1219,7 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		version = info.Version
 	}
 
-	type fileEntry struct {
-		path string
-		data []byte
-	}
-	var files []fileEntry
+	var files []archiveFile
 
 	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -1279,7 +1234,7 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		if err != nil {
 			return nil
 		}
-		files = append(files, fileEntry{path: relPath, data: data})
+		files = append(files, archiveFile{path: relPath, data: data})
 		return nil
 	})
 
@@ -1288,12 +1243,27 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		return
 	}
 
+	if err := writeArchive(w, name, version, files); err != nil {
+		log.Printf("archive %s/%s %s: %v", artifactType, name, version, err)
+	}
+}
+
+type archiveFile struct {
+	path string
+	data []byte
+}
+
+// writeArchive streams name-version.tar.gz holding files under name/,
+// plus a .openkata-manifest.json with their checksums.
+func writeArchive(w http.ResponseWriter, name, version string, files []archiveFile) error {
 	checksums := make(map[string]string)
 	for _, f := range files {
 		checksums[f.path] = "sha256:" + sha256Sum(f.data)
 	}
-	checksumJSON, _ := json.MarshalIndent(checksums, "    ", "  ")
-
+	checksumJSON, err := json.MarshalIndent(checksums, "    ", "  ")
+	if err != nil {
+		return err
+	}
 	manifest := fmt.Sprintf(`{
   "name": %q,
   "version": %q,
@@ -1301,31 +1271,30 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
   "checksums": %s
 }
 `, name, version, string(checksumJSON))
+	files = append(files, archiveFile{path: ".openkata-manifest.json", data: []byte(manifest)})
 
 	filename := fmt.Sprintf("%s-%s.tar.gz", name, version)
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", "attachment; filename="+filename)
 
 	gw := gzip.NewWriter(w)
-	defer gw.Close()
 	tw := tar.NewWriter(gw)
-	defer tw.Close()
-
 	for _, f := range files {
-		tw.WriteHeader(&tar.Header{
+		if err := tw.WriteHeader(&tar.Header{
 			Name: name + "/" + f.path,
 			Size: int64(len(f.data)),
 			Mode: 0644,
-		})
-		tw.Write(f.data)
+		}); err != nil {
+			return err
+		}
+		if _, err := tw.Write(f.data); err != nil {
+			return err
+		}
 	}
-
-	tw.WriteHeader(&tar.Header{
-		Name: name + "/.openkata-manifest.json",
-		Size: int64(len(manifest)),
-		Mode: 0644,
-	})
-	tw.Write([]byte(manifest))
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return gw.Close()
 }
 
 func resolveLatestVersion(ctx context.Context, artifactType, name string) string {
