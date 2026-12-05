@@ -67,8 +67,13 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 
 		// Symlink skill into temp dir
 		skillLink := filepath.Join(tmpDir, "skill")
-		absSkill, _ := filepath.Abs(k.SkillPath)
-		os.Symlink(absSkill, skillLink)
+		absSkill, err := filepath.Abs(k.SkillPath)
+		if err == nil {
+			err = os.Symlink(absSkill, skillLink)
+		}
+		if err != nil {
+			return "", fmt.Errorf("linking skill: %w", err)
+		}
 
 		args = []string{"chat", "--agent", "eval-agent", "--no-interactive"}
 	}
@@ -77,6 +82,7 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 	}
 	cmd := exec.CommandContext(ctx, "kiro-cli", append(args, prompt)...)
 	cmd.Dir = dir
+	cmd.WaitDelay = 5 * time.Second
 
 	out, err := cmd.Output()
 	if err != nil {

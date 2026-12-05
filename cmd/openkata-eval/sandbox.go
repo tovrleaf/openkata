@@ -119,7 +119,9 @@ func (d *DockerSandbox) writeAgentConfig(name string) error {
 	tmp.Close()
 
 	// Ensure .kiro/agents/ exists in container
-	d.Executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/.kiro/agents")
+	if _, err := d.Executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/.kiro/agents"); err != nil {
+		return fmt.Errorf("create agent dir: %w", err)
+	}
 
 	// Copy agent config
 	if _, err := d.Executor.Run("docker", "cp", tmp.Name(), name+":/workspace/.kiro/agents/eval-agent.json"); err != nil {
@@ -222,7 +224,9 @@ func sandboxRun(d *DockerSandbox, skillPath string, scenario Scenario, prompt st
 
 // copySkillToContainer copies skill files into /workspace/skill/ in the container.
 func copySkillToContainer(executor CommandExecutor, name, skillPath string) error {
-	executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/skill")
+	if _, err := executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/skill"); err != nil {
+		return fmt.Errorf("create skill dir: %w", err)
+	}
 
 	// Copy SKILL.md
 	skillMD := filepath.Join(skillPath, "SKILL.md")

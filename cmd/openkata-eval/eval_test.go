@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestIntegrationNoSandbox(t *testing.T) {
@@ -235,5 +236,30 @@ func TestIntegrationExitCode(t *testing.T) {
 				t.Errorf("shouldExit() = %d, want %d", got, tt.wantExit)
 			}
 		})
+	}
+}
+
+func TestParsePathTrailingSlash(t *testing.T) {
+	tests := []struct {
+		in, skill, scenario string
+		mode                parseMode
+	}{
+		{"skills/x/", "skills/x", "", modeSkill},
+		{"skills/x/evals/scenario-0/", "skills/x", "scenario-0", modeScenario},
+	}
+	for _, tt := range tests {
+		skill, mode, scen := parsePath(tt.in)
+		if skill != tt.skill || mode != tt.mode || scen != tt.scenario {
+			t.Errorf("parsePath(%q) = %q %v %q, want %q %v %q", tt.in, skill, mode, scen, tt.skill, tt.mode, tt.scenario)
+		}
+	}
+}
+
+func TestNewCompleterBackend(t *testing.T) {
+	for backend, wantErr := range map[string]bool{"kiro": false, "http": false, "htp": true} {
+		_, err := newCompleter(Config{Backend: backend}, "m", time.Second)
+		if (err != nil) != wantErr {
+			t.Errorf("backend %q: err = %v, want error %v", backend, err, wantErr)
+		}
 	}
 }

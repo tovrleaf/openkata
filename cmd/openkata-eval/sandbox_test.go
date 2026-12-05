@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -161,5 +162,17 @@ func TestSandboxRunCallsDocker(t *testing.T) {
 	first := executor.commands[0]
 	if first[0] != "docker" || first[1] != "create" {
 		t.Errorf("first command = %v, want docker create", first[:2])
+	}
+}
+
+func TestSandboxMkdirFailure(t *testing.T) {
+	exec := newMockExecutor()
+	exec.errors["docker exec c mkdir -p /workspace/skill"] = errors.New("no container")
+	if err := copySkillToContainer(exec, "c", t.TempDir()); err == nil {
+		t.Error("copySkillToContainer: mkdir failure not reported")
+	}
+	exec.errors["docker exec c mkdir -p /workspace/.kiro/agents"] = errors.New("no container")
+	if err := (&DockerSandbox{Executor: exec}).writeAgentConfig("c"); err == nil || !strings.Contains(err.Error(), "no container") {
+		t.Errorf("writeAgentConfig: err = %v, want the mkdir failure", err)
 	}
 }

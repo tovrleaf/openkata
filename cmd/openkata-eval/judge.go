@@ -98,7 +98,7 @@ func judgeEval(completer Completer, agentResponse string, criteria *CriteriaFile
 
 // callJudge makes a single judge completion call and parses the JSON response.
 func callJudge(completer Completer, userMsg string) ([]Verdict, error) {
-	raw, err := completer.Complete(judgeSystemPrompt, userMsg)
+	raw, err := completeWithRetry(completer, judgeSystemPrompt, userMsg)
 	if err != nil {
 		return nil, err
 	}
@@ -110,40 +110,20 @@ func parseJudgeResponse(raw string) ([]Verdict, error) {
 	// Strip ANSI and header lines
 	cleaned := cleanKiroOutput(raw)
 
-	// Find first [ or {
-	start := -1
+	// Try each "[" in turn: prose before the array may hold brackets too.
+	// A decoder reads one value and ignores any text after it.
 	for i, c := range cleaned {
-		if c == '[' || c == '{' {
-			start = i
-			break
+		if c != '[' {
+			continue
 		}
-	}
-	if start == -1 {
-		if os.Getenv("OPENKATA_EVAL_DEBUG") != "" {
-			fmt.Fprintf(os.Stderr, "[debug] judge raw (%d bytes): %s\n", len(raw), raw)
-			fmt.Fprintf(os.Stderr, "[debug] judge cleaned (%d bytes): %s\n", len(cleaned), cleaned)
-		}
-		return nil, fmt.Errorf("no JSON found in judge response")
-	}
-
-	jsonStr := cleaned[start:]
-
-	// Try parsing as array first
-	var verdicts []Verdict
-	if err := json.Unmarshal([]byte(jsonStr), &verdicts); err == nil {
-		return verdicts, nil
-	}
-
-	// Try trimming after last ] or }
-	if end := strings.LastIndex(jsonStr, "]"); end >= 0 {
-		var v []Verdict
-		if err := json.Unmarshal([]byte(jsonStr[:end+1]), &v); err == nil {
-			return v, nil
+		var verdicts []Verdict
+		if err := json.NewDecoder(strings.NewReader(cleaned[i:])).Decode(&verdicts); err == nil && len(verdicts) > 0 {
+			return verdicts, nil
 		}
 	}
 
 	if os.Getenv("OPENKATA_EVAL_DEBUG") != "" {
-		fmt.Fprintf(os.Stderr, "[debug] judge json parse failed: %s\n", jsonStr)
+		fmt.Fprintf(os.Stderr, "[debug] judge raw (%d bytes): %s\n", len(raw), raw)
 	}
 	return nil, fmt.Errorf("failed to parse judge JSON")
 }

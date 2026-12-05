@@ -77,7 +77,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	if s.Sandbox && r.Sandbox != nil {
 		agentResponse, err = r.Sandbox(s, prompt)
 	} else {
-		agentResponse, err = r.completeWithRetry(prompt)
+		agentResponse, err = completeWithRetry(r.Completer, "", prompt)
 	}
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("agent completion: %w", err)
@@ -91,21 +91,23 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	return scoreScenario(s.Name, s.Description, verdicts, criteria), nil
 }
 
+// retryDelay is the wait before the second attempt; it doubles after.
+var retryDelay = time.Second
+
 // completeWithRetry retries on throttling errors with exponential backoff.
-func (r *Runner) completeWithRetry(prompt string) (string, error) {
-	var lastErr error
-	for attempt := 0; attempt < 3; attempt++ {
-		resp, err := r.Completer.Complete("", prompt)
-		if err == nil {
-			return resp, nil
+func completeWithRetry(c Completer, system, prompt string) (string, error) {
+	const attempts = 3
+	var err error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(retryDelay << (attempt - 1))
 		}
-		if !isThrottleError(err) {
-			return "", err
+		var resp string
+		if resp, err = c.Complete(system, prompt); err == nil || !isThrottleError(err) {
+			return resp, err
 		}
-		lastErr = err
-		time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)
 	}
-	return "", fmt.Errorf("throttled after 3 attempts: %w", lastErr)
+	return "", fmt.Errorf("throttled after %d attempts: %w", attempts, err)
 }
 
 // isThrottleError checks if an error indicates rate limiting.

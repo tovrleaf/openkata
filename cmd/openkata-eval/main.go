@@ -36,6 +36,14 @@ func main() {
 
 	targetPath := flag.Arg(0)
 	cfg := loadConfig(&flags)
+	// Create completers; an unknown backend is a usage error
+	timeout := time.Duration(cfg.DirectTimeout) * time.Second
+	agent, err := newCompleter(cfg, cfg.Model, timeout)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(2)
+	}
+	judge, _ := newCompleter(cfg, cfg.JudgeModel, timeout)
 
 	skillPath, mode, scenarioName := parsePath(targetPath)
 
@@ -98,11 +106,6 @@ func main() {
 		sandboxFn = NewSandboxRunner(cfg.Sandbox, skillPath)
 	}
 
-	// Create completers
-	timeout := time.Duration(cfg.DirectTimeout) * time.Second
-	agent := newCompleter(cfg, cfg.Model, timeout)
-	judge := newCompleter(cfg, cfg.JudgeModel, timeout)
-
 	// For kiro backend, agent calls use --agent eval-agent (direct mode)
 	if kc, ok := agent.(*KiroCompleter); ok {
 		kc.AgentMode = true
@@ -137,18 +140,20 @@ func main() {
 		skill := filepath.Base(skillPath)
 		if err := writeJSONOutput(cfg.Output, skill, skillPath, cfg, evalResult, direct); err != nil {
 			fmt.Fprintf(os.Stderr, "error writing output: %v\n", err)
+			os.Exit(1)
 		}
 	}
 
 	os.Exit(shouldExit(mode, evalResult))
 }
 
-// newCompleter creates the appropriate Completer based on config backend.
-func newCompleter(cfg Config, model string, timeout time.Duration) Completer {
+// newCompleter creates the Completer for the configured backend.
+func newCompleter(cfg Config, model string, timeout time.Duration) (Completer, error) {
 	switch cfg.Backend {
 	case "http":
-		return NewHTTPCompleter(cfg.HTTP.BaseURL, cfg.HTTP.APIKey, model, timeout)
-	default:
-		return NewKiroCompleter(model, timeout)
+		return NewHTTPCompleter(cfg.HTTP.BaseURL, cfg.HTTP.APIKey, model, timeout), nil
+	case "kiro":
+		return NewKiroCompleter(model, timeout), nil
 	}
+	return nil, fmt.Errorf("unknown backend %q: use kiro or http", cfg.Backend)
 }

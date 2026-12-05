@@ -253,7 +253,7 @@ const (
 
 // parsePath determines if the given path is a skill directory or a single scenario.
 func parsePath(path string) (skillPath string, mode parseMode, scenarioName string) {
-	// Check if path ends with a scenario directory pattern
+	path = filepath.Clean(path)
 	base := filepath.Base(path)
 	if strings.HasPrefix(base, "scenario-") {
 		// Single scenario mode: path is like skills/X/evals/scenario-0

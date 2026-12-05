@@ -2,11 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // fixedCompleter always returns the same response.
@@ -114,6 +116,8 @@ func TestRunnerConcurrencyLimit(t *testing.T) {
 }
 
 func TestRunnerThrottleRetry(t *testing.T) {
+	retryDelay = time.Millisecond
+	t.Cleanup(func() { retryDelay = time.Second })
 	skillDir := setupTestScenario(t, "scenario-0")
 
 	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "ok"}, {"name": "criterion-b", "pass": true, "reason": "ok"}]`
@@ -159,4 +163,31 @@ func (tc *throttlingCompleter) Complete(system, user string) (string, error) {
 		return "", fmt.Errorf("HTTP 429: rate limit exceeded")
 	}
 	return tc.response, nil
+}
+
+// seqCompleter returns its errors in turn, then one verdict.
+type seqCompleter struct {
+	errs  []error
+	calls int
+}
+
+func (s *seqCompleter) Complete(system, user string) (string, error) {
+	s.calls++
+	if s.calls <= len(s.errs) {
+		return "", s.errs[s.calls-1]
+	}
+	return `[{"name": "a", "pass": true, "reason": "ok"}]`, nil
+}
+
+func TestRetryNoSleepAfterLastAttempt(t *testing.T) {
+	retryDelay = 50 * time.Millisecond
+	t.Cleanup(func() { retryDelay = time.Second })
+	throttled := errors.New("HTTP 429")
+	c := &seqCompleter{errs: []error{throttled, throttled, throttled}}
+	start := time.Now()
+	_, err := completeWithRetry(c, "", "p")
+	// Sleeps 50ms and 100ms between the three attempts, none after.
+	if took := time.Since(start); err == nil || c.calls != 3 || took >= 300*time.Millisecond {
+		t.Errorf("err %v, calls %d, took %v; want error, 3 calls, under 300ms", err, c.calls, took)
+	}
 }
