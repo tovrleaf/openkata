@@ -51,8 +51,8 @@ func handleRedirect(w http.ResponseWriter, r *http.Request, artifactType, name s
 }
 
 var (
-	artifactLinks     map[string]string // name -> URL path
-	artifactLinksOnce sync.Once
+	artifactLinks   map[string]string // name -> URL path
+	artifactLinksMu sync.Mutex
 )
 
 // fileArtifactMap maps known file paths to the artifact that owns them.
@@ -74,14 +74,12 @@ var tabLinkMap = map[string]string{
 	"references/ACKNOWLEDGMENTS.md": "#acknowledgments",
 }
 
-func buildArtifactLinks() map[string]string {
+// buildArtifactLinks reads the index the pages use: the local file in
+// development, the bucket's in Lambda.
+func buildArtifactLinks(ctx context.Context) map[string]string {
 	links := make(map[string]string)
-	data, err := os.ReadFile("web/static/versions.json")
-	if err != nil {
-		return links
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return links
 	}
 	for _, artifactType := range []string{"skills", "rules", "profiles"} {
@@ -92,10 +90,14 @@ func buildArtifactLinks() map[string]string {
 	return links
 }
 
+// getArtifactLinks caches the links once it has some, so a failed read
+// is tried again on the next page.
 func getArtifactLinks() map[string]string {
-	artifactLinksOnce.Do(func() {
-		artifactLinks = buildArtifactLinks()
-	})
+	artifactLinksMu.Lock()
+	defer artifactLinksMu.Unlock()
+	if len(artifactLinks) == 0 {
+		artifactLinks = buildArtifactLinks(context.Background())
+	}
 	return artifactLinks
 }
 

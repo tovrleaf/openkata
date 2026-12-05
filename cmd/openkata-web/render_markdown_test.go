@@ -8,7 +8,6 @@ import (
 // withArtifactLinks replaces the artifact link index for one test.
 func withArtifactLinks(t *testing.T, links map[string]string) {
 	t.Helper()
-	artifactLinksOnce.Do(func() {})
 	orig := artifactLinks
 	artifactLinks = links
 	t.Cleanup(func() { artifactLinks = orig })
