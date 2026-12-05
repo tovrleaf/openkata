@@ -2,6 +2,7 @@ package versionindex
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -157,5 +158,36 @@ func TestMarshalOmitsEmptyOptionalFields(t *testing.T) {
 	}
 	if !bytes.HasSuffix(data, []byte("}\n")) {
 		t.Errorf("Marshal() = %q, want a trailing newline", data)
+	}
+}
+
+func TestCompare(t *testing.T) {
+	tests := []struct {
+		a, b string
+		want int
+	}{
+		{"1.0.0", "1.0.0", 0},
+		{"1.0.0", "1.0.1", -1},
+		{"1.1.0", "1.0.9", 1},
+		{"2.0.0", "1.9.9", 1},
+		{"0.1.0", "0.2.0", -1},
+		{"1.10.0", "1.9.0", 1},
+		{"1.9.10", "1.9.2", 1},
+		{"1.0", "1.0.0", 0},
+		{"1.0.1", "1.0", 1},
+	}
+	for _, tt := range tests {
+		if got := Compare(tt.a, tt.b); got != tt.want {
+			t.Errorf("Compare(%q, %q) = %d, want %d", tt.a, tt.b, got, tt.want)
+		}
+	}
+}
+
+func TestCompareSorts(t *testing.T) {
+	got := []string{"1.10.0", "1.9.0", "0.10.1", "1.2.0", "1.9.10", "1.9.2"}
+	slices.SortFunc(got, Compare)
+	want := []string{"0.10.1", "1.2.0", "1.9.0", "1.9.2", "1.9.10", "1.10.0"}
+	if !slices.Equal(got, want) {
+		t.Errorf("sorted = %v, want %v", got, want)
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -365,7 +366,7 @@ func listArtifactVersions(ctx context.Context, req mcp.CallToolRequest, artifact
 		return mcp.NewToolResultError(fmt.Sprintf("%s %q not found", paramName, name)), nil
 	}
 
-	sortVersions(versionList)
+	slices.SortFunc(versionList, versionindex.Compare)
 	out, _ := json.MarshalIndent(versionList, "", "  ")
 	return mcp.NewToolResultText(string(out)), nil
 }
@@ -487,28 +488,6 @@ func loadCounts(ctx context.Context, artifactType string) map[string]int {
 }
 
 // --- Helpers ---
-
-func sortVersions(vers []string) {
-	sort.Slice(vers, func(i, j int) bool {
-		a := parseVersion(vers[i])
-		b := parseVersion(vers[j])
-		for k := 0; k < 3; k++ {
-			if a[k] != b[k] {
-				return a[k] < b[k]
-			}
-		}
-		return false
-	})
-}
-
-func parseVersion(v string) [3]int {
-	parts := strings.Split(v, ".")
-	var result [3]int
-	for i := 0; i < 3 && i < len(parts); i++ {
-		result[i], _ = strconv.Atoi(parts[i])
-	}
-	return result
-}
 
 func strPtr(s string) *string { return &s }
 

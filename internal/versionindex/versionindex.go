@@ -4,8 +4,11 @@
 package versionindex
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 )
 
 // Index is the content of versions.json: one map of artifacts for each
@@ -93,4 +96,24 @@ func (i *Index) Marshal() ([]byte, error) {
 		return nil, err
 	}
 	return append(data, '\n'), nil
+}
+
+// Compare compares two versions such as 1.10.0 by number, part by part,
+// so 1.10.0 is newer than 1.9.0. It returns -1, 0 or 1, for use with
+// slices.SortFunc. A missing or non-numeric part counts as 0.
+func Compare(a, b string) int {
+	aParts, bParts := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(aParts) || i < len(bParts); i++ {
+		var ai, bi int
+		if i < len(aParts) {
+			ai, _ = strconv.Atoi(aParts[i])
+		}
+		if i < len(bParts) {
+			bi, _ = strconv.Atoi(bParts[i])
+		}
+		if c := cmp.Compare(ai, bi); c != 0 {
+			return c
+		}
+	}
+	return 0
 }

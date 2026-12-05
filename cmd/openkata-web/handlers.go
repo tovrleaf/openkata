@@ -122,7 +122,7 @@ func gitVersions(artifactType, name string) []string {
 // 1.9.0.
 func sortVersionsNewestFirst(versions []string) {
 	sort.SliceStable(versions, func(i, j int) bool {
-		return compareVersions(versions[i], versions[j]) > 0
+		return versionindex.Compare(versions[i], versions[j]) > 0
 	})
 }
 
@@ -686,7 +686,7 @@ func filterChangelogByVersion(raw []byte, version string) []byte {
 		if strings.HasPrefix(line, "## ") {
 			inSection = true
 			v := extractVersionFromHeading(line)
-			keep = v != "" && v != "Unreleased" && compareVersions(v, version) <= 0
+			keep = v != "" && v != "Unreleased" && versionindex.Compare(v, version) <= 0
 			if keep {
 				result = append(result, line)
 			}
@@ -712,29 +712,6 @@ func extractVersionFromHeading(line string) string {
 		return strings.TrimPrefix(parts[1], "v")
 	}
 	return ""
-}
-
-// compareVersions compares two semver-like version strings.
-// Returns -1 if a < b, 0 if a == b, 1 if a > b.
-func compareVersions(a, b string) int {
-	aParts := strings.Split(a, ".")
-	bParts := strings.Split(b, ".")
-	for i := 0; i < len(aParts) || i < len(bParts); i++ {
-		var ai, bi int
-		if i < len(aParts) {
-			ai, _ = strconv.Atoi(aParts[i])
-		}
-		if i < len(bParts) {
-			bi, _ = strconv.Atoi(bParts[i])
-		}
-		if ai < bi {
-			return -1
-		}
-		if ai > bi {
-			return 1
-		}
-	}
-	return 0
 }
 
 func stripFrontmatter(src []byte) []byte {

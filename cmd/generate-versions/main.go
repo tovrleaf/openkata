@@ -8,8 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -250,28 +248,6 @@ func parseFrontmatter(content string) (description, tags string) {
 		}
 	}
 	return
-}
-
-func sortVersions(versions []string) {
-	sort.Slice(versions, func(i, j int) bool {
-		a := parseVersion(versions[i])
-		b := parseVersion(versions[j])
-		for k := 0; k < 3; k++ {
-			if a[k] != b[k] {
-				return a[k] < b[k]
-			}
-		}
-		return false
-	})
-}
-
-func parseVersion(v string) [3]int {
-	parts := strings.Split(v, ".")
-	var result [3]int
-	for i := 0; i < 3 && i < len(parts); i++ {
-		result[i], _ = strconv.Atoi(parts[i])
-	}
-	return result
 }
 
 // loadEvalResults reads the eval reports in skills/<name>/evals/results/ and

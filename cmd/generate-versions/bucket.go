@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -43,7 +44,7 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) 
 				continue
 			}
 
-			sortVersions(versionList)
+			slices.SortFunc(versionList, versionindex.Compare)
 			latest := versionList[len(versionList)-1]
 			versionPrefix := artifactType + "/" + name + "/" + latest + "/"
 
