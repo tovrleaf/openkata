@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
@@ -168,7 +169,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 
 func listArtifacts(ctx context.Context, req mcp.CallToolRequest, artifactType string) (*mcp.CallToolResult, error) {
 	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, artifactType)
+	counts := loadCounts(ctx)
 	type entry struct {
 		Name        string `json:"name"`
 		Version     string `json:"version"`
@@ -423,14 +424,14 @@ func incrementCount(ctx context.Context, artifact string) {
 		Key: map[string]types.AttributeValue{
 			"artifact": &types.AttributeValueMemberS{Value: artifact},
 		},
-		UpdateExpression: strPtr("ADD downloads :inc"),
+		UpdateExpression: aws.String("ADD downloads :inc"),
 		ExpressionAttributeValues: map[string]types.AttributeValue{
 			":inc": &types.AttributeValueMemberN{Value: "1"},
 		},
 	})
 }
 
-func loadCounts(ctx context.Context, artifactType string) map[string]int {
+func loadCounts(ctx context.Context) map[string]int {
 	counts := make(map[string]int)
 	resp, err := dbClient.Scan(ctx, &dynamodb.ScanInput{
 		TableName: &table,
@@ -454,8 +455,6 @@ func loadCounts(ctx context.Context, artifactType string) map[string]int {
 }
 
 // --- Helpers ---
-
-func strPtr(s string) *string { return &s }
 
 func hasTag(tags, filter string) bool {
 	for _, t := range strings.Split(tags, ",") {

@@ -133,7 +133,7 @@ func listPrefixes(ctx context.Context, client bucketAPI, bucket, prefix string) 
 	resp, err := client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
 		Bucket:    &bucket,
 		Prefix:    &prefix,
-		Delimiter: strPtr("/"),
+		Delimiter: aws.String("/"),
 	})
 	if err != nil {
 		return nil, err

@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/tovrleaf/openkata/internal/evalresults"
@@ -130,23 +132,15 @@ func scanLocal(dir, mdFile string, add func(string, versionindex.Artifact)) {
 	}
 }
 
+// latestTag returns the newest version tagged for an artifact, such as
+// 1.0.0 for skills/create-adr/v1.0.0, or 0.0.0 when it has no tag.
 func latestTag(prefix string) string {
-	// Try to find latest git tag for this artifact
-	// Fall back to "0.0.0" if none found
-	cmd := fmt.Sprintf("git tag -l '%s/v*' --sort=version:refname | tail -1", prefix)
-	out, err := execCmd(cmd)
-	if err != nil || out == "" {
+	out, err := exec.Command("git", "tag", "-l", prefix+"/v*", "--sort=-version:refname").Output()
+	newest, _, _ := strings.Cut(string(out), "\n")
+	if err != nil || newest == "" {
 		return "0.0.0"
 	}
-	// Extract version from tag like "skills/create-adr/v1.0.0"
-	parts := strings.Split(strings.TrimSpace(out), "/")
-	v := parts[len(parts)-1]
-	return strings.TrimPrefix(v, "v")
-}
-
-func execCmd(cmd string) (string, error) {
-	out, err := execShell(cmd)
-	return strings.TrimSpace(string(out)), err
+	return strings.TrimPrefix(newest[strings.LastIndex(newest, "/")+1:], "v")
 }
 
 func runS3() {
@@ -187,9 +181,9 @@ func runS3() {
 
 	_, err = client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      &bucket,
-		Key:         strPtr("versions.json"),
+		Key:         aws.String("versions.json"),
 		Body:        bytes.NewReader(data),
-		ContentType: strPtr("application/json"),
+		ContentType: aws.String("application/json"),
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "upload: %v\n", err)
@@ -279,5 +273,3 @@ func loadEvalResults(skillDir, currentVersion string) map[string]versionindex.Mo
 	})
 	return evalresults.ForVersion(files, currentVersion)
 }
-
-func strPtr(s string) *string { return &s }
