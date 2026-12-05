@@ -29,10 +29,7 @@ func TestIntegrationNoSandbox(t *testing.T) {
 		SkillPath:   skillPath,
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
@@ -84,10 +81,7 @@ func TestIntegrationPartialFail(t *testing.T) {
 		SkillPath:   skillPath,
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 
 	r := results[0]
 	if r.Score != 10 {
@@ -134,10 +128,7 @@ func TestIntegrationWithSandboxRunner(t *testing.T) {
 		Sandbox:     mockSandbox,
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
@@ -166,10 +157,7 @@ func TestIntegrationJSONOutput(t *testing.T) {
 		SkillPath:   skillPath,
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 
 	eval := computeOverall(results, 95)
 

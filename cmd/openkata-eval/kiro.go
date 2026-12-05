@@ -39,12 +39,7 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 	defer cancel()
 
 	args := []string{"chat", "--no-interactive"}
-	if k.Model != "" {
-		args = append(args, "--model", k.Model)
-	}
-
-	var cmd *exec.Cmd
-	var cleanupDir string
+	var dir string
 
 	if k.AgentMode && k.SkillPath != "" {
 		// Create temp dir with .kiro/agents/eval-agent.json
@@ -52,11 +47,11 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("creating temp dir: %w", err)
 		}
-		cleanupDir = tmpDir
+		defer os.RemoveAll(tmpDir)
+		dir = tmpDir
 
 		agentDir := filepath.Join(tmpDir, ".kiro", "agents")
 		if err := os.MkdirAll(agentDir, 0755); err != nil {
-			os.RemoveAll(tmpDir)
 			return "", fmt.Errorf("creating agent dir: %w", err)
 		}
 
@@ -67,7 +62,6 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 		}
 		data, _ := json.Marshal(agentCfg)
 		if err := os.WriteFile(filepath.Join(agentDir, "eval-agent.json"), data, 0644); err != nil {
-			os.RemoveAll(tmpDir)
 			return "", fmt.Errorf("writing agent config: %w", err)
 		}
 
@@ -76,25 +70,15 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 		absSkill, _ := filepath.Abs(k.SkillPath)
 		os.Symlink(absSkill, skillLink)
 
-		args = append([]string{"chat", "--agent", "eval-agent", "--no-interactive"}, args[2:]...)
-		if k.Model != "" {
-			args = []string{"chat", "--agent", "eval-agent", "--no-interactive", "--model", k.Model}
-		} else {
-			args = []string{"chat", "--agent", "eval-agent", "--no-interactive"}
-		}
-		args = append(args, prompt)
-
-		cmd = exec.CommandContext(ctx, "kiro-cli", args...)
-		cmd.Dir = tmpDir
-	} else {
-		args = append(args, prompt)
-		cmd = exec.CommandContext(ctx, "kiro-cli", args...)
+		args = []string{"chat", "--agent", "eval-agent", "--no-interactive"}
 	}
+	if k.Model != "" {
+		args = append(args, "--model", k.Model)
+	}
+	cmd := exec.CommandContext(ctx, "kiro-cli", append(args, prompt)...)
+	cmd.Dir = dir
 
 	out, err := cmd.Output()
-	if cleanupDir != "" {
-		os.RemoveAll(cleanupDir)
-	}
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {
 			return "", fmt.Errorf("kiro-cli timed out after %s", k.Timeout)

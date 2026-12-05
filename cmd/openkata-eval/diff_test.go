@@ -70,10 +70,6 @@ func TestComputeDiff(t *testing.T) {
 	if len(diff.Deleted) != 1 || diff.Deleted[0] != "deleted.txt" {
 		t.Errorf("Deleted = %v, want [deleted.txt]", diff.Deleted)
 	}
-
-	if len(diff.Unchanged) != 1 || diff.Unchanged[0] != "keep.txt" {
-		t.Errorf("Unchanged = %v, want [keep.txt]", diff.Unchanged)
-	}
 }
 
 func TestComputeDiffNoChanges(t *testing.T) {
@@ -83,9 +79,6 @@ func TestComputeDiffNoChanges(t *testing.T) {
 	if len(diff.Added) != 0 || len(diff.Modified) != 0 || len(diff.Deleted) != 0 {
 		t.Errorf("expected no changes, got added=%d modified=%d deleted=%d",
 			len(diff.Added), len(diff.Modified), len(diff.Deleted))
-	}
-	if len(diff.Unchanged) != 1 {
-		t.Errorf("Unchanged = %d, want 1", len(diff.Unchanged))
 	}
 }
 

@@ -121,11 +121,7 @@ func main() {
 		Sandbox:     sandboxFn,
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(1)
-	}
+	results := runner.Run(scenarios)
 
 	// Compute overall
 	evalResult := computeOverall(results, cfg.Threshold)

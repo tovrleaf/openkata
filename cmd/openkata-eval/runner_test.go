@@ -73,10 +73,7 @@ func TestRunnerOrdering(t *testing.T) {
 		{Dir: scen1Dir, Name: "scenario-1", Description: "Second"},
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 
 	if len(results) != 2 {
 		t.Fatalf("len(results) = %d, want 2", len(results))
@@ -107,10 +104,7 @@ func TestRunnerConcurrencyLimit(t *testing.T) {
 		{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0", Description: "Test"},
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
 	}
@@ -143,10 +137,7 @@ func TestRunnerThrottleRetry(t *testing.T) {
 		{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0", Description: "Retry test"},
 	}
 
-	results, err := runner.Run(scenarios)
-	if err != nil {
-		t.Fatalf("Run() error: %v", err)
-	}
+	results := runner.Run(scenarios)
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
 	}

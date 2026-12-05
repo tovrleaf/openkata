@@ -16,10 +16,9 @@ type FileEntry struct {
 
 // DiffSummary describes workspace changes.
 type DiffSummary struct {
-	Added     []FileEntry
-	Modified  []FileEntry
-	Deleted   []string
-	Unchanged []string
+	Added    []FileEntry
+	Modified []FileEntry
+	Deleted  []string
 }
 
 // snapshotDir reads all files recursively into a map of relative path → content.
@@ -51,8 +50,6 @@ func computeDiff(before, after map[string]string) DiffSummary {
 			diff.Added = append(diff.Added, FileEntry{Path: path, Content: content})
 		} else if content != prev {
 			diff.Modified = append(diff.Modified, FileEntry{Path: path, Content: content})
-		} else {
-			diff.Unchanged = append(diff.Unchanged, path)
 		}
 	}
 
@@ -65,7 +62,6 @@ func computeDiff(before, after map[string]string) DiffSummary {
 	sort.Slice(diff.Added, func(i, j int) bool { return diff.Added[i].Path < diff.Added[j].Path })
 	sort.Slice(diff.Modified, func(i, j int) bool { return diff.Modified[i].Path < diff.Modified[j].Path })
 	sort.Strings(diff.Deleted)
-	sort.Strings(diff.Unchanged)
 
 	return diff
 }
