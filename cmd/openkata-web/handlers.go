@@ -293,6 +293,20 @@ func loadVersionsJSON(ctx context.Context) []byte {
 	return data
 }
 
+// loadIndex returns the parsed versions.json, or nil when it cannot be
+// read.
+func loadIndex(ctx context.Context) *versionindex.Index {
+	data := loadVersionsJSON(ctx)
+	if data == nil {
+		return nil
+	}
+	idx, err := versionindex.Parse(data)
+	if err != nil {
+		return nil
+	}
+	return idx
+}
+
 func loadSkillsList(ctx context.Context) []templates.SkillEntry {
 	return loadArtifactList(ctx, "skills")
 }
@@ -324,13 +338,8 @@ func loadDownloadCounts(ctx context.Context) map[string]int {
 }
 
 func loadArtifactList(ctx context.Context, artifactType string) []templates.SkillEntry {
-	data := loadVersionsJSON(ctx)
-	if data == nil {
-		return nil
-	}
-
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return nil
 	}
 	artifacts := idx.Of(artifactType)
@@ -404,35 +413,19 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		return nil
 	}
 
-	if version == "" {
-		version = resolveLatestVersion(ctx, artifactType, name)
-		if version == "" {
-			return nil
-		}
-	}
-
-	// Get metadata from versions.json
-	key := "versions.json"
-	resp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: &bucket,
-		Key:    &key,
-	})
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return nil
 	}
 	info, ok := idx.Of(artifactType)[name]
 	if !ok {
 		return nil
+	}
+	if version == "" {
+		version = info.Version
+		if version == "" {
+			return nil
+		}
 	}
 
 	// List files in the artifact prefix
@@ -1097,7 +1090,9 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 
 	// Resolve latest version if not specified
 	if version == "" {
-		version = resolveLatestVersion(ctx, artifactType, name)
+		if idx := loadIndex(ctx); idx != nil {
+			version = idx.Of(artifactType)[name].Version
+		}
 		if version == "" {
 			http.NotFound(w, r)
 			return
@@ -1178,13 +1173,8 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 	}
 
 	if version == "" {
-		data := loadVersionsJSON(r.Context())
-		if data == nil {
-			http.NotFound(w, r)
-			return
-		}
-		idx, err := versionindex.Parse(data)
-		if err != nil {
+		idx := loadIndex(r.Context())
+		if idx == nil {
 			http.NotFound(w, r)
 			return
 		}
@@ -1272,28 +1262,6 @@ func writeArchive(w http.ResponseWriter, name, version string, files []archiveFi
 		return err
 	}
 	return gw.Close()
-}
-
-func resolveLatestVersion(ctx context.Context, artifactType, name string) string {
-	key := "versions.json"
-	resp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: &bucket,
-		Key:    &key,
-	})
-	if err != nil {
-		return ""
-	}
-	defer resp.Body.Close()
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return ""
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
-		return ""
-	}
-	return idx.Of(artifactType)[name].Version
 }
 
 func incrementDownload(ctx context.Context, artifact string) {
