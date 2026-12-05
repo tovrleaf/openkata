@@ -13,3 +13,5 @@
   artifact has the tag asked for
 - The skills list shows benchmark models in the same order on every
   load, and a tie for the best score always names the same model
+- Paths below the catalog and getting-started pages, such as
+  `/catalog/x`, show "not found" instead of the page

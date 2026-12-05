@@ -1188,3 +1188,25 @@ func TestLoadArtifactListModelOrder(t *testing.T) {
 		}
 	}
 }
+
+// Fixed pages answer only at their own path, not at any path below it.
+func TestFixedPagesExactPath(t *testing.T) {
+	tests := []struct {
+		handler http.HandlerFunc
+		page    string
+	}{
+		{handleHome, "/"},
+		{handleCatalog, "/catalog/"},
+		{handleGettingStarted, "/getting-started/"},
+		{handleDesignSystem, "/design-system/"},
+	}
+	for _, tt := range tests {
+		for path, want := range map[string]int{tt.page: 200, tt.page + "x": 404, tt.page + "x/y": 404} {
+			rec := httptest.NewRecorder()
+			tt.handler(rec, httptest.NewRequest("GET", path, nil))
+			if rec.Code != want {
+				t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
+			}
+		}
+	}
+}

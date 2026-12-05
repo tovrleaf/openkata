@@ -22,6 +22,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/a-h/templ"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -162,24 +163,22 @@ func bucketVersions(ctx context.Context, artifactType, name string) []string {
 	return versions
 }
 
-func handleHome(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
+var (
+	handleHome           = fixedPage("/", templates.Home())
+	handleCatalog        = fixedPage("/catalog/", templates.Catalog())
+	handleGettingStarted = fixedPage("/getting-started/", templates.GettingStarted())
+	handleDesignSystem   = fixedPage("/design-system/", templates.DesignSystem())
+)
+
+// fixedPage serves page at path and "not found" at any path below it.
+func fixedPage(path string, page templ.Component) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != path {
+			http.NotFound(w, r)
+			return
+		}
+		page.Render(r.Context(), w)
 	}
-	templates.Home().Render(r.Context(), w)
-}
-
-func handleCatalog(w http.ResponseWriter, r *http.Request) {
-	templates.Catalog().Render(r.Context(), w)
-}
-
-func handleGettingStarted(w http.ResponseWriter, r *http.Request) {
-	templates.GettingStarted().Render(r.Context(), w)
-}
-
-func handleDesignSystem(w http.ResponseWriter, r *http.Request) {
-	templates.DesignSystem().Render(r.Context(), w)
 }
 
 func handleSkills(w http.ResponseWriter, r *http.Request) {
