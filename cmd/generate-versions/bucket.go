@@ -26,21 +26,24 @@ type bucketAPI interface {
 // buildIndexFromBucket builds the index from what is published in the
 // bucket: for each artifact its newest version folder, with the description
 // and tags from its main file and, for a skill, the tessl score and the eval
-// results, all read from that version's own files. Things that cannot be
-// read are left out and reported on stderr.
-func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) *versionindex.Index {
+// results, all read from that version's own files. A failed listing is an
+// error, since it would leave out whole artifacts. Eval reports that
+// cannot be read are left out and reported on stderr.
+func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) (*versionindex.Index, error) {
 	versions := versionindex.New()
 
 	for _, artifactType := range []string{"skills", "rules", "profiles"} {
 		names, err := listPrefixes(ctx, client, bucket, artifactType+"/")
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "listing %s: %v\n", artifactType, err)
-			continue
+			return nil, fmt.Errorf("listing %s: %w", artifactType, err)
 		}
 
 		for _, name := range names {
 			versionList, err := listPrefixes(ctx, client, bucket, artifactType+"/"+name+"/")
-			if err != nil || len(versionList) == 0 {
+			if err != nil {
+				return nil, fmt.Errorf("listing %s/%s: %w", artifactType, name, err)
+			}
+			if len(versionList) == 0 {
 				continue
 			}
 
@@ -74,7 +77,7 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) 
 			}
 		}
 	}
-	return versions
+	return versions, nil
 }
 
 // readTesslScore returns the score from the version's tessl plugin file and

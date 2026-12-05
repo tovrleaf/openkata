@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -167,22 +168,27 @@ func runS3() {
 	}
 
 	client := s3.NewFromConfig(cfg)
-	versions := buildIndexFromBucket(ctx, client, bucket)
-
-	data, _ := versions.Marshal()
+	// Stop before the upload: a partial index would replace the live one.
+	versions, err := buildIndexFromBucket(ctx, client, bucket)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
+	data, err := versions.Marshal()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "marshal: %v\n", err)
+		os.Exit(1)
+	}
 
 	if err := os.WriteFile(outPath, data, 0644); err != nil {
 		fmt.Fprintf(os.Stderr, "write: %v\n", err)
 		os.Exit(1)
 	}
 
-	// Upload to S3
-	f, _ := os.Open(outPath)
-	defer f.Close()
 	_, err = client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      &bucket,
 		Key:         strPtr("versions.json"),
-		Body:        f,
+		Body:        bytes.NewReader(data),
 		ContentType: strPtr("application/json"),
 	})
 	if err != nil {
