@@ -436,7 +436,7 @@ func (g *gitRunner) firstParent(rangeArg string) ([]commit, error) {
 	}
 
 	// Commits that change a shipped path.
-	args := []string{"log", "--first-parent", "--diff-merges=first-parent", "--format=%H", rangeArg, "--"}
+	args := []string{"log", "--first-parent", "--diff-merges=first-parent", "--no-patch", "--format=%H", rangeArg, "--"}
 	out, err = g.run(nil, append(args, ShippedPaths...)...)
 	if err != nil {
 		return nil, err

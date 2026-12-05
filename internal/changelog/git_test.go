@@ -463,3 +463,26 @@ func TestReleasesWithBase(t *testing.T) {
 		}
 	})
 }
+
+// A merge's patch can hold an earlier commit's hash as a word. That
+// commit must not be marked shipped for it.
+func TestFirstParentShippedIgnoresPatchText(t *testing.T) {
+	r := newRepo(t)
+	r.commit("2026-01-02", "docs: notes", map[string]string{"docs/a.md": "a"})
+	docs := r.git("", "rev-parse", "HEAD")
+	r.merge("2026-01-03", "feat: x", map[string]string{"cmd/x.go": "x " + docs + "\n"})
+
+	g, err := newGitRunner(r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commits, err := g.firstParent("HEAD~2..HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range commits {
+		if want := c.hash != docs; c.shipped != want {
+			t.Errorf("%s %q shipped = %v, want %v", c.hash[:7], c.subject, c.shipped, want)
+		}
+	}
+}
