@@ -106,6 +106,8 @@ for branch names, commit messages, and the `Assisted-by`
 trailer. See the `commit-conventions` skill for the full
 commit workflow.
 
+- If `HC_TERMINAL_ID` is set, you are in the Herdr app: read and
+  follow [`HERDR.md`](HERDR.md) before you create a branch
 - Do not push without explicit user confirmation
 - Do not force push without explaining the impact first
 - Commit freely when asked, but pushing is a separate action
