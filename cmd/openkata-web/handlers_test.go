@@ -996,6 +996,8 @@ func TestHandleStatsDetail(t *testing.T) {
 	os.WriteFile(".local/stats/download-events.json", []byte(`[
 		{"artifact":"skills/create-adr","version":"1.0.0","source":"web","client":"browser","country":"FI","timestamp":"2026-06-10T00:00:00Z"},
 		{"artifact":"skills/create-adr","version":"1.1.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-11T00:00:00Z"},
+		{"artifact":"skills/create-adr","version":"1.10.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-12T00:00:00Z"},
+		{"artifact":"skills/create-adr","version":"1.9.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-12T00:00:00Z"},
 		{"artifact":"rules/bash-style","version":"1.0.0","source":"web","client":"curl","country":"FI","timestamp":"2026-06-12T00:00:00Z"}
 	]`), 0o644)
 
@@ -1013,6 +1015,10 @@ func TestHandleStatsDetail(t *testing.T) {
 		}
 		if strings.Contains(body, "bash-style") {
 			t.Error("handleStatsDetail() should not contain other artifacts")
+		}
+		// Newest first by number: 1.10.0 is newer than 1.9.0.
+		if i, j := strings.Index(body, ">1.10.0<"), strings.Index(body, ">1.9.0<"); i < 0 || i > j {
+			t.Errorf("versions not newest first: 1.10.0 at %d, 1.9.0 at %d", i, j)
 		}
 	})
 

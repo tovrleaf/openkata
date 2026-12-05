@@ -1532,7 +1532,7 @@ func handleStatsDetail(w http.ResponseWriter, r *http.Request) {
 	for v := range versionsSet {
 		versions = append(versions, v)
 	}
-	sort.Sort(sort.Reverse(sort.StringSlice(versions)))
+	sortVersionsNewestFirst(versions)
 
 	clientCounts := make(map[string]int)
 	countryCounts := make(map[string]int)
