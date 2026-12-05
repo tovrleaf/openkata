@@ -1220,14 +1220,17 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 	// Increment download counter
 	incrementDownload(ctx, artifactType+"/"+name)
 
-	// Record analytics event
-	analytics.RecordDownload(ctx, dbClient, analytics.Event{
-		Artifact: artifactType + "/" + name,
-		Version:  version,
-		Source:   "web",
-		Client:   analytics.ParseClient(r.Header.Get("User-Agent")),
-		Country:  r.Header.Get("CloudFront-Viewer-Country"),
-	})
+	// A nil *dynamodb.Client passes RecordDownload's nil check as an
+	// interface, so check it here.
+	if dbClient != nil {
+		analytics.RecordDownload(ctx, dbClient, analytics.Event{
+			Artifact: artifactType + "/" + name,
+			Version:  version,
+			Source:   "web",
+			Client:   analytics.ParseClient(r.Header.Get("User-Agent")),
+			Country:  r.Header.Get("CloudFront-Viewer-Country"),
+		})
+	}
 }
 
 func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, name, version string) {
