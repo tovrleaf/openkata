@@ -766,40 +766,21 @@ func stripFirstH1(html string) string {
 	return html[:start] + html[cut:]
 }
 
+// artifactMarkdown renders artifact files. Goldmark is safe for
+// concurrent use, so one instance serves every request.
+var artifactMarkdown = goldmark.New(
+	goldmark.WithExtensions(extension.Table),
+	goldmark.WithRendererOptions(html.WithUnsafe()),
+)
+
+// renderMarkdown renders like renderMarkdownFull, without the first <h1>.
 func renderMarkdown(src []byte, self ...string) string {
-	src = stripFrontmatter(src)
-
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.Table),
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-	)
-
-	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
-		return ""
-	}
-
-	selfName := ""
-	if len(self) > 0 {
-		selfName = self[0]
-	}
-	output := addTargetBlankToExternalLinks(buf.String())
-	output = linkArtifactReferences(output, selfName)
-	return stripFirstH1(output)
+	return stripFirstH1(renderMarkdownFull(src, self...))
 }
 
 func renderMarkdownFull(src []byte, self ...string) string {
-	src = stripFrontmatter(src)
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.Table),
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-	)
 	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
+	if err := artifactMarkdown.Convert(stripFrontmatter(src), &buf); err != nil {
 		return ""
 	}
 	selfName := ""
