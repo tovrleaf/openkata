@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 var (
@@ -200,7 +202,8 @@ func standIn(c commit) string {
 	if title == "" {
 		return ""
 	}
-	return strings.ToUpper(title[:1]) + title[1:]
+	first, size := utf8.DecodeRuneInString(title)
+	return string(unicode.ToUpper(first)) + title[size:]
 }
 
 // Generate writes the changelog at opt.Commit: CHANGELOG.md as it is in

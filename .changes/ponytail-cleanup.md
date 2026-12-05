@@ -7,3 +7,5 @@
   a file cannot be read, and installs every file of a large artifact
 - The MCP server tries again to read the list of artifacts when it
   could not read it at start-up
+- Changelog entries that start with a letter such as "é" or an emoji
+  show it whole instead of as broken characters
