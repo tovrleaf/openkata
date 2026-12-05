@@ -41,7 +41,7 @@ main() {
   # Site tags (vX.Y.Z) have no files in the bucket to look for.
   while read -r tag; do
     [[ "${tag}" == */* ]] || continue
-    if ! code="$(curl -s -o /dev/null -w '%{http_code}' \
+    if ! code="$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' \
       "$(probe_url "${tag}")")"; then
       echo "error: cannot reach ${SITE}" >&2
       exit 2

@@ -184,3 +184,73 @@ func TestWorktreeRemoveKeepsUnmerged(t *testing.T) {
 		t.Error("branch gone")
 	}
 }
+
+// writeFiles writes each file under dir, making its folders.
+func writeFiles(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for path, content := range files {
+		full := filepath.Join(dir, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A file without a status line is still listed, and so are those after it.
+func TestListWithoutStatus(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"docs/adr/0001-a.md":   "# 1. First\n",
+		"docs/adr/0002-b.md":   "status: ACCEPTED\n# 2. Second\n",
+		"specs/0001-a/spec.md": "# First spec\n",
+		"specs/0002-b/spec.md": "status: Done\n# Second spec\n",
+	})
+	for script, want := range map[string][]string{
+		"list-adrs.sh":  {"First", "Second"},
+		"list-specs.sh": {"First spec", "Second spec"},
+	} {
+		out, code := run(t, dir, script)
+		for _, w := range want {
+			if code != 0 || !strings.Contains(out, w) {
+				t.Errorf("%s: exit %d, %q missing from:\n%s", script, code, w, out)
+			}
+		}
+	}
+}
+
+// Criteria without scores fail the check by name instead of stopping it.
+func TestCheckEvalWeightsNoScores(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"skills/a/evals/s0/criteria.json": `{"checklist": []}`,
+		"skills/b/evals/s0/criteria.json": `{"checklist": [{"max_score": 60}, {"max_score": 40}]}`,
+		"skills/c/evals/s0/criteria.json": `{"checklist": [{"max_score": 50}]}`,
+	})
+	out, code := run(t, dir, "check-eval-weights.sh")
+	if code != 1 || !strings.Contains(out, "skills/a/evals/s0 — sum=0") ||
+		!strings.Contains(out, "skills/c/evals/s0 — sum=50") || strings.Contains(out, "skills/b") {
+		t.Errorf("exit %d, output:\n%s", code, out)
+	}
+}
+
+// A percent sign in a name is printed as it is.
+func TestListRulesPercent(t *testing.T) {
+	for _, kind := range []string{"rules", "profiles"} {
+		dir := t.TempDir()
+		git(t, dir, "init", "-q", "-b", "main")
+		files := map[string]string{".agents/rules/50%sx/RULE.md": "x"}
+		if kind == "profiles" {
+			files = map[string]string{".agents/profiles/50%sx.md": "x"}
+		}
+		writeFiles(t, dir, files)
+		git(t, dir, "add", "-A")
+		git(t, dir, "commit", "-q", "-m", "one")
+		out, code := run(t, dir, "list-"+kind+".sh")
+		if code != 0 || !strings.Contains(out, "50%sx") {
+			t.Errorf("%s: exit %d, output:\n%q", kind, code, out)
+		}
+	}
+}

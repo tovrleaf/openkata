@@ -17,9 +17,9 @@ else
 fi
 
 while IFS= read -r file; do
-  sum=$(grep '"max_score":' "${file}" \
-    | sed 's/.*"max_score": //' \
-    | awk '{s+=$1} END {print s}')
+  # Every "max_score": N in the file, added up; 0 when there is none
+  sum="$(awk -F'"max_score": *' \
+    '{ for (i = 2; i <= NF; i++) s += $i } END { print s + 0 }' "${file}")"
 
   if [[ "${sum}" != "100" ]]; then
     scenario=$(dirname "${file}")
