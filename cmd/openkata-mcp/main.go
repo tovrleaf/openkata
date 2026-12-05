@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -217,6 +218,10 @@ func profileVersionsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 	return listArtifactVersions(ctx, req, "profiles", "profile")
 }
 
+// versionPattern is a version number. The version becomes part of the S3
+// prefix, so anything else could select other files.
+var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+
 func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType, paramName string) (*mcp.CallToolResult, error) {
 	name, err := req.RequireString(paramName)
 	if err != nil {
@@ -226,6 +231,9 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 	version := ""
 	if v, err := req.RequireString("version"); err == nil {
 		version = v
+	}
+	if version != "" && !versionPattern.MatchString(version) {
+		return mcp.NewToolResultError(fmt.Sprintf("version %q is not a version number such as 1.2.0", version)), nil
 	}
 
 	// Resolve version

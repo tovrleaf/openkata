@@ -358,3 +358,17 @@ func TestIndexLoadsAgainAfterFailure(t *testing.T) {
 		t.Errorf("after the index appears: %s", text)
 	}
 }
+
+// The version goes into the S3 prefix and the analytics table, so only a
+// version number is accepted.
+func TestInstallRejectsBadVersion(t *testing.T) {
+	useFakeAWS(t, &fakeAWS{objects: map[string]string{
+		"skills/beta/1.10.0/SKILL.md":     "# Beta\n",
+		"skills/beta/1.10.0/evals/x.json": "eval fixture",
+	}}, testIndex())
+	for _, v := range []string{"1.10.0/evals"} {
+		if text, isErr := call(t, installSkillHandler, map[string]any{"skill": "beta", "version": v}); !isErr {
+			t.Errorf("version %q: want an error, got %.120s", v, text)
+		}
+	}
+}
