@@ -23,8 +23,10 @@ import (
 // fakeAWS serves the S3 and DynamoDB calls the handlers make: a bucket of
 // objects and a download count table.
 type fakeAWS struct {
-	objects map[string]string
-	counts  map[string]int
+	objects  map[string]string
+	counts   map[string]int
+	denied   map[string]bool // keys whose reads are refused
+	pageSize int             // keys per listing page, 0 for one page
 }
 
 func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +51,12 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimPrefix(r.URL.Path, "/test-bucket")
 	key = strings.TrimPrefix(key, "/")
 	if r.URL.Query().Get("list-type") == "2" {
-		f.list(w, r.URL.Query().Get("prefix"), r.URL.Query().Get("delimiter"))
+		f.list(w, r.URL.Query().Get("prefix"), r.URL.Query().Get("delimiter"), r.URL.Query().Get("continuation-token"))
+		return
+	}
+	if f.denied[key] {
+		w.WriteHeader(http.StatusForbidden)
+		io.WriteString(w, `<Error><Code>AccessDenied</Code></Error>`)
 		return
 	}
 	body, ok := f.objects[key]
@@ -61,7 +68,7 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, body)
 }
 
-func (f *fakeAWS) list(w http.ResponseWriter, prefix, delim string) {
+func (f *fakeAWS) list(w http.ResponseWriter, prefix, delim, token string) {
 	type obj struct {
 		Key string `xml:"Key"`
 	}
@@ -73,6 +80,7 @@ func (f *fakeAWS) list(w http.ResponseWriter, prefix, delim string) {
 		Name           string   `xml:"Name"`
 		Prefix         string   `xml:"Prefix"`
 		IsTruncated    bool     `xml:"IsTruncated"`
+		NextToken      string   `xml:"NextContinuationToken,omitempty"`
 		Contents       []obj    `xml:"Contents"`
 		CommonPrefixes []cp     `xml:"CommonPrefixes"`
 	}{Name: "test-bucket", Prefix: prefix}
@@ -93,6 +101,13 @@ func (f *fakeAWS) list(w http.ResponseWriter, prefix, delim string) {
 				out.CommonPrefixes = append(out.CommonPrefixes, cp{p})
 			}
 			continue
+		}
+		if k <= token {
+			continue
+		}
+		if f.pageSize > 0 && len(out.Contents) == f.pageSize {
+			out.IsTruncated, out.NextToken = true, out.Contents[len(out.Contents)-1].Key
+			break
 		}
 		out.Contents = append(out.Contents, obj{k})
 	}
@@ -303,4 +318,28 @@ func TestVersionsHandlers(t *testing.T) {
 	if _, isErr := call(t, ruleVersionsHandler, map[string]any{"rule": "nope"}); !isErr {
 		t.Error("unknown rule: want error")
 	}
+}
+
+func TestInstallReadsEveryFile(t *testing.T) {
+	objects := map[string]string{}
+	for _, f := range []string{"SKILL.md", "a.md", "b.md", "c.md", "d.md"} {
+		objects["skills/beta/1.10.0/"+f] = f
+	}
+
+	t.Run("files over several listing pages", func(t *testing.T) {
+		useFakeAWS(t, &fakeAWS{objects: objects, pageSize: 2}, testIndex())
+		text, isErr := call(t, installSkillHandler, map[string]any{"skill": "beta"})
+		var got struct{ Files map[string]string }
+		json.Unmarshal([]byte(text), &got)
+		if isErr || len(got.Files) != 5 {
+			t.Errorf("files = %v (error %v), want all 5", got.Files, isErr)
+		}
+	})
+
+	t.Run("a file that cannot be read", func(t *testing.T) {
+		useFakeAWS(t, &fakeAWS{objects: objects, denied: map[string]bool{"skills/beta/1.10.0/c.md": true}}, testIndex())
+		if text, isErr := call(t, installSkillHandler, map[string]any{"skill": "beta"}); !isErr {
+			t.Errorf("want an error, not a partial skill: %.200s", text)
+		}
+	})
 }

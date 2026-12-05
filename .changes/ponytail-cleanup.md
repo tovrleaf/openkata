@@ -3,3 +3,5 @@
   again on the live site
 - A link to a version that does not exist, such as
   `/skills/grill-me/9.9.9`, shows "not found" instead of an empty page
+- An MCP install returns an error instead of an incomplete artifact when
+  a file cannot be read, and installs every file of a large artifact

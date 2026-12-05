@@ -359,39 +359,39 @@ func listPrefixes(ctx context.Context, prefix string) ([]string, error) {
 	return names, nil
 }
 
+// readAllFiles reads every installable file under prefix. Any file it
+// cannot read is an error: a partial skill must not install as complete.
 func readAllFiles(ctx context.Context, prefix string) (map[string]string, error) {
-	resp, err := s3Client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
+	files := make(map[string]string)
+	pages := s3.NewListObjectsV2Paginator(s3Client, &s3.ListObjectsV2Input{
 		Bucket: &bucket,
 		Prefix: &prefix,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	files := make(map[string]string)
-	for _, obj := range resp.Contents {
-		key := *obj.Key
-		relPath := strings.TrimPrefix(key, prefix)
-		if relPath == "" || strings.HasSuffix(relPath, "/") {
-			continue
-		}
-		if exclude.FromInstall(relPath) {
-			continue
-		}
-
-		getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-			Bucket: &bucket,
-			Key:    &key,
-		})
+	for pages.HasMorePages() {
+		page, err := pages.NextPage(ctx)
 		if err != nil {
-			continue
+			return nil, err
 		}
-		data, err := io.ReadAll(getResp.Body)
-		getResp.Body.Close()
-		if err != nil {
-			continue
+		for _, obj := range page.Contents {
+			key := *obj.Key
+			relPath := strings.TrimPrefix(key, prefix)
+			if relPath == "" || strings.HasSuffix(relPath, "/") || exclude.FromInstall(relPath) {
+				continue
+			}
+			getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
+				Bucket: &bucket,
+				Key:    &key,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", relPath, err)
+			}
+			data, err := io.ReadAll(getResp.Body)
+			getResp.Body.Close()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", relPath, err)
+			}
+			files[relPath] = string(data)
 		}
-		files[relPath] = string(data)
 	}
 	return files, nil
 }
