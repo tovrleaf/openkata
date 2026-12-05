@@ -113,7 +113,6 @@ type PathStats struct {
 	Path  string
 	Type  string
 	Count int
-	Bot   bool
 }
 
 type DownloadEvent struct {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -213,9 +214,9 @@ func TestIsExcludedFile(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
-			got := exclude.FromFilesTab(tt.path)
+			got := exclude.FromInstall(tt.path)
 			if got != tt.want {
-				t.Errorf("exclude.FromFilesTab(%q) = %v, want %v", tt.path, got, tt.want)
+				t.Errorf("exclude.FromInstall(%q) = %v, want %v", tt.path, got, tt.want)
 			}
 		})
 	}
@@ -480,28 +481,6 @@ func TestFilterChangelogByVersion(t *testing.T) {
 			got := string(filterChangelogByVersion([]byte(tt.input), tt.version))
 			if got != tt.want {
 				t.Errorf("filterChangelogByVersion(%q, %q) =\n%q\nwant:\n%q", tt.input, tt.version, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestCompareVersions(t *testing.T) {
-	tests := []struct {
-		a, b string
-		want int
-	}{
-		{"1.0.0", "1.0.0", 0},
-		{"1.0.0", "1.0.1", -1},
-		{"1.1.0", "1.0.9", 1},
-		{"2.0.0", "1.9.9", 1},
-		{"0.1.0", "0.2.0", -1},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.a+"_vs_"+tt.b, func(t *testing.T) {
-			got := compareVersions(tt.a, tt.b)
-			if got != tt.want {
-				t.Errorf("compareVersions(%q, %q) = %d, want %d", tt.a, tt.b, got, tt.want)
 			}
 		})
 	}
@@ -1017,6 +996,8 @@ func TestHandleStatsDetail(t *testing.T) {
 	os.WriteFile(".local/stats/download-events.json", []byte(`[
 		{"artifact":"skills/create-adr","version":"1.0.0","source":"web","client":"browser","country":"FI","timestamp":"2026-06-10T00:00:00Z"},
 		{"artifact":"skills/create-adr","version":"1.1.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-11T00:00:00Z"},
+		{"artifact":"skills/create-adr","version":"1.10.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-12T00:00:00Z"},
+		{"artifact":"skills/create-adr","version":"1.9.0","source":"web","client":"Kiro","country":"US","timestamp":"2026-06-12T00:00:00Z"},
 		{"artifact":"rules/bash-style","version":"1.0.0","source":"web","client":"curl","country":"FI","timestamp":"2026-06-12T00:00:00Z"}
 	]`), 0o644)
 
@@ -1034,6 +1015,10 @@ func TestHandleStatsDetail(t *testing.T) {
 		}
 		if strings.Contains(body, "bash-style") {
 			t.Error("handleStatsDetail() should not contain other artifacts")
+		}
+		// Newest first by number: 1.10.0 is newer than 1.9.0.
+		if i, j := strings.Index(body, ">1.10.0<"), strings.Index(body, ">1.9.0<"); i < 0 || i > j {
+			t.Errorf("versions not newest first: 1.10.0 at %d, 1.9.0 at %d", i, j)
 		}
 	})
 
@@ -1186,4 +1171,48 @@ func TestSkillDetailBenchmarksTab(t *testing.T) {
 			t.Error("detail page should not have benchmarks panel without data")
 		}
 	})
+}
+
+// The skills list shows models in the same order on every load, and a
+// tie for the best score goes to the first of them.
+func TestLoadArtifactListModelOrder(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	useFakeBucket(t, fakeBucket{"versions.json": `{"skills": {"s": {"version": "1.0.0",
+	  "models": {"d": {"label": "D", "effectiveness": 80}, "b": {"label": "B", "effectiveness": 90},
+	             "c": {"label": "C", "effectiveness": 90}, "a": {"label": "A", "effectiveness": 70}}}}}`})
+	for range 20 {
+		list := loadArtifactList(context.Background(), "skills")
+		if len(list) != 1 {
+			t.Fatalf("list = %+v", list)
+		}
+		var ids []string
+		for _, m := range list[0].Models {
+			ids = append(ids, m.ID)
+		}
+		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].BestModel != "B" || list[0].BestScore != 90 {
+			t.Fatalf("models %s, best %s %d; want a,b,c,d and B 90", got, list[0].BestModel, list[0].BestScore)
+		}
+	}
+}
+
+// Fixed pages answer only at their own path, not at any path below it.
+func TestFixedPagesExactPath(t *testing.T) {
+	tests := []struct {
+		handler http.HandlerFunc
+		page    string
+	}{
+		{handleHome, "/"},
+		{handleCatalog, "/catalog/"},
+		{handleGettingStarted, "/getting-started/"},
+		{handleDesignSystem, "/design-system/"},
+	}
+	for _, tt := range tests {
+		for path, want := range map[string]int{tt.page: 200, tt.page + "x": 404, tt.page + "x/y": 404} {
+			rec := httptest.NewRecorder()
+			tt.handler(rec, httptest.NewRequest("GET", path, nil))
+			if rec.Code != want {
+				t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
+			}
+		}
+	}
 }

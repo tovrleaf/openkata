@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -265,4 +266,14 @@ func TestLookupWithoutDates(t *testing.T) {
 			t.Errorf("Lookup(missing dir) = %v, want an empty map", got)
 		}
 	})
+}
+
+// A git failure names the command that failed, not its last argument.
+func TestRunGitErrorNamesCommand(t *testing.T) {
+	r := newRepo(t)
+	git, _ := exec.LookPath("git")
+	_, err := runGit(git, r.dir, "rev-parse", "--verify", "no-such-ref")
+	if err == nil || !strings.Contains(err.Error(), "git rev-parse ") {
+		t.Errorf("err = %v, want it to name git rev-parse", err)
+	}
 }

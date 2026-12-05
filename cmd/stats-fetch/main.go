@@ -1,12 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,19 +17,20 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
 	cloudwatchtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
+	logstypes "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/tovrleaf/openkata/internal/analytics"
 )
 
 const (
-	statsDir       = ".local/stats"
-	cursorFile     = ".local/stats/cursor.json"
-	eventsFile     = ".local/stats/download-events.json"
-	metricsFile    = ".local/stats/page-metrics.json"
-	pathsFile      = ".local/stats/page-paths.json"
-	lambdaFunc     = "openkata-web"
-	logGroup       = "/aws/lambda/openkata-web"
+	statsDir    = ".local/stats"
+	cursorFile  = ".local/stats/cursor.json"
+	eventsFile  = ".local/stats/download-events.json"
+	metricsFile = ".local/stats/page-metrics.json"
+	pathsFile   = ".local/stats/page-paths.json"
+	lambdaFunc  = "openkata-web"
+	logGroup    = "/aws/lambda/openkata-web"
 )
 
 type cursor struct {
@@ -82,9 +85,9 @@ func main() {
 		log.Fatalf("load AWS config: %v", err)
 	}
 
-	fetchDownloads(ctx, cfg, &cur)
-	fetchMetrics(ctx, cfg, &cur)
-	fetchPaths(ctx, cfg, &cur)
+	fetchDownloads(ctx, dynamodb.NewFromConfig(cfg), &cur)
+	fetchMetrics(ctx, cloudwatch.NewFromConfig(cfg), &cur)
+	fetchPaths(ctx, cloudwatchlogs.NewFromConfig(cfg), &cur)
 	saveCursor(cur)
 
 	fmt.Println("stats-fetch complete")
@@ -113,8 +116,31 @@ func saveCursor(c cursor) {
 	}
 }
 
-func fetchDownloads(ctx context.Context, cfg aws.Config, cur *cursor) {
-	client := dynamodb.NewFromConfig(cfg)
+// The AWS calls each fetch makes, so tests can answer them.
+type (
+	scanAPI interface {
+		Scan(ctx context.Context, in *dynamodb.ScanInput, opts ...func(*dynamodb.Options)) (*dynamodb.ScanOutput, error)
+	}
+	metricsAPI interface {
+		GetMetricStatistics(ctx context.Context, in *cloudwatch.GetMetricStatisticsInput, opts ...func(*cloudwatch.Options)) (*cloudwatch.GetMetricStatisticsOutput, error)
+	}
+	logsAPI interface {
+		queryResultsAPI
+		StartQuery(ctx context.Context, in *cloudwatchlogs.StartQueryInput, opts ...func(*cloudwatchlogs.Options)) (*cloudwatchlogs.StartQueryOutput, error)
+	}
+)
+
+func fetchDownloads(ctx context.Context, client scanAPI, cur *cursor) {
+	after, err := time.Parse(time.RFC3339Nano, cur.Downloads)
+	if err != nil {
+		log.Printf("parse downloads cursor: %v", err)
+		return
+	}
+	// DynamoDB compares the timestamps as text, and text with fractions
+	// of a second does not sort by time: ".12Z" comes before ".1Z". Ask
+	// from the second before the cursor, which sorts below every later
+	// time, and keep only the events newer than the cursor.
+	since := after.Truncate(time.Second).Add(-time.Second).Format(time.RFC3339)
 	table := analytics.TableName
 	filterExpr := "#ts > :since"
 	input := &dynamodb.ScanInput{
@@ -124,18 +150,20 @@ func fetchDownloads(ctx context.Context, cfg aws.Config, cur *cursor) {
 			"#ts": "timestamp",
 		},
 		ExpressionAttributeValues: map[string]types.AttributeValue{
-			":since": &types.AttributeValueMemberS{Value: cur.Downloads},
+			":since": &types.AttributeValueMemberS{Value: since},
 		},
 	}
 
 	var newEvents []downloadEvent
-	var lastTS string
+	newest, lastTS := after, cur.Downloads
 
 	for {
 		resp, err := client.Scan(ctx, input)
 		if err != nil {
+			// Save nothing and keep the cursor, so the next run reads
+			// the whole window again.
 			log.Printf("scan downloads: %v", err)
-			break
+			return
 		}
 		for _, item := range resp.Items {
 			ev := downloadEvent{
@@ -146,9 +174,13 @@ func fetchDownloads(ctx context.Context, cfg aws.Config, cur *cursor) {
 				Country:   attrStr(item, "country"),
 				Timestamp: attrStr(item, "timestamp"),
 			}
+			ts, err := time.Parse(time.RFC3339Nano, ev.Timestamp)
+			if err != nil || !ts.After(after) {
+				continue
+			}
 			newEvents = append(newEvents, ev)
-			if ev.Timestamp > lastTS {
-				lastTS = ev.Timestamp
+			if ts.After(newest) {
+				newest, lastTS = ts, ev.Timestamp
 			}
 		}
 		if resp.LastEvaluatedKey == nil {
@@ -168,14 +200,16 @@ func fetchDownloads(ctx context.Context, cfg aws.Config, cur *cursor) {
 	}
 }
 
-func fetchMetrics(ctx context.Context, cfg aws.Config, cur *cursor) {
-	client := cloudwatch.NewFromConfig(cfg)
+func fetchMetrics(ctx context.Context, client metricsAPI, cur *cursor) {
 
 	start, err := time.Parse(time.RFC3339, cur.Metrics)
 	if err != nil {
 		log.Printf("parse metrics cursor: %v", err)
 		return
 	}
+	// Start at midnight, so each daily sum covers the whole day and a
+	// second run on the same day does not replace it with a part.
+	start = start.UTC().Truncate(24 * time.Hour)
 	end := time.Now().UTC()
 
 	resp, err := client.GetMetricStatistics(ctx, &cloudwatch.GetMetricStatisticsInput{
@@ -215,14 +249,13 @@ func fetchMetrics(ctx context.Context, cfg aws.Config, cur *cursor) {
 	for date, count := range byDate {
 		merged = append(merged, pageMetric{Date: date, Invocations: count})
 	}
-	sortByDate(merged)
+	slices.SortFunc(merged, func(a, b pageMetric) int { return cmp.Compare(a.Date, b.Date) })
 	writeJSON(metricsFile, merged)
 	cur.Metrics = end.Format(time.RFC3339)
 	log.Printf("metrics: %d datapoints", len(resp.Datapoints))
 }
 
-func fetchPaths(ctx context.Context, cfg aws.Config, cur *cursor) {
-	client := cloudwatchlogs.NewFromConfig(cfg)
+func fetchPaths(ctx context.Context, client logsAPI, cur *cursor) {
 
 	start, err := time.Parse(time.RFC3339, cur.Paths)
 	if err != nil {
@@ -250,62 +283,95 @@ func fetchPaths(ctx context.Context, cfg aws.Config, cur *cursor) {
 	})
 	if err != nil {
 		log.Printf("start logs query: %v", err)
-		writeJSON(pathsFile, []pagePath{})
 		return
 	}
 
 	// Poll for results
-	type pathKey struct {
-		path string
-		bot  bool
+	// Without results, write nothing and keep the cursor, so the next run
+	// asks for this window again.
+	waitCtx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	resp, err := waitForQuery(waitCtx, client, startResp.QueryId, pollEvery)
+	if err != nil {
+		log.Printf("logs query: %v", err)
+		return
 	}
-	agg := make(map[pathKey]int)
-	for {
-		time.Sleep(time.Second)
-		resp, err := client.GetQueryResults(ctx, &cloudwatchlogs.GetQueryResultsInput{
-			QueryId: startResp.QueryId,
-		})
-		if err != nil {
-			log.Printf("get query results: %v", err)
-			break
+	// Add today's counts to those of earlier runs. Each run asks only for
+	// the time since the last one, so nothing is counted twice.
+	type pathKey struct {
+		date, path string
+		bot        bool
+	}
+	counts := make(map[pathKey]int)
+	for _, p := range loadJSON[[]pagePath](pathsFile) {
+		counts[pathKey{p.Date, p.Path, p.Bot}] += p.Count
+	}
+	today := time.Now().UTC().Format("2006-01-02")
+	for _, row := range resp.Results {
+		var path, ua string
+		var count int
+		for _, field := range row {
+			if field.Field != nil && field.Value != nil {
+				switch *field.Field {
+				case "path":
+					path = *field.Value
+				case "ua":
+					ua = *field.Value
+				case "cnt":
+					fmt.Sscanf(*field.Value, "%d", &count)
+				}
+			}
 		}
-		if resp.Status == "Complete" || resp.Status == "Failed" || resp.Status == "Cancelled" {
-			if resp.Status != "Complete" {
-				log.Printf("logs query status: %s", resp.Status)
-				break
-			}
-			for _, row := range resp.Results {
-				var path, ua string
-				var count int
-				for _, field := range row {
-					if field.Field != nil && field.Value != nil {
-						switch *field.Field {
-						case "path":
-							path = *field.Value
-						case "ua":
-							ua = *field.Value
-						case "cnt":
-							fmt.Sscanf(*field.Value, "%d", &count)
-						}
-					}
-				}
-				if path != "" {
-					agg[pathKey{path: path, bot: isBot(ua)}] += count
-				}
-			}
-			break
+		if path != "" {
+			counts[pathKey{today, path, isBot(ua)}] += count
 		}
 	}
 
-	today := time.Now().UTC().Format("2006-01-02")
-	var results []pagePath
-	for k, count := range agg {
-		results = append(results, pagePath{Date: today, Path: k.path, Count: count, Bot: k.bot})
+	results := make([]pagePath, 0, len(counts))
+	for k, count := range counts {
+		results = append(results, pagePath{Date: k.date, Path: k.path, Count: count, Bot: k.bot})
 	}
+	slices.SortFunc(results, func(a, b pagePath) int {
+		return cmp.Or(cmp.Compare(a.Date, b.Date), cmp.Compare(a.Path, b.Path))
+	})
 
 	writeJSON(pathsFile, results)
 	cur.Paths = end.Format(time.RFC3339)
-	log.Printf("paths: %d entries", len(results))
+	log.Printf("paths: %d rows for today", len(resp.Results))
+}
+
+// queryTimeout bounds the wait for a Logs Insights query.
+const queryTimeout = 5 * time.Minute
+
+// pollEvery is how often a Logs Insights query is asked for its results.
+var pollEvery = time.Second
+
+type queryResultsAPI interface {
+	GetQueryResults(ctx context.Context, in *cloudwatchlogs.GetQueryResultsInput, opts ...func(*cloudwatchlogs.Options)) (*cloudwatchlogs.GetQueryResultsOutput, error)
+}
+
+// waitForQuery polls a Logs Insights query every interval until it is
+// complete. Any status other than Scheduled or Running is an error, and so
+// is the end of ctx.
+func waitForQuery(ctx context.Context, client queryResultsAPI, id *string, every time.Duration) (*cloudwatchlogs.GetQueryResultsOutput, error) {
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(every):
+		}
+		resp, err := client.GetQueryResults(ctx, &cloudwatchlogs.GetQueryResultsInput{QueryId: id})
+		if err != nil {
+			return nil, err
+		}
+		switch resp.Status {
+		case logstypes.QueryStatusComplete:
+			return resp, nil
+		case logstypes.QueryStatusScheduled, logstypes.QueryStatusRunning:
+		default:
+			return nil, fmt.Errorf("status %s", resp.Status)
+		}
+	}
 }
 
 func isBot(ua string) bool {
@@ -347,15 +413,5 @@ func writeJSON(path string, v any) {
 	data, _ := json.MarshalIndent(v, "", "  ")
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		log.Printf("write %s: %v", path, err)
-	}
-}
-
-func sortByDate(metrics []pageMetric) {
-	for i := 0; i < len(metrics); i++ {
-		for j := i + 1; j < len(metrics); j++ {
-			if metrics[i].Date > metrics[j].Date {
-				metrics[i], metrics[j] = metrics[j], metrics[i]
-			}
-		}
 	}
 }

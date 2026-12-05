@@ -2,17 +2,23 @@
 # List all specs with status and title
 set -euo pipefail
 
+# The rest of the first line in a file that starts with a prefix, or
+# nothing. Unlike grep, finding nothing is not an error.
+first() { # first <prefix> <file>
+  awk -v p="$1" \
+    'index($0, p) == 1 { print substr($0, length(p) + 1); exit }' "$2"
+}
+
+
 for dir in specs/[0-9]*/; do
   [[ -d "${dir}" ]] || continue
   name="$(basename "${dir}")"
   spec="${dir}spec.md"
 
+  [[ -f "${spec}" ]] || spec="${dir}brief.md"
   if [[ -f "${spec}" ]]; then
-    status="$(grep -m1 '^status:' "${spec}" | sed 's/status: *//')"
-    title="$(grep -m1 '^# ' "${spec}" | sed 's/^# //')"
-  elif [[ -f "${dir}brief.md" ]]; then
-    status="$(grep -m1 '^status:' "${dir}brief.md" | sed 's/status: *//')"
-    title="$(grep -m1 '^# ' "${dir}brief.md" | sed 's/^# //')"
+    status="$(first "status:" "${spec}" | sed 's/^ *//')"
+    title="$(first "# " "${spec}")"
   else
     status="—"
     title="(no spec.md)"

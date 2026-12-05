@@ -52,8 +52,8 @@ for file in .agents/profiles/*.md; do
 done
 
 printf "Distributable:\n"
-printf "${dist_output}"
+printf '%b' "${dist_output}"
 if [[ -n "${local_output}" ]]; then
   printf "\nLocal:\n"
-  printf "${local_output}"
+  printf '%b' "${local_output}"
 fi

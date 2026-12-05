@@ -181,3 +181,29 @@ func TestVersionsWith(t *testing.T) {
 		t.Errorf("versionsWith() = %v, want the shown version added in order", got)
 	}
 }
+
+func TestLoadArtifactDetailS3Missing(t *testing.T) {
+	ctx := context.Background()
+	useFakeBucket(t, testObjects())
+	for _, name := range []string{"unknown", ""} {
+		if d := loadArtifactDetailS3(ctx, "skills", name, "", "SKILL.md"); d != nil {
+			t.Errorf("name %q: detail = %+v, want nil", name, d)
+		}
+	}
+	if d := loadArtifactDetailS3(ctx, "rules", "with-bench", "", "RULE.md"); d != nil {
+		t.Errorf("skill as rule: detail = %+v, want nil", d)
+	}
+
+	// A version with no files is not a page: it must be a 404 and must not
+	// join the version list.
+	if d := loadArtifactDetailS3(ctx, "skills", "with-bench", "9.9.9", "SKILL.md"); d != nil {
+		t.Errorf("unknown version: detail = %+v, want nil", d)
+	}
+
+	objects := testObjects()
+	delete(objects, "versions.json")
+	useFakeBucket(t, objects)
+	if d := loadArtifactDetailS3(ctx, "skills", "with-bench", "1.2.0", "SKILL.md"); d != nil {
+		t.Errorf("no index: detail = %+v, want nil", d)
+	}
+}

@@ -10,15 +10,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/a-h/templ"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -50,8 +54,8 @@ func handleRedirect(w http.ResponseWriter, r *http.Request, artifactType, name s
 }
 
 var (
-	artifactLinks     map[string]string // name -> URL path
-	artifactLinksOnce sync.Once
+	artifactLinks   map[string]string // name -> URL path
+	artifactLinksMu sync.Mutex
 )
 
 // fileArtifactMap maps known file paths to the artifact that owns them.
@@ -64,7 +68,7 @@ var fileArtifactMap = map[string]string{
 	"tasks.md":                 "/skills/spec-workflow/",
 	"Makefile":                 "/skills/makefile-conventions/",
 	"mk/":                      "/skills/makefile-conventions/",
-	"profiles/":               "/profiles/",
+	"profiles/":                "/profiles/",
 	"validation-report.md":     "/profiles/spec-validator/",
 }
 
@@ -73,14 +77,12 @@ var tabLinkMap = map[string]string{
 	"references/ACKNOWLEDGMENTS.md": "#acknowledgments",
 }
 
-func buildArtifactLinks() map[string]string {
+// buildArtifactLinks reads the index the pages use: the local file in
+// development, the bucket's in Lambda.
+func buildArtifactLinks(ctx context.Context) map[string]string {
 	links := make(map[string]string)
-	data, err := os.ReadFile("web/static/versions.json")
-	if err != nil {
-		return links
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return links
 	}
 	for _, artifactType := range []string{"skills", "rules", "profiles"} {
@@ -91,10 +93,14 @@ func buildArtifactLinks() map[string]string {
 	return links
 }
 
+// getArtifactLinks caches the links once it has some, so a failed read
+// is tried again on the next page.
 func getArtifactLinks() map[string]string {
-	artifactLinksOnce.Do(func() {
-		artifactLinks = buildArtifactLinks()
-	})
+	artifactLinksMu.Lock()
+	defer artifactLinksMu.Unlock()
+	if len(artifactLinks) == 0 {
+		artifactLinks = buildArtifactLinks(context.Background())
+	}
 	return artifactLinks
 }
 
@@ -121,7 +127,7 @@ func gitVersions(artifactType, name string) []string {
 // 1.9.0.
 func sortVersionsNewestFirst(versions []string) {
 	sort.SliceStable(versions, func(i, j int) bool {
-		return compareVersions(versions[i], versions[j]) > 0
+		return versionindex.Compare(versions[i], versions[j]) > 0
 	})
 }
 
@@ -157,24 +163,22 @@ func bucketVersions(ctx context.Context, artifactType, name string) []string {
 	return versions
 }
 
-func handleHome(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
+var (
+	handleHome           = fixedPage("/", templates.Home())
+	handleCatalog        = fixedPage("/catalog/", templates.Catalog())
+	handleGettingStarted = fixedPage("/getting-started/", templates.GettingStarted())
+	handleDesignSystem   = fixedPage("/design-system/", templates.DesignSystem())
+)
+
+// fixedPage serves page at path and "not found" at any path below it.
+func fixedPage(path string, page templ.Component) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != path {
+			http.NotFound(w, r)
+			return
+		}
+		page.Render(r.Context(), w)
 	}
-	templates.Home().Render(r.Context(), w)
-}
-
-func handleCatalog(w http.ResponseWriter, r *http.Request) {
-	templates.Catalog().Render(r.Context(), w)
-}
-
-func handleGettingStarted(w http.ResponseWriter, r *http.Request) {
-	templates.GettingStarted().Render(r.Context(), w)
-}
-
-func handleDesignSystem(w http.ResponseWriter, r *http.Request) {
-	templates.DesignSystem().Render(r.Context(), w)
 }
 
 func handleSkills(w http.ResponseWriter, r *http.Request) {
@@ -292,6 +296,20 @@ func loadVersionsJSON(ctx context.Context) []byte {
 	return data
 }
 
+// loadIndex returns the parsed versions.json, or nil when it cannot be
+// read.
+func loadIndex(ctx context.Context) *versionindex.Index {
+	data := loadVersionsJSON(ctx)
+	if data == nil {
+		return nil
+	}
+	idx, err := versionindex.Parse(data)
+	if err != nil {
+		return nil
+	}
+	return idx
+}
+
 func loadSkillsList(ctx context.Context) []templates.SkillEntry {
 	return loadArtifactList(ctx, "skills")
 }
@@ -323,13 +341,8 @@ func loadDownloadCounts(ctx context.Context) map[string]int {
 }
 
 func loadArtifactList(ctx context.Context, artifactType string) []templates.SkillEntry {
-	data := loadVersionsJSON(ctx)
-	if data == nil {
-		return nil
-	}
-
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return nil
 	}
 	artifacts := idx.Of(artifactType)
@@ -350,16 +363,8 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
-			for id, m := range info.Models {
-				bm := templates.BenchmarkModel{
-					ID: id, Label: m.Label, Effectiveness: m.Effectiveness,
-				}
-				for _, s := range m.Scenarios {
-					bm.Scenarios = append(bm.Scenarios, templates.BenchmarkScenario{
-						Name: s.Name, Description: s.Description, Pass: s.Pass, Score: s.Score,
-					})
-				}
-				entry.Models = append(entry.Models, bm)
+			entry.Models = benchmarkModels(info.Models)
+			for _, m := range entry.Models {
 				if m.Effectiveness > entry.BestScore {
 					entry.BestScore = m.Effectiveness
 					entry.BestModel = m.Label
@@ -403,35 +408,19 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		return nil
 	}
 
-	if version == "" {
-		version = resolveLatestVersion(ctx, artifactType, name)
-		if version == "" {
-			return nil
-		}
-	}
-
-	// Get metadata from versions.json
-	key := "versions.json"
-	resp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: &bucket,
-		Key:    &key,
-	})
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
+	idx := loadIndex(ctx)
+	if idx == nil {
 		return nil
 	}
 	info, ok := idx.Of(artifactType)[name]
 	if !ok {
 		return nil
+	}
+	if version == "" {
+		version = info.Version
+		if version == "" {
+			return nil
+		}
 	}
 
 	// List files in the artifact prefix
@@ -440,7 +429,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		Bucket: &bucket,
 		Prefix: &prefix,
 	})
-	if err != nil {
+	if err != nil || len(listResp.Contents) == 0 {
 		return nil
 	}
 
@@ -492,7 +481,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 					} else {
 						*target = renderMarkdown(data, name)
 					}
-					if !exclude.FromFilesTab(relPath) {
+					if !exclude.FromInstall(relPath) {
 						detail.FileContents[relPath] = string(data)
 						if strings.HasSuffix(relPath, ".md") {
 							detail.FileContents["__rendered__"+relPath] = renderMarkdownFull(data, name)
@@ -503,7 +492,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 		}
 
 		// Only add non-excluded files to the Files tab and FileContents
-		if !exclude.FromFilesTab(relPath) {
+		if !exclude.FromInstall(relPath) {
 			detail.Files = append(detail.Files, relPath)
 			if target == nil {
 				getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
@@ -555,22 +544,24 @@ func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifa
 	}
 	detail.TesslScore = info.TesslScore
 	detail.Published = info.Published
+	detail.Models = benchmarkModels(info.Models)
+}
 
-	ids := make([]string, 0, len(info.Models))
-	for id := range info.Models {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	for _, id := range ids {
-		m := info.Models[id]
+// benchmarkModels returns the models sorted by ID, so pages show them in
+// the same order on every load.
+func benchmarkModels(models map[string]versionindex.Model) []templates.BenchmarkModel {
+	var out []templates.BenchmarkModel
+	for _, id := range slices.Sorted(maps.Keys(models)) {
+		m := models[id]
 		bm := templates.BenchmarkModel{ID: id, Label: m.Label, Effectiveness: m.Effectiveness}
 		for _, s := range m.Scenarios {
 			bm.Scenarios = append(bm.Scenarios, templates.BenchmarkScenario{
 				Name: s.Name, Description: s.Description, Pass: s.Pass, Score: s.Score,
 			})
 		}
-		detail.Models = append(detail.Models, bm)
+		out = append(out, bm)
 	}
+	return out
 }
 
 func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templates.ArtifactDetail {
@@ -651,7 +642,7 @@ func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templ
 		}
 		relPath, _ := filepath.Rel(dir, path)
 		relPath = filepath.ToSlash(relPath)
-		if exclude.FromFilesTab(relPath) {
+		if exclude.FromInstall(relPath) {
 			return nil
 		}
 		detail.Files = append(detail.Files, relPath)
@@ -685,7 +676,7 @@ func filterChangelogByVersion(raw []byte, version string) []byte {
 		if strings.HasPrefix(line, "## ") {
 			inSection = true
 			v := extractVersionFromHeading(line)
-			keep = v != "" && v != "Unreleased" && compareVersions(v, version) <= 0
+			keep = v != "" && v != "Unreleased" && versionindex.Compare(v, version) <= 0
 			if keep {
 				result = append(result, line)
 			}
@@ -711,29 +702,6 @@ func extractVersionFromHeading(line string) string {
 		return strings.TrimPrefix(parts[1], "v")
 	}
 	return ""
-}
-
-// compareVersions compares two semver-like version strings.
-// Returns -1 if a < b, 0 if a == b, 1 if a > b.
-func compareVersions(a, b string) int {
-	aParts := strings.Split(a, ".")
-	bParts := strings.Split(b, ".")
-	for i := 0; i < len(aParts) || i < len(bParts); i++ {
-		var ai, bi int
-		if i < len(aParts) {
-			ai, _ = strconv.Atoi(aParts[i])
-		}
-		if i < len(bParts) {
-			bi, _ = strconv.Atoi(bParts[i])
-		}
-		if ai < bi {
-			return -1
-		}
-		if ai > bi {
-			return 1
-		}
-	}
-	return 0
 }
 
 func stripFrontmatter(src []byte) []byte {
@@ -766,40 +734,21 @@ func stripFirstH1(html string) string {
 	return html[:start] + html[cut:]
 }
 
+// artifactMarkdown renders artifact files. Goldmark is safe for
+// concurrent use, so one instance serves every request.
+var artifactMarkdown = goldmark.New(
+	goldmark.WithExtensions(extension.Table),
+	goldmark.WithRendererOptions(html.WithUnsafe()),
+)
+
+// renderMarkdown renders like renderMarkdownFull, without the first <h1>.
 func renderMarkdown(src []byte, self ...string) string {
-	src = stripFrontmatter(src)
-
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.Table),
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-	)
-
-	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
-		return ""
-	}
-
-	selfName := ""
-	if len(self) > 0 {
-		selfName = self[0]
-	}
-	output := addTargetBlankToExternalLinks(buf.String())
-	output = linkArtifactReferences(output, selfName)
-	return stripFirstH1(output)
+	return stripFirstH1(renderMarkdownFull(src, self...))
 }
 
 func renderMarkdownFull(src []byte, self ...string) string {
-	src = stripFrontmatter(src)
-	md := goldmark.New(
-		goldmark.WithExtensions(extension.Table),
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-	)
 	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
+	if err := artifactMarkdown.Convert(stripFrontmatter(src), &buf); err != nil {
 		return ""
 	}
 	selfName := ""
@@ -933,7 +882,6 @@ func linkArtifactReferences(html, self string) string {
 			openTag := html[:tagEnd+1]
 			content := html[tagEnd+1 : end]
 			// Check if content exactly matches an artifact name (skip self)
-			links := getArtifactLinks()
 			if content == self {
 				result.WriteString(html[:end+len(closeTag)])
 				html = html[end+len(closeTag):]
@@ -986,14 +934,8 @@ func linkSegment(segment string, names []string, links map[string]string, selfUR
 	placeholder := "\x00LINK"
 
 	for _, name := range names {
-		idx := strings.Index(segment, name)
+		idx := wordIndex(segment, name)
 		if idx == -1 {
-			continue
-		}
-		// Check word boundaries
-		before := idx > 0 && isWordChar(segment[idx-1])
-		after := idx+len(name) < len(segment) && isWordChar(segment[idx+len(name)])
-		if before || after {
 			continue
 		}
 
@@ -1019,6 +961,23 @@ func linkSegment(segment string, names []string, links map[string]string, selfUR
 		segment = strings.Replace(segment, marker, link, 1)
 	}
 	return segment
+}
+
+// wordIndex returns the index of the first use of word in s that is not
+// part of a longer word, or -1.
+func wordIndex(s, word string) int {
+	for from := 0; ; {
+		i := strings.Index(s[from:], word)
+		if i == -1 {
+			return -1
+		}
+		i += from
+		end := i + len(word)
+		if (i == 0 || !isWordChar(s[i-1])) && (end == len(s) || !isWordChar(s[end])) {
+			return i
+		}
+		from = i + 1
+	}
 }
 
 func isWordChar(b byte) bool {
@@ -1138,7 +1097,9 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 
 	// Resolve latest version if not specified
 	if version == "" {
-		version = resolveLatestVersion(ctx, artifactType, name)
+		if idx := loadIndex(ctx); idx != nil {
+			version = idx.Of(artifactType)[name].Version
+		}
 		if version == "" {
 			http.NotFound(w, r)
 			return
@@ -1157,11 +1118,7 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 	}
 
 	// Collect files
-	type fileEntry struct {
-		path string
-		data []byte
-	}
-	var files []fileEntry
+	var files []archiveFile
 
 	for _, obj := range resp.Contents {
 		key := *obj.Key
@@ -1185,7 +1142,7 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 		if err != nil {
 			continue
 		}
-		files = append(files, fileEntry{path: relPath, data: data})
+		files = append(files, archiveFile{path: relPath, data: data})
 	}
 
 	if len(files) == 0 {
@@ -1193,60 +1150,25 @@ func handleArchive(w http.ResponseWriter, r *http.Request, artifactType, name, v
 		return
 	}
 
-	// Generate checksums
-	checksums := make(map[string]string)
-	for _, f := range files {
-		h := sha256Sum(f.data)
-		checksums[f.path] = "sha256:" + h
+	if err := writeArchive(w, name, version, files); err != nil {
+		log.Printf("archive %s/%s %s: %v", artifactType, name, version, err)
+		return
 	}
-	checksumJSON, _ := json.MarshalIndent(checksums, "    ", "  ")
-
-	manifest := fmt.Sprintf(`{
-  "name": %q,
-  "version": %q,
-  "source": "github.com/tovrleaf/openkata",
-  "checksums": %s
-}
-`, name, version, string(checksumJSON))
-
-	// Stream tar.gz response
-	filename := fmt.Sprintf("%s-%s.tar.gz", name, version)
-	w.Header().Set("Content-Type", "application/gzip")
-	w.Header().Set("Content-Disposition", "attachment; filename="+filename)
-
-	gw := gzip.NewWriter(w)
-	defer gw.Close()
-	tw := tar.NewWriter(gw)
-	defer tw.Close()
-
-	for _, f := range files {
-		tw.WriteHeader(&tar.Header{
-			Name: name + "/" + f.path,
-			Size: int64(len(f.data)),
-			Mode: 0644,
-		})
-		tw.Write(f.data)
-	}
-
-	// Write .openkata-manifest.json
-	tw.WriteHeader(&tar.Header{
-		Name: name + "/.openkata-manifest.json",
-		Size: int64(len(manifest)),
-		Mode: 0644,
-	})
-	tw.Write([]byte(manifest))
 
 	// Increment download counter
 	incrementDownload(ctx, artifactType+"/"+name)
 
-	// Record analytics event
-	analytics.RecordDownload(ctx, dbClient, analytics.Event{
-		Artifact: artifactType + "/" + name,
-		Version:  version,
-		Source:   "web",
-		Client:   analytics.ParseClient(r.Header.Get("User-Agent")),
-		Country:  r.Header.Get("CloudFront-Viewer-Country"),
-	})
+	// A nil *dynamodb.Client passes RecordDownload's nil check as an
+	// interface, so check it here.
+	if dbClient != nil {
+		analytics.RecordDownload(ctx, dbClient, analytics.Event{
+			Artifact: artifactType + "/" + name,
+			Version:  version,
+			Source:   "web",
+			Client:   analytics.ParseClient(r.Header.Get("User-Agent")),
+			Country:  r.Header.Get("CloudFront-Viewer-Country"),
+		})
+	}
 }
 
 func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, name, version string) {
@@ -1258,13 +1180,8 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 	}
 
 	if version == "" {
-		data := loadVersionsJSON(r.Context())
-		if data == nil {
-			http.NotFound(w, r)
-			return
-		}
-		idx, err := versionindex.Parse(data)
-		if err != nil {
+		idx := loadIndex(r.Context())
+		if idx == nil {
 			http.NotFound(w, r)
 			return
 		}
@@ -1276,11 +1193,7 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		version = info.Version
 	}
 
-	type fileEntry struct {
-		path string
-		data []byte
-	}
-	var files []fileEntry
+	var files []archiveFile
 
 	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -1295,7 +1208,7 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		if err != nil {
 			return nil
 		}
-		files = append(files, fileEntry{path: relPath, data: data})
+		files = append(files, archiveFile{path: relPath, data: data})
 		return nil
 	})
 
@@ -1304,12 +1217,27 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
 		return
 	}
 
+	if err := writeArchive(w, name, version, files); err != nil {
+		log.Printf("archive %s/%s %s: %v", artifactType, name, version, err)
+	}
+}
+
+type archiveFile struct {
+	path string
+	data []byte
+}
+
+// writeArchive streams name-version.tar.gz holding files under name/,
+// plus a .openkata-manifest.json with their checksums.
+func writeArchive(w http.ResponseWriter, name, version string, files []archiveFile) error {
 	checksums := make(map[string]string)
 	for _, f := range files {
 		checksums[f.path] = "sha256:" + sha256Sum(f.data)
 	}
-	checksumJSON, _ := json.MarshalIndent(checksums, "    ", "  ")
-
+	checksumJSON, err := json.MarshalIndent(checksums, "    ", "  ")
+	if err != nil {
+		return err
+	}
 	manifest := fmt.Sprintf(`{
   "name": %q,
   "version": %q,
@@ -1317,53 +1245,30 @@ func handleArchiveLocal(w http.ResponseWriter, r *http.Request, artifactType, na
   "checksums": %s
 }
 `, name, version, string(checksumJSON))
+	files = append(files, archiveFile{path: ".openkata-manifest.json", data: []byte(manifest)})
 
 	filename := fmt.Sprintf("%s-%s.tar.gz", name, version)
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", "attachment; filename="+filename)
 
 	gw := gzip.NewWriter(w)
-	defer gw.Close()
 	tw := tar.NewWriter(gw)
-	defer tw.Close()
-
 	for _, f := range files {
-		tw.WriteHeader(&tar.Header{
+		if err := tw.WriteHeader(&tar.Header{
 			Name: name + "/" + f.path,
 			Size: int64(len(f.data)),
 			Mode: 0644,
-		})
-		tw.Write(f.data)
+		}); err != nil {
+			return err
+		}
+		if _, err := tw.Write(f.data); err != nil {
+			return err
+		}
 	}
-
-	tw.WriteHeader(&tar.Header{
-		Name: name + "/.openkata-manifest.json",
-		Size: int64(len(manifest)),
-		Mode: 0644,
-	})
-	tw.Write([]byte(manifest))
-}
-
-func resolveLatestVersion(ctx context.Context, artifactType, name string) string {
-	key := "versions.json"
-	resp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: &bucket,
-		Key:    &key,
-	})
-	if err != nil {
-		return ""
+	if err := tw.Close(); err != nil {
+		return err
 	}
-	defer resp.Body.Close()
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return ""
-	}
-	idx, err := versionindex.Parse(data)
-	if err != nil {
-		return ""
-	}
-	return idx.Of(artifactType)[name].Version
+	return gw.Close()
 }
 
 func incrementDownload(ctx context.Context, artifact string) {
@@ -1638,7 +1543,7 @@ func handleStatsDetail(w http.ResponseWriter, r *http.Request) {
 	for v := range versionsSet {
 		versions = append(versions, v)
 	}
-	sort.Sort(sort.Reverse(sort.StringSlice(versions)))
+	sortVersionsNewestFirst(versions)
 
 	clientCounts := make(map[string]int)
 	countryCounts := make(map[string]int)

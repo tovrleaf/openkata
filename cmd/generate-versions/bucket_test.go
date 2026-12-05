@@ -13,6 +13,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+
+	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
 // fakeBucket is an in-memory bucket.
@@ -126,7 +128,7 @@ func testBucket() *fakeBucket {
 }
 
 func TestBuildIndexFromBucket(t *testing.T) {
-	idx := buildIndexFromBucket(context.Background(), testBucket(), "bucket")
+	idx := mustBuildIndex(t, testBucket())
 
 	t.Run("the newest version by number is used", func(t *testing.T) {
 		if got := idx.Skills["alpha"].Version; got != "1.10.0" {
@@ -196,7 +198,7 @@ func TestBuildIndexFromBucket(t *testing.T) {
 
 func TestBuildIndexFromBucketReadsOnlyWhatItNeeds(t *testing.T) {
 	b := testBucket()
-	buildIndexFromBucket(context.Background(), b, "bucket")
+	mustBuildIndex(t, b)
 
 	reports := map[string]bool{}
 	for _, k := range b.gets {
@@ -221,7 +223,7 @@ func TestBuildIndexFromBucketReadsOnlyWhatItNeeds(t *testing.T) {
 func TestBuildIndexFromBucketFollowsPages(t *testing.T) {
 	b := testBucket()
 	b.pageSize = 1
-	idx := buildIndexFromBucket(context.Background(), b, "bucket")
+	idx := mustBuildIndex(t, b)
 	if got := idx.Skills["alpha"].Models["m1"].Effectiveness; got != 92 {
 		t.Errorf("Skills[alpha].Models[m1].Effectiveness = %d with one key per page, want 92", got)
 	}
@@ -250,7 +252,7 @@ func TestBuildIndexFromBucketSurvivesFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			b := testBucket()
 			tt.setup(b)
-			idx := buildIndexFromBucket(context.Background(), b, "bucket")
+			idx := mustBuildIndex(t, b)
 
 			a, ok := idx.Skills["alpha"]
 			if !ok || a.Version != "1.10.0" || a.TesslScore != 97 {
@@ -267,14 +269,14 @@ func TestBuildIndexFromBucketSurvivesFailures(t *testing.T) {
 }
 
 func TestBuildIndexFromEmptyBucket(t *testing.T) {
-	idx := buildIndexFromBucket(context.Background(), &fakeBucket{objects: map[string]string{}}, "bucket")
+	idx := mustBuildIndex(t, &fakeBucket{objects: map[string]string{}})
 	if idx.Skills == nil || idx.Rules == nil || idx.Profiles == nil || len(idx.Skills)+len(idx.Rules)+len(idx.Profiles) != 0 {
 		t.Errorf("index of an empty bucket = %+v, want empty maps", idx)
 	}
 }
 
 func TestBuildIndexOutputShape(t *testing.T) {
-	data, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket").Marshal()
+	data, err := mustBuildIndex(t, testBucket()).Marshal()
 	if err != nil {
 		t.Fatalf("Marshal() error = %v", err)
 	}
@@ -284,6 +286,28 @@ func TestBuildIndexOutputShape(t *testing.T) {
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("index = %s\nwant it to contain %s", out, want)
+		}
+	}
+}
+
+func mustBuildIndex(t *testing.T, b *fakeBucket) *versionindex.Index {
+	t.Helper()
+	idx, err := buildIndexFromBucket(context.Background(), b, "bucket")
+	if err != nil {
+		t.Fatalf("buildIndexFromBucket() error = %v", err)
+	}
+	return idx
+}
+
+// A failed listing would drop whole artifacts, and the index is uploaded
+// over the live one, so it must fail instead.
+func TestBuildIndexFromBucketFailsWhenListingFails(t *testing.T) {
+	for _, prefix := range []string{"skills/", "skills/alpha/"} {
+		b := testBucket()
+		b.listErr = map[string]error{prefix: errors.New("throttled")}
+		idx, err := buildIndexFromBucket(context.Background(), b, "bucket")
+		if err == nil || !strings.Contains(err.Error(), "throttled") {
+			t.Errorf("listing %s fails: index %+v, error %v; want the error", prefix, idx, err)
 		}
 	}
 }

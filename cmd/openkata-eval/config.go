@@ -224,7 +224,7 @@ func discoverScenarios(skillPath string) ([]Scenario, error) {
 		// Read scenario.json if present
 		if data, err := os.ReadFile(filepath.Join(dir, "scenario.json")); err == nil {
 			var sj scenarioJSON
-			if parseJSON(data, &sj) == nil {
+			if json.Unmarshal(data, &sj) == nil {
 				s.Description = sj.Description
 				if sj.Sandbox != nil {
 					s.Sandbox = *sj.Sandbox
@@ -247,13 +247,13 @@ func discoverScenarios(skillPath string) ([]Scenario, error) {
 type parseMode int
 
 const (
-	modeSkill    parseMode = iota
+	modeSkill parseMode = iota
 	modeScenario
 )
 
 // parsePath determines if the given path is a skill directory or a single scenario.
 func parsePath(path string) (skillPath string, mode parseMode, scenarioName string) {
-	// Check if path ends with a scenario directory pattern
+	path = filepath.Clean(path)
 	base := filepath.Base(path)
 	if strings.HasPrefix(base, "scenario-") {
 		// Single scenario mode: path is like skills/X/evals/scenario-0
@@ -261,9 +261,4 @@ func parsePath(path string) (skillPath string, mode parseMode, scenarioName stri
 		return skillPath, modeScenario, base
 	}
 	return path, modeSkill, ""
-}
-
-// parseJSON is a helper to unmarshal JSON data.
-func parseJSON(data []byte, v interface{}) error {
-	return json.Unmarshal(data, v)
 }

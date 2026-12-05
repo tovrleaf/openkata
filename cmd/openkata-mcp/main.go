@@ -8,31 +8,36 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
+	"github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
 	"github.com/tovrleaf/openkata/internal/analytics"
 	"github.com/tovrleaf/openkata/internal/exclude"
 	"github.com/tovrleaf/openkata/internal/versionindex"
-	"github.com/mark3labs/mcp-go/mcp"
-	"github.com/mark3labs/mcp-go/server"
 )
 
 const source = "github.com/tovrleaf/openkata"
 
 var (
-	bucket   string
-	table    string
-	s3Client *s3.Client
-	dbClient *dynamodb.Client
-	versions *versionindex.Index
+	bucket     string
+	table      string
+	s3Client   *s3.Client
+	dbClient   *dynamodb.Client
+	versions   *versionindex.Index // see index
+	versionsMu sync.Mutex
 )
 
 func main() {
@@ -54,13 +59,6 @@ func main() {
 
 	s3Client = s3.NewFromConfig(cfg)
 	dbClient = dynamodb.NewFromConfig(cfg)
-
-	// Load versions.json from S3
-	versions, err = loadVersions(ctx)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "load versions: %v\n", err)
-		versions = versionindex.New()
-	}
 
 	s := server.NewMCPServer("openkata", serverVersion(),
 		server.WithToolCapabilities(false),
@@ -166,8 +164,12 @@ func profileVersionsTool() mcp.Tool {
 // --- Handlers ---
 
 func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return listArtifacts(ctx, req, "skills")
+}
+
+func listArtifacts(ctx context.Context, req mcp.CallToolRequest, artifactType string) (*mcp.CallToolResult, error) {
 	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "skills")
+	counts := loadCounts(ctx)
 	type entry struct {
 		Name        string `json:"name"`
 		Version     string `json:"version"`
@@ -175,8 +177,8 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 		Tags        string `json:"tags,omitempty"`
 		Downloads   int    `json:"downloads"`
 	}
-	var result []entry
-	for name, info := range versions.Skills {
+	result := []entry{}
+	for name, info := range index(ctx).Of(artifactType) {
 		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
 			continue
 		}
@@ -185,7 +187,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 			Version:     info.Version,
 			Description: info.Description,
 			Tags:        info.Tags,
-			Downloads:   counts["skills/"+name],
+			Downloads:   counts[artifactType+"/"+name],
 		})
 	}
 	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
@@ -194,31 +196,7 @@ func listSkillsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallT
 }
 
 func listRulesHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "rules")
-	type entry struct {
-		Name        string `json:"name"`
-		Version     string `json:"version"`
-		Description string `json:"description"`
-		Tags        string `json:"tags,omitempty"`
-		Downloads   int    `json:"downloads"`
-	}
-	var result []entry
-	for name, info := range versions.Rules {
-		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
-			continue
-		}
-		result = append(result, entry{
-			Name:        name,
-			Version:     info.Version,
-			Description: info.Description,
-			Tags:        info.Tags,
-			Downloads:   counts["rules/"+name],
-		})
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
+	return listArtifacts(ctx, req, "rules")
 }
 
 func installSkillHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -230,31 +208,7 @@ func installRuleHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.Call
 }
 
 func listProfilesHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	tagFilter, _ := req.RequireString("tag")
-	counts := loadCounts(ctx, "profiles")
-	type entry struct {
-		Name        string `json:"name"`
-		Version     string `json:"version"`
-		Description string `json:"description"`
-		Tags        string `json:"tags,omitempty"`
-		Downloads   int    `json:"downloads"`
-	}
-	var result []entry
-	for name, info := range versions.Profiles {
-		if tagFilter != "" && !hasTag(info.Tags, tagFilter) {
-			continue
-		}
-		result = append(result, entry{
-			Name:        name,
-			Version:     info.Version,
-			Description: info.Description,
-			Tags:        info.Tags,
-			Downloads:   counts["profiles/"+name],
-		})
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Name < result[j].Name })
-	out, _ := json.MarshalIndent(result, "", "  ")
-	return mcp.NewToolResultText(string(out)), nil
+	return listArtifacts(ctx, req, "profiles")
 }
 
 func installProfileHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -264,6 +218,10 @@ func installProfileHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.C
 func profileVersionsHandler(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	return listArtifactVersions(ctx, req, "profiles", "profile")
 }
+
+// versionPattern is a version number. The version becomes part of the S3
+// prefix, so anything else could select other files.
+var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 
 func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType, paramName string) (*mcp.CallToolResult, error) {
 	name, err := req.RequireString(paramName)
@@ -275,18 +233,12 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 	if v, err := req.RequireString("version"); err == nil {
 		version = v
 	}
+	if version != "" && !versionPattern.MatchString(version) {
+		return mcp.NewToolResultError(fmt.Sprintf("version %q is not a version number such as 1.2.0", version)), nil
+	}
 
 	// Resolve version
-	var info versionindex.Artifact
-	var found bool
-	switch artifactType {
-	case "skills":
-		info, found = versions.Skills[name]
-	case "rules":
-		info, found = versions.Rules[name]
-	case "profiles":
-		info, found = versions.Profiles[name]
-	}
+	info, found := index(ctx).Of(artifactType)[name]
 	if !found {
 		return mcp.NewToolResultError(fmt.Sprintf("%s %q not found", paramName, name)), nil
 	}
@@ -313,9 +265,9 @@ func installArtifact(ctx context.Context, req mcp.CallToolRequest, artifactType,
 
 	// Build manifest
 	manifest := map[string]interface{}{
-		"name":        name,
-		"version":     version,
-		"source":      source,
+		"name":      name,
+		"version":   version,
+		"source":    source,
 		"checksums": checksums,
 	}
 
@@ -365,12 +317,28 @@ func listArtifactVersions(ctx context.Context, req mcp.CallToolRequest, artifact
 		return mcp.NewToolResultError(fmt.Sprintf("%s %q not found", paramName, name)), nil
 	}
 
-	sortVersions(versionList)
+	slices.SortFunc(versionList, versionindex.Compare)
 	out, _ := json.MarshalIndent(versionList, "", "  ")
 	return mcp.NewToolResultText(string(out)), nil
 }
 
 // --- S3 helpers ---
+
+// index returns versions.json, read from the bucket on first use. A failed
+// read is not kept, so the next call tries again.
+func index(ctx context.Context) *versionindex.Index {
+	versionsMu.Lock()
+	defer versionsMu.Unlock()
+	if versions == nil {
+		idx, err := loadVersions(ctx)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "load versions: %v\n", err)
+			return versionindex.New()
+		}
+		versions = idx
+	}
+	return versions
+}
 
 func loadVersions(ctx context.Context) (*versionindex.Index, error) {
 	key := "versions.json"
@@ -411,39 +379,39 @@ func listPrefixes(ctx context.Context, prefix string) ([]string, error) {
 	return names, nil
 }
 
+// readAllFiles reads every installable file under prefix. Any file it
+// cannot read is an error: a partial skill must not install as complete.
 func readAllFiles(ctx context.Context, prefix string) (map[string]string, error) {
-	resp, err := s3Client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
+	files := make(map[string]string)
+	pages := s3.NewListObjectsV2Paginator(s3Client, &s3.ListObjectsV2Input{
 		Bucket: &bucket,
 		Prefix: &prefix,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	files := make(map[string]string)
-	for _, obj := range resp.Contents {
-		key := *obj.Key
-		relPath := strings.TrimPrefix(key, prefix)
-		if relPath == "" || strings.HasSuffix(relPath, "/") {
-			continue
-		}
-		if exclude.FromInstall(relPath) {
-			continue
-		}
-
-		getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
-			Bucket: &bucket,
-			Key:    &key,
-		})
+	for pages.HasMorePages() {
+		page, err := pages.NextPage(ctx)
 		if err != nil {
-			continue
+			return nil, err
 		}
-		data, err := io.ReadAll(getResp.Body)
-		getResp.Body.Close()
-		if err != nil {
-			continue
+		for _, obj := range page.Contents {
+			key := *obj.Key
+			relPath := strings.TrimPrefix(key, prefix)
+			if relPath == "" || strings.HasSuffix(relPath, "/") || exclude.FromInstall(relPath) {
+				continue
+			}
+			getResp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
+				Bucket: &bucket,
+				Key:    &key,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", relPath, err)
+			}
+			data, err := io.ReadAll(getResp.Body)
+			getResp.Body.Close()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", relPath, err)
+			}
+			files[relPath] = string(data)
 		}
-		files[relPath] = string(data)
 	}
 	return files, nil
 }
@@ -456,14 +424,14 @@ func incrementCount(ctx context.Context, artifact string) {
 		Key: map[string]types.AttributeValue{
 			"artifact": &types.AttributeValueMemberS{Value: artifact},
 		},
-		UpdateExpression: strPtr("ADD downloads :inc"),
+		UpdateExpression: aws.String("ADD downloads :inc"),
 		ExpressionAttributeValues: map[string]types.AttributeValue{
 			":inc": &types.AttributeValueMemberN{Value: "1"},
 		},
 	})
 }
 
-func loadCounts(ctx context.Context, artifactType string) map[string]int {
+func loadCounts(ctx context.Context) map[string]int {
 	counts := make(map[string]int)
 	resp, err := dbClient.Scan(ctx, &dynamodb.ScanInput{
 		TableName: &table,
@@ -487,30 +455,6 @@ func loadCounts(ctx context.Context, artifactType string) map[string]int {
 }
 
 // --- Helpers ---
-
-func sortVersions(vers []string) {
-	sort.Slice(vers, func(i, j int) bool {
-		a := parseVersion(vers[i])
-		b := parseVersion(vers[j])
-		for k := 0; k < 3; k++ {
-			if a[k] != b[k] {
-				return a[k] < b[k]
-			}
-		}
-		return false
-	})
-}
-
-func parseVersion(v string) [3]int {
-	parts := strings.Split(v, ".")
-	var result [3]int
-	for i := 0; i < 3 && i < len(parts); i++ {
-		result[i], _ = strconv.Atoi(parts[i])
-	}
-	return result
-}
-
-func strPtr(s string) *string { return &s }
 
 func hasTag(tags, filter string) bool {
 	for _, t := range strings.Split(tags, ",") {

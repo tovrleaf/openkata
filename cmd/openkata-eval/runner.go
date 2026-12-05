@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// SandboxRunner is a function type for running sandbox scenarios (stubbed for now).
+// SandboxRunner runs one scenario in a sandbox and returns its output.
 type SandboxRunner func(scenario Scenario, prompt string) (string, error)
 
 // Runner orchestrates scenario execution.
@@ -19,15 +19,14 @@ type Runner struct {
 	Sandbox     SandboxRunner
 }
 
-// scenarioOutcome holds the result and index for ordering.
+// scenarioOutcome holds one scenario's result.
 type scenarioOutcome struct {
-	index  int
 	result ScenarioResult
 	err    error
 }
 
 // Run executes all scenarios with bounded concurrency, printing results in order.
-func (r *Runner) Run(scenarios []Scenario) ([]ScenarioResult, error) {
+func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
 	outcomes := make([]scenarioOutcome, len(scenarios))
 	sem := make(chan struct{}, r.Concurrency)
 	var wg sync.WaitGroup
@@ -40,26 +39,26 @@ func (r *Runner) Run(scenarios []Scenario) ([]ScenarioResult, error) {
 			defer func() { <-sem }()
 
 			result, err := r.runScenario(sc)
-			outcomes[idx] = scenarioOutcome{index: idx, result: result, err: err}
+			outcomes[idx] = scenarioOutcome{result: result, err: err}
 		}(i, s)
 	}
 	wg.Wait()
 
 	// Collect results in order, print each
 	var results []ScenarioResult
-	for _, o := range outcomes {
+	for i, o := range outcomes {
 		if o.err != nil {
 			// Create a failed result for errors
 			results = append(results, ScenarioResult{
-				Name:        scenarios[o.index].Name,
-				Description: scenarios[o.index].Description + " (error: " + o.err.Error() + ")",
+				Name:        scenarios[i].Name,
+				Description: scenarios[i].Description + " (error: " + o.err.Error() + ")",
 			})
 		} else {
 			results = append(results, o.result)
 		}
 		printScenarioResult(results[len(results)-1])
 	}
-	return results, nil
+	return results
 }
 
 // runScenario executes a single scenario with retry on throttling.
@@ -78,7 +77,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	if s.Sandbox && r.Sandbox != nil {
 		agentResponse, err = r.Sandbox(s, prompt)
 	} else {
-		agentResponse, err = r.completeWithRetry(prompt)
+		agentResponse, err = completeWithRetry(r.Completer, "", prompt)
 	}
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("agent completion: %w", err)
@@ -92,21 +91,23 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	return scoreScenario(s.Name, s.Description, verdicts, criteria), nil
 }
 
+// retryDelay is the wait before the second attempt; it doubles after.
+var retryDelay = time.Second
+
 // completeWithRetry retries on throttling errors with exponential backoff.
-func (r *Runner) completeWithRetry(prompt string) (string, error) {
-	var lastErr error
-	for attempt := 0; attempt < 3; attempt++ {
-		resp, err := r.Completer.Complete("", prompt)
-		if err == nil {
-			return resp, nil
+func completeWithRetry(c Completer, system, prompt string) (string, error) {
+	const attempts = 3
+	var err error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(retryDelay << (attempt - 1))
 		}
-		if !isThrottleError(err) {
-			return "", err
+		var resp string
+		if resp, err = c.Complete(system, prompt); err == nil || !isThrottleError(err) {
+			return resp, err
 		}
-		lastErr = err
-		time.Sleep(time.Duration(1<<uint(attempt)) * time.Second)
 	}
-	return "", fmt.Errorf("throttled after 3 attempts: %w", lastErr)
+	return "", fmt.Errorf("throttled after %d attempts: %w", attempts, err)
 }
 
 // isThrottleError checks if an error indicates rate limiting.

@@ -14,9 +14,3 @@ func FromInstall(path string) bool {
 	}
 	return false
 }
-
-// FromFilesTab returns true if the file should not appear in
-// the web UI Files tab. Superset of FromInstall.
-func FromFilesTab(path string) bool {
-	return FromInstall(path)
-}

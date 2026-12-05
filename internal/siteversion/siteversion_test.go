@@ -4,6 +4,8 @@ import (
 	"os"
 	"os/exec"
 	"testing"
+
+	"github.com/tovrleaf/openkata/internal/gittest"
 )
 
 func TestNewest(t *testing.T) {
@@ -123,6 +125,7 @@ func TestFromGit(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
+	gittest.Isolate()
 	// Keep the tests independent of the user's git configuration.
 	os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	os.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)

@@ -1,17 +1,18 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"sort"
-	"strconv"
 	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/tovrleaf/openkata/internal/evalresults"
@@ -131,23 +132,15 @@ func scanLocal(dir, mdFile string, add func(string, versionindex.Artifact)) {
 	}
 }
 
+// latestTag returns the newest version tagged for an artifact, such as
+// 1.0.0 for skills/create-adr/v1.0.0, or 0.0.0 when it has no tag.
 func latestTag(prefix string) string {
-	// Try to find latest git tag for this artifact
-	// Fall back to "0.0.0" if none found
-	cmd := fmt.Sprintf("git tag -l '%s/v*' --sort=version:refname | tail -1", prefix)
-	out, err := execCmd(cmd)
-	if err != nil || out == "" {
+	out, err := exec.Command("git", "tag", "-l", prefix+"/v*", "--sort=-version:refname").Output()
+	newest, _, _ := strings.Cut(string(out), "\n")
+	if err != nil || newest == "" {
 		return "0.0.0"
 	}
-	// Extract version from tag like "skills/create-adr/v1.0.0"
-	parts := strings.Split(strings.TrimSpace(out), "/")
-	v := parts[len(parts)-1]
-	return strings.TrimPrefix(v, "v")
-}
-
-func execCmd(cmd string) (string, error) {
-	out, err := execShell(cmd)
-	return strings.TrimSpace(string(out)), err
+	return strings.TrimPrefix(newest[strings.LastIndex(newest, "/")+1:], "v")
 }
 
 func runS3() {
@@ -169,23 +162,28 @@ func runS3() {
 	}
 
 	client := s3.NewFromConfig(cfg)
-	versions := buildIndexFromBucket(ctx, client, bucket)
-
-	data, _ := versions.Marshal()
+	// Stop before the upload: a partial index would replace the live one.
+	versions, err := buildIndexFromBucket(ctx, client, bucket)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
+	data, err := versions.Marshal()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "marshal: %v\n", err)
+		os.Exit(1)
+	}
 
 	if err := os.WriteFile(outPath, data, 0644); err != nil {
 		fmt.Fprintf(os.Stderr, "write: %v\n", err)
 		os.Exit(1)
 	}
 
-	// Upload to S3
-	f, _ := os.Open(outPath)
-	defer f.Close()
 	_, err = client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      &bucket,
-		Key:         strPtr("versions.json"),
-		Body:        f,
-		ContentType: strPtr("application/json"),
+		Key:         aws.String("versions.json"),
+		Body:        bytes.NewReader(data),
+		ContentType: aws.String("application/json"),
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "upload: %v\n", err)
@@ -252,28 +250,6 @@ func parseFrontmatter(content string) (description, tags string) {
 	return
 }
 
-func sortVersions(versions []string) {
-	sort.Slice(versions, func(i, j int) bool {
-		a := parseVersion(versions[i])
-		b := parseVersion(versions[j])
-		for k := 0; k < 3; k++ {
-			if a[k] != b[k] {
-				return a[k] < b[k]
-			}
-		}
-		return false
-	})
-}
-
-func parseVersion(v string) [3]int {
-	parts := strings.Split(v, ".")
-	var result [3]int
-	for i := 0; i < 3 && i < len(parts); i++ {
-		result[i], _ = strconv.Atoi(parts[i])
-	}
-	return result
-}
-
 // loadEvalResults reads the eval reports in skills/<name>/evals/results/ and
 // returns the effectiveness by model for the given version. The rules for
 // which reports count are in internal/evalresults.
@@ -297,5 +273,3 @@ func loadEvalResults(skillDir, currentVersion string) map[string]versionindex.Mo
 	})
 	return evalresults.ForVersion(files, currentVersion)
 }
-
-func strPtr(s string) *string { return &s }

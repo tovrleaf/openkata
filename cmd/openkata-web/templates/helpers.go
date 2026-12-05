@@ -1,7 +1,6 @@
 package templates
 
 import (
-	"encoding/json"
 	"fmt"
 	"path"
 	"sort"
@@ -52,18 +51,6 @@ func AfterFirstSentence(s string) string {
 	return ""
 }
 
-// fileContentsJSON serializes file contents map to JSON for embedding.
-func fileContentsJSON(contents map[string]string) string {
-	if contents == nil {
-		return "{}"
-	}
-	b, err := json.Marshal(contents)
-	if err != nil {
-		return "{}"
-	}
-	return string(b)
-}
-
 // treeNode represents a file or directory in the tree.
 type treeNode struct {
 	name     string
@@ -73,9 +60,7 @@ type treeNode struct {
 }
 
 // buildFileTree generates HTML for a file tree with connectors.
-func buildFileTree(files []string, artifactType, version string) string {
-	_ = artifactType
-	_ = version
+func buildFileTree(files []string) string {
 	root := &treeNode{isDir: true}
 	for _, f := range files {
 		parts := strings.Split(f, "/")
@@ -187,15 +172,4 @@ func ScenarioBarClass(score int) string {
 	default:
 		return "scenario-bar scenario-bar--red"
 	}
-}
-
-// CountPass returns the number of passing scenarios.
-func CountPass(scenarios []BenchmarkScenario) int {
-	n := 0
-	for _, s := range scenarios {
-		if s.Pass {
-			n++
-		}
-	}
-	return n
 }

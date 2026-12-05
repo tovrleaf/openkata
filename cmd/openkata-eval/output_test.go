@@ -143,14 +143,14 @@ func TestParseSkillVersion(t *testing.T) {
 		want      string
 	}{
 		{
-			name: "version found",
+			name:      "version found",
 			changelog: "# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - 2026-06-01\n\n### Added\n- stuff\n",
-			want: "1.2.3",
+			want:      "1.2.3",
 		},
 		{
-			name: "no unreleased, direct version",
+			name:      "no unreleased, direct version",
 			changelog: "## [0.5.0] - 2026-01-01\n",
-			want: "0.5.0",
+			want:      "0.5.0",
 		},
 		{
 			name:      "no changelog file",
@@ -180,11 +180,19 @@ func TestParseSkillVersion(t *testing.T) {
 	}
 }
 
+// The model is one folder under results/, which is where the site reads
+// reports from, whatever characters the model name has.
 func TestAutoResolvePath(t *testing.T) {
 	now := time.Date(2026, 6, 21, 19, 43, 0, 0, time.UTC)
-	got := autoResolvePath("skills/commit-conventions", "claude-sonnet-4.6", now)
-	want := filepath.Join("skills", "commit-conventions", "evals", "results", "claude-sonnet-4.6", "2026-06-21T194300.json")
-	if got != want {
-		t.Errorf("autoResolvePath() = %q, want %q", got, want)
+	for model, folder := range map[string]string{
+		"claude-sonnet-4.6": "claude-sonnet-4.6",
+		"openai/gpt-4o":     "openai_gpt-4o",
+		"..":                "_",
+	} {
+		got := autoResolvePath("skills/commit-conventions", model, now)
+		want := filepath.Join("skills", "commit-conventions", "evals", "results", folder, "2026-06-21T194300.json")
+		if got != want {
+			t.Errorf("autoResolvePath(%q) = %q, want %q", model, got, want)
+		}
 	}
 }

@@ -131,5 +131,5 @@ func runGit(git, dir string, args ...string) ([]byte, error) {
 	case strings.Contains(msg, "does not have any commits yet"):
 		return nil, errNoCommits
 	}
-	return nil, fmt.Errorf("git %s in %s: %w: %s", args[len(args)-1], dir, err, strings.TrimSpace(msg))
+	return nil, fmt.Errorf("git %s in %s: %w: %s", strings.Join(args, " "), dir, err, strings.TrimSpace(msg))
 }

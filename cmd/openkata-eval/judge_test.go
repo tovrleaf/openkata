@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"testing"
+	"time"
 )
 
 // mockCompleter returns preset responses for testing.
@@ -221,4 +223,29 @@ func containsStr(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestJudgeRetriesThrottling(t *testing.T) {
+	retryDelay = time.Millisecond
+	t.Cleanup(func() { retryDelay = time.Second })
+	throttled := errors.New("HTTP 429: rate limit")
+	c := &seqCompleter{errs: []error{throttled, throttled}}
+	crit := &CriteriaFile{Checklist: []Criterion{{Name: "a", MaxScore: 1}}}
+	v, err := judgeEval(c, "A response long enough to not be suspicious.", crit)
+	if err != nil || len(v) != 1 || c.calls != 3 {
+		t.Errorf("verdicts %v, err %v, calls %d; want 1 verdict after 3 calls", v, err, c.calls)
+	}
+}
+
+func TestParseJudgeResponseLaterBracket(t *testing.T) {
+	tests := map[string]string{
+		"bracket in prose":  "Checked [all] items:\n[{\"name\": \"a\", \"pass\": true, \"reason\": \"ok\"}]",
+		"brace before list": "{note} [] [{\"name\": \"a\", \"pass\": true, \"reason\": \"ok\"}] done [x]",
+	}
+	for name, raw := range tests {
+		v, err := parseJudgeResponse(raw)
+		if err != nil || len(v) != 1 || v[0].Name != "a" {
+			t.Errorf("%s: verdicts %v, err %v", name, v, err)
+		}
+	}
 }

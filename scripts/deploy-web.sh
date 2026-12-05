@@ -18,7 +18,8 @@ echo "Writing the changelog..."
 go run ./cmd/changelog write web/docs/generated/CHANGELOG.md
 
 echo "Reading the release..."
-# Fails if the commit has no release tag, so the site never ships "dev".
+# The newest release tag in this commit's history. Fails if there is
+# none, so the site never ships "dev".
 RELEASE="$(go run ./cmd/site-version -require)"
 echo "Release ${RELEASE}"
 

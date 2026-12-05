@@ -11,7 +11,8 @@ if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
 fi
 
 echo "Reading the release..."
-# Fails if the commit has no release tag, so the server never reports 0.0.0.
+# The newest release tag in this commit's history. Fails if there is
+# none, so the server never reports 0.0.0.
 RELEASE="$(go run ./cmd/site-version -require)"
 echo "Release ${RELEASE}"
 

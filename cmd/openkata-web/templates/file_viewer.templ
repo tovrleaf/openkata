@@ -8,7 +8,7 @@ import (
 templ FileViewer(files []string, fileContents map[string]string, artifactType, name, version string) {
 	if len(files) > 0 {
 		<div class="file-tree" id="file-tree">
-			@templ.Raw(buildFileTree(files, name, version))
+			@templ.Raw(buildFileTree(files))
 		</div>
 		<div class="file-blocks">
 			for _, f := range files {

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -16,12 +17,30 @@ type CommandExecutor interface {
 	Run(name string, args ...string) ([]byte, error)
 }
 
-// realExecutor shells out to the real docker CLI.
-type realExecutor struct{}
+// realExecutor shells out to the real docker CLI. Each command is killed
+// after limit, so a hung daemon or exec cannot block the run.
+type realExecutor struct {
+	limit time.Duration
+}
 
 func (e *realExecutor) Run(name string, args ...string) ([]byte, error) {
-	cmd := exec.Command(name, args...)
+	ctx, cancel := context.WithTimeout(context.Background(), e.limit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.WaitDelay = 5 * time.Second
 	return cmd.CombinedOutput()
+}
+
+// containerMargin is the time a container gets beyond the agent's timeout,
+// for copying files in and out.
+const containerMargin = 300
+
+// timeout returns the agent's time limit in seconds.
+func (d *DockerSandbox) timeout() int {
+	if d.Config.Timeout == 0 {
+		return 300
+	}
+	return d.Config.Timeout
 }
 
 // DockerSandbox manages container lifecycle for scenario execution.
@@ -32,7 +51,9 @@ type DockerSandbox struct {
 
 // NewDockerSandbox creates a sandbox runner from config.
 func NewDockerSandbox(cfg SandboxConfig) *DockerSandbox {
-	return &DockerSandbox{Config: cfg, Executor: &realExecutor{}}
+	d := &DockerSandbox{Config: cfg}
+	d.Executor = &realExecutor{limit: time.Duration(d.timeout()+containerMargin) * time.Second}
+	return d
 }
 
 // containerName generates a unique container name.
@@ -42,18 +63,21 @@ func containerName(scenario string) string {
 	return fmt.Sprintf("openkata-eval-%d-%s", ts, safe)
 }
 
-// createArgs builds the docker create command arguments.
+// createArgs builds the docker create command arguments. The container
+// stops itself after the timeout and margin, and --rm removes it then, so
+// it does not outlive a run that was killed before its docker rm.
 func (d *DockerSandbox) createArgs(name, network string) []string {
 	home, _ := os.UserHomeDir()
 
 	args := []string{
 		"create",
+		"--rm",
 		"--name", name,
 		"--network", network,
 		"-v", home + "/.aws:/root/.aws:ro",
 		"-w", "/workspace",
 		d.Config.Image,
-		"sleep", "infinity",
+		"sleep", strconv.Itoa(d.timeout() + containerMargin),
 	}
 	return args
 }
@@ -95,7 +119,9 @@ func (d *DockerSandbox) writeAgentConfig(name string) error {
 	tmp.Close()
 
 	// Ensure .kiro/agents/ exists in container
-	d.Executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/.kiro/agents")
+	if _, err := d.Executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/.kiro/agents"); err != nil {
+		return fmt.Errorf("create agent dir: %w", err)
+	}
 
 	// Copy agent config
 	if _, err := d.Executor.Run("docker", "cp", tmp.Name(), name+":/workspace/.kiro/agents/eval-agent.json"); err != nil {
@@ -167,18 +193,9 @@ func sandboxRun(d *DockerSandbox, skillPath string, scenario Scenario, prompt st
 	before, _ := snapshotDir(beforeDir)
 
 	// Run kiro-cli
-	timeout := d.Config.Timeout
-	if timeout == 0 {
-		timeout = 300
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
-	defer cancel()
-	_ = ctx // timeout is handled by the timeout command wrapper
-
 	execArgs := []string{
 		"exec", name,
-		"timeout", fmt.Sprintf("%d", timeout),
+		"timeout", strconv.Itoa(d.timeout()),
 		"kiro-cli", "chat",
 		"--agent", "eval-agent",
 		"--trust-all-tools",
@@ -207,7 +224,9 @@ func sandboxRun(d *DockerSandbox, skillPath string, scenario Scenario, prompt st
 
 // copySkillToContainer copies skill files into /workspace/skill/ in the container.
 func copySkillToContainer(executor CommandExecutor, name, skillPath string) error {
-	executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/skill")
+	if _, err := executor.Run("docker", "exec", name, "mkdir", "-p", "/workspace/skill"); err != nil {
+		return fmt.Errorf("create skill dir: %w", err)
+	}
 
 	// Copy SKILL.md
 	skillMD := filepath.Join(skillPath, "SKILL.md")

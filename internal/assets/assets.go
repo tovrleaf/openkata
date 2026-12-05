@@ -116,9 +116,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	h := hash(data)
-	if !s.live {
-		h = s.hashes[name]
+	h := s.hashes[name]
+	if s.live {
+		h = hash(data)
 	}
 
 	w.Header().Set("ETag", `"`+h+`"`)

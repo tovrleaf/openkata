@@ -9,7 +9,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/tag_lib.sh"
 
 main() {
-  local branch base commits tags answer tag assume_yes=0
+  local branch base commits remote tags answer tag assume_yes=0
 
   if [[ "${1:-}" == "--yes" || "${1:-}" == "-y" ]]; then
     assume_yes=1
@@ -31,7 +31,8 @@ main() {
     base="${REMOTE}/main"
   fi
   commits="$(git log --oneline "${base}..HEAD")"
-  tags="$(comm -23 <(local_tags) <(remote_tags))"
+  remote="$(remote_tags)"
+  tags="$(comm -23 <(local_tags) <(printf '%s\n' "${remote}"))"
 
   if [[ -z "${commits}" && -z "${tags}" ]]; then
     echo "Nothing to push."

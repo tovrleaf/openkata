@@ -51,7 +51,7 @@ type JSONOutput struct {
 	Skill             string           `json:"skill"`
 	SkillVersion      string           `json:"skill_version"`
 	Timestamp         string           `json:"timestamp"`
-	Config            JSONOutputConfig  `json:"config"`
+	Config            JSONOutputConfig `json:"config"`
 	Threshold         int              `json:"threshold"`
 	Scenarios         []JSONScenario   `json:"scenarios"`
 	OverallPercentage float64          `json:"overall_percentage"`
@@ -114,7 +114,9 @@ func parseSkillVersion(skillPath string) string {
 // autoResolvePath returns the auto-resolved output path for a skill eval.
 func autoResolvePath(skillPath, model string, now time.Time) string {
 	ts := now.UTC().Format("2006-01-02T150405")
-	return filepath.Join(skillPath, "evals", "results", model, ts+".json")
+	// One folder per model: the site reads reports from results/<model>/.
+	folder := strings.NewReplacer("/", "_", "\\", "_", "..", "_").Replace(model)
+	return filepath.Join(skillPath, "evals", "results", folder, ts+".json")
 }
 
 // writeJSONOutput writes the eval result to a JSON file.
