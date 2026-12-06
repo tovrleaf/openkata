@@ -96,9 +96,10 @@ The runner reads `CLAUDE_CODE_OAUTH_TOKEN` first, and the file only
 when that variable is not set. It removes spaces and line breaks,
 which a token copied from a terminal can hold.
 
-`~/.config` is a git repository on some machines. Each time the
-runner reads the token file, it checks whether the file is in a git
-repository that does not ignore it. If so, it adds the token's folder,
+`~/.config` is a git repository on some machines. On each run, if
+the token file exists, the runner checks whether it is in a git
+repository that does not ignore it. It checks even when the token
+comes from the variable. If so, it adds the token's folder,
 such as `openkata-eval/`, to that repository's `.gitignore` and says
 so. If it cannot, it stops and prints the command that adds the line.
 

@@ -29,22 +29,25 @@ var (
 
 // readToken returns the token from the variable env, or else from file,
 // with all whitespace removed. A token pasted from a terminal can wrap.
-// When the token comes from the file, the file is checked with guardIgnored.
+// Whenever file exists, it is checked with guardIgnored, even when the
+// token comes from the variable, so a token file is never left tracked.
 func readToken(env, file string) (string, error) {
-	if v := stripSpace(os.Getenv(env)); v != "" {
-		return v, nil
-	}
 	data, err := os.ReadFile(file)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("reading %s: %w", file, err)
+	}
+	if err == nil {
+		if err := guardIgnored(file, os.Stderr); err != nil {
+			return "", err
+		}
+	}
+	if v := stripSpace(os.Getenv(env)); v != "" {
+		return v, nil
 	}
 	v := stripSpace(string(data))
 	if v == "" {
 		return "", fmt.Errorf("%w: run `claude setup-token`, then save the token it prints "+
 			"in %s with mode 600, or set %s", errNoToken, file, env)
-	}
-	if err := guardIgnored(file, os.Stderr); err != nil {
-		return "", err
 	}
 	return v, nil
 }

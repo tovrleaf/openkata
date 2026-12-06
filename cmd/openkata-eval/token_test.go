@@ -197,3 +197,19 @@ func readFile(t *testing.T, path string) string {
 	}
 	return string(data)
 }
+
+func TestReadTokenGuardsFileWhenVariableSet(t *testing.T) {
+	const env = "OPENKATA_EVAL_TEST_TOKEN"
+	t.Setenv(env, "from-env")
+	top := gitRepo(t)
+	file := filepath.Join(top, "openkata-eval", "claude-token")
+	writeFile(t, file, "from-file")
+
+	got, err := readToken(env, file)
+	if err != nil || got != "from-env" {
+		t.Fatalf("readToken() = %q, %v, want from-env", got, err)
+	}
+	if !isIgnored(top, file) {
+		t.Errorf("token file is not ignored after readToken() with the variable set")
+	}
+}
