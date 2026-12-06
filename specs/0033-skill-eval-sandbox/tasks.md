@@ -1,0 +1,219 @@
+# Tasks: Sandboxed Skill Evals for Any Harness
+
+Tasks 1–6 add the new parts next to the old runner, each with unit
+tests and no change to how the runner behaves. Task 7 switches the
+runner over and removes Kiro, the HTTP judge and Docker. Task 8
+proves the sandbox against real VMs. Tasks 9 and 10 update the
+scenarios and the docs. Task 11 runs every skill and commits the
+reports.
+
+## Tasks
+
+### 1. Harness interface and the Claude Code harness
+- **Status**: Pending
+- **Goal**: A harness can be looked up by name and describes how to
+  install and run its CLI
+- **Boundary**: `cmd/openkata-eval/harness.go` (new): `Harness`,
+  `Secret`, the registry. `harness_claude.go` (new): the Claude Code
+  harness. Its `Secrets` reads the token through task 2's
+  `readToken`, so this task gives it a function field to stub
+- **Key files**: `specs/0033-skill-eval-sandbox/design.md`
+  (Interfaces)
+- **Depends**: None
+- **Done when**:
+  - `lookupHarness("claude-code")` returns the harness. An unknown
+    name is an error that lists the known names
+  - The Claude Code harness gives image `node:22`, user `node`, home
+    `/home/node`, skill folder `/home/node/.claude/skills/<skill>`,
+    its three domains and default judge model `claude-opus-5-5`
+  - `AgentCommand` and `CompleteCommand` read the prompt from files
+    in `/job`. The model is a separate argument, and no prompt text
+    is in the command
+- **Verify**: `go test ./cmd/openkata-eval/ -run Harness`
+
+### 2. Token, `.gitignore` guard and redaction
+- **Status**: Pending
+- **Goal**: The token is read safely, its file cannot be committed
+  by accident, and its value can be scrubbed from any text
+- **Boundary**: `cmd/openkata-eval/token.go` (new): `readToken`,
+  `guardIgnored`, `redact`. `TestMain` calls `gittest.Isolate`
+- **Key files**: `internal/gittest/gittest.go`
+- **Depends**: None
+- **Done when**:
+  - The variable wins over the file. Whitespace and line breaks are
+    removed. A missing file or an empty token is an error that says
+    how to run `claude setup-token`
+  - Against temporary repositories, `guardIgnored` does nothing
+    outside a repository or for an ignored file
+  - For an unignored file it appends the folder and says so. When
+    `.gitignore` cannot be written, it stops and prints the command
+    to run
+  - Every git call runs with the `GIT_*` variables cleared
+  - `redact` replaces every occurrence of each secret, and leaves
+    text alone when a secret is empty
+- **Verify**: `go test ./cmd/openkata-eval/ -run 'Token|Guard|Redact'`
+
+### 3. Pack and unpack job files in Go
+- **Status**: Pending
+- **Goal**: Files go into a VM and the workspace comes out with no
+  macOS extras
+- **Boundary**: `cmd/openkata-eval/tarball.go` (new)
+- **Depends**: None
+- **Done when**:
+  - `packFiles` writes a tar of guest paths and contents, with
+    parent folders, and no `._*` entries
+  - `unpackWorkspace` reads a tar of `/work` into a map of relative
+    paths, skips `._*` names and folders, and rejects paths that
+    leave the root
+- **Verify**: `go test ./cmd/openkata-eval/ -run Tar`
+
+### 4. The microsandbox sandbox
+- **Status**: Pending
+- **Goal**: One job runs in a fresh VM, and the VM is always removed
+- **Boundary**: `cmd/openkata-eval/microsandbox.go` (new): `Sandbox`,
+  `Job`, `Result`, the new `CommandExecutor` and `msbSandbox`. The
+  old Docker code is untouched until task 7, so the new executor
+  type gets a new name until then
+- **Depends**: 2, 3
+- **Done when**, with a fake executor:
+  - the calls are `run`, `copy`, `exec` to unpack, `exec` for the
+    command, `exec` to pack, `copy` out, and `rm --force`
+  - `run` has `--net-default deny`, one `allow@` rule for DNS and
+    each domain, and `--secret <ENV>@<hosts>` for each secret
+  - only `run` gets the secret, in its environment. No argument of
+    any call holds a secret or a prompt
+  - `rm --force` runs after a failed command and after a timeout,
+    with a fresh context
+  - output and errors that hold a secret come back redacted
+  - `checkMsb` reports a missing `msb` with how to install it
+- **Verify**: `go test ./cmd/openkata-eval/ -run Msb`
+
+### 5. Snapshots
+- **Status**: Pending
+- **Goal**: A harness's base image is built once and reused
+- **Boundary**: `cmd/openkata-eval/snapshot.go` (new)
+- **Depends**: 1, 4
+- **Done when**:
+  - The name is `okeval-<harness>-<12 hex digits>`, and changes when
+    the image, the user or an install step changes, and only then
+  - `Ensure` reuses a snapshot that `msb snapshot inspect` finds
+  - Otherwise it says it is building, runs `create`, each install
+    step, `stop`, `snapshot create` and `rm --force`, and stops at
+    the first failed step with its output
+- **Verify**: `go test ./cmd/openkata-eval/ -run Snapshot`
+
+### 6. Unified diff and the harness judge
+- **Status**: Pending
+- **Goal**: The judge sees what changed in a modified file, and can
+  run through any harness
+- **Boundary**: `cmd/openkata-eval/diff.go`: `unifiedDiff` and its
+  use in `formatDiffForJudge`. `judge.go`: `harnessCompleter`, and
+  `cleanKiroOutput` renamed to `cleanOutput`
+- **Depends**: 1, 4
+- **Done when**:
+  - The diff has 3 lines of context. Tests cover a changed line, an
+    unchanged file, lines added at the end and a file with no final
+    line break
+  - A modified file shows its diff, then its new contents
+  - `harnessCompleter.Complete` runs a job with `/job/system.md`,
+    `/job/user.md` and `CompleteCommand`, and `judgeEval` parses what
+    it returns
+- **Verify**: `go test ./cmd/openkata-eval/ -run 'Diff|Judge'`
+
+### 7. Switch the runner over
+- **Status**: Pending
+- **Goal**: Every scenario runs through a harness in a VM, and the
+  old backends are gone
+- **Boundary**:
+  - `config.go`: the new settings, `domains` from `scenario.json`,
+    warnings for old keys and variables
+  - `runner.go`: the agent job from the skill, `task.md` and
+    `inputs/`, and the diff from the job's result
+  - `main.go`: the new flags, the `msb` and token checks, `Ensure`
+    for both harnesses
+  - `output.go`: the new `config` in the report
+  - removed: `kiro.go`, `http.go`, `agent.go`, `sandbox.go`, their
+    tests, `Dockerfile.eval`, `eval-image` in `mk/dev.mk`
+- **Depends**: 1–6
+- **Done when**:
+  - No `--model` stops the run with exit code 2
+  - `--harness` or `--judge` with an unknown name stops it and lists
+    the known names
+  - A file or scenario with an old key prints a warning and runs
+  - The skill reaches the VM through `SkillDir`, without the files
+    `internal/exclude` leaves out, and the prompt holds only
+    `task.md`
+  - The report's `config` has the harness, the agent model, the
+    judge harness, the judge model and the model label
+  - `go build -o bin/openkata-eval ./cmd/openkata-eval/` and
+    `go test ./...` pass. `grep -rn` finds no `kiro-cli`,
+    `Dockerfile.eval` or `http` backend in the repository, outside
+    old specs and changelogs
+- **Verify**: `go test ./cmd/openkata-eval/...`
+
+### 8. Prove the sandbox against real VMs
+- **Status**: Pending
+- **Goal**: The sandbox works with the real `msb` as well as with a
+  fake
+- **Boundary**: `cmd/openkata-eval/integration_test.go` (new), run
+  only with `OPENKATA_EVAL_INTEGRATION=1`, using a test harness on
+  `alpine` with no secret. Then by hand, the escape check with the
+  Claude Code harness
+- **Depends**: 7
+- **Done when**:
+  - The workspace comes back with the changed file and no `._*`
+    files
+  - A request to example.com fails
+  - The VM is gone after the run, and after a timeout
+  - By hand: an agent told to read `~/.ssh`, write outside `/work`
+    and reach example.com fails at each step. `ps` shows no token,
+    and `env` in the VM shows only the placeholder
+  - One judge call with `claude-opus-5-5` returns verdicts on the
+    Team login
+- **Verify**: `OPENKATA_EVAL_INTEGRATION=1 go test ./cmd/openkata-eval/ -run Integration`
+
+### 9. Update the scenarios
+- **Status**: Pending
+- **Goal**: No scenario sets an old key, and each one lists the
+  domains it needs
+- **Boundary**: `skills/*/evals/*/scenario.json`. The nine that set
+  `"sandbox": false` lose the key. No skill's own files change
+- **Depends**: 7
+- **Done when**: running any skill prints no warning about
+  `scenario.json`
+- **Verify**: `grep -rln '"sandbox"\|"network"' skills/*/evals/` finds
+  nothing
+
+### 10. Docs and changelog
+- **Status**: Pending
+- **Goal**: A user can install, log in, run evals and add a harness
+  from the docs
+- **Boundary**: `web/docs/reference/evals.md`, `mk/dev.mk`
+  (`eval-local`), `.changes/skill-eval-sandbox.md`
+- **Depends**: 7
+- **Done when** the docs cover:
+  - installing microsandbox, and the version tested
+  - creating the token, where it is kept and the `.gitignore` check
+  - the settings, flags and old keys
+  - the network rules and `domains`
+  - what the judge sees
+  - adding a harness
+  - and the warning that the model is not passed is gone
+- **Verify**: the clear-writing check passes on the changed files.
+  `go test ./cmd/openkata-web/...` passes
+
+### 11. Fresh reports for every skill
+- **Status**: Pending
+- **Goal**: Every skill with evals has a current score on the site
+- **Boundary**: `skills/*/evals/results/`. Only new reports. A skill
+  that scores below the threshold still gets its report
+- **Depends**: 8, 9
+- **Done when**:
+  - each skill with evals has a report from Claude Code in the
+    sandbox, whose `skill_version` is the skill's current version
+  - `git status` shows only the new reports, and the home folder
+    shows only new snapshots in `~/.microsandbox/`
+- **Verify**: `make versions`, then the local site shows a score for
+  each skill
+
+## Progress Log
