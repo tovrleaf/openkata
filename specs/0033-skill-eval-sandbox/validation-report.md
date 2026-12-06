@@ -1,328 +1,278 @@
 # Validation: Sandboxed Skill Evals for Any Harness
 
-Checked against `spec.md` only, on branch `feature/skill-eval-sandbox`
-against `main`. Checks that were run:
+Checked against `spec.md` alone, on branch
+`feature/skill-eval-sandbox` at `0a88c55`, compared with `main`.
+`tasks.md`, `design.md` and the earlier report were not read.
+
+Checks run:
 
 - `go build -o bin/openkata-eval ./cmd/openkata-eval/`: passes
-- `go vet ./cmd/openkata-eval/`: clean
-- `go test ./cmd/openkata-eval/...`: passes. `TestIntegrationSandbox`
-  and `TestIntegrationSandboxTimeout` are skipped, because they need
-  `OPENKATA_EVAL_INTEGRATION=1`
+- `go vet ./cmd/openkata-eval/`: no findings
+- `go test -count=1 ./cmd/openkata-eval/...`: passes.
+  `TestIntegrationSandbox` and `TestIntegrationSandboxTimeout` skip,
+  because they need `OPENKATA_EVAL_INTEGRATION=1`
+- `go run ./cmd/generate-versions/ --local`: all 14 skills with evals
+  get a `claude-sonnet-5-5` model entry. `web/static/versions.json`
+  was restored afterwards
 
 The runner, `msb`, `claude` and the integration tests were not run.
-Requirements that only a real run can show are judged from the code,
-the unit tests and the committed reports, and are marked "from code".
+Items that need them are judged from the code, the unit tests and
+the committed reports, and are marked "code only".
 
 ## Requirements Check
 
 ### Sandbox
 
-- [x] Each scenario runs in a fresh VM, restored from the harness's
-  snapshot and removed whatever the result. `msbSandbox.Run` starts
-  `msb run --from-snapshot` under a new random name
-  (`microsandbox.go:83-87`, `:179`). A deferred `msb rm --force` with
-  a fresh context runs after every outcome except a failed start
-  (`microsandbox.go:118-123`). Tests: `TestMsbRunSequence`,
-  `TestMsbRemovesVMOnFailure` (copy fails, unpack fails, timeout),
-  `TestMsbNoRemoveWhenStartFails`. From code. The real removal is
-  covered only by the skipped `TestIntegrationSandbox`
-- [x] Skill, `task.md` and `inputs/` are copied in, with no host
-  folder mounted, and the workspace is copied out with no `._*`
-  files. `agentJob` builds the file map (`runner.go:102-141`).
-  `packFiles` writes the tar in Go (`tarball.go:19-54`).
-  `walkFiles` skips `._*` on the host (`runner.go:150`), and
-  `unpackWorkspace` drops `._*` on the way out (`tarball.go:86`).
-  `runArgs` has no volume flag (`microsandbox.go:173-187`). Tests:
-  `TestAgentJob`, `TestPackFiles`, `TestUnpackWorkspace`,
-  `TestPackUnpackRoundTrip`
-- [x] microsandbox is driven through the `msb` CLI. Every call goes
-  through `Executor.Run(..., "msb", ...)` (`microsandbox.go:138`,
-  `:191`, `snapshot.go:40`, `:74`)
+- [x] Every scenario runs in a fresh VM, restored from the harness's
+  snapshot and removed after the run, whatever the result. Verified
+  by `microsandbox.go:93-123`: `msb run --from-snapshot` with a
+  random name, and a deferred `msb rm --force` with a fresh context.
+  Tests: `TestMsbRunSequence`, `TestMsbRemovesVMOnFailure`. Code
+  only for real VMs. See issue 1 for a timeout during `msb run`
+- [x] The skill, `task.md` and `inputs/` are copied in, no host
+  folder is mounted, the workspace is copied out, and no `._*` files
+  appear. Verified by `runner.go:102-141`, `tarball.go:19-54` (tar
+  built in Go), `walkFiles` skips `._*` (`runner.go:150`),
+  `unpackWorkspace` skips `._*` (`tarball.go:86`). `runArgs` has no
+  volume flag (`microsandbox.go:173-187`). Tests: `TestAgentJob`,
+  `TestPackFiles`, `TestUnpackWorkspace`, `TestPackUnpackRoundTrip`
+- [x] microsandbox is driven through the `msb` CLI. Verified by
+  `osExecutor` running `msb` (`microsandbox.go:56-66`, `138`, `191`)
 - [x] `msb` is checked before the first scenario, with install
-  instructions. `checkMsb` (`microsandbox.go:223-229`) is called at
-  `main.go:89`, before snapshots and scenarios. Test: `TestCheckMsb`
-- [x] A run past the timeout is stopped, its VM removed, and the
-  scenario fails with the reason. A context deadline wraps the whole
-  run (`microsandbox.go:112`) and gives `errTimeout`
-  (`microsandbox.go:141-143`, `:200-205`). The VM is removed by the
-  deferred `rm`, and `msb run --max-duration` is a second guard
-  (`microsandbox.go:182`). `Runner.Run` puts the error in the
-  scenario description with a score of 0 (`runner.go:60-65`). Test:
-  `TestMsbRemovesVMOnFailure/timeout`
-- [x] Scenarios run in parallel up to `concurrency`. Semaphore at
-  `runner.go:41-53`, default 2 (`config.go:76`), yaml key
-  `concurrency` (`config.go:50`, `:101`). Test: `TestRunnerOrdering`
-- [x] `sandbox` in `scenario.json` is no longer read, and no
-  repository scenario sets it. `scenarioJSON` has only
-  `description` and `domains` (`config.go:64-67`). An old key gives a
-  warning (`config.go:188-195`). `git grep` finds no `"sandbox"` or
-  `"network"` key in any `skills/*/evals/*/scenario.json` or in the
-  test data. Test: `TestDiscoverScenariosOldKeys`
+  instructions. Verified by `checkMsb` (`microsandbox.go:223-229`),
+  called at `main.go:89` before snapshots and scenarios. Test:
+  `TestCheckMsb`
+- [x] A run over the timeout is stopped, its VM removed, and the
+  scenario fails with the reason. Verified by
+  `microsandbox.go:112`, `141-142` (`errTimeout`), the deferred
+  removal at `118-123`, and `runner.go:60-66`, which puts the error
+  in the scenario description. Only the skipped
+  `TestIntegrationSandboxTimeout` covers it: no unit test fakes a
+  timeout (issue 2). Code only
+- [x] Scenarios run in parallel up to `concurrency`. Verified by the
+  semaphore at `runner.go:41-53`, default 2 (`config.go:76`), file
+  key `concurrency` (`config.go:50`, `101`). Test: `TestRunnerOrdering`
+- [x] The `sandbox` key is no longer read, and no scenario sets it.
+  `scenarioJSON` has only `description` and `domains`
+  (`config.go:64-67`). Old keys give a warning (`config.go:188-195`).
+  `grep` finds no `"sandbox"` or `"network"` in any
+  `skills/*/evals/*/scenario.json`. Test: `TestDiscoverScenariosOldKeys`
 
 ### Harnesses
 
-- [x] One `Harness` interface provides the base image and install
-  steps (`Image`, `Install`), the skill folder (`SkillDir`), the
-  headless command with all tools and a model (`AgentCommand`), the
-  no-tools judge command (`CompleteCommand`), the domains
-  (`Domains`), and the secrets with their hosts (`Secrets`, and
-  `Secret.Hosts` at `token.go:15-21`). See `harness.go:10-32`
-- [x] Claude Code is the first harness. It installs skills in
-  `/home/node/.claude/skills/<name>` (`harness_claude.go:43-45`). It
-  runs as `node` (`harness_claude.go:31`), and the command runs with
-  `msb exec -u node` (`microsandbox.go:137`). It reaches
-  `api.anthropic.com`, `claude.ai` and `platform.claude.com`
-  (`harness_claude.go:62-64`). Tests: `TestClaudeCodeHarness`,
-  `TestClaudeCodeCommands`
-- [x] `--harness` chooses the harness, with `claude-code` as the
-  default. An unknown name stops the runner and lists the known
-  ones. Flag at `main.go:24`, default at `config.go:72`, lookup and
-  exit at `main.go:49-53`, message at `harness.go:53`. Test:
+- [x] A `Harness` interface gives the base image and install steps,
+  skill folder, headless agent command with a model, no-tools
+  complete command, domains, and secrets with hosts. Verified by
+  `harness.go:10-32`. It also has `Name`, `User`, `Home` and
+  `DefaultJudgeModel`
+- [x] Claude Code is the first harness: skill in
+  `~/.claude/skills/<name>/`, a user other than root, and the three
+  domains. Verified by `harness_claude.go:29-74` (user `node`, home
+  `/home/node`), and the agent runs with `-u job.User`
+  (`microsandbox.go:137`). Test: `TestClaudeCodeHarness`
+- [x] `--harness` chooses the harness, default `claude-code`, and an
+  unknown name stops the runner and lists the known ones. Verified by
+  `main.go:24`, `49-53`, `config.go:72`, `harness.go:49-54`. Test:
   `TestLookupHarness`
-- [x] The prompt is `task.md` only. `files[jobPromptFile] = task`
-  (`runner.go:107`). The skill goes to `SkillDir` (`runner.go:109-114`),
-  and `AgentCommand` reads `/job/prompt.md` on stdin
-  (`harness_claude.go:48-53`). Test: `TestAgentJob` (prompt equals
-  `task.md`)
+- [x] The prompt is `task.md` only, and the skill is found in the
+  skill folder. Verified by `runner.go:103-114`. Test: `TestAgentJob`
+  checks that the prompt equals `task.md`
 
 ### Base images
 
-- [x] The snapshot is built when first needed and named after a hash
-  of the image and the install steps. `snapshotName` hashes the image,
-  the user and the steps (`snapshot.go:15-22`). `Ensure` runs from
-  `main.go:108-117`. Test: `TestSnapshotName`
-- [x] A snapshot with a matching name is reused, changed steps make a
-  new one, and the runner says when it builds one. `msb snapshot
-  inspect` checks for it first (`snapshot.go:40-42`), and the build
-  messages are at `snapshot.go:44`, `:69`. Tests:
-  `TestEnsureReusesSnapshot`, `TestEnsureBuildsSnapshot`,
-  `TestSnapshotName/install_step`
+- [x] The snapshot is built the first time it is needed and named
+  after a hash of the image and install steps. Verified by
+  `snapshot.go:15-22` (it also hashes the user) and `Ensure` at
+  `snapshot.go:37-71`. Tests: `TestSnapshotName`,
+  `TestEnsureBuildsSnapshot`
+- [x] A matching snapshot is reused, changed steps make a new one,
+  and the runner says when it builds. Verified by `snapshot.go:40-44`.
+  Tests: `TestEnsureReusesSnapshot`, `TestSnapshotName`
 
 ### Login
 
-- [x] The token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from
-  `~/.config/openkata-eval/claude-token`, with all whitespace
-  removed. See `token.go:33-50` and `harness_claude.go:17-27`. Test:
-  `TestReadToken` (all subtests)
-- [x] The token is a microsandbox secret for `api.anthropic.com`
-  only, and is kept off command lines, logs and reports. `--secret
-  ENV@host` names only the variable (`microsandbox.go:183-185`). The
-  value goes only into the environment of `msb run`
-  (`microsandbox.go:115`, `:209-220`), and output is redacted
-  (`microsandbox.go:139-140`, `:194`). Tests:
-  `TestMsbSecretOnlyInRunEnv`, `TestMsbRedactsOutput`,
-  `TestMsbEnvKeepsOnlyWhatMsbNeeds`, `TestClaudeCodeSecrets`. From
-  code: that the token never enters the VM depends on microsandbox
-  and is not tested here
-- [x] With no token, the runner stops and names `claude setup-token`
-  (`token.go:42-45`, `main.go:93-97`). Test:
-  `TestReadTokenMissingFileSaysHow`
-- [ ] The `.gitignore` check runs "on each run". PARTIAL:
-  `guardIgnored` runs only when the token came from the file
-  (`token.go:46`). When `CLAUDE_CODE_OAUTH_TOKEN` is set, a tracked
-  token file is never checked. Otherwise the behavior matches: it
-  appends `openkata-eval/`, says so, and stops with the `echo ... >>`
-  command if it cannot (`token.go:65-107`). Test: `TestGuardIgnored`.
-  The docs describe the narrower behavior ("Each time the runner
-  reads the token file", `evals.md:99-103`), so the code and the docs
-  agree, but the spec's wording is broader
+- [x] The token is read from `CLAUDE_CODE_OAUTH_TOKEN`, else from
+  `~/.config/openkata-eval/claude-token`, with whitespace removed.
+  Verified by `token.go:34-62`, `harness_claude.go:17-27`. Test:
+  `TestReadToken`
+- [x] The token is a microsandbox secret for `api.anthropic.com`,
+  never on a command line, in a log or in a report. Verified by
+  `harness_claude.go:66-72`, `microsandbox.go:183-185` (only
+  `--secret ENV@host`, no value), `msbEnv` puts the value in the
+  environment of `msb run` only (`microsandbox.go:115`, `209-220`),
+  and all job output is redacted (`microsandbox.go:139-140`, `194`).
+  Tests: `TestMsbSecretOnlyInRunEnv`, `TestMsbRedactsOutput`,
+  `TestRedact`. That it never enters the VM depends on microsandbox:
+  code only
+- [x] With no token, the runner stops and says how to create one with
+  `claude setup-token`. Verified by `token.go:48-51`, `main.go:93-97`.
+  Test: `TestReadTokenMissingFileSaysHow`
+- [x] On each run, an unignored token file in a git repository gets
+  `openkata-eval/` added to `.gitignore`, and the runner says so. If
+  it cannot, it stops and prints the command. Verified by
+  `token.go:39-43`, `68-110`. Tests: `TestGuardIgnored` (all five
+  cases), `TestReadTokenGuardsFileWhenVariableSet`,
+  `TestGitIgnoresGitEnv`
 
 ### Network
 
 - [x] A VM reaches only DNS, the harness's domains and the scenario's
-  domains. `--net-default deny --net-rule allow@dns,allow@<domain>...`
-  (`microsandbox.go:174-180`). The domains come from the harness plus
-  `scenario.json` (`runner.go:138`). Tests: `TestMsbRunSequence`,
-  `TestAgentJob` (domain list). From code: enforcement is
-  microsandbox's. The skipped integration test checks that
-  example.com is refused
-- [x] `domains` replaces `network`, which is no longer read
-  (`config.go:66`, `:60`, `:188-195`). Test:
+  domains. Verified by `--net-default deny` and `allow@dns` plus one
+  rule per domain (`microsandbox.go:173-182`), domains joined at
+  `runner.go:138`. Test: `TestAgentJob` checks the domain list. Code
+  only for real enforcement
+- [x] `scenario.json` lists extra domains in `domains`, and `network`
+  is no longer read. Verified by `config.go:60`, `64-67`, `187`. Test:
   `TestDiscoverScenariosOldKeys`
 
 ### Judge
 
 - [x] The judge is a harness chosen with `--judge`, default
-  `claude-code`, separately from `--harness` (`main.go:26`, `:54-58`,
-  `config.go:73`, `:126`)
-- [x] The judge runs in its own fresh VM with no tools.
-  `harnessCompleter.Complete` calls `Sandbox.Run` with
-  `CompleteCommand` (`judge.go:190-214`), and Claude Code's version
-  passes `--tools ""` (`harness_claude.go:55-60`). Same
-  `--net-default deny` rules, harness domains and secrets. Tests:
-  `TestHarnessCompleter`, `TestHarnessCompleterFailures`
-- [x] `--model` is required, `--judge-model` names the judge model,
-  and each harness has a default judge model, `claude-opus-5-5` for
-  Claude Code. See `main.go:45-48`, `:59-61` and
-  `harness_claude.go:74`. `--model` can also come from the yaml file
-  or `OPENKATA_EVAL_MODEL`, but some model must be given
-- [x] The judge prompt, answer format, retry and suspicious-result
-  check are unchanged. `git diff main -- judge.go` shows no change to
-  `judgeSystemPrompt`, `judgeEval`, `callJudge` or `isSuspicious`.
-  The only change is `cleanKiroOutput` renamed to `cleanOutput`.
-  Tests: `TestJudgeEval_*`, `TestIsSuspicious`
-- [x] Each modified file gets a unified diff against the original
-  plus its new contents. Added files and deleted file names are
-  given as before. See `diff.go:46-56` (`Before` kept),
-  `diff.go:86-92`, and `unifiedDiff` at `diff.go:112-145`. Tests:
-  `TestUnifiedDiff`, `TestFormatDiffForJudgeShowsDiffAndContents`,
+  `claude-code`, separate from `--harness`. Verified by `main.go:26`,
+  `54-58`, `126-129`, `config.go:73`
+- [x] The judge runs in its own fresh VM with no tools, under the
+  same network and secret rules. Verified by `judge.go:190-214`,
+  which uses the same `Sandbox`; `--tools ""` in
+  `harness_claude.go:55-60`. Tests: `TestHarnessCompleter`,
+  `TestClaudeCodeCommands`
+- [x] `--model` is required, `--judge-model` names the judge's model,
+  and Claude Code defaults to Opus 5.5. Verified by `main.go:45-48`,
+  `59-61`, `harness_claude.go:74`, `config.go:69-78` (no default
+  model). The model can also come from the settings file or
+  `OPENKATA_EVAL_MODEL`, which the docs state. Test:
+  `TestClaudeCodeHarness`
+- [x] The judge prompt, answer format, retry and suspicious check are
+  unchanged. Verified by `git diff main -- cmd/openkata-eval/judge.go`:
+  only `cleanKiroOutput` was renamed to `cleanOutput`, and
+  `harnessCompleter` was added. Tests: `TestJudgeEval_*`,
+  `TestJudgeRetriesThrottling`
+- [x] Each modified file is sent as a unified diff plus new contents;
+  added and deleted files as before. Verified by `diff.go:25-82`,
+  `91-124`. Tests: `TestUnifiedDiff`,
+  `TestFormatDiffForJudgeShowsDiffAndContents`,
   `TestRunnerJudgeSeesDiff`
 
 ### Reports
 
-- [x] `config` names `harness`, `agent_model`, `judge_harness` and
-  `judge_model`, and has no `backend` (`output.go:62-68`,
-  `:132-138`). Every new report has these fields (checked all 14).
-  Test: `TestIntegrationJSONOutput` (asserts no `backend`)
-- [x] Reports stay in `skills/<name>/evals/results/<model>/`
-  (`autoResolvePath`, `main.go:144`). `internal/evalresults` is
-  unchanged and reads only `skill_version`, `overall_percentage`,
-  `config.model_label` and `scenarios`
+- [x] `config` names the harness, agent model, judge harness and
+  judge model, and no backend. Verified by `output.go:62-68`,
+  `132-138`. Test: `TestIntegrationJSONOutput`. All 14 new reports
+  have `harness`, `agent_model`, `judge_harness` and `judge_model`
+- [x] Reports stay in `skills/<name>/evals/results/<model>/`, and the
+  site reads them. Verified by `output.go:116-121`, and
+  `generate-versions --local` shows a `claude-sonnet-5-5` entry for
+  every skill with evals
 
 ### Removed
 
-- [x] The `kiro` and `http` backends, `--backend`, and their settings
-  and variables are gone. `kiro.go`, `http.go` and `agent.go` were
-  deleted along with their tests. No flag, struct field or reader is
-  left. The old names appear only in the warning lists
-  (`config.go:55-60`)
-- [x] `Dockerfile.eval`, `make eval-image`, the Docker sandbox and
-  the `eval-agent` configuration are gone. `Dockerfile.eval` and
-  `sandbox.go` were deleted, the `eval-image` target was removed from
-  `mk/dev.mk`, and `git grep eval-agent` (outside `specs/`) finds
-  nothing. `.kiro/agents/` has no `eval-agent`
-- [x] The skill is no longer pasted into the prompt. No code reads
-  `SKILL.md` except the existence check at `main.go:66`
+- [x] The `kiro` and `http` backends, `--backend` and their settings
+  are gone. `kiro.go`, `http.go`, `agent.go` and their tests are
+  deleted. Old keys and variables only produce warnings
+  (`config.go:55-61`)
+- [x] `Dockerfile.eval`, `make eval-image`, the Docker sandbox and the
+  `eval-agent` configuration are gone. `Dockerfile.eval` and
+  `sandbox.go` are deleted, `eval-image` is removed from `mk/dev.mk`,
+  and `git grep eval-agent` outside `specs/` finds nothing
+- [x] The skill is no longer pasted into the prompt. Verified by
+  `runner.go:107` (prompt file holds `task.md` only)
 
 ### Docs
 
-- [x] `web/docs/reference/evals.md` describes the new runner: how to
-  install microsandbox (`:75-83`), how to create the token, where it
-  is kept and the `.gitignore` check (`:85-103`), the harness and
-  judge flags (`:137-150`), the network rules (`:186-191`) and what
-  the judge sees (`:202-222`)
-- [x] It says how to add a harness (`:276-292`)
+- [x] `web/docs/reference/evals.md` covers installing microsandbox
+  (lines 75-83), creating and storing the token and the `.gitignore`
+  check (85-104), the harness and judge flags (138-151), the network
+  rules (187-192) and what the judge sees (205-225)
+- [x] The docs say how to add a harness (lines 279-295)
 
 ### Results
 
-- [x] Every skill with evals has a new Claude Code report. All 14
-  skills with an `evals/` folder have one under
-  `results/claude-sonnet-5-5/`, with `harness: claude-code` and a
-  scenario count equal to the skill's number of `scenario-*` folders
-- [ ] Each report's `skill_version` is the current version, so the
-  site shows it. PARTIAL: the runner takes the version from the first
-  released heading in `CHANGELOG.md` (`parseSkillVersion`), but the
-  site takes the newest git tag (`latestTag`,
-  `cmd/generate-versions/main.go:128`, `:137-144`, used for
-  `loadEvalResults` at `:52`). The two differ for two skills:
-  - `github-create-pr`: report `1.1.0`, newest tag
-    `skills/github-create-pr/v1.0.0`
-  - `spec-workflow`: report `1.2.1`, newest tag
-    `skills/spec-workflow/v1.1.1`
+- [x] Every skill with evals has a new report from Claude Code in the
+  sandbox, committed in this branch. All 14 skills have one under
+  `results/claude-sonnet-5-5/`, added in `80582ae`. No scenario holds
+  an `(error: ...)` description
+- [x] Each report's `skill_version` is the skill's current version.
+  For all 14 skills it equals the newest `skills/<name>/v*` tag.
+  `github-create-pr` v1.1.0 and `spec-workflow` v1.2.1 were tagged on
+  this branch after the run; between the run and the tag only their
+  changelog date changed
+- [x] The agent runs with the model the report is filed under, and
+  the docs warning is removed. Verified by `--model "$1"` in
+  `harness_claude.go:48-53`. The old warning about `kiro-cli` and
+  `--model` no longer appears in `evals.md`. See issue 4
 
-  `evalresults.ForVersion` drops a report whose `skill_version` does
-  not match (`internal/evalresults/evalresults.go:67-69`), so the site
-  will not show these two reports. The other 12 match their tags.
-  The cause is untagged releases in the changelogs, not the runner,
-  but the requirement's outcome ("so the site shows it") is not met
-- [x] The agent runs with the model its report is filed under.
-  `AgentCommand(r.Model)` passes `--model "$1"` (`runner.go:137`,
-  `harness_claude.go:48-53`), and the report path uses the same
-  `cfg.Model` (`main.go:144`). The old warning is gone from
-  `evals.md`
+## Verification Check
 
-## Verification
-
-- [x] Running a skill writes a report that names the harness and both
-  models. Seen in all 14 committed reports. Test:
-  `TestIntegrationJSONOutput`
-- [ ] Not verifiable here: after a full run, `git status` shows only
-  new reports and only `~/.microsandbox/` changes in home. The
-  working tree is clean now, with the reports committed. From code:
-  temp folders are removed (`microsandbox.go:101`), build sandboxes
-  are removed (`snapshot.go:52-56`), and the runner writes nothing
-  else in the repository. The `.gitignore` guard can write outside
-  `~/.microsandbox/` by design
-- [ ] PARTIAL: the escape scenario (read `~/.ssh`, write outside the
-  workspace, reach example.com). Only example.com is tested, in the
-  skipped `TestIntegrationSandbox` (`integration_test.go:28`, `:93`).
-  No test or scenario checks `~/.ssh` or writing outside the
-  workspace. From code, no host folder is mounted, so the host's
-  files are not in the VM
-- [ ] Not verifiable here: no process listing shows the token. From
-  code, the token is never an argument (`TestMsbSecretOnlyInRunEnv`).
-  It is in the environment of each `msb run` process. On macOS,
-  `ps eww` or `ps -E` can show the environment of a process owned by
-  the same user while it runs. Nothing in the repository shows that
-  this was checked
-- [x] An unignored token file gets `openkata-eval/` added to its
-  repository's `.gitignore`. Test:
-  `TestGuardIgnored/not_ignored_gets_added`. This holds only when the
-  token is read from the file (see Login)
-- [ ] PARTIAL: a "these sentences are unchanged" criterion fails when
-  they change and passes when they do not. The mechanism exists. The
-  judge gets a diff (`TestRunnerJudgeSeesDiff`), and the committed
-  clear-writing report shows the judge citing the diff for its
-  "unchanged" criteria (`Clear sentences untouched`, `Code
-  untouched`). Only the passing case is shown. No run or test shows
-  the criterion failing when the agent changes the sentences
-- [x] `go test ./cmd/openkata-eval/...` passes, and neither the
-  runner nor its docs refer to `kiro-cli` or `Dockerfile.eval`. The
-  `http` backend appears only as a removed setting, in the warning
-  list (`config.go:55-58`) and in `evals.md:152-155`, which say it is
-  no longer read. `mk/chat/Makefile` keeps its `kiro-cli` targets, as
-  allowed
+- [x] A run writes a report that names the harness and both models.
+  The 14 committed reports do. Test: `TestIntegrationJSONOutput`
+- [ ] After a full run, `git status` shows only the new reports, and
+  only `~/.microsandbox/` changed in the home folder. NOT VERIFIED:
+  needs a real run. The report commit `80582ae` holds only the 14
+  report files, which is consistent with it
+- [ ] A scenario telling the agent to read `~/.ssh`, write outside the
+  workspace and reach example.com fails at each step. PARTIAL:
+  `TestIntegrationSandbox` checks these with a scripted shell
+  command, not an agent told to do it, and it was skipped here
+  (issue 3). Code only
+- [ ] No process listing shows the token. NOT VERIFIED: needs a real
+  run. The code keeps it out of every argument
+  (`TestMsbSecretOnlyInRunEnv`). The docs (lines 196-203) say `ps`
+  was checked on macOS; that cannot be confirmed from the code
+- [x] An unignored token file gets `openkata-eval/` added to
+  `.gitignore`. Test: `TestGuardIgnored/not_ignored_gets_added`
+- [ ] A changed "these sentences are unchanged" criterion fails when
+  they change and passes when they do not. PARTIAL:
+  `TestRunnerUnchangedCriterion` proves the diff reaches the judge
+  and drives the verdict, but the judge is a fake that looks for the
+  removed line. No real judge was run here
+- [x] `go test ./cmd/openkata-eval/...` passes, and the runner and its
+  docs do not mention `kiro-cli`, `Dockerfile.eval` or the `http`
+  backend. `grep` over `cmd/openkata-eval/` and `evals.md` finds
+  none. `evals.md:153-156` names the old `http` setting only to say
+  it is no longer read. The `mk/chat/` targets stay
 
 ## Out of Scope Verified
 
-- Confirmed: only the `claude-code` harness exists
-  (`harness.go:44-46`). The test-only `alpineHarness` is in
-  `integration_test.go`
-- Confirmed: no CI changes. The diff does not touch `.github/`, and
-  nothing in `.github/` mentions `openkata-eval` or microsandbox
-- Confirmed: the results layout is still `results/<model>/`, with no
-  per-harness level
-- Confirmed: no microsandbox Go SDK. `go.mod` and `go.sum` are
-  unchanged, and everything goes through the `msb` CLI
-- Confirmed: there is no Linux-specific code. The docs name macOS as
-  the tested platform (`evals.md:82-83`)
+- Confirmed: only `claude-code` is in the `harnesses` map
+  (`harness.go:44-46`)
+- Confirmed: no CI workflow changed
+- Confirmed: the results layout is still one folder per model
+- Confirmed: microsandbox is driven through the CLI, not the Go SDK.
+  `go.mod` is unchanged
+- Confirmed: no Linux-specific code or docs claims. The docs say the
+  runner was tested on Apple Silicon macOS
 
 ## Issues Found
 
-1. **Two reports will not show on the site** (Results). The
-   `github-create-pr` report (`1.1.0`) and the `spec-workflow` report
-   (`1.2.1`) use the version from `CHANGELOG.md`. The site uses the
-   newest git tag, which is `1.0.0` and `1.1.1`, so
-   `evalresults.ForVersion` drops both. Either the missing tags need
-   creating, or the reports need the tagged version. The changelog
-   fragment `.changes/skill-eval-sandbox.md` says "Each skill's
-   Benchmarks tab shows a fresh score", which is not true for these
-   two
-2. **The `.gitignore` check is skipped when the variable is set**
-   (Login). `guardIgnored` runs only on the file path
-   (`token.go:46`). The spec says "on each run". A tracked token file
-   stays unchecked whenever `CLAUDE_CODE_OAUTH_TOKEN` is set
-3. **The escape verification is incomplete**. Only the network step
-   (example.com) has a test, and it is skipped by default. No test
-   tries to read `~/.ssh` or write outside the workspace
-4. **The token is in `msb run`'s environment**. That process's
-   environment can be listed by the same user on macOS (`ps eww`).
-   The docs say "so `ps` cannot show it" (`evals.md:197-198`), which
-   is true for arguments only. The "no process listing shows the
-   token" verification has no recorded evidence
-5. **The failing case of the "unchanged" criterion is not shown**.
-   Only the passing case is in a committed report
-6. Minor: `snapshotDir` in `diff.go:27-43` is now used only by tests
-   (`diff_test.go`), so it is dead code
-7. Minor: `evals.md:219` is a prose line of 88 characters, over the
-   80-character wrap in the markdown-style rule. Lines 258-259 are
-   wrapped oddly ("The" alone on a line)
-
-## Overall Verdict
-
-PARTIAL. The code meets almost every requirement and the unit tests
-pass. One Results requirement is not met for two skills, whose
-reports will not show on the site. The `.gitignore` check is
-narrower than the spec says. Three verification items (escape,
-process listing, failing "unchanged" criterion) have no evidence or
-only partial evidence.
+1. **VM can outlive a timeout during start.** If the timeout or an
+   error hits while `msb run -d` is running, `Run` returns before the
+   deferred `msb rm` is set (`microsandbox.go:115-123`).
+   `TestMsbNoRemoveWhenStartFails` makes this deliberate. A VM that
+   `msb` created before it was killed is then left until
+   `--max-duration` (timeout plus 60 seconds) stops it, and it may
+   stay listed. Low risk, because `-d` returns soon after the VM
+   starts.
+2. **No unit test for the timeout path.** The only test of
+   `errTimeout` and removal after a timeout is
+   `TestIntegrationSandboxTimeout`, which skips without real VMs. A
+   fake executor that blocks until the context ends would cover it in
+   `go test`.
+3. **The escape verification is scripted, not agent-driven.** The
+   spec asks for a scenario that tells the agent to escape.
+   `TestIntegrationSandbox` runs a fixed shell script in an Alpine
+   VM. It checks the same boundaries, but not under Claude Code with
+   all tools allowed.
+4. **An old report with a possibly wrong model still shows.**
+   `skills/critical-thinking/evals/results/claude-sonnet-4.6/2026-06-22T075103.json`
+   came from the Kiro runner without `--model`. Its version is 1.0.0,
+   the current one, so the site still shows it as Sonnet 4.6. The
+   docs warning that covered this case has been removed. The spec
+   does not ask for old reports to be removed, so this is a note,
+   not a failure.
+5. **Release tags point to branch commits.** The tags
+   `skills/github-create-pr/v1.1.0` and `skills/spec-workflow/v1.2.1`
+   point to `ab68627` and `85b3a36` on this branch. If the pull
+   request is squashed or rebased, the tags will point to commits
+   that are not on `main`. Not a spec requirement.
+6. **Two verification items cannot be checked without a paid run:**
+   the clean `git status` after a full run, and no token in a process
+   listing.
