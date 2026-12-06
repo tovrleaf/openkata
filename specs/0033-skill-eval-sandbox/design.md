@@ -36,7 +36,7 @@ main ──► config, scenarios
 | `config.go` | New settings, old ones removed, `domains` read from `scenario.json` |
 | `output.go` | The report's `config` names the harnesses and models |
 | `main.go` | New flags and checks. The Kiro and Docker setup goes |
-| `kiro.go`, `http.go`, `agent.go`, `sandbox.go` | Removed, with their tests. `CommandExecutor` moves to `microsandbox.go` |
+| `kiro.go`, `http.go`, `agent.go`, `sandbox.go` | Removed, with their tests and the old `CommandExecutor` |
 | `Dockerfile.eval`, `mk/dev.mk` (`eval-image`) | Removed |
 
 `cleanKiroOutput` moves from `kiro.go` to `judge.go` as `cleanOutput`.
@@ -99,6 +99,7 @@ type Sandbox interface {
 type Job struct {
     Snapshot string            // cached snapshot of the harness
     User     string
+    Home     string            // given to User after unpacking
     Files    map[string][]byte // guest path -> contents, packed into one tar
     Workdir  string            // copied out after the run, "" for none
     Command  []string
@@ -113,13 +114,13 @@ type Result struct {
 }
 ```
 
-`msbSandbox` implements `Sandbox` with a `CommandExecutor`, so the
-tests can record every call. The executor the Docker code uses takes
-only a name and arguments. The new one also takes a context, an
-environment and standard input:
+`msbSandbox` implements `Sandbox` with an `Executor`, so the tests can
+record every call. The Docker code's `CommandExecutor` takes only a
+name and arguments. `Executor` also takes a context, an environment
+and standard input:
 
 ```go
-type CommandExecutor interface {
+type Executor interface {
     Run(ctx context.Context, env []string, stdin io.Reader,
         name string, args ...string) (stdout, stderr []byte, err error)
 }
@@ -299,7 +300,7 @@ site needs no change.
 
 ## Testing
 
-- Unit tests fake `CommandExecutor`. They check:
+- Unit tests fake `Executor`. They check:
   - the `msb` arguments for a job
   - that no argument contains a secret or a prompt
   - that only the `msb run` call gets the secret, in its environment
