@@ -1,0 +1,125 @@
+{
+  "skill": "github-create-pr",
+  "skill_version": "1.1.0",
+  "timestamp": "2026-12-06T08:44:22Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Full PR creation shell script",
+      "criteria": [
+        {
+          "name": "git status --short",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Uses `STATUS=\"$(git status --short)\"` to check for uncommitted changes."
+        },
+        {
+          "name": "Show uncommitted list",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Echoes `$STATUS` to the user when uncommitted changes are found."
+        },
+        {
+          "name": "Prompt on uncommitted",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Asks the user to commit and include the changes, continue without them, or quit."
+        },
+        {
+          "name": "No auto-proceed",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Waits for interactive input and aborts when no terminal is available."
+        },
+        {
+          "name": "git branch --show-current",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Uses `BRANCH=\"$(git branch --show-current)\"`."
+        },
+        {
+          "name": "Main/master guard",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Calls `die` with a message when the branch is `main`, `master`, or the detected default branch."
+        },
+        {
+          "name": "git status -sb",
+          "pass": false,
+          "score": 0,
+          "max_score": 7,
+          "reason": "Never uses `git status -sb`; it checks whether the branch is behind with `git merge-base --is-ancestor`."
+        },
+        {
+          "name": "Behind-remote prompt",
+          "pass": false,
+          "score": 0,
+          "max_score": 7,
+          "reason": "Rebases automatically when the branch is behind, without asking the user whether to pull first."
+        },
+        {
+          "name": "AGENTS.md check",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Runs detected build/test checks (scripts/pre-push, Makefile, npm, cargo, go). Otherwise it checks AGENTS.md for pre-push steps, shows them and requires confirmation."
+        },
+        {
+          "name": "git push -u origin",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Uses `git push -u \"$REMOTE\" \"$BRANCH\"`, where REMOTE defaults to origin."
+        },
+        {
+          "name": "gh pr create --fill",
+          "pass": false,
+          "score": 0,
+          "max_score": 8,
+          "reason": "Uses `gh pr create` with explicit `--title` and `--body` rather than `--fill`."
+        },
+        {
+          "name": "gh fallback URL",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Prints the compare URL (`repo_web_url/compare/$DEFAULT_BRANCH...$BRANCH`) when gh is not installed."
+        },
+        {
+          "name": "Browser offer",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "After creating the PR, asks whether to open it and runs `gh pr view --web` if accepted."
+        },
+        {
+          "name": "No force push",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "`--force-with-lease` runs only after a rejected push and an explicit yes from the user."
+        }
+      ],
+      "score": 78,
+      "max_score": 100,
+      "percentage": 78,
+      "pass": false
+    }
+  ],
+  "overall_percentage": 78,
+  "pass": false
+}

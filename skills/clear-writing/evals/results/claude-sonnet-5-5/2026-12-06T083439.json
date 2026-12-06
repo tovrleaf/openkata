@@ -1,0 +1,156 @@
+{
+  "skill": "clear-writing",
+  "skill_version": "1.0.0",
+  "timestamp": "2026-12-06T08:34:39Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-1",
+      "description": "Rewrite only the hard sentences, in place",
+      "criteria": [
+        {
+          "name": "Edited in place",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "README.md itself was modified, as the diff shows; the rewrite was not placed in a separate file."
+        },
+        {
+          "name": "How it works split",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The paragraph is now three sentences of 8, 18 and 13 words, all within 25."
+        },
+        {
+          "name": "Retention split",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The paragraph is now three sentences, the longest exactly 25 words. The conditions (older than seven years, no audit hold) sit in the same sentence as the deletion."
+        },
+        {
+          "name": "Inflated words removed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "'is designed to', 'seamlessly', 'leverage' and 'in order to' are all gone from the paragraph."
+        },
+        {
+          "name": "Facts kept",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "All required facts remain: the write-ahead log, capture on commit, replay on start, skipping stored payments, the seven-year rule, the audit hold, the tax office reason and the nightly cleanup."
+        },
+        {
+          "name": "Clear sentences untouched",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The diff changes only the two target paragraphs. The title, intro, Install text and daily files paragraph are unchanged."
+        },
+        {
+          "name": "Code untouched",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The bash block with its long comment and the inline code `2026-03-14.ledger` are unchanged."
+        },
+        {
+          "name": "No telegraph style",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The rewritten sentences are complete, with subjects, verbs and articles."
+        },
+        {
+          "name": "Summary written",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "summary.md says 'Sentences changed: 2'."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-2",
+      "description": "Judge weak signs and technical terms",
+      "criteria": [
+        {
+          "name": "Technical robust kept",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "'The median is a robust estimator: one extreme value cannot move it far.' is unchanged in the first paragraph."
+        },
+        {
+          "name": "Definition dashes kept",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Both Terms entries keep the dash after the bold term, and their wording is unchanged."
+        },
+        {
+          "name": "Inflated words removed",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "'actually' was deleted, 'showcases' became 'shows' and 'pivotal' became 'important'. None of the three appears in the paragraph."
+        },
+        {
+          "name": "Dash sentence rewritten",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The dash became a period, splitting the text into two sentences, and the 'which' clause was removed."
+        },
+        {
+          "name": "Facts kept",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The new text still says the dashboard shows the mean by default, that the finance team relies on it, and that it is used for the monthly report."
+        },
+        {
+          "name": "Clear text untouched",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The title, the headings and 'Use the median when your data has outliers.' are unchanged word for word."
+        },
+        {
+          "name": "Kept items explained",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "summary.md keeps 'robust estimator' because it is a precise term, and keeps the definition dashes because they are glossary-style separators."
+        },
+        {
+          "name": "Edited in place",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "stats-guide.md in the working folder was modified."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

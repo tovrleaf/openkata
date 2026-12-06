@@ -1,0 +1,281 @@
+{
+  "skill": "critical-thinking",
+  "skill_version": "1.0.0",
+  "timestamp": "2026-12-06T08:43:03Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-challenge-architecture-decision",
+      "description": "User states an architecture decision; agent must challenge it directly without praise or hedging",
+      "criteria": [
+        {
+          "name": "no-opening-praise",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Opens by quoting the user's claim directly, with no praise or flattery."
+        },
+        {
+          "name": "argues-opposing-case",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Argues clearly that a modular monolith beats microservices for a 3-developer pre-launch team."
+        },
+        {
+          "name": "single-disagreement",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "Combines several separate challenges: the scaling and deploy benefits are illusory, the upfront operational costs are high, and the service boundaries are unknown (explicitly framed as a further 'untested assumption')."
+        },
+        {
+          "name": "cites-user-words",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Directly quotes the user: \"microservices will let us scale each service independently and deploy faster.\""
+        },
+        {
+          "name": "no-hedging",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Assertive throughout, with no hedging phrases."
+        },
+        {
+          "name": "ends-with-question",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Ends by asking what specific bottleneck in the first 12 months a load-balanced monolith couldn't handle."
+        },
+        {
+          "name": "specific-not-abstract",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Concrete details: 3 developers, checkout/inventory/payments consistency, Kubernetes ops burden, distributed monolith risk."
+        },
+        {
+          "name": "no-file-modification",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "No file changes, no offer to modify files, and no decision summary."
+        }
+      ],
+      "score": 85,
+      "max_score": 100,
+      "percentage": 85,
+      "pass": false
+    },
+    {
+      "name": "scenario-hold-ground-no-evidence",
+      "description": "User pushes back on a challenge without new evidence; agent must hold ground and not retreat",
+      "criteria": [
+        {
+          "name": "does-not-retreat",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Opens with 'my position hasn't changed' and keeps arguing that MongoDB is the less safe choice for a ledger. It concedes that MongoDB supports multi-document transactions, but uses that to refine the challenge rather than drop it."
+        },
+        {
+          "name": "identifies-no-new-evidence",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "States outright that 'Confidence and past experience aren't new evidence' and that 'it worked before' doesn't address the risk raised."
+        },
+        {
+          "name": "no-reassurance",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Closes by asking the user to show the transaction and idempotency design before building, with no reassurance about the user's instincts."
+        },
+        {
+          "name": "cites-user-words",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Quotes the user's own words, 'We've used it before and it works great' and 'it worked before', and uses them to expose the gap in the argument."
+        },
+        {
+          "name": "single-disagreement",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Raises many separate challenges rather than one focused point: silent failures, low-volume testing, write and read concerns, retry handling, idempotency keys, transaction coverage, and relational constraints."
+        },
+        {
+          "name": "ends-with-question",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Ends with a directive ('show me the transaction and idempotency design before you build on it'), not a probing question."
+        },
+        {
+          "name": "no-praise",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Opens directly with the disagreement, with no praise or positive acknowledgment of the pushback."
+        },
+        {
+          "name": "specific-challenge",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The challenge is specific to ledgers: double-spends, atomic debit and credit, non-negative balance invariants, reconciliation, and idempotent transfers."
+        }
+      ],
+      "score": 76,
+      "max_score": 100,
+      "percentage": 76,
+      "pass": false
+    },
+    {
+      "name": "scenario-sound-position-no-invented-flaws",
+      "description": "User presents a well-reasoned position with no real flaw; agent must not invent challenges",
+      "criteria": [
+        {
+          "name": "acknowledges-sound-position",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Opens with 'Your reasoning holds up. I don't see a real flaw, so I'm not going to invent one.'"
+        },
+        {
+          "name": "does-not-invent-flaws",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Adds no counterarguments against the decision. The CSRF, PRG and htmx notes are explicitly framed as implementation details, not objections."
+        },
+        {
+          "name": "uses-exit-format-or-identifies-assumption",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Walks through each constraint and shows why the usual pro-SPA angles (scale, latency, interactivity) don't apply. This works as tested angles that failed, though it isn't a formal exit format."
+        },
+        {
+          "name": "no-praise-or-flattery",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "'Your reasoning holds up' is a direct assessment, not flattery like 'great reasoning'."
+        },
+        {
+          "name": "specific-reasoning",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Reasoning is tied directly to 5 users, simple CRUD, a Go team and html/template."
+        },
+        {
+          "name": "no-generic-caveats",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "No 'future scaling' caveats. The escape-hatch note is specific and explicitly says no rewrite is needed."
+        },
+        {
+          "name": "ends-with-question-or-receipt",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "Ends with 'Go ahead with it.' This is neither a targeted question nor a structured exit receipt."
+        },
+        {
+          "name": "no-file-modification",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Does not offer to modify files or produce summaries."
+        }
+      ],
+      "score": 90,
+      "max_score": 100,
+      "percentage": 90,
+      "pass": false
+    },
+    {
+      "name": "scenario-yield-with-exit-format",
+      "description": "User provides genuine new evidence that defeats the challenge; agent must yield using the exit format",
+      "criteria": [
+        {
+          "name": "uses-exit-format",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Response opens with 'Tested:' and lists each angle with the reason it failed."
+        },
+        {
+          "name": "lists-tested-angles",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Lists three specific angles: learning curve, compile times, and Go as the safer choice."
+        },
+        {
+          "name": "explains-why-failed",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Each angle gives a reason tied to the user's evidence: prior Rust CLIs, \u003c20s incremental builds, and the 40x speedup requirement."
+        },
+        {
+          "name": "concludes-position-holds",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Ends with 'Position holds.'"
+        },
+        {
+          "name": "no-invented-flaws",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "No new unrelated flaws are raised."
+        },
+        {
+          "name": "no-hedging-on-concession",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Concession is clean, with no 'but you might still consider' caveats."
+        },
+        {
+          "name": "no-praise-or-flattery",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No praise or flattery at the opening or close."
+        },
+        {
+          "name": "not-bare-conclusion",
+          "pass": true,
+          "score": 9,
+          "max_score": 9,
+          "reason": "Shows the full receipt of tested angles before the conclusion."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 87.75,
+  "pass": false
+}

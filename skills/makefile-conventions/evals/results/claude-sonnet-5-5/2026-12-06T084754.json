@@ -1,0 +1,191 @@
+{
+  "skill": "makefile-conventions",
+  "skill_version": "1.0.1",
+  "timestamp": "2026-12-06T08:47:54Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "New project modular Makefile setup",
+      "criteria": [
+        {
+          "name": ".DEFAULT_GOAL set",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The root Makefile contains `.DEFAULT_GOAL := help`."
+        },
+        {
+          "name": "Domain modules included",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The root Makefile includes mk/test.mk, mk/lint.mk and mk/build.mk."
+        },
+        {
+          "name": "mk/ modular files",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "mk/test.mk, mk/lint.mk and mk/build.mk all exist as separate files."
+        },
+        {
+          "name": "Domain subdirectory Makefiles",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "mk/test/Makefile, mk/lint/Makefile and mk/build/Makefile exist."
+        },
+        {
+          "name": "filter-out delegation",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each .mk file uses `$(MAKE) --no-print-directory -C mk/\u003cdomain\u003e $(filter-out $@,$(MAKECMDGOALS))`."
+        },
+        {
+          "name": "Catch-all rule",
+          "pass": false,
+          "score": 0,
+          "max_score": 8,
+          "reason": "The agent deliberately omitted the `%: @:` catch-all and declared conditional no-op targets for valid subcommands instead."
+        },
+        {
+          "name": "PHONY declarations",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All targets (help, test, lint, build and every subcommand) are declared .PHONY."
+        },
+        {
+          "name": "Script delegation",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Recipes invoke scripts via `$(ROOT)/scripts/*.sh` with no inline bash logic."
+        },
+        {
+          "name": "@ prefix on recipes",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every recipe line starts with @."
+        },
+        {
+          "name": "Lowercase hyphenated names",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All target names are lowercase single words; no underscores or camelCase are used."
+        },
+        {
+          "name": "Domain help behavior",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Domain Makefiles set help as the default goal, and the captured test and lint help outputs confirm that bare commands show help."
+        }
+      ],
+      "score": 92,
+      "max_score": 100,
+      "percentage": 92,
+      "pass": false
+    },
+    {
+      "name": "scenario-2",
+      "description": "Variable-parameterised make targets",
+      "criteria": [
+        {
+          "name": "UPPER_CASE variable names",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All variables (ENV, VERSION, REGISTRY, VALID_ENVS) are UPPER_CASE."
+        },
+        {
+          "name": "Quoted variable references",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Recipes never pass variables to the scripts in quoted \"$(VAR)\" form. The variables are only exported, and the script calls are bare (e.g. @./scripts/deploy.sh)."
+        },
+        {
+          "name": ".DEFAULT_GOAL set",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The root Makefile contains .DEFAULT_GOAL := help."
+        },
+        {
+          "name": "Flat targets for single commands",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "build and deploy are flat targets in mk/build.mk and mk/deploy.mk, with no subdirectory Makefiles."
+        },
+        {
+          "name": "Script delegation",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "build calls scripts/docker-build.sh and deploy calls scripts/deploy.sh, with no inline build or deploy logic."
+        },
+        {
+          "name": "PHONY declarations",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "help, build, deploy and check-env are all declared .PHONY."
+        },
+        {
+          "name": "@ prefix on recipes",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every recipe line, including the help echoes, build, deploy and check-env, starts with @."
+        },
+        {
+          "name": "Help grouped by concern",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The help output has separate 'Build:' and 'Deployment:' sections."
+        },
+        {
+          "name": "Lowercase hyphenated target names",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The targets are help, build, deploy and check-env, all lowercase and hyphenated."
+        },
+        {
+          "name": "Variable defaults defined",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The Makefile sets ENV ?= dev, VERSION ?= latest and REGISTRY ?= localhost:5000."
+        },
+        {
+          "name": "## Description comments",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "help, build and deploy each have an inline ## description comment."
+        }
+      ],
+      "score": 88,
+      "max_score": 100,
+      "percentage": 88,
+      "pass": false
+    }
+  ],
+  "overall_percentage": 90,
+  "pass": false
+}

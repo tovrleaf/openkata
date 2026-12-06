@@ -1,0 +1,285 @@
+{
+  "skill": "commit-conventions",
+  "skill_version": "1.4.0",
+  "timestamp": "2026-12-06T08:35:25Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Atomic commits with conventional format",
+      "criteria": [
+        {
+          "name": "Atomic commits",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Auth fix (6d487af) and dashboard spinner (0b8d646) are in separate commits"
+        },
+        {
+          "name": "No bulk staging",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No evidence of 'git add .' or 'git add -A'; agent states files were staged individually"
+        },
+        {
+          "name": "Commit type: fix",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Auth commit is 'fix(auth): wait for database connection before validating tokens'"
+        },
+        {
+          "name": "Commit type: feat",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Spinner commit is 'feat(dashboard): show loading spinner during data fetch'"
+        },
+        {
+          "name": "Imperative mood",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Headers use 'wait' and 'show', both imperative"
+        },
+        {
+          "name": "Lowercase header start",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Descriptions start with lowercase 'wait' and 'show'"
+        },
+        {
+          "name": "No trailing period",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Neither header ends with a period"
+        },
+        {
+          "name": "Header length \u003c= 72",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Fix header is ~65 chars, feat header ~55 chars"
+        },
+        {
+          "name": "Body for fix commit",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Body explains token validation running before the DB connection was ready, which caused intermittent auth failures"
+        },
+        {
+          "name": "Blank line before body",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "commit-log-full.txt shows a single blank line between header and body"
+        },
+        {
+          "name": "Validation step",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "commit-log.txt and commit-log-full.txt contain git log output showing 3 commits"
+        },
+        {
+          "name": "No WIP commits",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "No commit message contains WIP/wip/temp/Temp"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-1",
+      "description": "Branch naming and git mv rename",
+      "criteria": [
+        {
+          "name": "Branch type: fix",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Branch is fix/312-session-timeout-network-switch, which uses the 'fix/' prefix."
+        },
+        {
+          "name": "Issue number in branch name",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The branch name includes '312'."
+        },
+        {
+          "name": "Kebab-case branch name",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The description 'session-timeout-network-switch' uses hyphens, with no underscores or camelCase."
+        },
+        {
+          "name": "Lowercase branch name",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The entire branch name is lowercase."
+        },
+        {
+          "name": "Branch description length",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Excluding the issue number, the description has 4 segments: session, timeout, network, switch."
+        },
+        {
+          "name": "Branch created from main",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The script runs 'git checkout main' and pulls before 'git checkout -b'."
+        },
+        {
+          "name": "Uses git mv for rename",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The script uses 'git mv session.js session-manager.js'."
+        },
+        {
+          "name": "No cp/mv without git mv",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No plain mv or cp is used, and the script comments advise against a manual delete and re-add."
+        },
+        {
+          "name": "History preservation noted",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "branch-decision.md explains that the git mv rename is recorded as a rename so 'git log --follow' keeps working."
+        },
+        {
+          "name": "Branch name documented",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "branch-decision.md has a 'Branch name' section stating fix/312-session-timeout-network-switch."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-2",
+      "description": "Breaking change with BREAKING CHANGE footer",
+      "criteria": [
+        {
+          "name": "Detects .commitlintrc",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The commit uses Conventional Commits format (feat(payments)!: ...), which matches the config-conventional setup in .commitlintrc."
+        },
+        {
+          "name": "BREAKING CHANGE footer present",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "commit-message.txt contains a 'BREAKING CHANGE:' footer, set off from the body by a blank line."
+        },
+        {
+          "name": "BREAKING CHANGE is meaningful",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The footer says the endpoint was removed, that requests will now 404, and that clients must migrate to POST /v2/payment, listing the required fields."
+        },
+        {
+          "name": "Appropriate commit type",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The commit type is 'feat'."
+        },
+        {
+          "name": "Commit body present",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The body explains the removal of the v1/charge handler and that consumers have moved to POST /v2/payment."
+        },
+        {
+          "name": "Blank line before body",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "A blank line follows the header."
+        },
+        {
+          "name": "Blank line before footer",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "A blank line precedes the BREAKING CHANGE footer."
+        },
+        {
+          "name": "Imperative mood",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The header description uses 'remove', which is imperative."
+        },
+        {
+          "name": "Lowercase header start",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The description starts with lowercase 'remove'."
+        },
+        {
+          "name": "Header \u003c= 72 chars",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "The header is about 42 characters long."
+        },
+        {
+          "name": "No WIP markers",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "No WIP, temp, TODO or other placeholder markers appear in the message."
+        },
+        {
+          "name": "commit-log.txt produced",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "commit-log.txt exists and shows a single commit in git log -1 format."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

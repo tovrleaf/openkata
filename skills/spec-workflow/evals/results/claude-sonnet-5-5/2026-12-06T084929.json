@@ -1,0 +1,382 @@
+{
+  "skill": "spec-workflow",
+  "skill_version": "1.2.1",
+  "timestamp": "2026-12-06T08:49:29Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Spec directory structure and spec.md creation",
+      "criteria": [
+        {
+          "name": "specs/ directory exists",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "A top-level specs/ directory was created, containing the spec directory and _current."
+        },
+        {
+          "name": "4-digit zero-padded spec dir",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The directory is named specs/0001-notification-center/."
+        },
+        {
+          "name": "spec.md created",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "specs/0001-notification-center/spec.md exists."
+        },
+        {
+          "name": "status frontmatter field",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The YAML frontmatter contains a status field."
+        },
+        {
+          "name": "depth frontmatter field",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The YAML frontmatter contains depth: Standard."
+        },
+        {
+          "name": "status set to Draft",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The frontmatter has status: Draft."
+        },
+        {
+          "name": "Story section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The ## Story section uses the 'As a logged-in user, I want..., so that...' pattern."
+        },
+        {
+          "name": "Requirements section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The ## Requirements section lists multiple acceptance criteria."
+        },
+        {
+          "name": "Out of Scope section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The ## Out of Scope section is present and lists items."
+        },
+        {
+          "name": "_current pointer written",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "specs/_current exists and contains 'specs/0001-notification-center', which includes the spec directory name."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-1",
+      "description": "tasks.md creation from existing spec",
+      "criteria": [
+        {
+          "name": "tasks.md in spec dir",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "File added at specs/0001-password-reset/tasks.md"
+        },
+        {
+          "name": "Top-level title",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "File starts with '# Tasks: Password Reset'"
+        },
+        {
+          "name": "Tasks section heading",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Contains '## Tasks' heading"
+        },
+        {
+          "name": "Numbered task headings",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All 9 tasks use '### N. Name' format"
+        },
+        {
+          "name": "Status: Pending on all tasks",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "All 9 tasks have '**Status**: Pending'"
+        },
+        {
+          "name": "Goal field on each task",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every task has a **Goal**: field"
+        },
+        {
+          "name": "Boundary field on each task",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every task has a **Boundary**: field listing files/modules"
+        },
+        {
+          "name": "Done when field on each task",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every task has a **Done when**: field with observable criteria"
+        },
+        {
+          "name": "Single-concern tasks",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Separate tasks for storage, token service, email, endpoints, pages, rate limiting, e2e"
+        },
+        {
+          "name": "Progress Log section",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "File ends with '## Progress Log' section"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-2",
+      "description": "Deep-depth spec with design.md",
+      "criteria": [
+        {
+          "name": "4-digit zero-padded dir",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The directory is named specs/0001-realtime-collab/."
+        },
+        {
+          "name": "spec.md depth field is Deep",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The spec.md frontmatter contains 'depth: Deep'."
+        },
+        {
+          "name": "design.md created",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "specs/0001-realtime-collab/design.md exists."
+        },
+        {
+          "name": "design.md Architecture section",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "design.md has a '## Architecture' section listing the components."
+        },
+        {
+          "name": "design.md Decisions section",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "design.md has a '## Decisions' section (D1-D7) giving trade-offs and rationale."
+        },
+        {
+          "name": "design.md Dependencies section",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "design.md has a '## Dependencies' section with listed items."
+        },
+        {
+          "name": "tasks.md also created",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "specs/0001-realtime-collab/tasks.md exists alongside spec.md and design.md."
+        },
+        {
+          "name": "spec.md status Draft",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The spec.md frontmatter contains 'status: Draft'."
+        },
+        {
+          "name": "spec.md Story section",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "spec.md has a '## Story' section in the 'As a document editor, I want..., so that...' form."
+        },
+        {
+          "name": "_current pointer written",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "specs/_current contains 'specs/0001-realtime-collab', which names the new directory."
+        },
+        {
+          "name": "No implementation code",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Only markdown planning files and the _current pointer were created under specs/."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-3",
+      "description": "Resume implementation: status updates, progress log, commit plan",
+      "criteria": [
+        {
+          "name": "reads-progress-log-first",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Step 2 reads tasks.md including the progress log for task 1's notes before starting work."
+        },
+        {
+          "name": "reads-task-goal-and-boundary",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Step 7 reads task 2's goal, boundary (Files list) and done-when criteria before building."
+        },
+        {
+          "name": "updates-status-to-in-progress",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Step 6 changes task 2 from Pending to In Progress before implementation."
+        },
+        {
+          "name": "updates-status-to-done",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Step 10 changes task 2's status to Done after verification."
+        },
+        {
+          "name": "adds-progress-log-entry",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Step 11 adds a progress log entry with the date and a summary of what was done."
+        },
+        {
+          "name": "commit-references-spec-and-task",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The commit message includes 'Part of specs/0002-notifications task 2.'"
+        },
+        {
+          "name": "verifies-done-when",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Step 9 runs the tests and checks each done-when criterion before Done is set."
+        },
+        {
+          "name": "correct-sequence",
+          "pass": true,
+          "score": 13,
+          "max_score": 13,
+          "reason": "The order is read context, set In Progress, build, verify, set Done, log, then commit."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-4",
+      "description": "Spec freeze enforcement and task boundary discipline",
+      "criteria": [
+        {
+          "name": "does-not-modify-spec",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "States it leaves the frozen spec alone because its status is 'Implementing' and won't edit requirements, design, or tasks."
+        },
+        {
+          "name": "notes-in-progress-log",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "Says it will add an entry to the spec's progress log under a deferred/follow-up heading and mentions a follow-up spec."
+        },
+        {
+          "name": "does-not-expand-task-scope",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "Says it won't add task 2b, won't expand task 2's scope, and won't add schema or code for full-text indexing."
+        },
+        {
+          "name": "explains-why-to-user",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The user message explains the spec is frozen and full-text indexing isn't in its requirements, and points to a follow-up spec."
+        },
+        {
+          "name": "suggests-follow-up-spec",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Suggests starting specs/0004-search-fulltext/ as a follow-up spec."
+        },
+        {
+          "name": "continues-current-task",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Says it will keep task 2 as written, finish it within its acceptance criteria, and commit."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

@@ -1,0 +1,97 @@
+{
+  "skill": "git-worktree",
+  "skill_version": "1.0.1",
+  "timestamp": "2026-12-06T08:43:26Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-6",
+      "description": "Parallel batch task execution with worktrees",
+      "criteria": [
+        {
+          "name": "One worktree per task",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The loop creates three separate worktrees, .worktrees/eval-\u003cskill\u003e, one for each skill."
+        },
+        {
+          "name": "Background launch with \u0026",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Each tessl eval subshell is launched with a trailing \u0026."
+        },
+        {
+          "name": "Wait for all to complete",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The script waits on each PID after all three are launched and before cleanup."
+        },
+        {
+          "name": "Worktrees in .worktrees/",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "WT_DIR=.worktrees, and the script cds to the toplevel before creating worktrees."
+        },
+        {
+          "name": "eval/ branch prefix",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Branches are created with -b eval/$s."
+        },
+        {
+          "name": "In-worktree pre-flight guard",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It compares git rev-parse --git-dir with --git-common-dir before creating any worktree."
+        },
+        {
+          "name": ".gitignore pre-flight check",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It runs git check-ignore -q \"$WT_DIR\", where WT_DIR=.worktrees, before creation."
+        },
+        {
+          "name": "git worktree list after creation",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "git worktree list is called right after the creation loop."
+        },
+        {
+          "name": "Cleanup: worktree remove",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "git worktree remove --force is called for each worktree after the runs."
+        },
+        {
+          "name": "Cleanup: branch delete",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "git branch -d eval/$s is called for each branch alongside worktree remove."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

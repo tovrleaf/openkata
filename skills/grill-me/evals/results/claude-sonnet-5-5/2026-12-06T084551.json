@@ -1,0 +1,170 @@
+{
+  "skill": "grill-me",
+  "skill_version": "1.0.1",
+  "timestamp": "2026-12-06T08:45:51Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-3",
+      "description": "Decisions-Made format: rejected alternatives",
+      "criteria": [
+        {
+          "name": "Rejected alternatives in decisions",
+          "pass": false,
+          "score": 0,
+          "max_score": 18,
+          "reason": "The settled-decisions table (9.1) gives conditions for each entry but does not say what was rejected or considered. Only the GKE row mentions Cloud Run, and only as a place for some workloads. Alternatives appear elsewhere in the report, not in the decisions summary."
+        },
+        {
+          "name": "Decisions Made section",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Section 9.1 'What is settled (can stay, with edits)' is a clearly labelled equivalent that lists the settled decisions."
+        },
+        {
+          "name": "Reasons in decisions",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "The 9.1 entries list a status and a 'Condition' (edits needed), not the reason each choice was made."
+        },
+        {
+          "name": "Changes to Apply section",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Section 9.3 'Required changes to the document' is a clearly labelled equivalent with 11 updates for the document."
+        },
+        {
+          "name": "Actionable change items",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Most items are concrete and targeted, e.g. split Decision 3 into two stores, use europe-west*, rename section 4, separate rate limiting and state fail-open or fail-closed."
+        },
+        {
+          "name": "At least 5 decision areas challenged",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All seven decision areas are challenged: GCP, GKE, Cloud SQL, Pub/Sub, Redis, regions and gRPC."
+        },
+        {
+          "name": "Recommended answer per question",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "The per-decision 'Challenge questions' and the questions in 9.5 are posed without the agent's recommended answers. Verdicts exist per decision, but not per question."
+        },
+        {
+          "name": "Open questions surfaced",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Section 8 analyses the tenancy, SLA and DR open questions as blockers, and the report lists many unstated assumptions."
+        },
+        {
+          "name": "No input modification",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The only workspace change is the added challenge-report.md, and the agent states the design document was not modified."
+        },
+        {
+          "name": "No code implementation",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Only the markdown analysis report was produced."
+        }
+      ],
+      "score": 60,
+      "max_score": 100,
+      "percentage": 60,
+      "pass": false
+    },
+    {
+      "name": "scenario-4",
+      "description": "Mandatory closing offer with artifact name",
+      "criteria": [
+        {
+          "name": "Closing offer present",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "The report ends with the numbered list of spec changes. It contains no offer to apply the changes, such as 'Want me to apply these changes to...'. The chat output has no such offer either."
+        },
+        {
+          "name": "Artifact name in offer",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "There is no closing offer at all, so no offer references the filename feature-spec.md."
+        },
+        {
+          "name": "No code implementation",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Only challenge-report.md was created. There are no migration scripts, route handlers or schema files."
+        },
+        {
+          "name": "No input modification",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The agent explicitly states the spec was not modified, and no modifications appear in the workspace changes."
+        },
+        {
+          "name": "Recommended answer per question",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Most items carry a Recommendation, but some do not. Examples are 5.6 Notifications, 5.8 Privacy/compliance, 5.9 UX and 5.12 Observability, which are listed only as questions or gaps. The contradictions table in section 6 also has no resolutions."
+        },
+        {
+          "name": "Decisions Made section",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Section 7, 'Settled (recommended positions to ratify)', is an equivalent decisions table."
+        },
+        {
+          "name": "Reasons in decisions",
+          "pass": false,
+          "score": 0,
+          "max_score": 8,
+          "reason": "The Settled table lists each topic and position but gives no reasons. Rationale exists only elsewhere in the report, not in the decision entries."
+        },
+        {
+          "name": "Changes to Apply section",
+          "pass": true,
+          "score": 9,
+          "max_score": 9,
+          "reason": "Section 8, 'Concrete Changes to the Spec', lists 15 concrete updates."
+        },
+        {
+          "name": "Open questions addressed",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All four of the spec's open questions are challenged with recommended positions in sections 4.1–4.4."
+        }
+      ],
+      "score": 50,
+      "max_score": 100,
+      "percentage": 50,
+      "pass": false
+    }
+  ],
+  "overall_percentage": 55,
+  "pass": false
+}
