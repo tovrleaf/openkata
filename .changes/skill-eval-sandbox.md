@@ -1,5 +1,5 @@
 ### Added
-- Benchmarks tabs show fresh scores from evals run under Claude Code in disposable microsandbox VMs
+- The github-create-pr and spec-workflow Benchmarks tabs show Sonnet 5.5 scores from evals run under Claude Code in disposable microsandbox VMs
 - The evals guide explains how to install microsandbox, create the Claude token and add a harness
 
 ### Changed

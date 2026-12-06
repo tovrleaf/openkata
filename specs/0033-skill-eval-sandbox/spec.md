@@ -188,8 +188,12 @@ Other findings from the test:
 
 - Every skill with evals has a new report, from a run under Claude
   Code in the sandbox, committed in this spec's pull request
-- Each report's `skill_version` is the skill's current version, so
-  the site shows it, as spec 0026 requires
+- Each report's `skill_version` is the skill's current version, as
+  spec 0026 requires. The live site reads reports from the files
+  published at a version's tag. So a report shows there only for a
+  version tagged at or after the commit that holds it. In this pull
+  request that is github-create-pr 1.1.0 and spec-workflow 1.2.1.
+  A local build of the site shows every report
 - The agent runs with the model its report is filed under. The
   warning about this in the evals docs is removed
 
@@ -201,6 +205,9 @@ Other findings from the test:
 - Driving microsandbox through its Go SDK
 - Linux hosts. microsandbox supports them, but nobody has tested the
   runner there
+- Showing a new report for a version that was tagged before it. The
+  site would need to read reports from `main` as well as from the
+  tag, which is a change to `generate-versions` for a later spec
 
 ## Rejected Approaches
 

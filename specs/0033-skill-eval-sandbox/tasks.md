@@ -312,3 +312,19 @@ changelogs and frontmatter but never tagged. Each now has a
 `release(skills)` commit that dates its changelog section today, and
 a tag on that commit. The local `versions.json` now shows a Sonnet
 5.5 score for all 14 skills.
+
+### 2026-12-06: After the second validation
+
+The second validation met every requirement. Two fixes followed. The
+VM cleanup is now registered before `msb run`. A VM is removed even
+when `msb run` fails or times out. Unit tests cover a
+failed and a hung `msb run`.
+
+Checking the publish workflow showed that the live site reads reports
+from the files published at a version's tag. So the new reports of
+the 12 skills whose tags are older than this branch show only in a
+local build. The spec's Results requirement now says this, and
+reading reports from `main` for the current version is out of scope,
+for a later spec. The old critical-thinking Sonnet 4.6 report stays.
+Deleting it would change only local builds, since the published 1.0.0
+keeps it.
