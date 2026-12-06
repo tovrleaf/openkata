@@ -27,7 +27,7 @@
 4. Include CHANGELOG.md (Keep a Changelog format)
 5. Include `references/ACKNOWLEDGMENTS.md` if drawing on
    external sources
-6. Run `tessl skill review` — target 95%+
+6. Run `tessl review run` — target 95%+
 
 ## Adding a rule
 
@@ -51,7 +51,7 @@
 
 ## Quality bar
 
-- Skills must score 95%+ on `tessl skill review`
+- Skills must score 95%+ on `tessl review run`
 - Rules must pass the Quality Checklist in `create-rule`
 - All conventions in SKILL.md/RULE.md must be specific and
   literally enforceable

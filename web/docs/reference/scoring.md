@@ -17,7 +17,7 @@ skills have scores. Rules and profiles do not.
 | | Effectiveness | Quality score |
 |---|---|---|
 | Question | Does an agent using the skill do what the skill asks? | How good is the skill itself, by tessl's review? |
-| Produced by | The eval runner: an agent attempts, a judge scores | `tessl skill review` on the skill's files |
+| Produced by | The eval runner: an agent attempts, a judge scores | `tessl review run` on the skill's files |
 | Result | A percentage for each model | One percentage for the skill |
 | Recorded in | `skills/<name>/evals/results/<model>/<time>.json` | `score` in `skills/<name>/.tessl-plugin/plugin.json` |
 | Target | 95% overall | 95% or more |
@@ -47,7 +47,7 @@ is the label given with `--model-label` when the evals were run.
 
 ## Quality score
 
-The quality score is the percentage that `tessl skill review`
+The quality score is the percentage that `tessl review run`
 reports for the skill. The review workflow runs the review, applies
 the worthwhile suggestions, and writes the final percentage into
 `score` in the skill's `plugin.json`. The Benchmarks tab describes

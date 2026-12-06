@@ -17,15 +17,15 @@ depends on it.
 | Command | What we use it for |
 |---------|--------------------|
 | `tessl skill lint <dir>` | Checks the skill's structure. Run before and after changes. |
-| `tessl skill review <dir>` | Scores the skill and lists suggestions and warnings. |
-| `tessl skill review --optimize <dir>` | Proposes edits. We apply the ones that help. |
+| `tessl review run <dir>` | Scores the skill and lists suggestions and warnings. |
+| `tessl review fix <dir>` | Improves the skill in review-and-fix rounds, then asks before applying. We apply it when it helps. |
 | `tessl skill import --workspace openkata <dir>` | Sets a new skill up for tessl, once. |
 | `tessl tile publish --bump patch` | Publishes to the registry, an optional release step. |
 
 The linter checks Markdown links in `SKILL.md` as file paths relative
 to the skill folder. So a link to a file outside the skill fails the
-lint. The optimize command asks questions interactively. When
-that prompt cannot be answered, the proposed diff is applied by
+lint. `tessl review fix` asks before it writes the improved skill.
+When that prompt cannot be answered, the changes are applied by
 hand.
 
 The CLI is listed as a prerequisite in the contributing guide, and
@@ -52,12 +52,12 @@ installed or downloaded, and changelogs do not mention them.
 
 ## The quality gate
 
-A skill has to score 95% or more on `tessl skill review`. The review
+A skill has to score 95% or more on `tessl review run`. The review
 workflow for a skill is:
 
 1. Lint, and fix structural problems.
 2. Review, and read the score, suggestions and warnings.
-3. Optimize, and apply the changes that make sense.
+3. Run `tessl review fix`, and apply the changes that make sense.
 4. Lint again, to confirm the skill is still valid.
 5. Record the final score in `plugin.json`.
 6. Run our own skill design checklist. A skill without a

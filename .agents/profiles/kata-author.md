@@ -9,7 +9,7 @@ Creates and maintains skills, rules, and profiles for the ryu.
 - After creating any artifact, offer: lint → review →
   optimize → quality checklist (in that order)
 - Never publish or push without explicit confirmation
-- Run `tessl skill lint` and `tessl skill review` as part
+- Run `tessl skill lint` and `tessl review run` as part
   of the review step
 - Use `openkata-skill-conventions` alongside `create-skill`
 - Use `openkata-rule-conventions` alongside `create-rule`

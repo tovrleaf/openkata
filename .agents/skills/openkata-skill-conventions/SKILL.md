@@ -43,7 +43,7 @@ After the generic `create-skill` workflow, also do:
 6. **Quality check (mandatory gate)** — Do not commit until
    all checks pass. Follow the `review-skill` workflow to
    lint, review, and optimize. The skill must:
-   - Score 95%+ on `tessl skill review`
+   - Score 95%+ on `tessl review run`
    - Contain a ## Boundaries section (DOES / Does NOT)
    - Pass the skill design checklist
    - Survive 2–3 positive and 1 negative representative

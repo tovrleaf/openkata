@@ -21,11 +21,11 @@ on both new and updated skills in `.agents/skills/` or `skills/`.
 2. **Lint** — Run `tessl skill lint <skill-directory>`. Fix any
    structural issues before proceeding.
 
-3. **Review** — Run `tessl skill review <skill-directory>`. Read the
-   full output — scores, suggestions, and warnings. This context is
+3. **Review** — Run `tessl review run <skill-directory>`. Read the
+   full output: scores, suggestions and warnings. This context is
    needed for changelogs and commits.
 
-4. **Optimize** — Run `tessl skill review --optimize <skill-directory>`.
+4. **Optimize** — Run `tessl review fix <skill-directory>`.
    Read the diff and suggested changes. Apply improvements that make
    sense. If the interactive prompt blocks, apply the diff manually.
 
@@ -74,8 +74,8 @@ on both new and updated skills in `.agents/skills/` or `skills/`.
 User: "Review the create-adr skill."
 
 1. Runs `tessl skill lint skills/create-adr` — passes
-2. Runs `tessl skill review skills/create-adr` — 99%
-3. Runs `tessl skill review --optimize` — no changes needed
+2. Runs `tessl review run skills/create-adr` — 99%
+3. Runs `tessl review fix` — no changes needed
 4. Runs checklist — all sections pass
 5. Reports: 99%, no blocking issues, one orphaned file warning
 
@@ -93,8 +93,8 @@ User: "Review the create-adr skill."
 
 ## Gotchas
 
-- Tessl's optimize prompt is interactive — apply diffs manually when
-  the prompt can't be answered.
+- `tessl review fix` asks before it applies its changes. Apply them
+  by hand when the prompt can't be answered.
 - Markdown links in SKILL.md are validated by the linter as file paths
   relative to the skill directory. Use plain text references for files
   outside the skill folder.

@@ -184,7 +184,7 @@ Nothing is committed until the review passes.
 
 **Skills**
 
-- The score on `tessl skill review` is 95% or more.
+- The score on `tessl review run` is 95% or more.
 - The skill has a `## Boundaries` section.
 - It passes the skill design checklist, which covers the problem and
   scope, how well it triggers, the workflow, packaging, portability,
