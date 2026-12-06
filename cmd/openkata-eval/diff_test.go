@@ -1,43 +1,9 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
-
-func TestSnapshotDir(t *testing.T) {
-	dir := t.TempDir()
-	os.MkdirAll(filepath.Join(dir, "sub"), 0755)
-	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello"), 0644)
-	os.WriteFile(filepath.Join(dir, "sub/b.txt"), []byte("world"), 0644)
-
-	snap, err := snapshotDir(dir)
-	if err != nil {
-		t.Fatalf("snapshotDir() error: %v", err)
-	}
-	if len(snap) != 2 {
-		t.Fatalf("snapshotDir() got %d files, want 2", len(snap))
-	}
-	if snap["a.txt"] != "hello" {
-		t.Errorf("snap[a.txt] = %q, want %q", snap["a.txt"], "hello")
-	}
-	if snap["sub/b.txt"] != "world" {
-		t.Errorf("snap[sub/b.txt] = %q, want %q", snap["sub/b.txt"], "world")
-	}
-}
-
-func TestSnapshotDirEmpty(t *testing.T) {
-	dir := t.TempDir()
-	snap, err := snapshotDir(dir)
-	if err != nil {
-		t.Fatalf("snapshotDir() error: %v", err)
-	}
-	if len(snap) != 0 {
-		t.Errorf("snapshotDir() got %d files, want 0", len(snap))
-	}
-}
 
 func TestComputeDiff(t *testing.T) {
 	before := map[string]string{

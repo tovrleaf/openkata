@@ -219,10 +219,10 @@ unchanged.
 
 The judge must answer with a JSON array with one verdict for each
 criterion: its `name`, `pass` and a short `reason`. If the answer
-cannot be parsed, the runner asks once more. A result is rejected as suspicious when the
-agent's response is under 20 characters and every criterion passed.
-Setting `OPENKATA_EVAL_DEBUG` prints the raw answer when parsing
-fails.
+cannot be parsed, the runner asks once more. A result is rejected as
+suspicious when the agent's response is under 20 characters and every
+criterion passed. Setting `OPENKATA_EVAL_DEBUG` prints the raw answer
+when parsing fails.
 
 ## Scoring
 

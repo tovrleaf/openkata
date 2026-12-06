@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -21,25 +19,6 @@ type DiffSummary struct {
 	Added    []FileEntry
 	Modified []FileEntry
 	Deleted  []string
-}
-
-// snapshotDir reads all files recursively into a map of relative path → content.
-func snapshotDir(dir string) (map[string]string, error) {
-	files := make(map[string]string)
-	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		rel, _ := filepath.Rel(dir, path)
-		rel = filepath.ToSlash(rel)
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil
-		}
-		files[rel] = string(data)
-		return nil
-	})
-	return files, err
 }
 
 // computeDiff produces a DiffSummary from before and after snapshots.
