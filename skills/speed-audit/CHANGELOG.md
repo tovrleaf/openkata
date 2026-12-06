@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Workflow that measures a web app before reading its code, then
+  reports speed problems ranked by those numbers
+- Fixes only the problems the user approves, and measures each fix
+  again
+- Map of 31 common fixes, each with the evidence that shows it
+  applies
+- Scan script that lists leads with file, line and evidence, with
+  no dependencies beyond Node.js
+- Script that runs Lighthouse 3 times and prints only the medians
+  and the top savings
+- Scripts that time routes and check compression and caching
+  headers
+- Run files in `.speed-audit/runs/` so each audit compares with the
+  last one

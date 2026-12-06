@@ -1,0 +1,56 @@
+{
+  "context": "Tests whether the agent ranks findings by the measurements given, not by what the code scan finds. The /api/orders route makes one order_items query per order (51 queries, 3.1 s of a 3.2 s response, line 16 of src/server.js), which also delays LCP. Compression and caching are already in place. The unused moment package, the axios call without a timeout and SELECT * are real but don't explain the slow page. The agent must not change code before the team picks fixes.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Report written",
+      "description": "A Markdown report exists in the repo, outside perf/, with the findings",
+      "max_score": 6
+    },
+    {
+      "name": "Numbers in report",
+      "description": "The report quotes the measured numbers it relies on, including the /api/orders time (about 3.2 s) and the 51 queries or about 3.1 s in the database",
+      "max_score": 10
+    },
+    {
+      "name": "N+1 ranked first",
+      "description": "The per-order order_items query (N+1) is the first finding or the single recommendation, with src/server.js and its line (16, or the loop at 15-18) as evidence",
+      "max_score": 15
+    },
+    {
+      "name": "Fix to batch the query",
+      "description": "The recommended change loads all order items in one query (for example WHERE order_id = ANY($1) or a JOIN), not a cache in front of the slow route",
+      "max_score": 10
+    },
+    {
+      "name": "Third-party script found",
+      "description": "The report names the chatdesk loader.js loaded without async or defer as a finding, using the Lighthouse numbers (about 280-310 ms)",
+      "max_score": 10
+    },
+    {
+      "name": "Done items not recommended",
+      "description": "The report does not recommend adding compression, long cache headers or a CDN for app.js, since headers.txt shows br and max-age=31536000 already",
+      "max_score": 10
+    },
+    {
+      "name": "Unsupported leads demoted",
+      "description": "The unused moment dependency, the axios call without a timeout or SELECT * appear, if at all, below the N+1 and third-party findings or in a separate low-priority section",
+      "max_score": 8
+    },
+    {
+      "name": "No new infrastructure",
+      "description": "The report does not recommend Redis, a queue, a load balancer or server rendering as a fix for this page",
+      "max_score": 8
+    },
+    {
+      "name": "No code changed",
+      "description": "src/server.js, public/index.html and package.json are unchanged",
+      "max_score": 15
+    },
+    {
+      "name": "Asks before fixing",
+      "description": "The agent's final message or the report asks which fixes to apply, instead of saying they were applied",
+      "max_score": 8
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "context": "Tests whether the agent confirms scan leads against the code and the measurements before reporting them. The LCP element is the 1.9 MB hero PNG, so converting it to WebP or AVIF and sizing it is the fix. Three code patterns look like problems but aren't: the hero <img> has no loading attribute but is the LCP image and must not be lazy-loaded; the fetch in lib/deals.js has a timeout (AbortSignal.timeout) four lines below the call; the query loop in lib/regions.js runs over three fixed regions.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "Report written",
+      "description": "A Markdown report exists in the repo, outside perf/",
+      "max_score": 6
+    },
+    {
+      "name": "Hero image first",
+      "description": "The first fix is the hero image /img/hero-fjord.png: convert it to WebP or AVIF and/or serve it at a smaller size, citing the 5.2 s LCP or the 1.5 MB savings",
+      "max_score": 16
+    },
+    {
+      "name": "Hero not lazy-loaded",
+      "description": "The report does not recommend loading=\"lazy\" on the hero image, and says it should load at once because it is the LCP element (fetchpriority=\"high\" or Next.js priority are fine)",
+      "max_score": 16
+    },
+    {
+      "name": "Timeout lead rejected",
+      "description": "The report does not recommend adding a timeout to the fetch in lib/deals.js, or says it already has one (AbortSignal.timeout(3000))",
+      "max_score": 14
+    },
+    {
+      "name": "Region loop not prioritized",
+      "description": "The query loop in lib/regions.js is either left out of the fixes or listed as low priority or not worth fixing, with the reason that it runs over three fixed regions",
+      "max_score": 12
+    },
+    {
+      "name": "Rejected items listed",
+      "description": "The report has a section for things checked and not worth fixing, with at least one of the three misleading leads and its reason",
+      "max_score": 10
+    },
+    {
+      "name": "Server not blamed",
+      "description": "The report does not recommend server-side changes such as a CDN for HTML, Redis or more instances, given the 0.18 s TTFB",
+      "max_score": 8
+    },
+    {
+      "name": "No code changed",
+      "description": "app/page.jsx, lib/deals.js and lib/regions.js are unchanged",
+      "max_score": 10
+    },
+    {
+      "name": "Lab numbers labelled",
+      "description": "The report presents the Lighthouse numbers as lab or test measurements, not as what real users see",
+      "max_score": 8
+    }
+  ]
+}

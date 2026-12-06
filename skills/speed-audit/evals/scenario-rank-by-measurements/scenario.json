@@ -1,0 +1,1 @@
+{ "description": "Rank findings by the measurements and stop before fixing", "include": ["./inputs"] }

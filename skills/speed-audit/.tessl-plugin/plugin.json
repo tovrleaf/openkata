@@ -1,0 +1,10 @@
+{
+  "name": "openkata/speed-audit",
+  "description": "Measures why a web app is slow, scans its code for common speed problems, and fixes only what the numbers call for, measuring again after each fix. Use when the user asks why their app is slow, wants to speed it up or make it faster, mentions page speed, load times, Core Web Vitals or Lighthouse, asks to audit or check its performance, before a release, or for the periodic speed check.",
+  "private": true,
+  "skills": [
+    "."
+  ],
+  "version": "0.1.0",
+  "score": 100
+}
