@@ -1,5 +1,5 @@
 ### Added
-- Each skill's Benchmarks tab shows a fresh score, from evals run under Claude Code in disposable microsandbox VMs
+- Benchmarks tabs show fresh scores from evals run under Claude Code in disposable microsandbox VMs
 - The evals guide explains how to install microsandbox, create the Claude token and add a harness
 
 ### Changed
