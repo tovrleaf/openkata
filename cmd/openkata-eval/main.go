@@ -1,11 +1,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -20,10 +21,12 @@ func usage() {
 
 func main() {
 	var flags flagValues
-	flag.StringVar(&flags.backend, "backend", "", "LLM backend: kiro or http")
-	flag.StringVar(&flags.model, "model", "", "model for agent calls")
-	flag.StringVar(&flags.judgeModel, "judge-model", "", "model for judge calls")
+	flag.StringVar(&flags.harness, "harness", "", "harness that runs the agent (default claude-code)")
+	flag.StringVar(&flags.model, "model", "", "model for the agent (required)")
+	flag.StringVar(&flags.judge, "judge", "", "harness that runs the judge (default claude-code)")
+	flag.StringVar(&flags.judgeModel, "judge-model", "", "model for the judge (default: the judge harness's default)")
 	flag.IntVar(&flags.threshold, "threshold", 0, "pass threshold percentage (default 95)")
+	flag.IntVar(&flags.timeout, "timeout", 0, "seconds allowed for each sandbox run (default 300)")
 	flag.StringVar(&flags.output, "output", "", "JSON output file or directory path")
 	flag.StringVar(&flags.modelLabel, "model-label", "", "human-readable label for the model")
 	flag.Usage = usage
@@ -36,14 +39,26 @@ func main() {
 
 	targetPath := flag.Arg(0)
 	cfg := loadConfig(&flags)
-	// Create completers; an unknown backend is a usage error
-	timeout := time.Duration(cfg.DirectTimeout) * time.Second
-	agent, err := newCompleter(cfg, cfg.Model, timeout)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+	for _, w := range cfg.Warnings {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", w)
+	}
+	if cfg.Model == "" {
+		fmt.Fprintf(os.Stderr, "error: no model: pass --model, set model in %s or OPENKATA_EVAL_MODEL\n", configFile)
 		os.Exit(2)
 	}
-	judge, _ := newCompleter(cfg, cfg.JudgeModel, timeout)
+	agentH, err := lookupHarness(cfg.Harness)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: --harness: %v\n", err)
+		os.Exit(2)
+	}
+	judgeH, err := lookupHarness(cfg.Judge)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: --judge: %v\n", err)
+		os.Exit(2)
+	}
+	if cfg.JudgeModel == "" {
+		cfg.JudgeModel = judgeH.DefaultJudgeModel()
+	}
 
 	skillPath, mode, scenarioName := parsePath(targetPath)
 
@@ -53,77 +68,70 @@ func main() {
 		os.Exit(1)
 	}
 
-	var scenarios []Scenario
+	scenarios, err := discoverScenarios(skillPath)
+	if err != nil || len(scenarios) == 0 {
+		fmt.Fprintf(os.Stderr, "error: no eval scenarios found in %s/evals/\n", skillPath)
+		os.Exit(1)
+	}
 	if mode == modeScenario {
-		all, err := discoverScenarios(skillPath)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", err)
-			os.Exit(1)
-		}
-		for _, s := range all {
-			if s.Name == scenarioName {
-				scenarios = append(scenarios, s)
-				break
-			}
-		}
+		scenarios = slices.DeleteFunc(scenarios, func(s Scenario) bool { return s.Name != scenarioName })
 		if len(scenarios) == 0 {
 			fmt.Fprintf(os.Stderr, "error: scenario %s not found\n", scenarioName)
 			os.Exit(1)
 		}
-	} else {
-		var err error
-		scenarios, err = discoverScenarios(skillPath)
-		if err != nil || len(scenarios) == 0 {
-			fmt.Fprintf(os.Stderr, "error: no eval scenarios found in %s/evals/\n", skillPath)
-			os.Exit(1)
-		}
 	}
-
-	// Check kiro-cli availability
-	if cfg.Backend == "kiro" {
-		if _, err := exec.LookPath("kiro-cli"); err != nil {
-			fmt.Fprintf(os.Stderr, "error: kiro-cli not found in PATH\n")
-			fmt.Fprintf(os.Stderr, "Install: https://docs.kiro.dev/install\n")
-			os.Exit(1)
-		}
-	}
-
-	// Check if any scenarios need Docker
-	needsDocker := false
 	for _, s := range scenarios {
-		if s.Sandbox {
-			needsDocker = true
-			break
+		for _, w := range s.Warnings {
+			fmt.Fprintf(os.Stderr, "warning: %s: %s\n", s.Name, w)
 		}
 	}
 
-	var sandboxFn SandboxRunner
-	if needsDocker {
-		if err := CheckDocker(); err != nil {
-			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+	if err := checkMsb(); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+	agentSecrets, err := agentH.Secrets()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %s: %v\n", agentH.Name(), err)
+		os.Exit(1)
+	}
+	judgeSecrets := agentSecrets
+	if judgeH.Name() != agentH.Name() {
+		if judgeSecrets, err = judgeH.Secrets(); err != nil {
+			fmt.Fprintf(os.Stderr, "error: %s: %v\n", judgeH.Name(), err)
 			os.Exit(1)
 		}
-		sandboxFn = NewSandboxRunner(cfg.Sandbox, skillPath)
 	}
 
-	// For kiro backend, agent calls use --agent eval-agent (direct mode)
-	if kc, ok := agent.(*KiroCompleter); ok {
-		kc.AgentMode = true
-		kc.SkillPath = skillPath
+	// Build snapshots before scenarios run in parallel.
+	snaps := &snapshots{exec: osExecutor{}, out: os.Stderr}
+	agentSnap, err := snaps.Ensure(context.Background(), agentH)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)
+		os.Exit(1)
+	}
+	judgeSnap, err := snaps.Ensure(context.Background(), judgeH)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", judgeH.Name(), err)
+		os.Exit(1)
 	}
 
-	// Print header
-	fmt.Println(skillPath)
-
-	// Run scenarios
+	sandbox := newMsbSandbox(time.Duration(cfg.Timeout) * time.Second)
 	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
+		Sandbox:  sandbox,
+		Agent:    agentH,
+		Snapshot: agentSnap,
+		Model:    cfg.Model,
+		Secrets:  agentSecrets,
+		Judge: &harnessCompleter{
+			sandbox: sandbox, harness: judgeH, snapshot: judgeSnap,
+			model: cfg.JudgeModel, secrets: judgeSecrets,
+		},
 		Concurrency: cfg.Concurrency,
 		SkillPath:   skillPath,
-		Sandbox:     sandboxFn,
 	}
 
+	fmt.Printf("%s (%s %s, judged by %s %s)\n", skillPath, agentH.Name(), cfg.Model, judgeH.Name(), cfg.JudgeModel)
 	results := runner.Run(scenarios)
 
 	// Compute overall
@@ -145,15 +153,4 @@ func main() {
 	}
 
 	os.Exit(shouldExit(mode, evalResult))
-}
-
-// newCompleter creates the Completer for the configured backend.
-func newCompleter(cfg Config, model string, timeout time.Duration) (Completer, error) {
-	switch cfg.Backend {
-	case "http":
-		return NewHTTPCompleter(cfg.HTTP.BaseURL, cfg.HTTP.APIKey, model, timeout), nil
-	case "kiro":
-		return NewKiroCompleter(model, timeout), nil
-	}
-	return nil, fmt.Errorf("unknown backend %q: use kiro or http", cfg.Backend)
 }

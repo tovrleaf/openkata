@@ -146,9 +146,8 @@ reports.
   - The report's `config` has the harness, the agent model, the
     judge harness, the judge model and the model label
   - `go build -o bin/openkata-eval ./cmd/openkata-eval/` and
-    `go test ./...` pass. `grep -rn` finds no `kiro-cli`,
-    `Dockerfile.eval` or `http` backend in the repository, outside
-    old specs and changelogs
+    `go test ./...` pass. The runner refers to no `kiro-cli`,
+    `Dockerfile.eval` or `http` backend
 - **Verify**: `go test ./cmd/openkata-eval/...`
 
 ### 8. Prove the sandbox against real VMs

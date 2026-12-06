@@ -43,7 +43,3 @@ eval-local: bin/openkata-eval ## Run local skill evals
 
 bin/openkata-eval:
 	@go build -o bin/openkata-eval ./cmd/openkata-eval/
-
-.PHONY: eval-image
-eval-image: ## Build the eval Docker image
-	@docker build -f Dockerfile.eval -t openkata-eval:latest .

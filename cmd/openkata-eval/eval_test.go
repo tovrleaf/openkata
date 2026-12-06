@@ -1,213 +1,201 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
-	"time"
 )
 
-func TestIntegrationNoSandbox(t *testing.T) {
-	skillPath := "testdata/test-skill"
+const testSkill = "testdata/test-skill"
 
-	scenarios, err := discoverScenarios(skillPath)
-	if err != nil {
-		t.Fatalf("discoverScenarios() error: %v", err)
-	}
-	if len(scenarios) == 0 {
-		t.Fatal("no scenarios discovered")
-	}
-
-	judgeResp := `[{"name":"criterion-a","pass":true,"reason":"well done"},{"name":"criterion-b","pass":true,"reason":"correct"}]`
-	agent := &fixedCompleter{response: "I have completed the task. Created the files as requested with all necessary content to satisfy requirements."}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
+func testRunner(sb Sandbox, judge Completer) *Runner {
+	return &Runner{
+		Sandbox:     sb,
+		Agent:       newClaudeCode(),
+		Snapshot:    "okeval-claude-code-test",
+		Model:       "test-model",
+		Secrets:     []Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}},
+		Judge:       judge,
 		Concurrency: 1,
-		SkillPath:   skillPath,
-	}
-
-	results := runner.Run(scenarios)
-
-	if len(results) != 1 {
-		t.Fatalf("len(results) = %d, want 1", len(results))
-	}
-
-	r := results[0]
-	if r.Name != "scenario-0" {
-		t.Errorf("Name = %q, want %q", r.Name, "scenario-0")
-	}
-	if r.Score != 15 {
-		t.Errorf("Score = %d, want 15", r.Score)
-	}
-	if r.MaxScore != 15 {
-		t.Errorf("MaxScore = %d, want 15", r.MaxScore)
-	}
-	if r.Percentage != 100 {
-		t.Errorf("Percentage = %f, want 100", r.Percentage)
-	}
-	if !r.Pass {
-		t.Error("Pass = false, want true")
-	}
-
-	// Verify overall scoring
-	eval := computeOverall(results, 95)
-	if !eval.Pass {
-		t.Error("overall Pass = false, want true")
-	}
-	if eval.OverallPercentage != 100 {
-		t.Errorf("OverallPercentage = %f, want 100", eval.OverallPercentage)
+		SkillPath:   testSkill,
 	}
 }
 
-func TestIntegrationPartialFail(t *testing.T) {
-	skillPath := "testdata/test-skill"
+// agentSandbox plays the agent: it records each job and returns res.
+type agentSandbox struct {
+	mu   sync.Mutex
+	jobs []Job
+	res  func(Job) (Result, error)
+}
 
-	scenarios, err := discoverScenarios(skillPath)
-	if err != nil {
-		t.Fatalf("discoverScenarios() error: %v", err)
+func (a *agentSandbox) Run(_ context.Context, job Job) (Result, error) {
+	a.mu.Lock()
+	a.jobs = append(a.jobs, job)
+	a.mu.Unlock()
+	return a.res(job)
+}
+
+func stdoutSandbox(out string) *agentSandbox {
+	return &agentSandbox{res: func(Job) (Result, error) { return Result{Stdout: out}, nil }}
+}
+
+// recordingJudge returns verdicts and records the user message.
+type recordingJudge struct {
+	mu       sync.Mutex
+	response string
+	users    []string
+}
+
+func (r *recordingJudge) Complete(_, user string) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.users = append(r.users, user)
+	return r.response, nil
+}
+
+func TestRunnerScoresScenario(t *testing.T) {
+	scenarios, err := discoverScenarios(testSkill)
+	if err != nil || len(scenarios) != 1 {
+		t.Fatalf("discoverScenarios() = %v, %v, want one scenario", scenarios, err)
 	}
-
-	judgeResp := `[{"name":"criterion-a","pass":true,"reason":"good"},{"name":"criterion-b","pass":false,"reason":"missing"}]`
-	agent := &fixedCompleter{response: "I completed part of the task with enough content to pass the suspicious check easily."}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
-		Concurrency: 1,
-		SkillPath:   skillPath,
+	tests := []struct {
+		name      string
+		verdicts  string
+		wantScore int
+		wantPass  bool
+	}{
+		{"all pass", `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`, 15, true},
+		{"partial", `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":false,"reason":"no"}]`, 10, false},
 	}
-
-	results := runner.Run(scenarios)
-
-	r := results[0]
-	if r.Score != 10 {
-		t.Errorf("Score = %d, want 10", r.Score)
-	}
-	if r.MaxScore != 15 {
-		t.Errorf("MaxScore = %d, want 15", r.MaxScore)
-	}
-	if r.Pass {
-		t.Error("Pass = true, want false (not 100%)")
-	}
-
-	eval := computeOverall(results, 95)
-	if eval.Pass {
-		t.Error("overall Pass = true, want false (66% < 95%)")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sb := stdoutSandbox("I completed the task with enough output to pass the check.")
+			results := testRunner(sb, &fixedCompleter{response: tt.verdicts}).Run(scenarios)
+			r := results[0]
+			if r.Name != "scenario-0" || r.Score != tt.wantScore || r.MaxScore != 15 || r.Pass != tt.wantPass {
+				t.Errorf("Run() = %+v, want score %d/15, pass %v", r, tt.wantScore, tt.wantPass)
+			}
+			if len(sb.jobs) != 1 {
+				t.Errorf("sandbox jobs = %d, want 1", len(sb.jobs))
+			}
+		})
 	}
 }
 
-func TestIntegrationWithSandboxRunner(t *testing.T) {
-	skillPath := "testdata/test-skill"
-
-	scenarios, err := discoverScenarios(skillPath)
+func TestAgentJob(t *testing.T) {
+	scenarios, _ := discoverScenarios(testSkill)
+	r := testRunner(nil, nil)
+	job, before, err := r.agentJob(scenarios[0])
 	if err != nil {
-		t.Fatalf("discoverScenarios() error: %v", err)
+		t.Fatal(err)
 	}
 
-	// Force sandbox mode
-	for i := range scenarios {
-		scenarios[i].Sandbox = true
+	task, _ := os.ReadFile(filepath.Join(testSkill, "evals/scenario-0/task.md"))
+	if string(job.Files[jobPromptFile]) != string(task) {
+		t.Errorf("prompt = %q, want task.md alone %q", job.Files[jobPromptFile], task)
 	}
 
-	mockSandbox := func(scenario Scenario, prompt string) (string, error) {
-		return "Sandbox completed the task successfully with all required outputs generated.", nil
+	skillDir := "/home/node/.claude/skills/test-skill/"
+	var got []string
+	for p := range job.Files {
+		got = append(got, p)
+	}
+	slices.Sort(got)
+	want := []string{
+		skillDir + "SKILL.md",
+		skillDir + "assets/template.txt",
+		skillDir + "references/guide.md",
+		skillDir + "scripts/run.sh",
+		jobPromptFile,
+		"/work/src/main.js",
+	}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("job files =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 
-	judgeResp := `[{"name":"criterion-a","pass":true,"reason":"done"},{"name":"criterion-b","pass":true,"reason":"done"}]`
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   nil, // should not be called
-		JudgeModel:  judge,
-		Concurrency: 1,
-		SkillPath:   skillPath,
-		Sandbox:     mockSandbox,
+	if _, ok := before["src/main.js"]; !ok || len(before) != 1 {
+		t.Errorf("before = %v, want only src/main.js", before)
 	}
-
-	results := runner.Run(scenarios)
-
-	if len(results) != 1 {
-		t.Fatalf("len(results) = %d, want 1", len(results))
+	wantDomains := []string{"api.anthropic.com", "claude.ai", "platform.claude.com", "registry.example.com"}
+	if !slices.Equal(job.Domains, wantDomains) {
+		t.Errorf("job domains = %v, want %v", job.Domains, wantDomains)
 	}
-	if !results[0].Pass {
-		t.Error("sandbox scenario should pass")
+	if job.Workdir != "/work" || job.User != "node" || job.Snapshot != "okeval-claude-code-test" ||
+		!slices.Equal(job.Command, newClaudeCode().AgentCommand("test-model")) || len(job.Secrets) != 1 {
+		t.Errorf("job = %+v, want workdir /work as node, the snapshot, the agent command and the secret", job)
+	}
+}
+
+func TestRunnerJudgeSeesDiff(t *testing.T) {
+	scenarios, _ := discoverScenarios(testSkill)
+	sb := &agentSandbox{res: func(job Job) (Result, error) {
+		ws := map[string]string{}
+		for p, data := range job.Files {
+			if rel, ok := strings.CutPrefix(p, "/work/"); ok {
+				ws[rel] = string(data)
+			}
+		}
+		ws["src/main.js"] += "console.log('added');\n"
+		ws["NOTES.md"] = "new file\n"
+		return Result{Stdout: "done with the edits", Workspace: ws}, nil
+	}}
+	judge := &recordingJudge{response: `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`}
+	testRunner(sb, judge).Run(scenarios)
+
+	if len(judge.users) != 1 {
+		t.Fatalf("judge calls = %d, want 1", len(judge.users))
+	}
+	msg := judge.users[0]
+	for _, want := range []string{"done with the edits", "+console.log('added');", "### Added Files", "**NOTES.md**"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("judge message does not hold %q:\n%s", want, msg)
+		}
+	}
+}
+
+func TestRunnerAgentFailure(t *testing.T) {
+	scenarios, _ := discoverScenarios(testSkill)
+	sb := &agentSandbox{res: func(Job) (Result, error) {
+		return Result{ExitCode: 1, Stderr: "Invalid API key"}, nil
+	}}
+	judge := &recordingJudge{}
+	results := testRunner(sb, judge).Run(scenarios)
+	if results[0].Pass || !strings.Contains(results[0].Description, "Invalid API key") {
+		t.Errorf("Run() = %+v, want a failed scenario that names the agent's error", results[0])
+	}
+	if len(judge.users) != 0 {
+		t.Errorf("judge calls = %d, want none after the agent failed", len(judge.users))
 	}
 }
 
 func TestIntegrationJSONOutput(t *testing.T) {
-	skillPath := "testdata/test-skill"
-
-	scenarios, err := discoverScenarios(skillPath)
-	if err != nil {
-		t.Fatalf("discoverScenarios() error: %v", err)
+	eval := computeOverall([]ScenarioResult{{Name: "s", Score: 1, MaxScore: 1, Percentage: 100, Pass: true}}, 95)
+	outPath := filepath.Join(t.TempDir(), "results.json")
+	cfg := Config{Harness: "claude-code", Model: "m", Judge: "claude-code", JudgeModel: "j", ModelLabel: "M"}
+	if err := writeJSONOutput(outPath, "test-skill", "", cfg, eval, true); err != nil {
+		t.Fatal(err)
 	}
-
-	judgeResp := `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`
-	agent := &fixedCompleter{response: "Completed the full task with detailed output for all criteria checks."}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
-		Concurrency: 1,
-		SkillPath:   skillPath,
+	data, _ := os.ReadFile(outPath)
+	var out struct {
+		Config map[string]string `json:"config"`
 	}
-
-	results := runner.Run(scenarios)
-
-	eval := computeOverall(results, 95)
-
-	// Write JSON output
-	outDir := t.TempDir()
-	outPath := filepath.Join(outDir, "results.json")
-	cfg := Config{
-		Backend:    "kiro",
-		Model:      "test-model",
-		JudgeModel: "test-judge",
-	}
-
-	if err := writeJSONOutput(outPath, "test-skill", "", cfg, eval, false); err != nil {
-		t.Fatalf("writeJSONOutput() error: %v", err)
-	}
-
-	// Read and verify structure
-	files, _ := filepath.Glob(filepath.Join(outDir, "*.json"))
-	if len(files) == 0 {
-		t.Fatal("no JSON output file created")
-	}
-
-	data, err := os.ReadFile(files[0])
-	if err != nil {
-		t.Fatalf("reading output: %v", err)
-	}
-
-	var out JSONOutput
 	if err := json.Unmarshal(data, &out); err != nil {
-		t.Fatalf("parsing output JSON: %v", err)
+		t.Fatal(err)
 	}
-
-	if out.Skill != "test-skill" {
-		t.Errorf("Skill = %q, want %q", out.Skill, "test-skill")
+	want := map[string]string{"harness": "claude-code", "agent_model": "m", "judge_harness": "claude-code", "judge_model": "j", "model_label": "M"}
+	for k, v := range want {
+		if out.Config[k] != v {
+			t.Errorf("config[%q] = %q, want %q", k, out.Config[k], v)
+		}
 	}
-	if !out.Pass {
-		t.Error("Pass = false, want true")
-	}
-	if out.OverallPercentage != 100 {
-		t.Errorf("OverallPercentage = %f, want 100", out.OverallPercentage)
-	}
-	if len(out.Scenarios) != 1 {
-		t.Fatalf("len(Scenarios) = %d, want 1", len(out.Scenarios))
-	}
-	if len(out.Scenarios[0].Criteria) != 2 {
-		t.Errorf("len(Criteria) = %d, want 2", len(out.Scenarios[0].Criteria))
-	}
-	if out.Config.Backend != "kiro" {
-		t.Errorf("Config.Backend = %q, want %q", out.Config.Backend, "kiro")
+	if _, ok := out.Config["backend"]; ok {
+		t.Errorf("config = %v, want no backend", out.Config)
 	}
 }
 
@@ -255,11 +243,54 @@ func TestParsePathTrailingSlash(t *testing.T) {
 	}
 }
 
-func TestNewCompleterBackend(t *testing.T) {
-	for backend, wantErr := range map[string]bool{"kiro": false, "http": false, "htp": true} {
-		_, err := newCompleter(Config{Backend: backend}, "m", time.Second)
-		if (err != nil) != wantErr {
-			t.Errorf("backend %q: err = %v, want error %v", backend, err, wantErr)
+func TestLoadConfig(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, v := range append([]string{"OPENKATA_EVAL_HARNESS", "OPENKATA_EVAL_JUDGE", "OPENKATA_EVAL_MODEL",
+		"OPENKATA_EVAL_JUDGE_MODEL", "OPENKATA_EVAL_THRESHOLD", "OPENKATA_EVAL_TIMEOUT"}, oldEnvVars...) {
+		t.Setenv(v, "")
+	}
+
+	cfg := loadConfig(&flagValues{})
+	if cfg.Harness != "claude-code" || cfg.Judge != "claude-code" || cfg.Model != "" || cfg.JudgeModel != "" ||
+		cfg.Timeout != 300 || cfg.Threshold != 95 || cfg.Concurrency != 2 || len(cfg.Warnings) != 0 {
+		t.Errorf("loadConfig() defaults = %+v", cfg)
+	}
+
+	os.WriteFile(configFile, []byte("model: from-file\ntimeout: 60\nbackend: kiro\nsandbox:\n  image: x\n"), 0o644)
+	t.Setenv("OPENKATA_EVAL_MODEL", "from-env")
+	t.Setenv("OPENKATA_EVAL_BACKEND", "kiro")
+	cfg = loadConfig(&flagValues{judge: "flag-judge"})
+	if cfg.Model != "from-env" || cfg.Timeout != 60 || cfg.Judge != "flag-judge" {
+		t.Errorf("loadConfig() = %+v, want model from-env, timeout 60, judge flag-judge", cfg)
+	}
+	warned := strings.Join(cfg.Warnings, "\n")
+	for _, want := range []string{`"backend"`, `"sandbox"`, "OPENKATA_EVAL_BACKEND"} {
+		if !strings.Contains(warned, want) {
+			t.Errorf("loadConfig() warnings = %q, want one about %s", warned, want)
 		}
+	}
+
+	cfg = loadConfig(&flagValues{model: "from-flag"})
+	if cfg.Model != "from-flag" {
+		t.Errorf("loadConfig() model = %q, want from-flag", cfg.Model)
+	}
+}
+
+func TestDiscoverScenariosOldKeys(t *testing.T) {
+	skill := t.TempDir()
+	dir := filepath.Join(skill, "evals", "scenario-0")
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "scenario.json"), []byte(`{"description":"d","sandbox":false,"network":"host","domains":["a.example"]}`), 0o644)
+	got, err := discoverScenarios(skill)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("discoverScenarios() = %v, %v", got, err)
+	}
+	s := got[0]
+	if s.Description != "d" || !slices.Equal(s.Domains, []string{"a.example"}) {
+		t.Errorf("scenario = %+v, want description d and domain a.example", s)
+	}
+	warned := strings.Join(s.Warnings, "\n")
+	if !strings.Contains(warned, `"sandbox"`) || !strings.Contains(warned, `"network"`) {
+		t.Errorf("warnings = %q, want sandbox and network", warned)
 	}
 }

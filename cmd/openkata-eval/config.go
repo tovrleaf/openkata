@@ -14,29 +14,18 @@ import (
 
 // Config holds all resolved configuration for the eval runner.
 type Config struct {
-	Backend       string
-	Model         string
-	JudgeModel    string
-	ModelLabel    string
-	Threshold     int
-	Output        string
-	DirectTimeout int
-	HTTP          HTTPConfig
-	Sandbox       SandboxConfig
-	Concurrency   int
-}
-
-// HTTPConfig holds HTTP backend settings.
-type HTTPConfig struct {
-	BaseURL string
-	APIKey  string
-}
-
-// SandboxConfig holds Docker sandbox settings.
-type SandboxConfig struct {
-	Image   string
-	Timeout int
-	Network string
+	// Harness runs the agent, and Judge runs the judge.
+	Harness     string
+	Judge       string
+	Model       string
+	JudgeModel  string
+	ModelLabel  string
+	Threshold   int
+	Output      string
+	Timeout     int // seconds per sandbox run
+	Concurrency int
+	// Warnings name old settings that are no longer read.
+	Warnings []string
 }
 
 // Scenario holds a discovered scenario.
@@ -44,159 +33,132 @@ type Scenario struct {
 	Dir         string
 	Name        string
 	Description string
-	Sandbox     bool
-	Network     string
+	// Domains the scenario's VM may reach besides the harness's.
+	Domains []string
+	// Warnings name old scenario.json keys that are no longer read.
+	Warnings []string
 }
 
 // yamlConfig mirrors the .openkata-eval.yaml file structure.
 type yamlConfig struct {
-	Backend       string `yaml:"backend"`
-	Model         string `yaml:"model"`
-	JudgeModel    string `yaml:"judge_model"`
-	Threshold     int    `yaml:"threshold"`
-	Concurrency   int    `yaml:"concurrency"`
-	DirectTimeout int    `yaml:"direct_timeout"`
-	HTTP          struct {
-		BaseURL string `yaml:"base_url"`
-		APIKey  string `yaml:"api_key"`
-	} `yaml:"http"`
-	Sandbox struct {
-		Image   string `yaml:"image"`
-		Timeout int    `yaml:"timeout"`
-		Network string `yaml:"network"`
-	} `yaml:"sandbox"`
+	Harness     string `yaml:"harness"`
+	Judge       string `yaml:"judge"`
+	Model       string `yaml:"model"`
+	JudgeModel  string `yaml:"judge_model"`
+	Threshold   int    `yaml:"threshold"`
+	Timeout     int    `yaml:"timeout"`
+	Concurrency int    `yaml:"concurrency"`
 }
+
+// Old settings that are no longer read. Setting one gives a warning.
+var (
+	oldConfigKeys = []string{"backend", "direct_timeout", "http", "sandbox"}
+	oldEnvVars    = []string{
+		"OPENKATA_EVAL_BACKEND", "OPENKATA_EVAL_DIRECT_TIMEOUT",
+		"OPENKATA_EVAL_HTTP_BASE_URL", "OPENKATA_EVAL_HTTP_API_KEY",
+	}
+	oldScenarioKeys = []string{"sandbox", "network"}
+)
 
 // scenarioJSON mirrors the scenario.json file.
 type scenarioJSON struct {
-	Description string `json:"description"`
-	Sandbox     *bool  `json:"sandbox"`
-	Network     string `json:"network"`
+	Description string   `json:"description"`
+	Domains     []string `json:"domains"`
 }
 
-// defaultConfig returns configuration defaults.
+// defaultConfig returns configuration defaults. The model has none.
 func defaultConfig() Config {
 	return Config{
-		Backend:       "kiro",
-		Model:         "claude-sonnet-4.6",
-		JudgeModel:    "",
-		Threshold:     95,
-		DirectTimeout: 120,
-		Concurrency:   2,
-		Sandbox: SandboxConfig{
-			Image:   "openkata-eval:latest",
-			Timeout: 300,
-			Network: "host",
-		},
+		Harness:     "claude-code",
+		Judge:       "claude-code",
+		Threshold:   95,
+		Timeout:     300,
+		Concurrency: 2,
 	}
 }
+
+// configFile is read from the folder the runner starts in.
+const configFile = ".openkata-eval.yaml"
 
 // loadConfig resolves config in order: defaults → yaml → env → flags.
 // Flag values are only applied if explicitly set (non-zero/non-empty).
+// The judge model stays empty unless set: it defaults to the judge
+// harness's model, which main knows.
 func loadConfig(flags *flagValues) Config {
 	cfg := defaultConfig()
 
-	// Load YAML config
-	if data, err := os.ReadFile(".openkata-eval.yaml"); err == nil {
+	if data, err := os.ReadFile(configFile); err == nil {
 		var yc yamlConfig
-		if yaml.Unmarshal(data, &yc) == nil {
-			if yc.Backend != "" {
-				cfg.Backend = yc.Backend
-			}
-			if yc.Model != "" {
-				cfg.Model = yc.Model
-			}
-			if yc.JudgeModel != "" {
-				cfg.JudgeModel = yc.JudgeModel
-			}
-			if yc.Threshold > 0 {
-				cfg.Threshold = yc.Threshold
-			}
-			if yc.Concurrency > 0 {
-				cfg.Concurrency = yc.Concurrency
-			}
-			if yc.DirectTimeout > 0 {
-				cfg.DirectTimeout = yc.DirectTimeout
-			}
-			if yc.HTTP.BaseURL != "" {
-				cfg.HTTP.BaseURL = yc.HTTP.BaseURL
-			}
-			if yc.HTTP.APIKey != "" {
-				cfg.HTTP.APIKey = yc.HTTP.APIKey
-			}
-			if yc.Sandbox.Image != "" {
-				cfg.Sandbox.Image = yc.Sandbox.Image
-			}
-			if yc.Sandbox.Timeout > 0 {
-				cfg.Sandbox.Timeout = yc.Sandbox.Timeout
-			}
-			if yc.Sandbox.Network != "" {
-				cfg.Sandbox.Network = yc.Sandbox.Network
+		if err := yaml.Unmarshal(data, &yc); err != nil {
+			cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s is not valid YAML and was ignored: %v", configFile, err))
+		} else {
+			setString(&cfg.Harness, yc.Harness)
+			setString(&cfg.Judge, yc.Judge)
+			setString(&cfg.Model, yc.Model)
+			setString(&cfg.JudgeModel, yc.JudgeModel)
+			setInt(&cfg.Threshold, yc.Threshold)
+			setInt(&cfg.Timeout, yc.Timeout)
+			setInt(&cfg.Concurrency, yc.Concurrency)
+		}
+		var keys map[string]any
+		if yaml.Unmarshal(data, &keys) == nil {
+			for _, k := range oldConfigKeys {
+				if _, ok := keys[k]; ok {
+					cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s: %q is no longer read and has no effect", configFile, k))
+				}
 			}
 		}
 	}
 
-	// Apply environment variables
-	if v := os.Getenv("OPENKATA_EVAL_BACKEND"); v != "" {
-		cfg.Backend = v
-	}
-	if v := os.Getenv("OPENKATA_EVAL_MODEL"); v != "" {
-		cfg.Model = v
-	}
-	if v := os.Getenv("OPENKATA_EVAL_JUDGE_MODEL"); v != "" {
-		cfg.JudgeModel = v
-	}
-	if v := os.Getenv("OPENKATA_EVAL_THRESHOLD"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			cfg.Threshold = n
-		}
-	}
-	if v := os.Getenv("OPENKATA_EVAL_HTTP_BASE_URL"); v != "" {
-		cfg.HTTP.BaseURL = v
-	}
-	if v := os.Getenv("OPENKATA_EVAL_HTTP_API_KEY"); v != "" {
-		cfg.HTTP.APIKey = v
-	}
-	if v := os.Getenv("OPENKATA_EVAL_DIRECT_TIMEOUT"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil {
-			cfg.DirectTimeout = n
+	setString(&cfg.Harness, os.Getenv("OPENKATA_EVAL_HARNESS"))
+	setString(&cfg.Judge, os.Getenv("OPENKATA_EVAL_JUDGE"))
+	setString(&cfg.Model, os.Getenv("OPENKATA_EVAL_MODEL"))
+	setString(&cfg.JudgeModel, os.Getenv("OPENKATA_EVAL_JUDGE_MODEL"))
+	setIntEnv(&cfg.Threshold, "OPENKATA_EVAL_THRESHOLD")
+	setIntEnv(&cfg.Timeout, "OPENKATA_EVAL_TIMEOUT")
+	for _, v := range oldEnvVars {
+		if os.Getenv(v) != "" {
+			cfg.Warnings = append(cfg.Warnings, fmt.Sprintf("%s is no longer read and has no effect", v))
 		}
 	}
 
-	// Apply CLI flags (only if explicitly set)
-	if flags.backend != "" {
-		cfg.Backend = flags.backend
-	}
-	if flags.model != "" {
-		cfg.Model = flags.model
-	}
-	if flags.judgeModel != "" {
-		cfg.JudgeModel = flags.judgeModel
-	}
-	if flags.threshold > 0 {
-		cfg.Threshold = flags.threshold
-	}
-	if flags.output != "" {
-		cfg.Output = flags.output
-	}
-	if flags.modelLabel != "" {
-		cfg.ModelLabel = flags.modelLabel
-	}
-
-	// If judge model not set, use agent model
-	if cfg.JudgeModel == "" {
-		cfg.JudgeModel = cfg.Model
-	}
-
+	setString(&cfg.Harness, flags.harness)
+	setString(&cfg.Judge, flags.judge)
+	setString(&cfg.Model, flags.model)
+	setString(&cfg.JudgeModel, flags.judgeModel)
+	setInt(&cfg.Threshold, flags.threshold)
+	setInt(&cfg.Timeout, flags.timeout)
+	setString(&cfg.Output, flags.output)
+	setString(&cfg.ModelLabel, flags.modelLabel)
 	return cfg
+}
+
+func setString(dst *string, v string) {
+	if v != "" {
+		*dst = v
+	}
+}
+
+func setInt(dst *int, v int) {
+	if v > 0 {
+		*dst = v
+	}
+}
+
+func setIntEnv(dst *int, name string) {
+	if n, err := strconv.Atoi(os.Getenv(name)); err == nil {
+		setInt(dst, n)
+	}
 }
 
 // flagValues holds raw CLI flag values.
 type flagValues struct {
-	backend    string
+	harness    string
+	judge      string
 	model      string
 	judgeModel string
 	threshold  int
+	timeout    int
 	output     string
 	modelLabel string
 }
@@ -215,22 +177,20 @@ func discoverScenarios(skillPath string) ([]Scenario, error) {
 			continue
 		}
 		dir := filepath.Join(evalsDir, e.Name())
-		s := Scenario{
-			Dir:     dir,
-			Name:    e.Name(),
-			Sandbox: true,
-			Network: "",
-		}
-		// Read scenario.json if present
+		s := Scenario{Dir: dir, Name: e.Name()}
 		if data, err := os.ReadFile(filepath.Join(dir, "scenario.json")); err == nil {
 			var sj scenarioJSON
-			if json.Unmarshal(data, &sj) == nil {
-				s.Description = sj.Description
-				if sj.Sandbox != nil {
-					s.Sandbox = *sj.Sandbox
-				}
-				if sj.Network != "" {
-					s.Network = sj.Network
+			if err := json.Unmarshal(data, &sj); err != nil {
+				s.Warnings = append(s.Warnings, fmt.Sprintf("scenario.json is not valid JSON: %v", err))
+			}
+			s.Description = sj.Description
+			s.Domains = sj.Domains
+			var keys map[string]json.RawMessage
+			if json.Unmarshal(data, &keys) == nil {
+				for _, k := range oldScenarioKeys {
+					if _, ok := keys[k]; ok {
+						s.Warnings = append(s.Warnings, fmt.Sprintf("scenario.json: %q is no longer read and has no effect", k))
+					}
 				}
 			}
 		}

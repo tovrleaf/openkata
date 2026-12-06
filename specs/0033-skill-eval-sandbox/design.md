@@ -277,7 +277,7 @@ site needs no change.
 
 - **The CLI, not the Go SDK.** The test proved every `msb` call the
   runner needs. The SDK's docs do not show copying files or secrets.
-  The CLI also fits the `CommandExecutor` the tests already fake
+  The CLI is also easy to fake in tests, through `Executor`
 - **One VM for each run, kept alive with `sleep`.** Copying in,
   running and copying out are separate `msb exec` calls. One
   `msb run` would mix the agent's output with the tar stream

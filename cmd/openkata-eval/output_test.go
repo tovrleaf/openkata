@@ -14,9 +14,10 @@ func TestWriteJSONOutput(t *testing.T) {
 	outPath := filepath.Join(dir, "results.json")
 
 	cfg := Config{
-		Backend:    "http",
-		Model:      "gpt-4o",
-		JudgeModel: "gpt-4o",
+		Harness:    "claude-code",
+		Model:      "claude-sonnet-5-5",
+		Judge:      "claude-code",
+		JudgeModel: "claude-opus-5-5",
 	}
 	result := EvalResult{
 		Scenarios: []ScenarioResult{
@@ -62,8 +63,8 @@ func TestWriteJSONOutput(t *testing.T) {
 	if out.Skill != "commit-conventions" {
 		t.Errorf("Skill = %q, want %q", out.Skill, "commit-conventions")
 	}
-	if out.Config.Backend != "http" {
-		t.Errorf("Config.Backend = %q, want %q", out.Config.Backend, "http")
+	if out.Config.Harness != "claude-code" || out.Config.JudgeModel != "claude-opus-5-5" {
+		t.Errorf("Config = %+v, want harness claude-code and judge model claude-opus-5-5", out.Config)
 	}
 	if len(out.Scenarios) != 1 {
 		t.Fatalf("len(Scenarios) = %d, want 1", len(out.Scenarios))
@@ -79,7 +80,7 @@ func TestWriteJSONOutput(t *testing.T) {
 func TestWriteJSONOutputDirectory(t *testing.T) {
 	dir := t.TempDir()
 
-	cfg := Config{Backend: "kiro", Model: "test", JudgeModel: "test"}
+	cfg := Config{Harness: "claude-code", Model: "test", JudgeModel: "test"}
 	result := EvalResult{Threshold: 95}
 
 	err := writeJSONOutput(dir, "test-skill", "", cfg, result, false)

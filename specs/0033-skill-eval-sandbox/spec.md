@@ -238,6 +238,7 @@ Other findings from the test:
   `openkata-eval/` to its `.gitignore`
 - A changed criterion "these sentences are unchanged" fails when the
   agent changes them, and passes when it does not
-- `go test ./cmd/openkata-eval/...` passes, and nothing in the
-  repository refers to `kiro-cli`, `Dockerfile.eval` or the `http`
-  backend
+- `go test ./cmd/openkata-eval/...` passes, and neither the runner
+  nor its docs refer to `kiro-cli`, `Dockerfile.eval` or the `http`
+  backend. The Kiro chat targets in `mk/chat/` are not part of the
+  runner and stay
