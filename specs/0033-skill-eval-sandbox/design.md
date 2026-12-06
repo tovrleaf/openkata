@@ -24,9 +24,9 @@ main ──► config, scenarios
 
 | File | Change |
 |------|--------|
-| `harness.go` | New. The `Harness` interface, `Secret`, and the registry of harnesses by name |
+| `harness.go` | New. The `Harness` interface and the registry of harnesses by name |
 | `harness_claude.go` | New. The Claude Code harness |
-| `token.go` | New. Reads a token from the environment or a file, the `.gitignore` guard, and `redact` |
+| `token.go` | New. `Secret`, reading a token from the environment or a file, the `.gitignore` guard, and `redact` |
 | `microsandbox.go` | New. The `Sandbox` interface and its microsandbox implementation |
 | `snapshot.go` | New. Builds and finds the cached snapshot of a harness |
 | `tarball.go` | New. Packs the job files and unpacks the workspace in Go |
