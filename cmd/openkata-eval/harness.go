@@ -9,9 +9,14 @@ import (
 // Harness is one agent CLI that can run in a sandbox.
 type Harness interface {
 	Name() string
-	// Image is the OCI base image, e.g. "node:22".
+	// Version is the pinned version of the agent CLI, recorded in reports.
+	Version() string
+	// Image is the OCI base image, pinned to a full version, e.g.
+	// "node:22.23.5". A floating tag would stay frozen in the cached
+	// snapshot.
 	Image() string
-	// Install lists shell steps run as root, in order, to build the snapshot.
+	// Install lists shell steps run as root, in order, to build the
+	// snapshot. They pin what they install, for the same reason.
 	Install() []string
 	// User runs the agent, e.g. "node".
 	User() string

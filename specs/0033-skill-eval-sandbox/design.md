@@ -48,8 +48,9 @@ It strips ANSI codes, which other harnesses print too.
 // Harness is one agent CLI that can run in a sandbox.
 type Harness interface {
     Name() string
-    Image() string                // OCI base image, e.g. "node:22"
-    Install() []string            // shell steps run as root, in order
+    Version() string              // pinned version of the agent CLI
+    Image() string                // OCI base image, e.g. "node:22.23.5"
+    Install() []string            // shell steps run as root, in order, pinned
     User() string                 // runs the agent, e.g. "node"
     Home() string                 // that user's home, e.g. "/home/node"
     SkillDir(skill string) string // e.g. "/home/node/.claude/skills/<skill>"
@@ -81,8 +82,8 @@ CompleteCommand(m): sh -c 'exec claude -p --model "$1" --tools ""
 
 The Claude Code harness:
 
-- image `node:22`
-- installs `@anthropic-ai/claude-code` with npm, and `python3` if the
+- image `node:22.23.5`
+- installs `@anthropic-ai/claude-code@2.1.337` with npm, and `python3` if the
   image lacks it, since skill scripts use it
 - runs as `node` in `/home/node`
 - puts a skill in `/home/node/.claude/skills/<skill>/`
@@ -263,8 +264,10 @@ The report's `config` becomes:
 ```json
 {
   "harness": "claude-code",
+  "harness_version": "2.1.337",
   "agent_model": "claude-sonnet-5-5",
   "judge_harness": "claude-code",
+  "judge_harness_version": "2.1.337",
   "judge_model": "claude-opus-5-5",
   "model_label": "Sonnet 5.5"
 }

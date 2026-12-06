@@ -56,6 +56,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: --judge: %v\n", err)
 		os.Exit(2)
 	}
+	cfg.HarnessVersion, cfg.JudgeVersion = agentH.Version(), judgeH.Version()
 	if cfg.JudgeModel == "" {
 		cfg.JudgeModel = judgeH.DefaultJudgeModel()
 	}

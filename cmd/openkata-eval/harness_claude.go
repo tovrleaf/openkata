@@ -5,6 +5,13 @@ import (
 	"path/filepath"
 )
 
+// The pinned versions. The snapshot name hashes them, so changing one
+// rebuilds the snapshot on every machine on its next run.
+const (
+	claudeCodeImage   = "node:22.23.5"
+	claudeCodeVersion = "2.1.337"
+)
+
 // claudeTokenEnv is the variable Claude Code reads a subscription token from.
 const claudeTokenEnv = "CLAUDE_CODE_OAUTH_TOKEN"
 
@@ -26,14 +33,15 @@ func defaultClaudeTokenFile() string {
 	return filepath.Join(home, ".config", "openkata-eval", "claude-token")
 }
 
-func (c *claudeCode) Name() string  { return "claude-code" }
-func (c *claudeCode) Image() string { return "node:22" }
-func (c *claudeCode) User() string  { return "node" }
-func (c *claudeCode) Home() string  { return "/home/node" }
+func (c *claudeCode) Name() string    { return "claude-code" }
+func (c *claudeCode) Image() string   { return claudeCodeImage }
+func (c *claudeCode) User() string    { return "node" }
+func (c *claudeCode) Home() string    { return "/home/node" }
+func (c *claudeCode) Version() string { return claudeCodeVersion }
 
 func (c *claudeCode) Install() []string {
 	return []string{
-		"npm install -g @anthropic-ai/claude-code",
+		"npm install -g @anthropic-ai/claude-code@" + claudeCodeVersion,
 		"claude --version",
 		// Skill scripts use python3.
 		"command -v python3 || (apt-get update -qq && apt-get install -y -qq --no-install-recommends python3)",

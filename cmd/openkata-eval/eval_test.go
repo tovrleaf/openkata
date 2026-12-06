@@ -178,7 +178,7 @@ func TestRunnerAgentFailure(t *testing.T) {
 func TestIntegrationJSONOutput(t *testing.T) {
 	eval := computeOverall([]ScenarioResult{{Name: "s", Score: 1, MaxScore: 1, Percentage: 100, Pass: true}}, 95)
 	outPath := filepath.Join(t.TempDir(), "results.json")
-	cfg := Config{Harness: "claude-code", Model: "m", Judge: "claude-code", JudgeModel: "j", ModelLabel: "M"}
+	cfg := Config{Harness: "claude-code", HarnessVersion: "1.2.3", Model: "m", Judge: "claude-code", JudgeVersion: "4.5.6", JudgeModel: "j", ModelLabel: "M"}
 	if err := writeJSONOutput(outPath, "test-skill", "", cfg, eval, true); err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,10 @@ func TestIntegrationJSONOutput(t *testing.T) {
 	if err := json.Unmarshal(data, &out); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"harness": "claude-code", "agent_model": "m", "judge_harness": "claude-code", "judge_model": "j", "model_label": "M"}
+	want := map[string]string{
+		"harness": "claude-code", "harness_version": "1.2.3", "agent_model": "m",
+		"judge_harness": "claude-code", "judge_harness_version": "4.5.6", "judge_model": "j", "model_label": "M",
+	}
 	for k, v := range want {
 		if out.Config[k] != v {
 			t.Errorf("config[%q] = %q, want %q", k, out.Config[k], v)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +20,30 @@ func TestLookupHarness(t *testing.T) {
 	_, err = lookupHarness("codex")
 	if err == nil || !strings.Contains(err.Error(), "claude-code") {
 		t.Errorf("lookupHarness(codex) error = %v, want it to list claude-code", err)
+	}
+}
+
+// TestHarnessesPinVersions checks that each harness pins its image and
+// what it installs. A floating tag would stay frozen in the cached
+// snapshot, so reports from two machines could come from different
+// versions.
+func TestHarnessesPinVersions(t *testing.T) {
+	fullVersion := regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+	for _, name := range harnessNames() {
+		h, err := lookupHarness(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, tag, _ := strings.Cut(h.Image(), ":")
+		if !fullVersion.MatchString(tag) {
+			t.Errorf("%s: Image() = %q, want a full version tag such as node:22.23.5", name, h.Image())
+		}
+		if !fullVersion.MatchString(h.Version()) {
+			t.Errorf("%s: Version() = %q, want a full version", name, h.Version())
+		}
+		if !strings.Contains(strings.Join(h.Install(), "\n"), "@"+h.Version()) {
+			t.Errorf("%s: Install() = %v, want it to install version %s", name, h.Install(), h.Version())
+		}
 	}
 }
 

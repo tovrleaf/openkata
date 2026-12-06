@@ -121,7 +121,10 @@ always exits with status 0.
 
 The first run of a harness builds its base image, a microsandbox
 snapshot, and says so. This takes a minute or two. Later runs reuse
-it until the harness's install steps change.
+it until the harness's image or install steps change. Each harness
+pins the versions it installs, so every machine runs the same
+versions. Changing a pinned version rebuilds the snapshot on the next
+run. Reports record the harness's version.
 
 ### Settings
 
@@ -281,7 +284,11 @@ The `evals/` folder is not part of an installed skill.
 A harness is a Go type in `cmd/openkata-eval` that implements the
 `Harness` interface in `harness.go`. It gives:
 
-- the base image and the steps that install the harness in it
+- the base image and the steps that install the harness in it. Pin
+  both to full versions, such as `node:22.23.5` and
+  `@anthropic-ai/claude-code@2.1.337`. A floating tag stays at
+  whatever it was when the snapshot was first built
+- its version, which reports record
 - the user that runs the harness. It should not be root
 - the folder where the harness finds a skill
 - the command that runs `/job/prompt.md` headless with all tools

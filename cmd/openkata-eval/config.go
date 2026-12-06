@@ -15,15 +15,19 @@ import (
 // Config holds all resolved configuration for the eval runner.
 type Config struct {
 	// Harness runs the agent, and Judge runs the judge.
-	Harness     string
-	Judge       string
-	Model       string
-	JudgeModel  string
-	ModelLabel  string
-	Threshold   int
-	Output      string
-	Timeout     int // seconds per sandbox run
-	Concurrency int
+	Harness string
+	Judge   string
+	// HarnessVersion and JudgeVersion come from the harnesses, not from
+	// settings.
+	HarnessVersion string
+	JudgeVersion   string
+	Model          string
+	JudgeModel     string
+	ModelLabel     string
+	Threshold      int
+	Output         string
+	Timeout        int // seconds per sandbox run
+	Concurrency    int
 	// Warnings name old settings that are no longer read.
 	Warnings []string
 }
