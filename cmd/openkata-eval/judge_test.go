@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -247,5 +250,166 @@ func TestParseJudgeResponseLaterBracket(t *testing.T) {
 		if err != nil || len(v) != 1 || v[0].Name != "a" {
 			t.Errorf("%s: verdicts %v, err %v", name, v, err)
 		}
+	}
+}
+
+func TestStripANSI(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "no ansi",
+			in:   "hello world",
+			want: "hello world",
+		},
+		{
+			name: "color codes",
+			in:   "\x1b[32mgreen\x1b[0m text",
+			want: "green text",
+		},
+		{
+			name: "bold and reset",
+			in:   "\x1b[1mbold\x1b[0m normal",
+			want: "bold normal",
+		},
+		{
+			name: "multiple sequences",
+			in:   "\x1b[31m\x1b[1merror\x1b[0m: something failed",
+			want: "error: something failed",
+		},
+		{
+			name: "cursor movement",
+			in:   "\x1b[2Kmoved\x1b[0m",
+			want: "moved",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := stripANSI(tt.in)
+			if got != tt.want {
+				t.Errorf("stripANSI(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCleanOutput(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "strips header and ansi",
+			in:   "> Using model claude-sonnet-4.6\n> Session started\n\x1b[32mHello\x1b[0m world",
+			want: "Hello world",
+		},
+		{
+			name: "preserves content lines",
+			in:   "> Header\nline one\nline two\n",
+			want: "line one\nline two",
+		},
+		{
+			name: "empty input",
+			in:   "",
+			want: "",
+		},
+		{
+			name: "only headers",
+			in:   "> header1\n> header2\n",
+			want: "",
+		},
+		{
+			name: "mixed content",
+			in:   "> info\nfirst\n> more info\nsecond",
+			want: "first\nsecond",
+		},
+		{
+			name: "strips markdown code fences",
+			in:   "```json\n[{\"name\": \"a\"}]\n```",
+			want: "[{\"name\": \"a\"}]",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := cleanOutput(tt.in)
+			if got != tt.want {
+				t.Errorf("cleanOutput(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// fakeSandbox returns a fixed result and records the job.
+type fakeSandbox struct {
+	job Job
+	res Result
+	err error
+}
+
+func (f *fakeSandbox) Run(_ context.Context, job Job) (Result, error) {
+	f.job = job
+	return f.res, f.err
+}
+
+func TestHarnessCompleter(t *testing.T) {
+	sb := &fakeSandbox{res: Result{Stdout: `[{"name": "a", "pass": true, "reason": "ok"}]`}}
+	h := newClaudeCode()
+	secrets := []Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}}
+	c := &harnessCompleter{sandbox: sb, harness: h, snapshot: "snap", model: "claude-opus-5-5", secrets: secrets}
+
+	criteria := &CriteriaFile{Checklist: []Criterion{{Name: "a", MaxScore: 10}}}
+	verdicts, err := judgeEval(c, "a long enough agent response", criteria)
+	if err != nil {
+		t.Fatalf("judgeEval() error = %v", err)
+	}
+	if len(verdicts) != 1 || !verdicts[0].Pass {
+		t.Errorf("judgeEval() = %+v, want one passing verdict", verdicts)
+	}
+
+	j := sb.job
+	if string(j.Files[jobSystemFile]) != judgeSystemPrompt {
+		t.Errorf("job system file = %q, want the judge system prompt", j.Files[jobSystemFile])
+	}
+	if !strings.Contains(string(j.Files[jobUserFile]), "a long enough agent response") {
+		t.Errorf("job user file = %q, want the agent response", j.Files[jobUserFile])
+	}
+	if !slices.Equal(j.Command, h.CompleteCommand("claude-opus-5-5")) {
+		t.Errorf("job command = %v, want the harness's CompleteCommand", j.Command)
+	}
+	if j.Snapshot != "snap" || j.User != "node" || j.Workdir != "" || len(j.Secrets) != 1 {
+		t.Errorf("job = %+v, want snapshot snap, user node, no workdir and the secret", j)
+	}
+}
+
+func TestHarnessCompleterFailures(t *testing.T) {
+	tests := []struct {
+		name     string
+		res      Result
+		err      error
+		throttle bool
+	}{
+		{"sandbox error", Result{}, errTimeout, false},
+		{"non-zero exit", Result{ExitCode: 1, Stderr: "API Error: 429 rate limit"}, nil, true},
+		{"empty output", Result{Stdout: " \n"}, nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &harnessCompleter{sandbox: &fakeSandbox{res: tt.res, err: tt.err}, harness: newClaudeCode()}
+			_, err := c.Complete("s", "u")
+			if err == nil {
+				t.Fatal("Complete() error = nil, want an error")
+			}
+			if tt.err != nil && !errors.Is(err, tt.err) {
+				t.Errorf("Complete() error = %v, want %v", err, tt.err)
+			}
+			if got := isThrottleError(err); got != tt.throttle {
+				t.Errorf("isThrottleError(%v) = %v, want %v", err, got, tt.throttle)
+			}
+		})
 	}
 }

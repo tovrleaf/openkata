@@ -7,13 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"strings"
 	"time"
 )
-
-// ansiPattern matches ANSI escape sequences.
-var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
 
 // KiroCompleter shells out to kiro-cli chat.
 type KiroCompleter struct {
@@ -99,32 +94,5 @@ func (k *KiroCompleter) Complete(system, user string) (string, error) {
 		return "", fmt.Errorf("kiro-cli returned empty response")
 	}
 
-	return cleanKiroOutput(string(out)), nil
-}
-
-// cleanKiroOutput strips ANSI codes, header lines, and markdown fences from kiro-cli output.
-func cleanKiroOutput(raw string) string {
-	// Strip ANSI escape sequences
-	cleaned := stripANSI(raw)
-
-	// Remove header lines starting with "> " and markdown code fences
-	lines := strings.Split(cleaned, "\n")
-	var result []string
-	for _, line := range lines {
-		if strings.HasPrefix(line, "> ") {
-			continue
-		}
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "```") {
-			continue
-		}
-		result = append(result, line)
-	}
-
-	return strings.TrimSpace(strings.Join(result, "\n"))
-}
-
-// stripANSI removes ANSI escape sequences from a string.
-func stripANSI(s string) string {
-	return ansiPattern.ReplaceAllString(s, "")
+	return cleanOutput(string(out)), nil
 }

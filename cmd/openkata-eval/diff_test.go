@@ -125,3 +125,68 @@ func TestFormatDiffForJudgeEmpty(t *testing.T) {
 		t.Error("should not contain Added section when empty")
 	}
 }
+
+func TestUnifiedDiff(t *testing.T) {
+	ten := "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"
+	tests := []struct {
+		name, before, after, want string
+	}{
+		{"unchanged", ten, ten, ""},
+		{
+			"changed line",
+			ten,
+			strings.Replace(ten, "5\n", "five\n", 1),
+			"--- a/f\n+++ b/f\n@@ -2,7 +2,7 @@\n 2\n 3\n 4\n-5\n+five\n 6\n 7\n 8\n",
+		},
+		{
+			"added at end",
+			"a\nb\n",
+			"a\nb\nc\nd\n",
+			"--- a/f\n+++ b/f\n@@ -1,2 +1,4 @@\n a\n b\n+c\n+d\n",
+		},
+		{
+			"no final line break",
+			"a\nb",
+			"a\nc",
+			"--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n",
+		},
+		{
+			"final line break added",
+			"a",
+			"a\n",
+			"--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+a\n",
+		},
+		{
+			"two far changes make two hunks",
+			ten + ten,
+			"1\ntwo\n3\n4\n5\n6\n7\n8\n9\n10\n1\n2\n3\n4\n5\n6\n7\n8\nnine\n10\n",
+			"--- a/f\n+++ b/f\n@@ -1,5 +1,5 @@\n 1\n-2\n+two\n 3\n 4\n 5\n@@ -16,5 +16,5 @@\n 6\n 7\n 8\n-9\n+nine\n 10\n",
+		},
+		{
+			"from empty",
+			"",
+			"x\n",
+			"--- a/f\n+++ b/f\n@@ -0,0 +1 @@\n+x\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := unifiedDiff("f", tt.before, tt.after); got != tt.want {
+				t.Errorf("unifiedDiff(%q, %q) =\n%s\nwant\n%s", tt.before, tt.after, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormatDiffForJudgeShowsDiffAndContents(t *testing.T) {
+	diff := computeDiff(map[string]string{"a.md": "keep\nold\n"}, map[string]string{"a.md": "keep\nnew\n"})
+	got := formatDiffForJudge("out", diff)
+	for _, want := range []string{"-old\n+new\n", "New contents:\n```\nkeep\nnew\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("formatDiffForJudge() =\n%s\nwant it to hold %q", got, want)
+		}
+	}
+	if strings.Index(got, "-old") > strings.Index(got, "New contents:") {
+		t.Errorf("formatDiffForJudge() shows the contents before the diff")
+	}
+}
