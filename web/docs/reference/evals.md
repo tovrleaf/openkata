@@ -196,9 +196,11 @@ else. For Claude Code these are `api.anthropic.com`, `claude.ai` and
 The token never enters a VM. microsandbox gives the agent a
 placeholder, and swaps in the real token only on requests to
 `api.anthropic.com`. The token is passed to microsandbox through its
-environment, never on a command line, so `ps` cannot show it. The
-runner also removes it from any output before the output is shown or
-saved.
+environment, never on a command line. On macOS, `ps` does not show
+another process's environment either, so it cannot show the token.
+This was checked on macOS with microsandbox 0.8.4. Other systems may
+let `ps` show a process's environment. The runner also removes the
+token from any output before the output is shown or saved.
 
 ### The judge
 
