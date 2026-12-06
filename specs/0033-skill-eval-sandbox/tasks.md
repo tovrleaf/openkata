@@ -202,7 +202,7 @@ reports.
   `go test ./cmd/openkata-web/...` passes
 
 ### 11. Fresh reports for every skill
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every skill with evals has a current score on the site
 - **Boundary**: `skills/*/evals/results/`. Only new reports. A skill
   that scores below the threshold still gets its report
@@ -256,4 +256,26 @@ Against real VMs:
   token variable at all. With a dummy value, `msb exec` showed the
   VM holds only a 28-character `$MSB_` placeholder. `ps`, sampled
   every second during the run, never showed the token
+
+### 2026-12-06: Task 11
+
+All 14 skills ran under Claude Code with `claude-sonnet-5-5`, judged
+by `claude-opus-5-5`, in about 15 minutes. No scenario failed for an
+infrastructure reason. Seven skills score 100. The others score:
+create-adr 83, create-skill 50, critical-thinking 88, github-create-pr
+78, grill-me 55, grill-with-docs 90 and makefile-conventions 90.
+
+The two lowest come partly from how a headless agent meets a skill.
+In create-skill `scenario-2` and create-adr `scenario-10`, the agent
+followed the skill's advice to ask clarifying questions first. With
+`claude -p` nobody answers, so it wrote no files and scored 0.
+
+Every report's `skill_version` matches the skill's changelog. The
+local `versions.json` shows a score for 12 skills. The site takes a
+skill's version from its newest tag. The changelogs release
+github-create-pr 1.1.0 and spec-workflow 1.2.1, but neither is
+tagged. Their
+reports show once those tags exist. `make versions` also drops the
+tessl scores in local mode, so its output is not committed. The
+publish workflow rebuilds the file.
 
