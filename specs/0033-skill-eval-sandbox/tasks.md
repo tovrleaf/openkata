@@ -279,3 +279,28 @@ reports show once those tags exist. `make versions` also drops the
 tessl scores in local mode, so its output is not committed. The
 publish workflow rebuilds the file.
 
+
+### 2026-12-06: Fixes after validation
+
+The first validation found one failing requirement, one partial one
+and three verification items without evidence. The fixes:
+
+- The `.gitignore` check now runs whenever the token file exists,
+  even when the token comes from the variable
+- The integration test's agent also lists the host's `~/.ssh` and
+  writes outside the workspace. Run against real VMs, `~/.ssh` does
+  not exist in the VM and no file reaches the host
+- The evals guide now says `ps` was checked on macOS. The token is in
+  the environment of `msb run`, and macOS does not show that to `ps`.
+  A check with `ps eww`, `ps -E` and `ps -axeww` against a dummy
+  secret found nothing
+- A runner test shows an "unchanged" criterion failing when the agent
+  changes the sentence, with a judge that reads the diff
+- The changelog no longer says every skill shows a fresh score. The
+  site shows the reports of github-create-pr 1.1.0 and spec-workflow
+  1.2.1 only once those versions are tagged. Tagging is a release
+  step, outside this spec
+- `snapshotDir` is gone, and an over-long line in the guide is wrapped
+
+The full run left only new reports in `git status`, which answers the
+check the validator could not run.
