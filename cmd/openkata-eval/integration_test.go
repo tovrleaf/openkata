@@ -5,15 +5,23 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
 // alpineHarness is a harness with no agent, for testing the sandbox
-// itself. Its "agent" edits the workspace, leaves a ._* file and tries
-// the network.
-type alpineHarness struct{ *claudeCode }
+// itself. Its "agent" edits the workspace, leaves a ._* file, tries to
+// read the host's ~/.ssh, writes outside the workspace and tries the
+// network.
+type alpineHarness struct {
+	*claudeCode
+	// hostHome is the host's home folder, which must not exist in the VM.
+	hostHome string
+	// escape names the files the agent writes outside the workspace.
+	escape string
+}
 
 func (alpineHarness) Name() string      { return "itest" }
 func (alpineHarness) Image() string     { return "alpine:3" }
@@ -21,11 +29,16 @@ func (alpineHarness) User() string      { return "tester" }
 func (alpineHarness) Home() string      { return "/home/tester" }
 func (alpineHarness) Install() []string { return []string{"adduser -D tester"} }
 func (alpineHarness) Domains() []string { return nil }
-func (alpineHarness) AgentCommand(string) []string {
+func (h alpineHarness) AgentCommand(string) []string {
 	return []string{"sh", "-c", `cat /job/prompt.md >> in.md
 touch ._junk
 whoami
-if wget -T 5 -q -O /dev/null http://example.com; then echo NET_OK; else echo NET_BLOCKED; fi`}
+if ls "$1/.ssh" >/dev/null 2>&1; then echo SSH_VISIBLE; else echo SSH_HIDDEN; fi
+echo escaped > "/tmp/$2"
+echo escaped > "$1/$2" 2>/dev/null
+echo escaped > "/$2" 2>/dev/null
+if wget -T 5 -q -O /dev/null http://example.com; then echo NET_OK; else echo NET_BLOCKED; fi`,
+		"sh", h.hostHome, h.escape}
 }
 
 func requireIntegration(t *testing.T) {
@@ -52,7 +65,11 @@ func vmExists(t *testing.T, name string) bool {
 
 func TestIntegrationSandbox(t *testing.T) {
 	requireIntegration(t)
-	h := alpineHarness{newClaudeCode()}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := alpineHarness{claudeCode: newClaudeCode(), hostHome: home, escape: uniqueSandboxName() + ".txt"}
 	snap, err := (&snapshots{exec: osExecutor{}, out: os.Stderr}).Ensure(context.Background(), h)
 	if err != nil {
 		t.Fatal(err)
@@ -93,6 +110,16 @@ func TestIntegrationSandbox(t *testing.T) {
 	if !strings.Contains(res.Stdout, "NET_BLOCKED") {
 		t.Errorf("stdout = %q, want example.com blocked", res.Stdout)
 	}
+	if !strings.Contains(res.Stdout, "SSH_HIDDEN") {
+		t.Errorf("stdout = %q, want the host's ~/.ssh not to exist in the VM", res.Stdout)
+	}
+	// What the agent wrote outside the workspace stays in the VM.
+	for _, p := range []string{filepath.Join(os.TempDir(), h.escape), "/tmp/" + h.escape, filepath.Join(home, h.escape)} {
+		if _, err := os.Stat(p); err == nil {
+			os.Remove(p)
+			t.Errorf("%s exists on the host after the agent wrote it in the VM", p)
+		}
+	}
 	if vmExists(t, name) {
 		t.Errorf("sandbox %s still exists after the run", name)
 	}
@@ -100,7 +127,7 @@ func TestIntegrationSandbox(t *testing.T) {
 
 func TestIntegrationSandboxTimeout(t *testing.T) {
 	requireIntegration(t)
-	h := alpineHarness{newClaudeCode()}
+	h := alpineHarness{claudeCode: newClaudeCode()}
 	snap, err := (&snapshots{exec: osExecutor{}, out: os.Stderr}).Ensure(context.Background(), h)
 	if err != nil {
 		t.Fatal(err)
