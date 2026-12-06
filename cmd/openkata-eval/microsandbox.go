@@ -112,15 +112,18 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, m.timeout)
 	defer cancel()
 
-	if err := m.msb(ctx, job, msbEnv(job.Secrets), m.runArgs(name, job)...); err != nil {
-		return Result{}, fmt.Errorf("starting sandbox: %w", m.timedOut(ctx, err))
-	}
+	// Registered before the VM starts, so a VM that msb run created
+	// before failing or timing out is removed too. Removing a VM that
+	// does not exist does no harm. A fresh context, so the VM goes even
+	// after a timeout.
 	defer func() {
-		// A fresh context, so the VM goes even after a timeout.
 		rmCtx, rmCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer rmCancel()
 		m.msb(rmCtx, job, msbEnv(nil), "rm", "--force", name)
 	}()
+	if err := m.msb(ctx, job, msbEnv(job.Secrets), m.runArgs(name, job)...); err != nil {
+		return Result{}, fmt.Errorf("starting sandbox: %w", m.timedOut(ctx, err))
+	}
 
 	if err := m.msb(ctx, job, msbEnv(nil), "copy", "-q", inTar, name+":/tmp/job.tar"); err != nil {
 		return Result{}, fmt.Errorf("copying job files: %w", m.timedOut(ctx, err))

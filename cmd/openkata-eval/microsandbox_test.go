@@ -31,6 +31,8 @@ type fakeMsb struct {
 	failOn []string
 	// hang makes the job's command wait until its context ends.
 	hang bool
+	// hangRun makes msb run wait until its context ends.
+	hangRun bool
 	// workspace is the tar the VM returns for its workdir.
 	workspace []byte
 }
@@ -46,6 +48,10 @@ func (f *fakeMsb) Run(ctx context.Context, env []string, _ io.Reader, name strin
 		return nil, []byte("boom"), errors.New("exit status 1")
 	}
 	if ctx.Err() != nil {
+		return nil, nil, ctx.Err()
+	}
+	if f.hangRun && args[0] == "run" {
+		<-ctx.Done()
 		return nil, nil, ctx.Err()
 	}
 	switch {
@@ -190,13 +196,28 @@ func TestMsbRemovesVMOnFailure(t *testing.T) {
 	}
 }
 
-func TestMsbNoRemoveWhenStartFails(t *testing.T) {
-	f := &fakeMsb{failOn: []string{"run"}}
-	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), testJob()); err == nil {
-		t.Fatal("Run() error = nil, want an error")
+func TestMsbRemovesVMWhenStartFails(t *testing.T) {
+	tests := []struct {
+		name    string
+		f       *fakeMsb
+		wantErr error
+	}{
+		{"run fails", &fakeMsb{failOn: []string{"run"}}, nil},
+		{"run times out", &fakeMsb{hangRun: true}, errTimeout},
 	}
-	if got := f.subcommands(); !slices.Equal(got, []string{"run"}) {
-		t.Errorf("msb calls = %v, want only run", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := newTestSandbox(tt.f, 50*time.Millisecond).Run(context.Background(), testJob())
+			if err == nil {
+				t.Fatal("Run() error = nil, want an error")
+			}
+			if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+				t.Errorf("Run() error = %v, want %v", err, tt.wantErr)
+			}
+			if got := tt.f.subcommands(); !slices.Equal(got, []string{"run", "rm"}) {
+				t.Errorf("msb calls = %v, want run then rm", got)
+			}
+		})
 	}
 }
 
