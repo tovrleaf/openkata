@@ -14,3 +14,6 @@ specs/_current
 # web binary
 web/docs/generated/*
 !web/docs/generated/.gitkeep
+
+# Playwright MCP snapshots and screenshots
+.playwright-mcp/

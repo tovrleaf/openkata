@@ -17,6 +17,12 @@
 - [Tessl CLI](https://docs.tessl.io/introduction-to-tessl/installation) —
   for reviewing and evaluating kata
 
+The repository's `.mcp.json` gives Claude Code two MCP servers.
+Claude Code asks you to approve them the first time you open the
+repository. The tessl server needs the Tessl CLI, and its reviews need
+`tessl login`. The Playwright server needs Node.js, and it lets an
+agent open the local site from `make dev` in a browser.
+
 ## Adding a skill
 
 1. Use the `create-skill` skill or follow its workflow manually
