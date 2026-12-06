@@ -10,7 +10,7 @@ reports.
 ## Tasks
 
 ### 1. Harness interface and the Claude Code harness
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A harness can be looked up by name and describes how to
   install and run its CLI
 - **Boundary**: `cmd/openkata-eval/harness.go` (new): `Harness`,
@@ -32,7 +32,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run Harness`
 
 ### 2. Token, `.gitignore` guard and redaction
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The token is read safely, its file cannot be committed
   by accident, and its value can be scrubbed from any text
 - **Boundary**: `cmd/openkata-eval/token.go` (new): `readToken`,
@@ -54,7 +54,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run 'Token|Guard|Redact'`
 
 ### 3. Pack and unpack job files in Go
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Files go into a VM and the workspace comes out with no
   macOS extras
 - **Boundary**: `cmd/openkata-eval/tarball.go` (new)
@@ -68,7 +68,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run Tar`
 
 ### 4. The microsandbox sandbox
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One job runs in a fresh VM, and the VM is always removed
 - **Boundary**: `cmd/openkata-eval/microsandbox.go` (new): `Sandbox`,
   `Job`, `Result`, the new `CommandExecutor` and `msbSandbox`. The
@@ -89,7 +89,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run Msb`
 
 ### 5. Snapshots
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A harness's base image is built once and reused
 - **Boundary**: `cmd/openkata-eval/snapshot.go` (new)
 - **Depends**: 1, 4
@@ -103,7 +103,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run Snapshot`
 
 ### 6. Unified diff and the harness judge
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The judge sees what changed in a modified file, and can
   run through any harness
 - **Boundary**: `cmd/openkata-eval/diff.go`: `unifiedDiff` and its
@@ -121,7 +121,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/ -run 'Diff|Judge'`
 
 ### 7. Switch the runner over
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every scenario runs through a harness in a VM, and the
   old backends are gone
 - **Boundary**:
@@ -151,7 +151,7 @@ reports.
 - **Verify**: `go test ./cmd/openkata-eval/...`
 
 ### 8. Prove the sandbox against real VMs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The sandbox works with the real `msb` as well as with a
   fake
 - **Boundary**: `cmd/openkata-eval/integration_test.go` (new), run
@@ -172,7 +172,7 @@ reports.
 - **Verify**: `OPENKATA_EVAL_INTEGRATION=1 go test ./cmd/openkata-eval/ -run Integration`
 
 ### 9. Update the scenarios
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: No scenario sets an old key, and each one lists the
   domains it needs
 - **Boundary**: `skills/*/evals/*/scenario.json`. The nine that set
@@ -184,7 +184,7 @@ reports.
   nothing
 
 ### 10. Docs and changelog
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A user can install, log in, run evals and add a harness
   from the docs
 - **Boundary**: `web/docs/reference/evals.md`, `mk/dev.mk`
@@ -216,3 +216,44 @@ reports.
   each skill
 
 ## Progress Log
+
+### 2026-12-06: Tasks 1–6
+
+The branch was fast-forwarded to `main` first, which brought the eval
+fixes of `b987b93` and `internal/gittest`.
+
+Task 2 was committed before task 1, because the Claude Code harness
+reads its token with `readToken`. `Secret` moved to `token.go` for the
+same reason, so each commit builds. The token tests call
+`gittest.Isolate` from `TestMain`, and a run with `GIT_DIR` pointing
+at a scratch repository left it unchanged.
+
+The sandbox lives in `microsandbox.go`, with a new `Executor` that
+takes a context, an environment and standard input. The snapshot name
+first hashed the parts joined by line breaks. A test showed that one
+step holding a line break hashed like two steps, so each part is now
+prefixed with its length. The Go diff matched `diff -U3` in added
+lines, deleted lines and hunks on 300 random inputs.
+
+### 2026-12-06: Tasks 7–10
+
+The runner now runs every scenario through a harness. The Kiro and
+HTTP backends, the Docker sandbox, `Dockerfile.eval` and
+`make eval-image` are gone. The Kiro chat targets in `mk/chat/` are
+not part of the runner and stay. The spec's check now says so. `make eval-local` takes the model as `MODEL=`, because `make`
+reads `--model` as its own option.
+
+Against real VMs:
+
+- clear-writing `scenario-1` scored 100 with Sonnet 5.5, judged by
+  `claude-opus-5-5` on the Team login. Building the snapshot and
+  running both VMs took 46 seconds
+- the integration tests pass. The timeout test found that setup
+  changed the owner of `/job` without making it, which failed a job
+  with no files there. Fixed in task 8
+- the escape check: `~/.ssh` and `/Users` do not exist in the VM, and
+  example.com gets `network_policy_denied`. The agent's shell sees no
+  token variable at all. With a dummy value, `msb exec` showed the
+  VM holds only a 28-character `$MSB_` placeholder. `ps`, sampled
+  every second during the run, never showed the token
+
