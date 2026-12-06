@@ -1,6 +1,6 @@
 ---
 title: How we use evals
-description: How skill evals are written and run with the local runner and its Docker sandbox, how they are scored, and where the results go.
+description: How skill evals are written and run in disposable microsandbox VMs, how they are scored, and where the results go.
 order: 4
 ---
 
@@ -57,34 +57,70 @@ the skill or hint at what it expects.
 
 ### Scenario settings
 
-`scenario.json` can set three things:
+`scenario.json` can set two things:
 
 | Key | Meaning | Default |
 |-----|---------|---------|
 | `description` | A short label shown in results | empty |
-| `sandbox` | Run the agent in a Docker container | `true` |
-| `network` | The Docker network for this scenario | the runner's setting |
+| `domains` | Extra domains the VM may reach, such as `["registry.npmjs.org"]` | none |
 
-A scenario without a `scenario.json` is sandboxed and has no
-description. Skills that only produce text can set `"sandbox": false`
-and then need no Docker.
+Every scenario runs in a sandbox. The old `sandbox` and `network`
+keys are no longer read. A scenario that still sets one gets a
+warning.
+
+## Before the first run
+
+The runner needs three things on the machine.
+
+**microsandbox.** Each scenario runs in a microsandbox VM, driven
+through its `msb` command:
+
+```bash
+brew install superradcompany/tap/microsandbox
+```
+
+The runner was tested with microsandbox 0.8.4 on an Apple Silicon Mac
+with macOS 14 or later. microsandbox is beta software.
+
+**A Claude token.** The Claude Code harness runs on a Claude
+subscription, through a long-lived token. Create one and save it:
+
+```bash
+claude setup-token
+mkdir -p ~/.config/openkata-eval
+pbpaste > ~/.config/openkata-eval/claude-token   # after copying the token
+chmod 600 ~/.config/openkata-eval/claude-token
+```
+
+The runner reads `CLAUDE_CODE_OAUTH_TOKEN` first, and the file only
+when that variable is not set. It removes spaces and line breaks,
+which a token copied from a terminal can hold.
+
+`~/.config` is a git repository on some machines. Each time the
+runner reads the token file, it checks whether the file is in a git
+repository that does not ignore it. If so, it adds the token's folder,
+such as `openkata-eval/`, to that repository's `.gitignore` and says
+so. If it cannot, it stops and prints the command that adds the line.
+
+**A model.** `--model` has no default. Give it on the command line or
+in the settings.
 
 ## Running the evals
 
 ```bash
-make eval-image                              # once, for sandboxed scenarios
-make eval-local skills/<name>                # all scenarios of a skill
-make eval-local skills/<name>/evals/scenario-<x>   # one scenario
+make eval-local skills/<name> MODEL=claude-sonnet-5-5
+make eval-local skills/<name>/evals/scenario-<x> MODEL=claude-sonnet-5-5
 ```
 
 `make eval-local` builds `bin/openkata-eval` if it is missing, then
-runs it with the path you give. Running a whole skill is the normal
-case. Running one scenario is for debugging a failure, and it always
-exits with status 0.
+runs it with the path you give and `MODEL` as `--model`. For other
+flags, run `bin/openkata-eval` itself. Running a whole skill is the
+normal case. Running one scenario is for debugging a failure, and it
+always exits with status 0.
 
-The runner needs `SKILL.md` in the skill folder. With the default
-backend, `kiro`, it also needs `kiro-cli` on the `PATH`. When any
-scenario is sandboxed, Docker must be running.
+The first run of a harness builds its base image, a microsandbox
+snapshot, and says so. This takes a minute or two. Later runs reuse
+it until the harness's install steps change.
 
 ### Settings
 
@@ -95,97 +131,92 @@ Settings are resolved in this order, and a later one wins:
 3. environment variables
 4. command-line flags
 
-The repository
-does not include a `.openkata-eval.yaml`, so the defaults apply
-unless you add one.
+The repository does not include a `.openkata-eval.yaml`, so the
+defaults apply unless you add one.
 
-| Flag | Meaning | Default |
-|------|---------|---------|
-| `--backend` | `kiro` or `http` | `kiro` |
-| `--model` | Model for the agent | `claude-sonnet-4.6` |
-| `--judge-model` | Model for the judge | the agent model |
-| `--threshold` | Overall pass percentage | `95` |
-| `--output` | File or folder for the JSON report | see Results |
-| `--model-label` | Readable model name stored in the report | none |
+| Flag | File key | Variable | Meaning | Default |
+|------|----------|----------|---------|---------|
+| `--harness` | `harness` | `OPENKATA_EVAL_HARNESS` | Harness that runs the agent | `claude-code` |
+| `--model` | `model` | `OPENKATA_EVAL_MODEL` | Model for the agent | none, required |
+| `--judge` | `judge` | `OPENKATA_EVAL_JUDGE` | Harness that runs the judge | `claude-code` |
+| `--judge-model` | `judge_model` | `OPENKATA_EVAL_JUDGE_MODEL` | Model for the judge | the judge harness's default |
+| `--threshold` | `threshold` | `OPENKATA_EVAL_THRESHOLD` | Overall pass percentage | `95` |
+| `--timeout` | `timeout` | `OPENKATA_EVAL_TIMEOUT` | Seconds for each sandbox run | `300` |
+| | `concurrency` | | Scenarios run at once | `2` |
+| `--output` | | | File or folder for the JSON report | see Results |
+| `--model-label` | | | Readable model name stored in the report | none |
 
-The file sets more than the flags do:
+The Claude Code harness judges with `claude-opus-5-5` unless you
+choose another model.
 
-- `concurrency`: how many scenarios run at once, default 2
-- `direct_timeout`: 120 seconds
-- `http.base_url` and `http.api_key`: the HTTP backend
-- `sandbox.image`: the Docker image, default `openkata-eval:latest`
-- `sandbox.timeout`: 300 seconds
-- `sandbox.network`: default `host`
-
-The environment variables cover the backend, models, threshold, HTTP
-settings and direct timeout: `OPENKATA_EVAL_BACKEND`, `_MODEL`,
-`_JUDGE_MODEL`, `_THRESHOLD`, `_HTTP_BASE_URL`, `_HTTP_API_KEY` and
-`_DIRECT_TIMEOUT`. Concurrency and the Docker settings come only from
-the file.
-
-The `http` backend calls an OpenAI-compatible
-`<base_url>/chat/completions` endpoint, with the key as a bearer
-token.
+The runner no longer reads `backend`, `direct_timeout`, `http` or
+`sandbox` in the file, or the variables `OPENKATA_EVAL_BACKEND`,
+`_DIRECT_TIMEOUT`, `_HTTP_BASE_URL` and `_HTTP_API_KEY`. It prints a
+warning for each one it finds.
 
 ## What happens in a run
 
-For each scenario, with up to `concurrency` running at once:
+The runner first builds or finds the snapshot of the agent's harness
+and of the judge's harness. Then, for each scenario, with up to
+`concurrency` running at once:
 
-1. **Build the prompt.** The skill's `SKILL.md`, then its
-   `references/` (without `ACKNOWLEDGMENTS.md`), `scripts/` and
-   `assets/`, then `task.md`, then each file in `inputs/` as a code
-   block.
-2. **Run the agent.** Either directly or in a sandbox, as described
-   below.
-3. **Judge the result.** A second model checks the result against
-   the checklist.
-4. **Score it.**
+1. **Start a VM.** A fresh microsandbox VM starts from the harness's
+   snapshot. No host folder is mounted, so the agent cannot see your
+   files.
+2. **Copy the job in.** The skill goes where the harness looks for
+   skills. For Claude Code that is `~/.claude/skills/<name>/`. Files
+   that an installed skill leaves out, such as `CHANGELOG.md` and
+   `evals/`, are left out here too. `task.md` goes to
+   `/job/prompt.md`, and the files in `inputs/` go to `/work`, the
+   working folder.
+3. **Run the agent.** The harness runs headless, with all tools
+   allowed, with `task.md` as its only prompt. The skill is not
+   pasted into the prompt: the agent finds it the way an installed
+   skill is found. A run that takes longer than `--timeout` is
+   stopped and fails.
+4. **Copy the workspace out, and remove the VM.** The VM is removed
+   even when the run fails or times out.
+5. **Judge the result.** The judge runs in its own fresh VM, with no
+   tools.
+6. **Score it.**
 
-### Direct scenarios
+If the harness reports a rate limit, the run is tried up to three
+times in a fresh VM, waiting 1 and then 2 seconds.
 
-A scenario with `"sandbox": false` sends the prompt straight to the
-model, with no tools. With the `kiro` backend the runner starts
-`kiro-cli chat` with the chosen `--model`, in a temporary folder. If
-the model is throttled, the call is tried up to three times, waiting
-1, 2 and then 4 seconds.
+### The network
 
-### Sandboxed scenarios
+A VM can reach DNS and the domains its harness needs, and nothing
+else. For Claude Code these are `api.anthropic.com`, `claude.ai` and
+`platform.claude.com`. A scenario adds more with `domains` in
+`scenario.json`. Every other request is refused.
 
-A sandboxed scenario runs in a fresh Docker container made from
-`Dockerfile.eval`, which is Ubuntu 24.04 with `git`, `curl`, `jq` and
-`kiro-cli`. For each scenario the runner:
+### The token
 
-1. creates and starts a container on the scenario's network, which
-   is `host` unless set otherwise. It mounts your `~/.aws` folder
-   read-only and uses `/workspace` as the working folder
-2. copies the skill (`SKILL.md`, `references/`, `scripts/` and
-   `assets/`) into `/workspace/skill/`, and `task.md` and the
-   contents of `inputs/` into `/workspace/`
-3. writes an `eval-agent` configuration that allows the file, bash,
-   grep and glob tools and exposes the skill files to the agent
-4. takes a snapshot of the workspace
-5. runs `kiro-cli chat --agent eval-agent --trust-all-tools
-   --no-interactive` with the prompt, limited to the sandbox timeout
-6. takes a second snapshot, and removes the container
-
-The judge is given the agent's output and the difference between the
-two snapshots. The difference holds the contents of the added and
-modified files, and the names of the deleted ones. That is how a
-scenario can check what the agent did to files, as well as what it
-said.
-
-Two things follow from how the sandbox is started. It always uses
-`kiro-cli`, whatever `--backend` says. And it does not pass `--model`,
-so the agent runs under `kiro-cli`'s own default model. The `--model`
-setting applies to the judge and to scenarios with `"sandbox": false`.
+The token never enters a VM. microsandbox gives the agent a
+placeholder, and swaps in the real token only on requests to
+`api.anthropic.com`. The token is passed to microsandbox through its
+environment, never on a command line, so `ps` cannot show it. The
+runner also removes it from any output before the output is shown or
+saved.
 
 ### The judge
 
-The judge gets the agent's result, the scenario's `context` and every
-criterion with its name, points and description. It must answer with
-a JSON array with one verdict for each criterion: its `name`,
-`pass` and a short `reason`. If the answer cannot be parsed, the
-runner asks once more. A result is rejected as suspicious when the
+The judge gets the agent's output and what changed in the workspace,
+the scenario's `context`, and every criterion with its name, points
+and description. For the workspace it sees:
+
+- each added file, with its contents
+- each modified file, as a unified diff against the original, with 3
+  lines of context, and then its new contents
+- the names of deleted files
+
+So a criterion can check what the agent did to files, as well as
+what it said. The diff lets it check that some lines were left
+unchanged.
+
+The judge must answer with a JSON array with one verdict for each
+criterion: its `name`, `pass` and a short `reason`. If the answer
+cannot be parsed, the runner asks once more. A result is rejected as suspicious when the
 agent's response is under 20 characters and every criterion passed.
 Setting `OPENKATA_EVAL_DEBUG` prints the raw answer when parsing
 fails.
@@ -219,7 +250,7 @@ The report holds:
 
 - the skill name and its `skill_version`
 - the time
-- the backend and models
+- the harness and the agent's model, and the judge's harness and model
 - the threshold
 - every scenario, with its criteria and points
 - the overall percentage, and whether it passed
@@ -241,6 +272,24 @@ on the Benchmarks tab, described in
 [using the catalog](../guides/using-the-catalog.md).
 
 The `evals/` folder is not part of an installed skill.
+
+## Adding a harness
+
+A harness is a Go type in `cmd/openkata-eval` that implements the
+`Harness` interface in `harness.go`. It gives:
+
+- the base image and the steps that install the harness in it
+- the user that runs the harness. It should not be root
+- the folder where the harness finds a skill
+- the command that runs `/job/prompt.md` headless with all tools
+  allowed, and the command that answers `/job/user.md` under
+  `/job/system.md` with no tools. Both take the model as an argument
+- the domains it must reach
+- the secrets it needs, and the hosts each one is sent to
+- its default judge model
+
+Add it to the `harnesses` map in `harness.go`, with a test like
+`harness_test.go`. `harness_claude.go` is the example to follow.
 
 ## How we work with them
 
