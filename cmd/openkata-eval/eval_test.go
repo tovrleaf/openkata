@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -292,5 +293,47 @@ func TestDiscoverScenariosOldKeys(t *testing.T) {
 	warned := strings.Join(s.Warnings, "\n")
 	if !strings.Contains(warned, `"sandbox"`) || !strings.Contains(warned, `"network"`) {
 		t.Errorf("warnings = %q, want sandbox and network", warned)
+	}
+}
+
+// unchangedJudge fails "unchanged" when the diff it is given removes the
+// protected sentence, as a real judge reading the diff would.
+type unchangedJudge struct{}
+
+func (unchangedJudge) Complete(_, user string) (string, error) {
+	pass := !strings.Contains(user, "\n-Keep this sentence.\n")
+	return fmt.Sprintf(`[{"name":"unchanged","pass":%t,"reason":"checked the diff"}]`, pass), nil
+}
+
+func TestRunnerUnchangedCriterion(t *testing.T) {
+	skill := t.TempDir()
+	dir := filepath.Join(skill, "evals", "scenario-0")
+	os.MkdirAll(filepath.Join(dir, "inputs"), 0o755)
+	os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("# s"), 0o644)
+	os.WriteFile(filepath.Join(dir, "task.md"), []byte("Edit doc.md"), 0o644)
+	os.WriteFile(filepath.Join(dir, "criteria.json"), []byte(`{"checklist":[{"name":"unchanged","description":"Keep this sentence is unchanged","max_score":100}]}`), 0o644)
+	original := "Rewrite this sentence please.\nKeep this sentence.\nThe end.\n"
+	os.WriteFile(filepath.Join(dir, "inputs", "doc.md"), []byte(original), 0o644)
+
+	tests := []struct {
+		name  string
+		after string
+		pass  bool
+	}{
+		{"protected sentence kept", "Rewritten.\nKeep this sentence.\nThe end.\n", true},
+		{"protected sentence changed", "Rewritten.\nKeep that sentence.\nThe end.\n", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sb := &agentSandbox{res: func(Job) (Result, error) {
+				return Result{Stdout: "I edited doc.md as asked.", Workspace: map[string]string{"doc.md": tt.after}}, nil
+			}}
+			r := testRunner(sb, unchangedJudge{})
+			r.SkillPath = skill
+			results := r.Run([]Scenario{{Dir: dir, Name: "scenario-0"}})
+			if results[0].Pass != tt.pass {
+				t.Errorf("Run() pass = %v, want %v (%+v)", results[0].Pass, tt.pass, results[0])
+			}
+		})
 	}
 }
