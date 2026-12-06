@@ -125,7 +125,7 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 	if err := m.msb(ctx, job, msbEnv(nil), "copy", "-q", inTar, name+":/tmp/job.tar"); err != nil {
 		return Result{}, fmt.Errorf("copying job files: %w", m.timedOut(ctx, err))
 	}
-	setup := "tar -C / -xf /tmp/job.tar && rm /tmp/job.tar && mkdir -p " + workDir +
+	setup := "tar -C / -xf /tmp/job.tar && rm /tmp/job.tar && mkdir -p " + workDir + " " + jobDir +
 		" && chown -R " + job.User + ": " + workDir + " " + jobDir
 	if job.Home != "" {
 		setup += " " + job.Home

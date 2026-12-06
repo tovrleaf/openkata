@@ -264,3 +264,16 @@ func TestCheckMsb(t *testing.T) {
 		t.Errorf("checkMsb() with no msb = %v, want how to install it", err)
 	}
 }
+
+func TestMsbSetupMakesFoldersItChowns(t *testing.T) {
+	f := &fakeMsb{}
+	job := testJob()
+	job.Files = map[string][]byte{"/work/x": []byte("x")} // nothing under /job
+	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	setup := f.calls[2].args[len(f.calls[2].args)-1]
+	if !strings.Contains(setup, "mkdir -p /work /job") {
+		t.Errorf("setup = %q, want it to make /work and /job before chown", setup)
+	}
+}
