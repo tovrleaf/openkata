@@ -304,3 +304,11 @@ and three verification items without evidence. The fixes:
 
 The full run left only new reports in `git status`, which answers the
 check the validator could not run.
+
+### 2026-12-06: Releases
+
+github-create-pr 1.1.0 and spec-workflow 1.2.1 were in their
+changelogs and frontmatter but never tagged. Each now has a
+`release(skills)` commit that dates its changelog section today, and
+a tag on that commit. The local `versions.json` now shows a Sonnet
+5.5 score for all 14 skills.
