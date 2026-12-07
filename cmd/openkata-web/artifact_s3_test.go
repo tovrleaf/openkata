@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"sort"
 	"strings"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/tovrleaf/openkata/cmd/openkata-web/templates"
 )
 
 // fakeBucket is an in-memory bucket.
@@ -205,5 +208,62 @@ func TestLoadArtifactDetailS3Missing(t *testing.T) {
 	useFakeBucket(t, objects)
 	if d := loadArtifactDetailS3(ctx, "skills", "with-bench", "1.2.0", "SKILL.md"); d != nil {
 		t.Errorf("no index: detail = %+v, want nil", d)
+	}
+}
+
+// countingBucket counts the reads of each key.
+type countingBucket struct {
+	fakeBucket
+	reads map[string]int
+}
+
+func (c *countingBucket) GetObject(ctx context.Context, in *s3.GetObjectInput, opts ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
+	c.reads[*in.Key]++
+	return c.fakeBucket.GetObject(ctx, in, opts...)
+}
+
+func TestSkillPageReadsIndexOnce(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	useFakeBucket(t, testObjects())
+	counting := &countingBucket{fakeBucket: testObjects(), reads: map[string]int{}}
+	s3Client = counting
+	// The page's links come from a cache that fills once per process.
+	oldLinks := artifactLinks
+	artifactLinks = map[string]string{"with-bench": "/skills/with-bench/"}
+	t.Cleanup(func() { artifactLinks = oldLinks })
+
+	rec := httptest.NewRecorder()
+	withSharedIndex(http.HandlerFunc(handleSkills)).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/skills/with-bench/", nil))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if got := counting.reads["versions.json"]; got != 1 {
+		t.Errorf("versions.json read %d times, want 1", got)
+	}
+}
+
+func TestSetPrevNext(t *testing.T) {
+	useFakeBucket(t, fakeBucket{"versions.json": `{"skills": {
+		"a": {"version": "1.0.0"}, "b": {"version": "0.0.0"},
+		"c": {"version": "2.0.0"}, "d": {"version": "1.0.0"}}}`})
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+
+	tests := []struct {
+		name, prev, next string
+	}{
+		{"a", "", "c"},
+		{"c", "a", "d"},
+		{"d", "c", ""},
+		{"b", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := &templates.ArtifactDetail{Type: "skills", Name: tt.name}
+			setPrevNext(context.Background(), d)
+			if d.Prev != tt.prev || d.Next != tt.next {
+				t.Errorf("prev %q next %q, want %q and %q", d.Prev, d.Next, tt.prev, tt.next)
+			}
+		})
 	}
 }

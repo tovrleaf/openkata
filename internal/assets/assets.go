@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"net/http"
+	"path"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -34,22 +36,22 @@ var Default *Server
 // NewEmbedded returns a server for files that do not change while it runs,
 // such as an embed.FS. It hashes every file once.
 func NewEmbedded(fsys fs.FS) (*Server, error) {
-	hashes := make(map[string]string)
+	s := &Server{fsys: fsys, hashes: make(map[string]string)}
 	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		data, err := fs.ReadFile(fsys, name)
+		data, err := s.read(name)
 		if err != nil {
 			return err
 		}
-		hashes[name] = hash(data)
+		s.hashes[name] = hash(data)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &Server{fsys: fsys, hashes: hashes}, nil
+	return s, nil
 }
 
 // NewLive returns a server for files that are edited while it runs, as in
@@ -92,6 +94,7 @@ func (s *Server) hash(name string) (string, bool) {
 }
 
 // read returns the contents of a regular file. Directories are not served.
+// A CSS file comes with its imports inlined.
 func (s *Server) read(name string) ([]byte, error) {
 	if !fs.ValidPath(name) {
 		return nil, fs.ErrInvalid
@@ -103,7 +106,47 @@ func (s *Server) read(name string) ([]byte, error) {
 	if !info.Mode().IsRegular() {
 		return nil, fs.ErrNotExist
 	}
-	return fs.ReadFile(s.fsys, name)
+	data, err := fs.ReadFile(s.fsys, name)
+	if err != nil || path.Ext(name) != ".css" {
+		return data, err
+	}
+	return inlineImports(s.fsys, name, data, map[string]bool{name: true}), nil
+}
+
+// importLine matches a line that is only an @import of a relative file,
+// such as @import "tokens.css";
+var importLine = regexp.MustCompile(`^\s*@import\s+"([^"/:][^":]*)"\s*;\s*$`)
+
+// inlineImports replaces each @import line of a CSS file with the file it
+// imports, so the browser gets the whole stylesheet in one request instead
+// of finding each import only after the file before it has arrived. The
+// imported files must not use relative url()s, since their base changes.
+// An import that is missing, or that would import itself again, is left
+// for the browser.
+func inlineImports(fsys fs.FS, name string, data []byte, open map[string]bool) []byte {
+	lines := strings.SplitAfter(string(data), "\n")
+	var out strings.Builder
+	for _, line := range lines {
+		m := importLine.FindStringSubmatch(strings.TrimRight(line, "\r\n"))
+		if m == nil {
+			out.WriteString(line)
+			continue
+		}
+		ref := path.Join(path.Dir(name), m[1])
+		imported, err := fs.ReadFile(fsys, ref)
+		if err != nil || open[ref] {
+			out.WriteString(line)
+			continue
+		}
+		open[ref] = true
+		inlined := inlineImports(fsys, ref, imported, open)
+		delete(open, ref)
+		out.Write(inlined)
+		if len(inlined) > 0 && inlined[len(inlined)-1] != '\n' {
+			out.WriteByte('\n')
+		}
+	}
+	return []byte(out.String())
 }
 
 // ServeHTTP serves the file named by the request path, which must already

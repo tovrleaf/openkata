@@ -1,5 +1,5 @@
 ---
-name: speed-audit
+name: web-performance-audit
 description: >
   Measures why a web app is slow, scans its code for common speed
   problems, and fixes only what the numbers call for, measuring again
@@ -12,7 +12,7 @@ metadata:
   tags: "category:performance"
 ---
 
-# Speed audit
+# Web performance audit
 
 Find what makes this app slow, fix that, and prove it with numbers.
 The 31 fixes in [references/fixes.md](references/fixes.md) show where
@@ -31,7 +31,7 @@ of the app's repo.
 - Find the pages and API routes that matter most: the landing page,
   the main logged-in page, and the action the user says feels
   slowest. If unsure, ask for at most three.
-- Keep runs in `.speed-audit/runs/` at the repo root, as
+- Keep runs in `.web-performance-audit/runs/` at the repo root, as
   `<YYYY-MM-DD>.json` and `<YYYY-MM-DD>.md`, and commit them: the next
   audit compares against them. If there is an earlier run, read the
   latest one first.
@@ -82,8 +82,8 @@ it.
 ## 2. Scan the code
 
 ```bash
-mkdir -p .speed-audit/runs
-node <skill-folder>/scripts/scan.mjs . > .speed-audit/runs/<YYYY-MM-DD>.scan.json
+mkdir -p .web-performance-audit/runs
+node <skill-folder>/scripts/scan.mjs . > .web-performance-audit/runs/<YYYY-MM-DD>.scan.json
 npx -y knip@6.53.0 --include dependencies
 ```
 
@@ -110,7 +110,7 @@ Then check what the script can't see, with the measurements in hand:
 
 ## 3. Report
 
-Write `.speed-audit/runs/<YYYY-MM-DD>.md` and show it:
+Write `.web-performance-audit/runs/<YYYY-MM-DD>.md` and show it:
 
 - **The numbers** from step 1, and the change since the last run.
 - **Findings ranked by measured impact.** Each one names the fix by

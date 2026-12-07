@@ -94,7 +94,7 @@ func main() {
 	inLambda := os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != ""
 	mux.HandleFunc("/changelog/", changelogHandler(changelogLoader(inLambda), inLambda))
 
-	handler := gzipHTML(serverTiming(requestLogger(mux)))
+	handler := serverTiming(requestLogger(withSharedIndex(mux)))
 
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
 		lambda.Start(httpadapter.NewV2(handler).ProxyWithContext)

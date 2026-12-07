@@ -1,0 +1,594 @@
+{
+  "date": "2026-12-07",
+  "target": "https://openkata.dev",
+  "lab": {
+    "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
+    "note": "production after the 2026-12-06 fixes deployed",
+    "pages": {
+      "/": {
+        "runs": 3,
+        "lcp_ms": 1098,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_kb": 254.4
+      },
+      "/skills/": {
+        "runs": 3,
+        "lcp_ms": 1250,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_kb": 210.7
+      },
+      "/skills/critical-thinking/": {
+        "runs": 3,
+        "lcp_ms": 1249,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_kb": 178.4
+      }
+    },
+    "render_blocking_ms": 250,
+    "third_party_bytes": 0
+  },
+  "server": {
+    "command": "skills/web-performance-audit/scripts/timing.sh <urls>",
+    "ttfb_s_median": {
+      "/": 0.17,
+      "/skills/": 0.21,
+      "/skills/critical-thinking/": 0.29
+    },
+    "ttfb_s_worst": {
+      "/skills/": 1.17
+    }
+  },
+  "field": null,
+  "tracing": {
+    "source": "Server-Timing",
+    "route": "/skills/critical-thinking/",
+    "requests": 6,
+    "median_ms": {
+      "s3-index": 24,
+      "s3-versions": 18,
+      "dynamodb-downloads": 6,
+      "s3-detail": 121,
+      "s3-index-again": 24,
+      "dynamodb-downloads-again": 6,
+      "app": 149
+    }
+  },
+  "fixes": {
+    "fix_3_cloudfront_brotli": {
+      "measured_on": "production",
+      "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
+      "html_bytes_before_after": {
+        "/": [
+          10252,
+          3761
+        ],
+        "/skills/": [
+          25296,
+          6022
+        ],
+        "/skills/critical-thinking/": [
+          20242,
+          5485
+        ]
+      },
+      "after": {
+        "/": {
+          "runs": 3,
+          "lcp_ms": 1104,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 247908,
+          "js_bytes": 23170,
+          "bytes_by_type": {
+            "image": 127302,
+            "font": 61645,
+            "script": 23171,
+            "other": 16398,
+            "stylesheet": 15213,
+            "document": 4194
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 270\u00a0ms",
+              "FCP": 250,
+              "LCP": 250,
+              "requests": [
+                {
+                  "url": "https://openkata.dev/static/css/tokens.css",
+                  "ms": 150
+                },
+                {
+                  "url": "https://openkata.dev/static/css/style.css?v=b609b73088",
+                  "ms": 150
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/": {
+          "runs": 3,
+          "lcp_ms": 1100,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 191367,
+          "js_bytes": 23171,
+          "bytes_by_type": {
+            "font": 91105,
+            "image": 38994,
+            "script": 23171,
+            "other": 16399,
+            "stylesheet": 15205,
+            "document": 6503
+          },
+          "savings": [
+            {
+              "id": "server-response-time",
+              "title": "Reduce initial server response time",
+              "estimate": "Root document took 1,570\u00a0ms",
+              "FCP": 1450,
+              "LCP": 1450,
+              "requests": []
+            },
+            {
+              "id": "document-latency-insight",
+              "title": "Document request latency",
+              "estimate": "Est savings of 1,470\u00a0ms",
+              "FCP": 1450,
+              "LCP": 1450,
+              "requests": []
+            },
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 270\u00a0ms",
+              "FCP": 250,
+              "LCP": 250,
+              "requests": [
+                {
+                  "url": "https://openkata.dev/static/css/style.css?v=b609b73088",
+                  "ms": 150
+                },
+                {
+                  "url": "https://openkata.dev/static/css/tokens.css",
+                  "ms": 150
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/critical-thinking/": {
+          "runs": 3,
+          "lcp_ms": 1097,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 163639,
+          "js_bytes": 23171,
+          "bytes_by_type": {
+            "font": 61643,
+            "image": 41189,
+            "script": 23172,
+            "other": 16398,
+            "stylesheet": 15200,
+            "document": 6029
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 260\u00a0ms",
+              "FCP": 250,
+              "LCP": 250,
+              "requests": [
+                {
+                  "url": "https://openkata.dev/static/css/style.css?v=b609b73088",
+                  "ms": 150
+                },
+                {
+                  "url": "https://openkata.dev/static/css/tokens.css",
+                  "ms": 150
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "one_stylesheet": {
+      "measured_on": "local build, no AWS credentials",
+      "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
+      "before": {
+        "/": {
+          "runs": 3,
+          "lcp_ms": 1834,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 322487,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "image": 126503,
+            "script": 69948,
+            "font": 60920,
+            "stylesheet": 44765,
+            "other": 16000,
+            "document": 4351
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 1,200\u00a0ms",
+              "FCP": 1200,
+              "LCP": 1200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 1201
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=b609b73088",
+                  "ms": 451
+                },
+                {
+                  "url": "<local>/static/css/components/docs.css",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 200,
+              "LCP": 200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/": {
+          "runs": 3,
+          "lcp_ms": 1834,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 266089,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "font": 90163,
+            "script": 69948,
+            "stylesheet": 44765,
+            "image": 38701,
+            "other": 16000,
+            "document": 6512
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 1,200\u00a0ms",
+              "FCP": 1200,
+              "LCP": 1200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 1201
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=b609b73088",
+                  "ms": 451
+                },
+                {
+                  "url": "<local>/static/css/components/docs.css",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 200,
+              "LCP": 200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/critical-thinking/": {
+          "runs": 3,
+          "lcp_ms": 1854,
+          "tbt_ms": 1,
+          "cls": 0,
+          "total_bytes": 240886,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "script": 69948,
+            "font": 60920,
+            "stylesheet": 44765,
+            "image": 41825,
+            "other": 16000,
+            "document": 7428
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 1,200\u00a0ms",
+              "FCP": 1200,
+              "LCP": 1200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 1201
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=b609b73088",
+                  "ms": 451
+                },
+                {
+                  "url": "<local>/static/css/components/docs.css",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 200,
+              "LCP": 200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "after": {
+        "/": {
+          "runs": 3,
+          "lcp_ms": 1502,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 319856,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "image": 126503,
+            "script": 69948,
+            "font": 60920,
+            "stylesheet": 42131,
+            "other": 16000,
+            "document": 4354
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 870\u00a0ms",
+              "FCP": 850,
+              "LCP": 850,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 901
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "ms": 601
+                },
+                {
+                  "url": "<local>/static/js/theme.js?v=b4e67bae78",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "title": "Reduce unused CSS",
+              "estimate": "Est savings of 34\u00a0KiB",
+              "FCP": 300,
+              "LCP": 300,
+              "requests": [
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "bytes": 34351
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 300,
+              "LCP": 300,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/": {
+          "runs": 3,
+          "lcp_ms": 1501,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 263458,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "font": 90163,
+            "script": 69948,
+            "stylesheet": 42131,
+            "image": 38701,
+            "other": 16000,
+            "document": 6515
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 870\u00a0ms",
+              "FCP": 850,
+              "LCP": 850,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 901
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "ms": 601
+                },
+                {
+                  "url": "<local>/static/js/theme.js?v=b4e67bae78",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "title": "Reduce unused CSS",
+              "estimate": "Est savings of 32\u00a0KiB",
+              "FCP": 300,
+              "LCP": 300,
+              "requests": [
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "bytes": 32295
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 300,
+              "LCP": 300,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            }
+          ]
+        },
+        "/skills/critical-thinking/": {
+          "runs": 3,
+          "lcp_ms": 1536,
+          "tbt_ms": 0,
+          "cls": 0,
+          "total_bytes": 238254,
+          "js_bytes": 69948,
+          "bytes_by_type": {
+            "script": 69948,
+            "font": 60920,
+            "stylesheet": 42131,
+            "image": 41825,
+            "other": 16000,
+            "document": 7430
+          },
+          "savings": [
+            {
+              "id": "render-blocking-insight",
+              "title": "Render-blocking requests",
+              "estimate": "Est savings of 900\u00a0ms",
+              "FCP": 900,
+              "LCP": 900,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "ms": 901
+                },
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "ms": 601
+                },
+                {
+                  "url": "<local>/static/js/theme.js?v=b4e67bae78",
+                  "ms": 301
+                }
+              ]
+            },
+            {
+              "id": "unused-javascript",
+              "title": "Reduce unused JavaScript",
+              "estimate": "Est savings of 42\u00a0KiB",
+              "FCP": 200,
+              "LCP": 200,
+              "requests": [
+                {
+                  "url": "<local>/static/js/htmx.min.js?v=e209dda5c8",
+                  "bytes": 42614
+                }
+              ]
+            },
+            {
+              "id": "unused-css-rules",
+              "title": "Reduce unused CSS",
+              "estimate": "Est savings of 31\u00a0KiB",
+              "FCP": 150,
+              "LCP": 150,
+              "requests": [
+                {
+                  "url": "<local>/static/css/style.css?v=a066f6b391",
+                  "bytes": 31345
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "fix_17_index_once": {
+      "measured_on": "production after the deploy",
+      "before_server_timing_ms": {
+        "app": 149,
+        "repeated_reads": 28
+      },
+      "after": null
+    }
+  },
+  "server_after_fix_3": {
+    "command": "skills/web-performance-audit/scripts/timing.sh <urls>",
+    "ttfb_s": {
+      "/": [
+        0.146,
+        0.306
+      ],
+      "/skills/": [
+        0.196,
+        0.241
+      ],
+      "/skills/critical-thinking/": [
+        0.312,
+        1.405
+      ],
+      "/docs/": [
+        0.148,
+        0.612
+      ],
+      "/catalog/": [
+        0.155,
+        0.214
+      ]
+    }
+  }
+}

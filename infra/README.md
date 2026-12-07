@@ -44,6 +44,10 @@ Run in order:
 # 6. Cache /static/* at the edge (after a deploy that sets
 #    Cache-Control on static files)
 ./infra/add-static-cache-behavior.sh
+
+# 7. Compress pages at the edge with Brotli or gzip. Caches no page
+#    that has no Cache-Control
+./infra/add-html-compression.sh
 ```
 
 ## Deploy code

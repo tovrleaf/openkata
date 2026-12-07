@@ -62,7 +62,7 @@ These were confirmed with the user on 2026-12-06.
 
   | Skill | Dependencies |
   |---|---|
-  | speed-audit | bash, curl, Node.js with npx, Chrome or Chromium for Lighthouse, network access to npm and the app; git optional |
+  | web-performance-audit | bash, curl, Node.js with npx, Chrome or Chromium for Lighthouse, network access to npm and the app; git optional |
   | clear-writing | python3; git for `--changed` and the hooks |
   | github-create-pr | gh, git |
   | commit-conventions, git-worktree, spec-workflow | git |

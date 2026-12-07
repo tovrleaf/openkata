@@ -1,6 +1,6 @@
 # Rationale
 
-speed-audit finds what makes a web app slow, fixes that, and proves
+web-performance-audit finds what makes a web app slow, fixes that, and proves
 each fix with a number measured before and after.
 
 ## Why it measures before reading code
@@ -9,6 +9,15 @@ Code shows many things that could be slow. Only measurements show
 which of them users wait for. An agent that reads code first fixes
 what looks wrong, and often leaves the real cause alone. Numbers
 taken first also give every later fix something to beat.
+
+## Why it traces before it optimizes
+
+A slow request looks like it needs a cache. On openkata.dev, a skill
+page was suspected of reading the same data twice. A `Server-Timing`
+header (fix 29) confirmed the double read. But the second read cost
+only 30 ms or so. Reading the skill's own files from S3 took about
+70 ms, and the network took more than both. Without the trace, the
+fix would have been a cache for the cheapest part of the request.
 
 ## Why the 31 fixes are a map, not a checklist
 
@@ -24,6 +33,14 @@ pattern is not always a problem. A `fetch` can have its timeout set a
 few lines further down, and a loop can run over three items. The script
 reports leads, and the agent reads the code before any lead goes in
 the report.
+
+The first real run showed why. On openkata.dev, 11 of the scan's 13
+leads were planted problems in the skill's own eval fixtures. It also
+missed the Google Fonts link, the largest cost on every page, because
+the link was in a `.templ` file it did not read. Both are fixed: the
+scan skips tests and fixtures, and reads server-side templates. The
+next blind spot will look the same, so the agent still confirms every
+lead and still measures first.
 
 ## Why the scripts have no dependencies
 
@@ -53,6 +70,31 @@ When several fixes land together, nobody can tell which one moved the
 number. Nobody can tell which one broke something either. One fix
 per commit, measured before and after, keeps each change easy to
 judge and to revert.
+
+## Why every number is compared after a fix, not only the target
+
+A fix can make another number worse. On openkata.dev, self-hosted
+fonts cut LCP, but CLS rose from 0.009 to 0.084. Text moved when the
+font arrived. Preloading the body font brought CLS back to 0. Had the
+check looked only at LCP, the fix would have shipped with the shift.
+So step 4 compares LCP, TBT, CLS and bytes after every fix.
+
+## Why production is measured after the deploy
+
+A local build differs from production. A CDN, a proxy or a load
+balancer can change the request before it reaches the app. On
+openkata.dev, gzip for HTML passed every local test and never reached
+users. The CloudFront cache policy removed the `Accept-Encoding`
+header, so the app never saw that the browser accepted gzip. Only the
+production measurement showed it.
+
+## Why a local gain is not the real gain
+
+Lighthouse estimated that self-hosting the fonts would save 1.4 s. On
+a local build it saved 0.55–0.8 s, because there Google Fonts was the
+only remote request. In production it saved about 1.15 s, much closer
+to the estimate. A local run shows whether a fix helps. The deployed
+site shows how much.
 
 ## Why infrastructure needs the user's yes
 
