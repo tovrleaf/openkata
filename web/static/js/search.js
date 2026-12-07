@@ -51,7 +51,7 @@
   function fetchData(cb) {
     if (catalogData) { if (cb) cb(); return; }
     fetching = true;
-    fetch('/static/versions.json')
+    fetch('/versions.json')
       .then(function(r) { return r.json(); })
       .then(function(data) {
         catalogData = parseData(data);

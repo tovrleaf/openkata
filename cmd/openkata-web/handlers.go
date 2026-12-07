@@ -269,6 +269,19 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
+// handleVersionsJSON serves the live index, so the search sees the same
+// releases as the pages.
+func handleVersionsJSON(w http.ResponseWriter, r *http.Request) {
+	data := loadVersionsJSON(r.Context())
+	if data == nil {
+		http.Error(w, "index unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.Write(data)
+}
+
 func loadVersionsJSON(ctx context.Context) []byte {
 	// In dev mode, try local file first
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") == "" {

@@ -1249,3 +1249,23 @@ func TestNewestModelFirst(t *testing.T) {
 		})
 	}
 }
+
+// The search reads the live index from /versions.json, not a copy built
+// into the site.
+func TestHandleVersionsJSON(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	index := `{"skills": {"s": {"version": "1.0.0"}}}`
+	useFakeBucket(t, fakeBucket{"versions.json": index})
+	rec := httptest.NewRecorder()
+	handleVersionsJSON(rec, httptest.NewRequest("GET", "/versions.json", nil))
+	if rec.Code != 200 || rec.Body.String() != index || rec.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("got %d %q %q, want 200, the bucket index and JSON", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+	}
+
+	useFakeBucket(t, fakeBucket{})
+	rec = httptest.NewRecorder()
+	handleVersionsJSON(rec, httptest.NewRequest("GET", "/versions.json", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("no index: got %d, want 503", rec.Code)
+	}
+}

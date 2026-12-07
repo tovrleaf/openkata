@@ -15,3 +15,8 @@
 - The skills list shows each skill's quality score and its best
   effectiveness score before the download count, each with the logo
   of its source. Hover a score to see what it measures
+
+### Fixed
+- The search reads the live index, so it lists every released skill.
+  It read a copy built into the site, which was out of date and left
+  out clear-writing

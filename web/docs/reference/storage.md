@@ -108,7 +108,9 @@ the artifact, or `0.0.0` if it has never been tagged. For skills it
 also reads the eval results in
 `skills/<name>/evals/results/<model>/`. It takes the newest result
 file of each model, and keeps it only when it was run against the
-skill's current version. The output is written to `web/static/versions.json`.
+skill's current version. The output is written to
+`web/static/versions.json`. `make dev` runs it before it starts the
+server.
 
 Both modes write the eval results (`models`) and the tessl score.
 The bucket mode reads the tessl score from the files uploaded with
@@ -123,11 +125,12 @@ different ones:
 | Copy | Read by |
 |------|---------|
 | `s3://openkata-artifacts/versions.json` | MCP server (at startup), production website (each request) |
-| `web/static/versions.json` | Local website, and the catalog search in the browser |
+| `web/static/versions.json` | Local website |
 
-The second copy is committed to the repository and compiled into
-the website, so the catalog search shows what it held at the last
-deploy.
+The website serves the copy it reads at `/versions.json`, and the
+search in the browser reads it from there. So in production the
+search shows the same releases as the pages. The second copy is not
+committed: each clone builds its own with `make versions`.
 
 ## What is not in the bucket
 

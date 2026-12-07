@@ -32,7 +32,7 @@ const elements = {};
 ids.forEach((id) => { elements[id] = element(id); });
 
 function fetch(url) {
-  if (url === '/static/versions.json') {
+  if (url === '/versions.json') {
     return Promise.resolve({ ok: true, json: () => Promise.resolve(cfg.versions) });
   }
   if (url === '/docs/search-index.json') {
