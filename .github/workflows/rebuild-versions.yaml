@@ -1,0 +1,39 @@
+name: Rebuild versions.json
+
+# A report merged to main for a skill's current version shows on the site
+# without a new release. See specs/0034-show-new-eval-reports.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/*/evals/results/**'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    # Shared with the index job of publish.yaml, so two builds never
+    # upload at once.
+    concurrency:
+      group: versions-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::152406482128:role/openkata-ci
+          aws-region: eu-north-1
+
+      - name: Rebuild versions.json
+        run: go run ./cmd/generate-versions/ -reports .

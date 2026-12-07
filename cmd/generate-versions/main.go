@@ -20,8 +20,9 @@ import (
 )
 
 var (
-	local  = flag.Bool("local", false, "Read from local filesystem instead of S3")
-	output = flag.String("out", "", "Output path (default: /tmp/versions.json, or web/static/versions.json with --local)")
+	local   = flag.Bool("local", false, "Read from local filesystem instead of S3")
+	output  = flag.String("out", "", "Output path (default: /tmp/versions.json, or web/static/versions.json with --local)")
+	reports = flag.String("reports", "", "A checkout of main to read eval reports from, besides the bucket")
 )
 
 func main() {
@@ -49,7 +50,7 @@ func runLocal() {
 
 	// Load eval results for skills
 	for name, info := range versions.Skills {
-		models := loadEvalResults(filepath.Join("skills", name), info.Version)
+		models := evalresults.ForVersion(readReportFiles(filepath.Join("skills", name)), info.Version)
 		if models != nil {
 			info.Models = models
 			versions.Skills[name] = info
@@ -163,7 +164,7 @@ func runS3() {
 
 	client := s3.NewFromConfig(cfg)
 	// Stop before the upload: a partial index would replace the live one.
-	versions, err := buildIndexFromBucket(ctx, client, bucket)
+	versions, err := buildIndexFromBucket(ctx, client, bucket, *reports)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)
@@ -250,10 +251,10 @@ func parseFrontmatter(content string) (description, tags string) {
 	return
 }
 
-// loadEvalResults reads the eval reports in skills/<name>/evals/results/ and
-// returns the effectiveness by model for the given version. The rules for
-// which reports count are in internal/evalresults.
-func loadEvalResults(skillDir, currentVersion string) map[string]versionindex.Model {
+// readReportFiles returns every file in the skill's evals/results folder,
+// with paths relative to it. A missing folder gives none. Which of them
+// count is decided by internal/evalresults.
+func readReportFiles(skillDir string) []evalresults.File {
 	resultsDir := filepath.Join(skillDir, "evals", "results")
 	var files []evalresults.File
 	filepath.WalkDir(resultsDir, func(path string, d fs.DirEntry, err error) error {
@@ -271,5 +272,5 @@ func loadEvalResults(skillDir, currentVersion string) map[string]versionindex.Mo
 		files = append(files, evalresults.File{Path: filepath.ToSlash(rel), Data: data})
 		return nil
 	})
-	return evalresults.ForVersion(files, currentVersion)
+	return files
 }

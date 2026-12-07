@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -26,10 +27,17 @@ type bucketAPI interface {
 // buildIndexFromBucket builds the index from what is published in the
 // bucket: for each artifact its newest version folder, with the description
 // and tags from its main file and, for a skill, the tessl score and the eval
-// results, all read from that version's own files. A failed listing is an
-// error, since it would leave out whole artifacts. Eval reports that
-// cannot be read are left out and reported on stderr.
-func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) (*versionindex.Index, error) {
+// results, all read from that version's own files.
+//
+// When reportsDir is set, it is a checkout of main, and a skill's reports
+// are also read from reportsDir/skills/<name>/evals/results. Then a report
+// committed after a skill's tag counts too. The rules of evalresults apply
+// to both sets together, so the newest report of a model counts, wherever
+// it was read from.
+//
+// A failed listing is an error, since it would leave out whole artifacts.
+// Eval reports that cannot be read are left out and reported on stderr.
+func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, reportsDir string) (*versionindex.Index, error) {
 	versions := versionindex.New()
 
 	for _, artifactType := range []string{"skills", "rules", "profiles"} {
@@ -68,7 +76,11 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket string) 
 			switch artifactType {
 			case "skills":
 				info.TesslScore, info.Published = readTesslScore(ctx, client, bucket, versionPrefix)
-				info.Models = readEvalResults(ctx, client, bucket, versionPrefix, latest)
+				files := readEvalReports(ctx, client, bucket, versionPrefix)
+				if reportsDir != "" {
+					files = append(files, readReportFiles(filepath.Join(reportsDir, "skills", name))...)
+				}
+				info.Models = evalresults.ForVersion(files, latest)
 				versions.Skills[name] = info
 			case "rules":
 				versions.Rules[name] = info
@@ -98,12 +110,14 @@ func readTesslScore(ctx context.Context, client bucketAPI, bucket, versionPrefix
 	return plugin.Score, !plugin.Private
 }
 
-// readEvalResults returns the effectiveness by model from the eval reports
-// in the version's own evals/results folder. Only the newest report of each
-// model is downloaded, and the rules for which reports count are in
-// internal/evalresults. version is what the reports must have been run
-// against.
-func readEvalResults(ctx context.Context, client bucketAPI, bucket, versionPrefix, version string) map[string]versionindex.Model {
+// readEvalReports returns the eval reports in the version's own
+// evals/results folder. Only the newest report of each model is
+// downloaded, since evalresults ignores the others.
+//
+// A report that cannot be downloaded is skipped. Then an older report of
+// that model on main can count. It was still run against the current
+// version, so it is a real result, only not the newest one.
+func readEvalReports(ctx context.Context, client bucketAPI, bucket, versionPrefix string) []evalresults.File {
 	resultsPrefix := versionPrefix + "evals/results/"
 	keys, err := listKeys(ctx, client, bucket, resultsPrefix)
 	if err != nil {
@@ -125,7 +139,7 @@ func readEvalResults(ctx context.Context, client bucketAPI, bucket, versionPrefi
 		}
 		files = append(files, evalresults.File{Path: rel, Data: data})
 	}
-	return evalresults.ForVersion(files, version)
+	return files
 }
 
 // listPrefixes returns the names of the folders directly under prefix.

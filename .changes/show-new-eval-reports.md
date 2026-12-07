@@ -1,3 +1,9 @@
+### Added
+- An eval report merged to `main` for a skill's current version shows
+  on the site without a new release. Merging it rebuilds the index
+- Publishing a skill reads the reports on `main` too, so it keeps the
+  reports added to other skills after their release
+
 ### Changed
 - The newest model comes first in a skill's benchmarks and in the
   skills list

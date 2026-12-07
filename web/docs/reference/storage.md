@@ -73,11 +73,14 @@ The workflow:
    `git archive`.
 3. Uploads it with `aws s3 sync` to
    `<type>/<name>/<version>/` in the bucket.
-4. Regenerates `versions.json` and uploads it to the bucket root.
+4. Checks out `main`, regenerates `versions.json` and uploads it to
+   the bucket root.
 
-A second workflow runs when a pull request is merged into `main`. It
-re-pushes the artifact tags that point at commits in that pull
-request, which starts the publish workflow again.
+A second workflow, `rebuild-versions.yaml`, runs when a push to
+`main` changes `skills/*/evals/results/`. It only does step 4, so a
+report merged after a release shows without a new tag. The two
+workflows share a concurrency group, so two builds of the index never
+run at the same time.
 
 Publishing the same tag twice uploads to the same folder, so it
 replaces that version's files. Nothing in the workflow stops it.
@@ -92,8 +95,10 @@ folders. It takes the highest version and reads the description and
 tags from the frontmatter of the artifact's main file in that
 version. For skills, it also reads the tessl score from
 `.tessl-plugin/plugin.json` and the eval results from
-`evals/results/` in that version's folder. It uses the same rules as
-the repository mode. A skill counts as published unless the plugin
+`evals/results/` in that version's folder. With `-reports .`, as
+both workflows run it, it also reads `skills/<name>/evals/results/`
+in the checkout of `main`. It uses the same rules as the repository
+mode, over both sets of reports. A skill counts as published unless the plugin
 file marks it private. It then uploads the result as
 `s3://openkata-artifacts/versions.json`.
 
@@ -106,8 +111,9 @@ file of each model, and keeps it only when it was run against the
 skill's current version. The output is written to `web/static/versions.json`.
 
 Both modes write the eval results (`models`) and the tessl score.
-The bucket mode reads them from the files uploaded with the version,
-so a release must commit its eval report before it is tagged.
+The bucket mode reads the tessl score from the files uploaded with
+the version. It reads eval reports from those files and from `main`,
+so a report for the current version can be merged after the tag.
 
 ### Which copy is used
 

@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +17,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 
+	"github.com/tovrleaf/openkata/internal/evalresults"
 	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
@@ -292,7 +296,7 @@ func TestBuildIndexOutputShape(t *testing.T) {
 
 func mustBuildIndex(t *testing.T, b *fakeBucket) *versionindex.Index {
 	t.Helper()
-	idx, err := buildIndexFromBucket(context.Background(), b, "bucket")
+	idx, err := buildIndexFromBucket(context.Background(), b, "bucket", "")
 	if err != nil {
 		t.Fatalf("buildIndexFromBucket() error = %v", err)
 	}
@@ -305,9 +309,97 @@ func TestBuildIndexFromBucketFailsWhenListingFails(t *testing.T) {
 	for _, prefix := range []string{"skills/", "skills/alpha/"} {
 		b := testBucket()
 		b.listErr = map[string]error{prefix: errors.New("throttled")}
-		idx, err := buildIndexFromBucket(context.Background(), b, "bucket")
+		idx, err := buildIndexFromBucket(context.Background(), b, "bucket", "")
 		if err == nil || !strings.Contains(err.Error(), "throttled") {
 			t.Errorf("listing %s fails: index %+v, error %v; want the error", prefix, idx, err)
 		}
+	}
+}
+
+// writeReports writes reports into a checkout of main, as
+// skills/<skill>/evals/results/<path>.
+func writeReports(t *testing.T, dir string, reports map[string]string) {
+	t.Helper()
+	for rel, body := range reports {
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestBuildIndexFromBucketReadsReportsFromMain(t *testing.T) {
+	main := t.TempDir()
+	writeReports(t, main, map[string]string{
+		// m3 was committed after alpha's tag, for the current version.
+		"skills/alpha/evals/results/m3/2026-07-01T100000.json": report("1.10.0", "Model three", 88),
+		// m1 on main is newer than the bucket's newest m1.
+		"skills/alpha/evals/results/m1/2026-07-02T100000.json": report("1.10.0", "Model one", 95),
+		// m4 was run against an older version, so it never shows.
+		"skills/alpha/evals/results/m4/2026-07-03T100000.json": report("1.9.0", "Model four", 70),
+		// beta has no reports in the bucket, only on main.
+		"skills/beta/evals/results/m1/2026-07-01T100000.json": report("1.0.0", "Model one", 60),
+		// A skill that is not in the bucket is not indexed.
+		"skills/unreleased/evals/results/m1/2026-07-01T100000.json": report("0.1.0", "Model one", 50),
+	})
+
+	idx, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket", main)
+	if err != nil {
+		t.Fatalf("buildIndexFromBucket() error = %v", err)
+	}
+
+	alpha := idx.Skills["alpha"].Models
+	if got := alpha["m3"]; got.Label != "Model three" || got.Effectiveness != 88 {
+		t.Errorf("Models[m3] = %+v, want the report from main", got)
+	}
+	if got := alpha["m1"].Effectiveness; got != 95 {
+		t.Errorf("Models[m1].Effectiveness = %d, want 95 from main's newer report", got)
+	}
+	if _, has := alpha["m4"]; has {
+		t.Errorf("Models[m4] shown, want none: its report is for another version")
+	}
+	if got := idx.Skills["beta"].Models["m1"].Effectiveness; got != 60 {
+		t.Errorf("Skills[beta].Models[m1].Effectiveness = %d, want 60 from main", got)
+	}
+	if _, has := idx.Skills["unreleased"]; has {
+		t.Errorf("Skills[unreleased] indexed, want only skills in the bucket")
+	}
+}
+
+func TestBuildIndexFromBucketKeepsNewerBucketReport(t *testing.T) {
+	main := t.TempDir()
+	writeReports(t, main, map[string]string{
+		"skills/alpha/evals/results/m1/2026-05-01T100000.json": report("1.10.0", "Model one", 10),
+	})
+	idx, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket", main)
+	if err != nil {
+		t.Fatalf("buildIndexFromBucket() error = %v", err)
+	}
+	if got := idx.Skills["alpha"].Models["m1"].Effectiveness; got != 92 {
+		t.Errorf("Models[m1].Effectiveness = %d, want 92 from the bucket's newer report", got)
+	}
+}
+
+// Local mode reads the working tree, and the bucket build reads the bucket
+// and main. With the same reports in both, they give the same models.
+func TestLocalAndBucketAgree(t *testing.T) {
+	b := testBucket()
+	main := t.TempDir()
+	for k, v := range b.objects {
+		if rest, ok := strings.CutPrefix(k, "skills/alpha/1.10.0/evals/results/"); ok {
+			writeReports(t, main, map[string]string{"skills/alpha/evals/results/" + rest: v})
+		}
+	}
+
+	idx, err := buildIndexFromBucket(context.Background(), b, "bucket", main)
+	if err != nil {
+		t.Fatalf("buildIndexFromBucket() error = %v", err)
+	}
+	local := evalresults.ForVersion(readReportFiles(filepath.Join(main, "skills", "alpha")), "1.10.0")
+	if !reflect.DeepEqual(idx.Skills["alpha"].Models, local) {
+		t.Errorf("bucket models = %+v\nlocal models = %+v\nwant the same", idx.Skills["alpha"].Models, local)
 	}
 }
