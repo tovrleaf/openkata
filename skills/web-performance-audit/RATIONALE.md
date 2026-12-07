@@ -1,6 +1,6 @@
 # Rationale
 
-speed-audit finds what makes a web app slow, fixes that, and proves
+web-performance-audit finds what makes a web app slow, fixes that, and proves
 each fix with a number measured before and after.
 
 ## Why it measures before reading code

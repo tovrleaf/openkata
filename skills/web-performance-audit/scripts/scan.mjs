@@ -19,7 +19,7 @@ const MIN_IMAGE_BYTES = 100 * 1024;
 
 // Build output, dependencies, and tests and fixtures: users never load them, and fixtures plant problems on purpose
 const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", "out", "coverage",
-  "vendor", ".turbo", ".vercel", ".speed-audit", "__pycache__", ".venv", "venv", "test", "tests", "__tests__",
+  "vendor", ".turbo", ".vercel", ".web-performance-audit", "__pycache__", ".venv", "venv", "test", "tests", "__tests__",
   "spec", "e2e", "testdata", "fixtures", "__fixtures__", "evals"]);
 const IMAGES = new Set([".png", ".jpg", ".jpeg", ".gif", ".bmp"]);
 const JS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte", ".astro"]);
@@ -149,6 +149,6 @@ for (const f of findings) summary[f.fix] = (summary[f.fix] ?? 0) + 1;
 findings.sort((a, b) => a.fix - b.fix || a.file.localeCompare(b.file) || a.line - b.line);
 console.log(JSON.stringify({ root: relative(process.cwd(), root) || ".", scanned: sources.length, files: files.length,
   summary, findings }, null, 2));
-console.error(`speed-audit scan: ${sources.length} source files, ${findings.length} leads`);
+console.error(`web-performance-audit scan: ${sources.length} source files, ${findings.length} leads`);
 for (const [fix, count] of Object.entries(summary)) console.error(`  fix ${fix}: ${count}`);
 console.error("Leads, not verdicts: open each file and confirm before it goes in the report.");

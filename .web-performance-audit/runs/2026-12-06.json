@@ -2,7 +2,7 @@
   "date": "2026-12-06",
   "target": "https://openkata.dev",
   "lab": {
-    "command": "node skills/speed-audit/scripts/lighthouse.mjs <url>",
+    "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
     "pages": {
       "https://openkata.dev/": {
         "runs": 3,
@@ -100,7 +100,7 @@
     }
   },
   "server": {
-    "command": "skills/speed-audit/scripts/timing.sh <urls>",
+    "command": "skills/web-performance-audit/scripts/timing.sh <urls>",
     "ttfb_s": {
       "/": [
         0.162,
@@ -129,7 +129,7 @@
   "fixes": {
     "date": "2026-12-07",
     "measured_on": "local build, no AWS credentials",
-    "command": "node skills/speed-audit/scripts/lighthouse.mjs <url>",
+    "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
     "baseline": {
       "/": {
         "lcp_ms": 2452,

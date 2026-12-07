@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them
 - Scripts that time routes and check compression and caching
   headers
-- Run files in `.speed-audit/runs/`, committed, so each audit
+- Run files in `.web-performance-audit/runs/`, committed, so each audit
   compares with the last one
 - Tools that run through `npx` are pinned to exact versions:
   Lighthouse 13.7.0, knip 6.53.0 and source-map-explorer 2.5.3
