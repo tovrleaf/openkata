@@ -93,4 +93,8 @@ As a ..., I want ..., so that ...
 
 ## Issues Found
 - Description of any problems found
+
+## Beyond the Spec
+- Change not covered by any requirement: not checked.
+  Suggest: follow-up spec / own pull request / accept
 ```
