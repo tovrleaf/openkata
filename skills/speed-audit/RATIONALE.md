@@ -56,4 +56,6 @@ measurement shows the problem is there.
 
 One audit shows where the app stands. Several show whether it is
 getting faster or slower, and which release changed it. The run files
-make that trend visible without any extra tool.
+make that trend visible without any extra tool. They are committed
+with the code, so the next audit finds them on any clone. Each fix's
+commit then sits next to the numbers that called for it.

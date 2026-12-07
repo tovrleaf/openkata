@@ -32,8 +32,9 @@ of the app's repo.
   the main logged-in page, and the action the user says feels
   slowest. If unsure, ask for at most three.
 - Keep runs in `.speed-audit/runs/` at the repo root, as
-  `<YYYY-MM-DD>.json` and `<YYYY-MM-DD>.md`. If there is an earlier
-  run, read the latest one first: this audit compares against it.
+  `<YYYY-MM-DD>.json` and `<YYYY-MM-DD>.md`, and commit them: the next
+  audit compares against them. If there is an earlier run, read the
+  latest one first.
 
 ## 1. Measure (before reading any code)
 
@@ -48,10 +49,11 @@ it.
    ```
 
    It prints the medians of LCP, TBT, CLS, total bytes and JS bytes,
-   and the top savings Lighthouse estimates. Copy them into the run
-   file. TBT stands in for INP here: a page load has no taps or
-   clicks, so Lighthouse can't measure INP. INP comes from field
-   data in item 4.
+   and the bytes by type, such as fonts or third-party. It also prints
+   the top savings Lighthouse estimates, with the requests behind each
+   one. Copy them into the run file. TBT stands in for INP here: a
+   page load has no taps or clicks, so Lighthouse can't measure INP.
+   INP comes from field data in item 4.
 2. **Server.** Time the main routes with 5 requests each. The script
    prints the median, the worst, the HTTP status and any failed
    requests:
@@ -81,12 +83,13 @@ it.
 
 ```bash
 mkdir -p .speed-audit/runs
-node <skill-folder>/scripts/scan.mjs . > .speed-audit/runs/<date>.scan.json
+node <skill-folder>/scripts/scan.mjs . > .speed-audit/runs/<YYYY-MM-DD>.scan.json
 npx -y knip --include dependencies
 ```
 
 The scan covers the 9 fixes a script can spot, and prints each
-finding with file, line and the fix number. It looks for large
+finding with file, line and the fix number. It reads pages and
+server-side templates, and skips tests and fixtures. It looks for large
 images not in WebP or AVIF, `<img>` without lazy loading, and
 third-party scripts without `async` or `defer`. It also finds Google
 Fonts, outside calls with no timeout, `SELECT *`, and database calls
@@ -107,7 +110,7 @@ Then check what the script can't see, with the measurements in hand:
 
 ## 3. Report
 
-Write `.speed-audit/runs/<date>.md` and show it:
+Write `.speed-audit/runs/<YYYY-MM-DD>.md` and show it:
 
 - **The numbers** from step 1, and the change since the last run.
 - **Findings ranked by measured impact.** Each one names the fix by
@@ -124,10 +127,13 @@ Stop and ask which fixes to apply.
 For each approved fix:
 
 1. Make the smallest change and run the app's tests.
-2. Measure again the number the fix was meant to move, with the same
-   command as in step 1.
-3. Record before and after in the run file. If the number didn't
-   move, say so and offer to revert.
+2. Measure again with the same command as in step 1. If the fix only
+   reaches the measured URL after a deploy, measure a local build
+   before and after instead, and production again once it ships.
+3. Record before and after in the run file, for every number from
+   step 1. If the number the fix was meant to move didn't move, say
+   so and offer to revert. If another number got worse, fix that
+   before you commit.
 4. Commit each fix on its own, with before and after in the message.
 
 ## Boundaries
@@ -156,3 +162,6 @@ For each approved fix:
   must load at once. Lazy loading it makes LCP worse.
 - **A speed-up claimed without a measurement.** Every "faster" in the
   report needs a before and after number from the same command.
+- **A fix that moves another number.** Self-hosted fonts with
+  `font-display: swap` lower LCP but can raise CLS, as text moves when
+  the font arrives. Compare all of step 1's numbers after each fix.

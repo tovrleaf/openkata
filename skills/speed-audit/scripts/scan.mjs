@@ -17,12 +17,15 @@ if (!root || !existsSync(root)) {
 }
 const MIN_IMAGE_BYTES = 100 * 1024;
 
+// Build output, dependencies, and tests and fixtures: users never load them, and fixtures plant problems on purpose
 const SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", "out", "coverage",
-  "vendor", ".turbo", ".vercel", ".speed-audit", "__pycache__", ".venv", "venv"]);
+  "vendor", ".turbo", ".vercel", ".speed-audit", "__pycache__", ".venv", "venv", "test", "tests", "__tests__",
+  "spec", "e2e", "testdata", "fixtures", "__fixtures__", "evals"]);
 const IMAGES = new Set([".png", ".jpg", ".jpeg", ".gif", ".bmp"]);
 const JS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte", ".astro"]);
+// Pages and the server-side templates that render them (Go, Jinja, Twig, Nunjucks)
 const MARKUP = new Set([".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte", ".astro", ".ejs", ".hbs", ".erb",
-  ".liquid"]);
+  ".liquid", ".templ", ".tmpl", ".gohtml", ".jinja", ".j2", ".twig", ".njk"]);
 const BACKEND = new Set([...JS, ".py", ".rb", ".php", ".go"]);
 const CODE = new Set([...MARKUP, ...BACKEND, ".sql"]);
 

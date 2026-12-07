@@ -27,7 +27,8 @@ marks what `scripts/scan.mjs` looks for.
    "Use efficient cache lifetimes").
 8. **Self-host fewer fonts.** Applies when: fonts load from
    fonts.googleapis.com (scan), or many font files or weights load.
-   Self-hosted fonts load faster.
+   Self-hosted fonts load faster. Serve only the subsets the pages
+   use, and preload the body font so text doesn't move (CLS).
 
 ## What the user sees
 
@@ -97,7 +98,8 @@ marks what `scripts/scan.mjs` looks for.
 ## Measure (first, and after every fix)
 
 29. **Trace requests with OpenTelemetry.** Shows which step of a slow
-    request takes the time.
+    request takes the time. With no tracing at all, a `Server-Timing`
+    header with the slow calls and a cold-start mark is a first step.
 30. **Measure speed on your real users.** Field data: real devices,
     networks and places.
 31. **Test on slow phones and networks.** Lighthouse's mobile

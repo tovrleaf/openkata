@@ -16,10 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Map of 31 common fixes, each with the evidence that shows it
   applies
 - Scan script that lists leads with file, line and evidence, with
-  no dependencies beyond Node.js
-- Script that runs Lighthouse 3 times and prints only the medians
-  and the top savings
+  no dependencies beyond Node.js. It reads pages and server-side
+  templates, and skips tests and fixtures
+- Script that runs Lighthouse 3 times and prints only the medians,
+  the bytes by type, and the top savings with the requests behind
+  them
 - Scripts that time routes and check compression and caching
   headers
-- Run files in `.speed-audit/runs/` so each audit compares with the
-  last one
+- Run files in `.speed-audit/runs/`, committed, so each audit
+  compares with the last one
