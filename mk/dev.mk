@@ -38,12 +38,10 @@ stats: ## Fetch analytics data to .local/stats/
 	@open http://localhost:8080/stats/
 
 .PHONY: eval-local
-eval-local: bin/openkata-eval ## Run local skill evals
-	@./bin/openkata-eval $(filter-out $@,$(MAKECMDGOALS))
+eval-local: bin/openkata-eval ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
+	@./bin/openkata-eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
 
+# Phony, so go build always runs and an old binary is never used.
+.PHONY: bin/openkata-eval
 bin/openkata-eval:
 	@go build -o bin/openkata-eval ./cmd/openkata-eval/
-
-.PHONY: eval-image
-eval-image: ## Build the eval Docker image
-	@docker build -f Dockerfile.eval -t openkata-eval:latest .

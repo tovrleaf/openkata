@@ -1,22 +1,32 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
-)
 
-// SandboxRunner runs one scenario in a sandbox and returns its output.
-type SandboxRunner func(scenario Scenario, prompt string) (string, error)
+	"github.com/tovrleaf/openkata/internal/exclude"
+)
 
 // Runner orchestrates scenario execution.
 type Runner struct {
-	Completer   Completer
-	JudgeModel  Completer
+	// Sandbox runs each agent job in a fresh VM.
+	Sandbox Sandbox
+	// Agent is the harness that runs the task, from Snapshot, with Model.
+	Agent    Harness
+	Snapshot string
+	Model    string
+	Secrets  []Secret
+	// Judge scores the agent's work.
+	Judge       Completer
 	Concurrency int
 	SkillPath   string
-	Sandbox     SandboxRunner
 }
 
 // scenarioOutcome holds one scenario's result.
@@ -61,34 +71,114 @@ func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
 	return results
 }
 
-// runScenario executes a single scenario with retry on throttling.
+// runScenario runs the agent on one scenario in a sandbox and judges the result.
 func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	criteria, err := loadCriteria(s.Dir)
 	if err != nil {
 		return ScenarioResult{}, err
 	}
 
-	prompt, err := buildAgentPrompt(r.SkillPath, s)
+	job, before, err := r.agentJob(s)
 	if err != nil {
 		return ScenarioResult{}, err
 	}
-
-	var agentResponse string
-	if s.Sandbox && r.Sandbox != nil {
-		agentResponse, err = r.Sandbox(s, prompt)
-	} else {
-		agentResponse, err = completeWithRetry(r.Completer, "", prompt)
-	}
+	res, err := r.runAgent(job)
 	if err != nil {
-		return ScenarioResult{}, fmt.Errorf("agent completion: %w", err)
+		return ScenarioResult{}, fmt.Errorf("agent: %w", err)
 	}
 
-	verdicts, err := judgeEval(r.JudgeModel, agentResponse, criteria)
+	agentResponse := formatDiffForJudge(res.Stdout, computeDiff(before, res.Workspace))
+	verdicts, err := judgeEval(r.Judge, agentResponse, criteria)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("judge: %w", err)
 	}
 
 	return scoreScenario(s.Name, s.Description, verdicts, criteria), nil
+}
+
+// agentJob builds the job for one scenario. The prompt is task.md alone.
+// The skill goes where the harness finds skills, and inputs/ becomes the
+// workspace. It also returns the workspace before the run.
+func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
+	task, err := os.ReadFile(filepath.Join(s.Dir, "task.md"))
+	if err != nil {
+		return Job{}, nil, fmt.Errorf("reading task.md: %w", err)
+	}
+	files := map[string][]byte{jobPromptFile: task}
+
+	skillDir := r.Agent.SkillDir(skillName(r.SkillPath))
+	err = walkFiles(r.SkillPath, func(rel string, data []byte) {
+		if !exclude.FromInstall(rel) {
+			files[skillDir+"/"+rel] = data
+		}
+	})
+	if err != nil {
+		return Job{}, nil, fmt.Errorf("reading skill: %w", err)
+	}
+
+	before := map[string]string{}
+	inputs := filepath.Join(s.Dir, "inputs")
+	if _, err := os.Stat(inputs); err == nil {
+		err = walkFiles(inputs, func(rel string, data []byte) {
+			files[workDir+"/"+rel] = data
+			before[rel] = string(data)
+		})
+		if err != nil {
+			return Job{}, nil, fmt.Errorf("reading inputs: %w", err)
+		}
+	}
+
+	return Job{
+		Snapshot:      r.Snapshot,
+		User:          r.Agent.User(),
+		Home:          r.Agent.Home(),
+		Files:         files,
+		CopyWorkspace: true,
+		Command:       r.Agent.AgentCommand(r.Model),
+		Domains:       append(slices.Clone(r.Agent.Domains()), s.Domains...),
+		Secrets:       r.Secrets,
+	}, before, nil
+}
+
+// walkFiles calls fn with the slash-separated path and contents of each
+// file under root, skipping ._* files.
+func walkFiles(root string, fn func(rel string, data []byte)) error {
+	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !d.Type().IsRegular() || strings.HasPrefix(d.Name(), "._") {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(root, path)
+		fn(filepath.ToSlash(rel), data)
+		return nil
+	})
+}
+
+// runAgent runs the agent's job, and runs it again in a fresh VM when the
+// harness was rate limited. A command that fails is an error.
+func (r *Runner) runAgent(job Job) (Result, error) {
+	const attempts = 3
+	var err error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(retryDelay << (attempt - 1))
+		}
+		var res Result
+		res, err = r.Sandbox.Run(context.Background(), job)
+		if err == nil && res.ExitCode != 0 {
+			err = fmt.Errorf("%s exited with %d: %s", r.Agent.Name(), res.ExitCode, tail(res.Stderr+"\n"+res.Stdout, 500))
+		}
+		if err == nil || !isThrottleError(err) {
+			return res, err
+		}
+	}
+	return Result{}, fmt.Errorf("throttled after %d attempts: %w", attempts, err)
 }
 
 // retryDelay is the wait before the second attempt; it doubles after.

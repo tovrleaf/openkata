@@ -1,1 +1,1 @@
-{"description": "Test scenario", "sandbox": false}
+{"description": "Test scenario", "domains": ["registry.example.com"]}

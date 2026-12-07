@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -60,58 +59,23 @@ func TestRunnerOrdering(t *testing.T) {
 	os.WriteFile(filepath.Join(scen1Dir, "criteria.json"), data, 0644)
 
 	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "good"}, {"name": "criterion-b", "pass": true, "reason": "good"}, {"name": "crit-x", "pass": true, "reason": "ok"}]`
-	agent := &fixedCompleter{response: "Here is my detailed response with enough content to pass suspicious check"}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
-		Concurrency: 2,
-		SkillPath:   skillDir,
-	}
+	r := testRunner(stdoutSandbox("Here is my detailed response with enough content to pass suspicious check"),
+		&fixedCompleter{response: judgeResp})
+	r.SkillPath = skillDir
+	r.Concurrency = 2
 
 	scenarios := []Scenario{
 		{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0", Description: "First"},
 		{Dir: scen1Dir, Name: "scenario-1", Description: "Second"},
 	}
 
-	results := runner.Run(scenarios)
+	results := r.Run(scenarios)
 
 	if len(results) != 2 {
 		t.Fatalf("len(results) = %d, want 2", len(results))
 	}
-	if results[0].Name != "scenario-0" {
-		t.Errorf("results[0].Name = %q, want %q", results[0].Name, "scenario-0")
-	}
-	if results[1].Name != "scenario-1" {
-		t.Errorf("results[1].Name = %q, want %q", results[1].Name, "scenario-1")
-	}
-}
-
-func TestRunnerConcurrencyLimit(t *testing.T) {
-	skillDir := setupTestScenario(t, "scenario-0")
-
-	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "ok"}, {"name": "criterion-b", "pass": true, "reason": "ok"}]`
-	agent := &fixedCompleter{response: "Detailed response that passes the suspicious check easily"}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   agent,
-		JudgeModel:  judge,
-		Concurrency: 1,
-		SkillPath:   skillDir,
-	}
-
-	scenarios := []Scenario{
-		{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0", Description: "Test"},
-	}
-
-	results := runner.Run(scenarios)
-	if len(results) != 1 {
-		t.Fatalf("len(results) = %d, want 1", len(results))
-	}
-	if agent.calls.Load() != 1 {
-		t.Errorf("agent calls = %d, want 1", agent.calls.Load())
+	if results[0].Name != "scenario-0" || results[1].Name != "scenario-1" {
+		t.Errorf("results = %q, %q, want scenario-0, scenario-1", results[0].Name, results[1].Name)
 	}
 }
 
@@ -120,49 +84,24 @@ func TestRunnerThrottleRetry(t *testing.T) {
 	t.Cleanup(func() { retryDelay = time.Second })
 	skillDir := setupTestScenario(t, "scenario-0")
 
+	var calls atomic.Int32
+	sb := &agentSandbox{res: func(Job) (Result, error) {
+		if calls.Add(1) <= 2 {
+			return Result{ExitCode: 1, Stdout: "API Error: 429 rate limit"}, nil
+		}
+		return Result{Stdout: "Detailed response after retry that passes suspicious check"}, nil
+	}}
 	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "ok"}, {"name": "criterion-b", "pass": true, "reason": "ok"}]`
+	r := testRunner(sb, &fixedCompleter{response: judgeResp})
+	r.SkillPath = skillDir
 
-	var callCount atomic.Int32
-	throttleAgent := &throttlingCompleter{
-		failCount: 2,
-		calls:     &callCount,
-		response:  "Detailed response after retry that passes suspicious check",
+	results := r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	if !results[0].Pass {
+		t.Errorf("Run() = %+v, want a pass after retries", results[0])
 	}
-	judge := &fixedCompleter{response: judgeResp}
-
-	runner := &Runner{
-		Completer:   throttleAgent,
-		JudgeModel:  judge,
-		Concurrency: 1,
-		SkillPath:   skillDir,
+	if calls.Load() != 3 {
+		t.Errorf("sandbox runs = %d, want 3", calls.Load())
 	}
-
-	scenarios := []Scenario{
-		{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0", Description: "Retry test"},
-	}
-
-	results := runner.Run(scenarios)
-	if len(results) != 1 {
-		t.Fatalf("len(results) = %d, want 1", len(results))
-	}
-	if callCount.Load() != 3 {
-		t.Errorf("throttle agent calls = %d, want 3", callCount.Load())
-	}
-}
-
-// throttlingCompleter fails with 429 for the first N calls, then succeeds.
-type throttlingCompleter struct {
-	failCount int
-	calls     *atomic.Int32
-	response  string
-}
-
-func (tc *throttlingCompleter) Complete(system, user string) (string, error) {
-	n := int(tc.calls.Add(1))
-	if n <= tc.failCount {
-		return "", fmt.Errorf("HTTP 429: rate limit exceeded")
-	}
-	return tc.response, nil
 }
 
 // seqCompleter returns its errors in turn, then one verdict.

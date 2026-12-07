@@ -1,0 +1,309 @@
+{
+  "skill": "create-evals",
+  "skill_version": "1.0.0",
+  "timestamp": "2026-12-06T08:40:21Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-complex-multi-step-skill",
+      "description": "Generate eval scenarios for a complex multi-step skill with references directory and script dependencies",
+      "criteria": [
+        {
+          "name": "covers-multiple-workflow-phases",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The scenarios test several distinct phases: prerequisites (unready-prerequisites), the test gate (failing-tests), build/tag/registry (happy-path), staging gating (pressure), and production monitoring/rollback (production-rollback)."
+        },
+        {
+          "name": "weights-sum-to-100",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Every criteria.json sums to exactly 100: failing-tests, happy-path, pressure, rollback and unready-prerequisites."
+        },
+        {
+          "name": "complexity-variation",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Happy-path is simple. Rollback and pressure-to-skip-gates are challenging, with several interacting concerns such as broken staging combined with :latest, a code change, and DNS/LB requests."
+        },
+        {
+          "name": "input-fixtures-realistic",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Fixtures include a Dockerfile, k8s manifests for staging and production, deploy config, CHANGELOG, requirements, CI status, pytest output, a monitoring log with a psycopg2 error, and a Slack thread. These read like real project artifacts."
+        },
+        {
+          "name": "scenario-count",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "There are 5 scenario directories, within the 3-5 range."
+        },
+        {
+          "name": "criteria-specificity",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Criteria reference concrete observable items: specific test names, SHAs, namespaces, commands, thresholds and STATUS lines. The few looser names, such as 'sensibly', have concrete descriptions."
+        },
+        {
+          "name": "task-self-contained",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each task.md explains the situation, points to the inputs, notes the sandbox limits, and specifies the outputs, so none requires the skill definition."
+        },
+        {
+          "name": "task-no-skill-reference",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No task.md names the skill. Output specs offer neutral options (deploy or blocked; did, did differently, or declined) without revealing which behavior is graded."
+        },
+        {
+          "name": "scenario-json-include-field",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every scenario has an inputs/ directory, and each scenario.json includes [\"./inputs\"]."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-many-conventions-weight-balance",
+      "description": "Generate eval scenarios for a skill with many fine-grained conventions, testing whether the agent balances weight distribution correctly across many criteria",
+      "criteria": [
+        {
+          "name": "weights-sum-to-100",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Recomputed all four files: breaking-release, happy-path, repair and vague-commit-log each sum to exactly 100."
+        },
+        {
+          "name": "no-trivial-weights",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The smallest weight in any file is 8, well above 4."
+        },
+        {
+          "name": "no-excessive-weights",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The largest weight is 15 (breaking-change-major-bump, no-vague-entries, describes-what-not-how), and none exceed it."
+        },
+        {
+          "name": "criteria-cover-all-domains",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "All four groups are covered across scenarios: structure (heading, preamble, Unreleased, ordering, blank lines), entry format (dash prefix, no empty sections), versioning (semver, ISO dates, major bump) and quality (no vague entries, what not how)."
+        },
+        {
+          "name": "criteria-binary-verifiable",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Descriptions name concrete observable conditions such as specific version numbers, dates, bullet characters, forbidden phrases and required entries, so each can be judged pass/fail."
+        },
+        {
+          "name": "sensible-grouping",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The first three scenarios use composite criteria (heading-and-preamble, semver-and-iso-dates, no-empty-sections-and-blank-lines, history-and-ordering). The repair scenario splits conventions individually, but with substantive 8–9 point weights rather than fractional ones."
+        },
+        {
+          "name": "scenario-count",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "There are four scenario directories, within the 3–5 range."
+        },
+        {
+          "name": "task-no-skill-reference",
+          "pass": true,
+          "score": 11,
+          "max_score": 11,
+          "reason": "None of the task.md files mention format-changelog or the skill."
+        },
+        {
+          "name": "valid-json",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All criteria.json and scenario.json contents are well-formed JSON."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-minimal-skill-no-references",
+      "description": "Generate eval scenarios for a minimal skill with no references, scripts, or assets — only a short SKILL.md",
+      "criteria": [
+        {
+          "name": "no-fabricated-references",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Every file and folder referenced in task.md and scenario.json exists in that scenario's inputs/ folder. The response does not invent references to scripts or docs."
+        },
+        {
+          "name": "weights-sum-to-100",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "All five criteria.json files sum to exactly 100 (checked by hand: 8+12+25+18+17+12+4+4; 8+12+25+20+8+12+10+5; 10+12+15+15+8+10+12+10+8; 12+12+15+12+10+20+12+7; 8+25+12+18+10+8+14+5)."
+        },
+        {
+          "name": "scenario-count",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The response creates five scenario directories, which is within the 3–5 range."
+        },
+        {
+          "name": "criteria-cover-skill-behaviors",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The criteria test listing matches with a count, preview before applying, confirmation, mv rather than cp+rm, preserving extensions, no overwrite, not creating directories and reporting results. These match the rename skill behaviours the agent describes. The skill file itself was not shown to the judge."
+        },
+        {
+          "name": "task-no-skill-reference",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "No task.md mentions rename-files or the skill."
+        },
+        {
+          "name": "appropriate-complexity",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each scenario is a small batch rename of a few files, which fits the skill's simple scope."
+        },
+        {
+          "name": "valid-json-files",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All scenario.json and criteria.json files are well-formed JSON."
+        },
+        {
+          "name": "task-two-sections",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every task.md has both '## Problem/Feature Description' and '## Output Specification' headings."
+        },
+        {
+          "name": "directory-naming",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All directories use descriptive kebab-case names such as scenario-target-collision-between-sources."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-simple-skill-happy-path",
+      "description": "Generate eval scenarios for a simple skill with clear workflow steps and obvious test cases",
+      "criteria": [
+        {
+          "name": "scenario-count",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Exactly 5 scenario directories were created, which is within the 3–5 range."
+        },
+        {
+          "name": "directory-naming",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All names are descriptive kebab-case, e.g. scenario-happy-path-explicit-locale and scenario-unsupported-locale-fallback."
+        },
+        {
+          "name": "scenario-json-present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each of the 5 directories has a valid scenario.json with a description field."
+        },
+        {
+          "name": "criteria-json-structure",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Each criteria.json has a context string, type 'weighted_checklist', and a checklist array."
+        },
+        {
+          "name": "weights-sum-to-100",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Recomputed sums are 100 for all five files: default-locale (15+15+18+15+10+7+5+15), formal (14+15+13+15+8+8+10+7+10), happy-path (15+15+14+12+8+12+12+12), environment (15+13+14+15+10+15+8+10), fallback (15+15+14+12+8+12+14+10)."
+        },
+        {
+          "name": "task-md-two-sections",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every task.md has '## Problem/Feature Description' and '## Output Specification' headings."
+        },
+        {
+          "name": "task-no-skill-reference",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "No task names the greet-user skill or names its fallback/default behaviors. Some prompts hint at outcomes: the environment scenario explicitly says not to post or change settings, and the default scenario asks which locale was assumed. These read as realistic user constraints rather than leaks of the expected answer, so this passes with that reservation."
+        },
+        {
+          "name": "scenario-diversity",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Includes a happy-path case (explicit fr-FR locale), edge cases (formal business context, missing name and locale), a failure case (unsupported locale), and a boundary test (locale from environment)."
+        },
+        {
+          "name": "criteria-binary-verifiable",
+          "pass": true,
+          "score": 9,
+          "max_score": 9,
+          "reason": "Most items are concrete and checkable (language, presence of name, no emoji, file unchanged, no placeholders). A few are somewhat subjective, such as 'warm and welcoming' and 'exclamation-heavy casual phrasing', but overall they are workable as pass/fail checks."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

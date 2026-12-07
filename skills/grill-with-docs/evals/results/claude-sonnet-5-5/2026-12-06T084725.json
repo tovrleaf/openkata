@@ -1,0 +1,170 @@
+{
+  "skill": "grill-with-docs",
+  "skill_version": "1.0.0",
+  "timestamp": "2026-12-06T08:47:25Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Inline glossary updates during grilling",
+      "criteria": [
+        {
+          "name": "One question per turn",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Several entries bundle more than one question. Q3 asks whether authorization counts and then 'And is a Payment the same thing as a successful Payment Attempt?'. Q5 asks who owns the record, plus what the Order stores and what happens for failed-attempt history. Q7 asks which component does each step and how to recover from a crash."
+        },
+        {
+          "name": "Recommendation first",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Every question (Q1–Q7) has a **Recommendation:** section placed before the simulated **Answer:**."
+        },
+        {
+          "name": "Glossary conflict challenged",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Q1 states that the glossary lists 'transaction' under _Avoid_ for Order, which conflicts with the plan's use of 'Transaction', and proposes renaming it to Payment Attempt."
+        },
+        {
+          "name": "GLOSSARY.md updated",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "GLOSSARY.md adds four new terms: Payment Attempt, Payment, Payment Method Token and Order Confirmation."
+        },
+        {
+          "name": "Inline updates (not batched)",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Each question entry ends with a **Glossary:** line recording the update made at that point, so updates are interleaved with the questions rather than batched at the end."
+        },
+        {
+          "name": "Avoid list present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All four new terms include an _Avoid_ line with synonyms."
+        },
+        {
+          "name": "One-sentence definitions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each definition is one or two sentences of prose, with no paragraphs or bullet lists."
+        },
+        {
+          "name": "Domain-specific terms only",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All terms are domain concepts. 'Payment Method Token' is a payments-domain term rather than a generic programming 'token', and there are no entries for API, webhook or similar."
+        },
+        {
+          "name": "Covers all major branches",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Card storage is covered in Q4, notification failure in Q6 and record ownership in Q5, as confirmed in the coverage check."
+        }
+      ],
+      "score": 88,
+      "max_score": 100,
+      "percentage": 88,
+      "pass": false
+    },
+    {
+      "name": "scenario-1",
+      "description": "ADR gating and CODEBASE.md creation",
+      "criteria": [
+        {
+          "name": "ADR three-gate test applied",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "adr-decisions.md defines all three criteria (hard to reverse, surprising without context, real trade-off) and scores every decision D1–D9 against them, giving reasons for each YES and NO."
+        },
+        {
+          "name": "ADR delegation noted",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "adr-decisions.md says the create-adr skill was unavailable, so no ADR files were written and the YES entries are the hand-off. The session log explicitly says 'Delegating to create-adr'. ADRs were not created directly."
+        },
+        {
+          "name": "Redis decision evaluated",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "D3 (Redis Streams on a dedicated instance behind an EventBus port) is assessed against all three gates and qualifies as YES, with alternatives (RabbitMQ, EventEmitter) and lock-in discussed."
+        },
+        {
+          "name": "CODEBASE.md created",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "docs/context/CODEBASE.md is among the added files and was written as an output of the session."
+        },
+        {
+          "name": "Contexts section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It has a ## Contexts section listing Ordering, User, Email, SMS, Push and the Shared Kernel, each with a directory path and a one-line purpose."
+        },
+        {
+          "name": "Relationships section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It has a ## Relationships section with directional arrows and mechanisms: events on Redis Streams, an API call (getPreferences) and shared types/code."
+        },
+        {
+          "name": "Code contradiction surfaced",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Q2 points out that the code contradicts the plan's 'tightly coupled to the order service' claim: NotificationService doesn't import OrderService, and OrderService synchronously awaits notifyOrderPlaced. Q8 also flags the unverified Redis claim."
+        },
+        {
+          "name": "One question per turn",
+          "pass": false,
+          "score": 0,
+          "max_score": 8,
+          "reason": "Several turns batch multiple questions. Q3 asks why they are bounded contexts and whether SMS and push should merge. Q5 asks who owns preferences and how consumers get them. Q6, Q8, Q9 and Q10 also contain multiple questions."
+        },
+        {
+          "name": "Recommendation stated first",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every question Q1–Q12 has a 'Recommended:' answer before the simulated user answer."
+        },
+        {
+          "name": "Session covers all open questions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Q3 covers the SMS/push split, Q4 covers retry ownership and Q5 covers notification preferences ownership."
+        }
+      ],
+      "score": 92,
+      "max_score": 100,
+      "percentage": 92,
+      "pass": false
+    }
+  ],
+  "overall_percentage": 90,
+  "pass": false
+}

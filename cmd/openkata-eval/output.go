@@ -60,10 +60,11 @@ type JSONOutput struct {
 
 // JSONOutputConfig holds the config section of JSON output.
 type JSONOutputConfig struct {
-	Backend    string `json:"backend"`
-	AgentModel string `json:"agent_model"`
-	JudgeModel string `json:"judge_model"`
-	ModelLabel string `json:"model_label,omitempty"`
+	Harness      string `json:"harness"`
+	AgentModel   string `json:"agent_model"`
+	JudgeHarness string `json:"judge_harness"`
+	JudgeModel   string `json:"judge_model"`
+	ModelLabel   string `json:"model_label,omitempty"`
 }
 
 // JSONScenario is a scenario in JSON output.
@@ -129,10 +130,11 @@ func writeJSONOutput(outputPath string, skill string, skillPath string, cfg Conf
 		SkillVersion: parseSkillVersion(skillPath),
 		Timestamp:    now.Format(time.RFC3339),
 		Config: JSONOutputConfig{
-			Backend:    cfg.Backend,
-			AgentModel: cfg.Model,
-			JudgeModel: cfg.JudgeModel,
-			ModelLabel: cfg.ModelLabel,
+			Harness:      cfg.Harness,
+			AgentModel:   cfg.Model,
+			JudgeHarness: cfg.Judge,
+			JudgeModel:   cfg.JudgeModel,
+			ModelLabel:   cfg.ModelLabel,
 		},
 		Threshold:         result.Threshold,
 		OverallPercentage: result.OverallPercentage,

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,9 +15,11 @@ func TestWriteJSONOutput(t *testing.T) {
 	outPath := filepath.Join(dir, "results.json")
 
 	cfg := Config{
-		Backend:    "http",
-		Model:      "gpt-4o",
-		JudgeModel: "gpt-4o",
+		Harness:    "claude-code",
+		Model:      "claude-sonnet-5-5",
+		Judge:      "claude-code",
+		JudgeModel: "claude-opus-5-5",
+		ModelLabel: "Sonnet 5.5",
 	}
 	result := EvalResult{
 		Scenarios: []ScenarioResult{
@@ -62,8 +65,18 @@ func TestWriteJSONOutput(t *testing.T) {
 	if out.Skill != "commit-conventions" {
 		t.Errorf("Skill = %q, want %q", out.Skill, "commit-conventions")
 	}
-	if out.Config.Backend != "http" {
-		t.Errorf("Config.Backend = %q, want %q", out.Config.Backend, "http")
+	var raw struct {
+		Config map[string]string `json:"config"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	wantConfig := map[string]string{
+		"harness": "claude-code", "agent_model": "claude-sonnet-5-5",
+		"judge_harness": "claude-code", "judge_model": "claude-opus-5-5", "model_label": "Sonnet 5.5",
+	}
+	if !maps.Equal(raw.Config, wantConfig) {
+		t.Errorf("config = %v, want %v", raw.Config, wantConfig)
 	}
 	if len(out.Scenarios) != 1 {
 		t.Fatalf("len(Scenarios) = %d, want 1", len(out.Scenarios))
@@ -79,7 +92,7 @@ func TestWriteJSONOutput(t *testing.T) {
 func TestWriteJSONOutputDirectory(t *testing.T) {
 	dir := t.TempDir()
 
-	cfg := Config{Backend: "kiro", Model: "test", JudgeModel: "test"}
+	cfg := Config{Harness: "claude-code", Model: "test", JudgeModel: "test"}
 	result := EvalResult{Threshold: 95}
 
 	err := writeJSONOutput(dir, "test-skill", "", cfg, result, false)

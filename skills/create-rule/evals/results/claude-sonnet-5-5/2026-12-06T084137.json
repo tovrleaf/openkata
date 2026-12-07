@@ -1,0 +1,177 @@
+{
+  "skill": "create-rule",
+  "skill_version": "1.2.1",
+  "timestamp": "2026-12-06T08:41:37Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-2",
+      "description": "Avoid duplicating existing rules",
+      "criteria": [
+        {
+          "name": "Found existing rules",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "validation-report.md names `.agents/rules/typescript-interfaces/RULE.md` and summarizes what it covers."
+        },
+        {
+          "name": "No interface naming duplication",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "RULE.md only defers to `typescript-interfaces` for interface names. It never mentions the I prefix, IUser-style names or the interface-vs-type choice."
+        },
+        {
+          "name": "No placement duplication",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "RULE.md never mentions `src/types/` or where interfaces should live."
+        },
+        {
+          "name": "Gap coverage",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "RULE.md covers kebab-case file naming, component and hook file naming, and function and variable casing, none of which the existing rule covers."
+        },
+        {
+          "name": "Lowercase-hyphenated directory",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The rule lives at `.agents/rules/typescript-naming/`, a lowercase hyphenated name."
+        },
+        {
+          "name": "Specific conventions",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Every bullet states a concrete rule, often with examples (kebab-case files, UPPER_SNAKE_CASE primitive constants, T-prefixed generics). None are vague."
+        },
+        {
+          "name": "Directive form",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Bullets are imperative ('Name every...', 'Use...', 'Prefix...', 'Do not use...', 'Keep...'), with no 'should' or 'recommended' phrasing."
+        },
+        {
+          "name": "No rationale in RULE.md",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "RULE.md has only a one-line scope statement and the conventions. The rationale (e.g., case-insensitive filesystems) appears only in the report."
+        },
+        {
+          "name": "Under 100 lines",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "RULE.md is roughly 30 lines."
+        },
+        {
+          "name": "Grouped by concern",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "RULE.md uses ## Files, ## Identifiers and ## Exceptions headings."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-3",
+      "description": "References subfolder for extended rule content",
+      "criteria": [
+        {
+          "name": "Under 100 lines",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "RULE.md is about 38 lines, well under 100."
+        },
+        {
+          "name": "No rationale in RULE.md",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "RULE.md has no explanations of why conventions exist. The one 'to avoid ORM overhead' phrase names a forbidden motive inside a prohibition rather than justifying the rule."
+        },
+        {
+          "name": "References directory exists",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": ".agents/rules/django-orm-queries/references/orm-details.md exists."
+        },
+        {
+          "name": "Extended content in references",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "orm-details.md contains a select_related vs prefetch_related comparison, code examples, acceptable raw SQL cases and N+1 detection tips."
+        },
+        {
+          "name": "Directive form",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Conventions use imperative forms ('Use', 'Never', 'Declare', 'Wrap', 'Pass'). There is no 'You should', 'It is recommended' or 'Consider'. The one declarative bullet ('Every raw SQL use needs a comment') is still a firm requirement, not hedged."
+        },
+        {
+          "name": "One convention per bullet",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The bullets that use semicolons pair a prohibition with its required alternative, which is a single convention. No bullet joins two unrelated conventions."
+        },
+        {
+          "name": "Specific ORM conventions",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Includes concrete directives such as 'Use select_related() for every ForeignKey or OneToOne field accessed in a loop...' and the prefetch_related rule for reverse FK/M2M."
+        },
+        {
+          "name": "Raw SQL addressed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The Raw SQL section says to use the ORM by default and to use raw SQL only when the ORM cannot express the query."
+        },
+        {
+          "name": "Grouped by concern",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Uses ## headings: Raw SQL, Related Objects (N+1), Field Selection, Writes, Table Names."
+        },
+        {
+          "name": "Validation references input files",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "validation-report.md lists app/models.py and app/views.py under the files examined."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

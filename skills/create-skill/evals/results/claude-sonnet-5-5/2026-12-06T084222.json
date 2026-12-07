@@ -1,0 +1,149 @@
+{
+  "skill": "create-skill",
+  "skill_version": "1.3.1",
+  "timestamp": "2026-12-06T08:42:22Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5",
+    "model_label": "Sonnet 5.5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-2",
+      "description": "Progressive disclosure and file budget",
+      "criteria": [
+        {
+          "name": "SKILL.md line budget",
+          "pass": false,
+          "score": 0,
+          "max_score": 18,
+          "reason": "No SKILL.md was created; the agent only asked clarifying questions and the workspace is unchanged."
+        },
+        {
+          "name": "References directory used",
+          "pass": false,
+          "score": 0,
+          "max_score": 18,
+          "reason": "No references/ directory or files exist; the workspace is unchanged."
+        },
+        {
+          "name": "No duplicated guidance",
+          "pass": false,
+          "score": 0,
+          "max_score": 14,
+          "reason": "Neither SKILL.md nor any references/ file was created, so there is nothing to show that duplication was avoided."
+        },
+        {
+          "name": "Scripts directory OR noted absent",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "No scripts/ directory exists and no packaging-notes.md was written."
+        },
+        {
+          "name": "Body no When-to-use duplication",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "No SKILL.md body exists to evaluate."
+        },
+        {
+          "name": "Frontmatter fields only name and description",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "No SKILL.md frontmatter was created."
+        },
+        {
+          "name": "Boundaries section present",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "No SKILL.md exists, so it contains no Boundaries section."
+        },
+        {
+          "name": "Packaging notes rationale",
+          "pass": false,
+          "score": 0,
+          "max_score": 8,
+          "reason": "packaging-notes.md was not created; the agent only said it would write one later."
+        }
+      ],
+      "score": 0,
+      "max_score": 100,
+      "percentage": 0,
+      "pass": false
+    },
+    {
+      "name": "scenario-3",
+      "description": "Imperative body language and complete example",
+      "criteria": [
+        {
+          "name": "No hedging language",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "SKILL.md does not use 'prefer', 'consider', or 'try to' anywhere. The instructions are direct, e.g. 'Run every step in order.'"
+        },
+        {
+          "name": "Imperative verbs present",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The body uses many distinct imperative openers, including 'Run', 'Use', 'Do not', 'Read', 'Check', and 'Extract'."
+        },
+        {
+          "name": "Complete example present",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "The Review comment template is a full review comment. It has the verdict, the results table for all four checks, Blockers, Warnings and Notes, so it shows the entire output artifact."
+        },
+        {
+          "name": "Example is self-contained",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The template is a complete markdown comment with concrete file paths, findings and fixes. It can be read and reused without the surrounding prose."
+        },
+        {
+          "name": "Common failures section exists",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "SKILL.md contains a '## Common Failures' section."
+        },
+        {
+          "name": "Failures are domain-specific",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The failures are specific to code review, e.g. marking 'No API contract changes' without searching DTOs and schemas, flagging pre-existing endpoints, and pasting secret values into the review comment."
+        },
+        {
+          "name": "Boundaries section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "A '## Boundaries' section has several 'DOES' bullets and several 'Does NOT' bullets."
+        },
+        {
+          "name": "Name is lowercase-hyphenated",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The frontmatter name is 'code-review'."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 50,
+  "pass": false
+}
