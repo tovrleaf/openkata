@@ -28,13 +28,13 @@ func TestSkillDetailScenarioTabs(t *testing.T) {
 		re   string
 	}{
 		{"the first model's tab is selected",
-			`id="scenario-tab-claude-sonnet-5-5" class="tab scenario-tab active"[^>]*aria-selected="true"[^>]*>Sonnet 5.5<`},
+			`id="scenario-tab-claude-sonnet-5-5" class="tab scenario-tab active"[^>]*aria-pressed="true"[^>]*>Sonnet 5.5<`},
 		{"the other model's tab is not selected and falls back to its ID",
-			`id="scenario-tab-claude-sonnet-4.6" class="tab scenario-tab"[^>]*aria-selected="false"[^>]*>claude-sonnet-4.6<`},
+			`id="scenario-tab-claude-sonnet-4.6" class="tab scenario-tab"[^>]*aria-pressed="false"[^>]*>claude-sonnet-4.6<`},
 		{"the first model's scenarios are shown",
-			`id="scenario-panel-claude-sonnet-5-5" aria-labelledby="scenario-tab-claude-sonnet-5-5">`},
+			`id="scenario-panel-claude-sonnet-5-5">`},
 		{"the other model's scenarios are hidden",
-			`id="scenario-panel-claude-sonnet-4.6" aria-labelledby="scenario-tab-claude-sonnet-4.6" hidden>`},
+			`id="scenario-panel-claude-sonnet-4.6" hidden>`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -71,7 +71,7 @@
 			scenarios.querySelectorAll('.scenario-tab').forEach(function(b) {
 				var on = b === btn;
 				b.classList.toggle('active', on);
-				b.setAttribute('aria-selected', on ? 'true' : 'false');
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			});
 			scenarios.querySelectorAll('.scenario-panel').forEach(function(p) {
 				p.hidden = p.id !== btn.getAttribute('aria-controls');

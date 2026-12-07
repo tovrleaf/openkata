@@ -152,26 +152,19 @@ templ SkillDetailPage(skill ArtifactDetail) {
 						</div>
 						<div class="benchmark-scenarios">
 							<h3>Scenarios</h3>
-							<div class="scenario-tabs" role="tablist" aria-label="Scenarios by model">
+							<div class="scenario-tabs" role="group" aria-label="Scenarios by model">
 								for i, m := range skill.Models {
 									<button
 										type="button"
-										role="tab"
 										id={ "scenario-tab-" + m.ID }
 										class={ "tab", "scenario-tab", templ.KV("active", i == 0) }
 										aria-controls={ "scenario-panel-" + m.ID }
-										aria-selected={ fmt.Sprint(i == 0) }
+										aria-pressed={ fmt.Sprint(i == 0) }
 									>{ ModelLabel(m) }</button>
 								}
 							</div>
 							for i, m := range skill.Models {
-								<div
-									class="scenario-panel"
-									role="tabpanel"
-									id={ "scenario-panel-" + m.ID }
-									aria-labelledby={ "scenario-tab-" + m.ID }
-									hidden?={ i != 0 }
-								>
+								<div class="scenario-panel" id={ "scenario-panel-" + m.ID } hidden?={ i != 0 }>
 									for _, s := range m.Scenarios {
 										<div class="scenario-row">
 											<div class="scenario-row-top">
