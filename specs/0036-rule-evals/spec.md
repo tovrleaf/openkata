@@ -117,7 +117,8 @@ These were confirmed with the user on 2026-12-08.
 - Evals for the other four rules. design-system is the hardest, as
   its result is visual
 - A baseline for skill evals
-- Evals for profiles
+- Evals for profiles. Spec 0037 covers them and builds on this
+  spec
 
 ## Verification
 
