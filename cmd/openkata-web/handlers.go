@@ -134,6 +134,7 @@ func sortVersionsNewestFirst(versions []string) {
 // bucketVersions returns the versions published for an artifact, newest
 // first, from the version folders in the bucket.
 func bucketVersions(ctx context.Context, artifactType, name string) []string {
+	defer timed(ctx, "s3-versions")()
 	prefix := artifactType + "/" + name + "/"
 	delimiter := "/"
 	var versions []string
@@ -280,6 +281,7 @@ func loadVersionsJSON(ctx context.Context) []byte {
 	if s3Client == nil {
 		return nil
 	}
+	defer timed(ctx, "s3-index")()
 	key := "versions.json"
 	resp, err := s3Client.GetObject(ctx, &s3.GetObjectInput{
 		Bucket: &bucket,
@@ -319,6 +321,7 @@ func loadDownloadCounts(ctx context.Context) map[string]int {
 	if dbClient == nil {
 		return counts
 	}
+	defer timed(ctx, "dynamodb-downloads")()
 	scanResp, err := dbClient.Scan(ctx, &dynamodb.ScanInput{
 		TableName: &table,
 	})
@@ -404,6 +407,7 @@ func loadSkillDetailVersion(ctx context.Context, name, version string) *template
 }
 
 func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docFile string) *templates.ArtifactDetail {
+	defer timed(ctx, "s3-detail")()
 	if s3Client == nil {
 		return nil
 	}

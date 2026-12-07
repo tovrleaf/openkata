@@ -1,3 +1,7 @@
+### Added
+- Every response has a `Server-Timing` header. It shows whether the
+  server started cold and how long its S3 and DynamoDB calls took
+
 ### Changed
 - The docs name tessl's current review commands, `tessl review run`
   and `tessl review fix`, in place of `tessl skill review`
