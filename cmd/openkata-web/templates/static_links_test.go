@@ -1,11 +1,14 @@
 package templates
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	staticfs "github.com/tovrleaf/openkata/web/static"
 )
 
 var (
@@ -18,7 +21,8 @@ var (
 
 // TestStaticLinksCarryHashes checks that templates and the Go helpers next to
 // them link static files through assets.URL, so each URL carries the file's
-// hash, and that every file they name exists. Generated _templ.go files
+// hash, and that every file they name exists, on disk and in the embedded
+// files the production server uses. Generated _templ.go files
 // repeat their .templ source and are skipped.
 func TestStaticLinksCarryHashes(t *testing.T) {
 	files, err := sourceFiles()
@@ -42,6 +46,12 @@ func TestStaticLinksCarryHashes(t *testing.T) {
 			name := string(m[1])
 			if _, err := os.Stat(filepath.Join(static, name)); err != nil {
 				t.Errorf("%s links static file %q, which does not exist in web/static", file, name)
+			}
+			if strings.HasPrefix(name, "js-local/") {
+				continue // the local-only stats page; never embedded
+			}
+			if _, err := fs.Stat(staticfs.FS, name); err != nil {
+				t.Errorf("%s links static file %q, which web/static/embed.go does not embed", file, name)
 			}
 		}
 	}

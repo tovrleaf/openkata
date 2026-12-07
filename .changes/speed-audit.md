@@ -1,3 +1,5 @@
 ### Changed
 - The docs name tessl's current review commands, `tessl review run`
   and `tessl review fix`, in place of `tessl skill review`
+- Pages paint sooner: the site serves its own fonts, so a page no
+  longer waits on Google Fonts before it shows anything
