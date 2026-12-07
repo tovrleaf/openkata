@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Polishes a passing skill with `tessl review fix`, which replaces
+  `tessl skill review --optimize`
+
 ## 1.0.0 — 2026-05-25
 
 ### Added

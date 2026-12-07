@@ -48,11 +48,17 @@ on both new and updated skills in `.agents/skills/` or `skills/`.
    failure — do not pass the review without it. If either path
    is missing, skip silently.
 
-9. **Feed learnings back** — After every review, check whether the
-   insights could improve `create-skill` or the skill design
-   checklist. If a pattern keeps surfacing (e.g., a common mistake,
-   a better convention), ask the user if they want to update the
-   skill creation workflow so future skills benefit.
+9. **Pinned versions** — Run this skill's
+   `scripts/check-pins.sh <skill-directory>`. It lists each tool run
+   by `npx` without an exact version, and each eval fixture
+   dependency with `^`, `~`, `*` or `latest`. Any line it prints is a
+   blocking failure: pin it to the version the skill was tested with.
+
+10. **Feed learnings back** — After every review, check whether the
+    insights could improve `create-skill` or the skill design
+    checklist. If a pattern keeps surfacing (e.g., a common mistake,
+    a better convention), ask the user if they want to update the
+    skill creation workflow so future skills benefit.
 
 ## When Applying Improvements
 
@@ -83,7 +89,7 @@ User: "Review the create-adr skill."
 
 **DOES:**
 - Run tessl lint, review, and optimize on skills
-- Run the skill design checklist
+- Run the skill design checklist and the pinned-versions check
 - Suggest improvements and feed learnings back
 
 **Does NOT:**

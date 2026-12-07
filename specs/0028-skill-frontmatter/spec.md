@@ -67,6 +67,13 @@ These were confirmed with the user on 2026-12-06.
   | github-create-pr | gh, git |
   | commit-conventions, git-worktree, spec-workflow | git |
 
+- **Versions are pinned.** Confirmed on 2026-12-07, and already in
+  effect: `openkata-skill-conventions` states it, and
+  `openkata-review-skill` checks it with `scripts/check-pins.sh`. A
+  tool run by `npx` names an exact version, and eval fixtures list
+  exact dependency versions. `compatibility` can then name the tool
+  with the version the skill was tested with.
+
 ## Requirements
 
 This spec starts as an investigation. Its first result is a set of
