@@ -79,6 +79,10 @@ through its `msb` command:
 brew install superradcompany/tap/microsandbox
 ```
 
+Each sandbox is a small virtual machine with its own Linux kernel,
+not a container. microsandbox is open source, under the Apache-2.0
+license.
+
 The runner was tested with microsandbox 0.8.4 on an Apple Silicon Mac
 with macOS 14 or later. microsandbox is beta software.
 
