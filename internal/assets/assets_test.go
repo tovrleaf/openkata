@@ -133,3 +133,52 @@ func TestServeHTTP(t *testing.T) {
 		})
 	}
 }
+
+func TestInlineImports(t *testing.T) {
+	fsys := fstest.MapFS{
+		"css/tokens.css":      {Data: []byte(":root{--a:1}\n")},
+		"css/themes/dark.css": {Data: []byte("@import \"../tokens.css\";\n.dark{}")},
+		"css/loop.css":        {Data: []byte("@import \"loop.css\";\n.loop{}\n")},
+	}
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"inlines in place", "@import \"tokens.css\";\nbody{}\n", ":root{--a:1}\nbody{}\n"},
+		{"inlines nested imports, relative to the importing file", "@import \"themes/dark.css\";\n", ":root{--a:1}\n.dark{}\n"},
+		{"keeps a missing import", "@import \"missing.css\";\n", "@import \"missing.css\";\n"},
+		{"keeps a URL import", "@import \"https://example.com/a.css\";\n", "@import \"https://example.com/a.css\";\n"},
+		{"keeps an import that loops", "@import \"loop.css\";\n", "@import \"loop.css\";\n.loop{}\n"},
+		{"keeps an import with media", "@import \"tokens.css\" screen;\n", "@import \"tokens.css\" screen;\n"},
+		{"handles CRLF", "@import \"tokens.css\";\r\nbody{}", ":root{--a:1}\nbody{}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := string(inlineImports(fsys, "css/style.css", []byte(tt.in), map[string]bool{"css/style.css": true}))
+			if got != tt.want {
+				t.Errorf("inlineImports(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestServesCSSWithImportsInlined(t *testing.T) {
+	fsys := fstest.MapFS{
+		"css/style.css":  {Data: []byte("@import \"tokens.css\";\nbody{}\n")},
+		"css/tokens.css": {Data: []byte(":root{--a:1}\n")},
+	}
+	const want = ":root{--a:1}\nbody{}\n"
+	for kind, s := range map[string]*Server{"embedded": embedded(t, fsys), "live": NewLive(fsys)} {
+		t.Run(kind, func(t *testing.T) {
+			if got, wantURL := s.URL("css/style.css"), "/static/css/style.css?v="+hash([]byte(want)); got != wantURL {
+				t.Errorf("URL() = %q, want %q: the hash covers the imports", got, wantURL)
+			}
+			rec := httptest.NewRecorder()
+			s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/css/style.css", nil))
+			if got := rec.Body.String(); got != want {
+				t.Errorf("body = %q, want %q", got, want)
+			}
+		})
+	}
+}
