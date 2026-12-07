@@ -6,13 +6,15 @@ type TabDef struct {
 }
 
 type SkillEntry struct {
-	Name          string
-	Version       string
-	Description   string
-	Tags          string
-	Downloads     int
-	BestScore     int
-	BestModel     string
+	Name        string
+	Version     string
+	Description string
+	Tags        string
+	Downloads   int
+	TesslScore  int
+	// Best is the model with the highest effectiveness, the first of them
+	// on a tie
+	Best          BenchmarkModel
 	HasBenchmarks bool
 	Models        []BenchmarkModel
 }

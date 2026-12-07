@@ -71,6 +71,10 @@ major, as described in the versioning page.
    commit. How the evals work is in
    [how we use evals](../reference/evals.md).
 
+   A report for the current version can also be added later, without
+   a new release. See
+   [adding a report after the release](#adding-a-report-after-the-release).
+
 6. **Commit** with the release message, adding the `Assisted-by`
    trailer if an agent helped:
 
@@ -128,8 +132,10 @@ Before you tag, these must all be true:
 Pushing a tag that matches `skills/*/v*`, `rules/*/v*` or
 `profiles/*/v*` starts the publish workflow. It uploads the artifact
 as it was at the tag to `<type>/<name>/<version>/` in the bucket.
-Then it regenerates `versions.json`, reading a skill's eval results
-from the uploaded version.
+Then it regenerates `versions.json` from a checkout of `main`. It
+reads a skill's eval results from the uploaded version and from
+`skills/<name>/evals/results/` on `main`. So publishing one skill
+keeps the reports added to other skills after their tags.
 
 If the tag cannot start the workflow, for example because the AWS
 trust policy does not allow tag-triggered runs, start it by hand:
@@ -137,10 +143,6 @@ trust policy does not allow tag-triggered runs, start it by hand:
 ```bash
 gh workflow run publish.yaml -f tag=<type>/<name>/vX.Y.Z
 ```
-
-When a pull request is merged, a second workflow re-pushes the artifact
-tags that point at commits in that pull request, which publishes them
-again. So a release can go through a pull request too.
 
 ## Check that releases went out
 
@@ -159,6 +161,11 @@ deleted on purpose. A missing version is published with the `gh
 workflow run` command shown above. The check reads the live site and
 the remote, so it needs the network. Set `OPENKATA_SITE` or
 `OPENKATA_REMOTE` to check something else.
+
+A publish run can end as cancelled even though its upload worked. Its
+index job waits while another build of the index runs. If a newer
+build is queued behind it, GitHub cancels the waiting job, and the
+newer build indexes the upload. Check that the `publish` job passed.
 
 ## Renaming an artifact
 
@@ -187,12 +194,27 @@ bucket.
    `artifactRedirects` map, under its type, pointing to the new name.
    The site then sends a permanent redirect from the old page.
 
+## Adding a report after the release
+
+A new model or harness can score a skill that is already released.
+Run `make eval-local skills/<name>` on the released version, without
+bumping it, and merge the report to `main`. No tag is needed.
+
+The merge starts the rebuild workflow
+(`.github/workflows/rebuild-versions.yaml`). It runs on every push to
+`main` that changes `skills/*/evals/results/`, and rebuilds
+`versions.json` the same way the publish workflow does. The new model
+shows on the Benchmarks tab when the workflow has finished.
+
+The report counts only if its `skill_version` is the skill's current
+version. A report for an older version never shows.
+
 ## Mistakes to avoid
 
 - Reading the current version from the changelog or the frontmatter
   instead of the tag.
 - Releasing without a difference since the last tag.
-- Running the evals before the version bump, or not committing the
-  report. The index is built from what the tag contains.
+- Running the evals before the version bump. The report is then for
+  the old version and never shows.
 - Tagging a commit other than the release commit.
 - Editing the version in `plugin.json` by hand.

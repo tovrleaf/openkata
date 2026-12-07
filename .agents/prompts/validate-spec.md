@@ -22,20 +22,32 @@ pull request.
    context. Give it the instructions in
    `profiles/spec-validator/spec-validator.md` and pass only:
    - the path to `specs/NNNN-slug/spec.md`
-   - the raw diff
+   - the raw diff, whole. Never tell the agent to skip part of it
    - the paths of the relevant source files
    - the validation report template in
      `skills/spec-workflow/references/spec-templates.md`
 
    Do not pass `tasks.md`, `design.md`, the progress log or any
    other session context.
+
+   Ask the agent to end the report with a **Beyond the Spec**
+   section. It lists every change in the diff that no requirement
+   covers, says it was not checked, and suggests one of:
+   - **Add to the spec**, while it is still Draft. Write the
+     requirement as what is needed, not as what the code does
+   - **Split out** into its own pull request or spec
+   - **Accept**, for a small change the changelog fragment covers.
+     It still needs a code review
 5. **Report** — The agent writes
    `specs/NNNN-slug/validation-report.md`. Show the result to the
    user. If issues are found, the feature returns to the build
-   phase; do not fix them as part of validation.
+   phase. Do not fix them as part of validation. The user decides
+   what happens to each change beyond the spec.
 
 ## Constraints
 
 - The validator reads the spec and the code, never the task plan.
 - The validator reports issues and does not fix them.
+- The validator checks the code against the spec, not its quality.
+  Changes beyond the spec are listed, not judged.
 - Commit the report with the feature so the check is on record.

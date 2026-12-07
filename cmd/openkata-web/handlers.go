@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -268,6 +269,19 @@ func handleSkills(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
+// handleVersionsJSON serves the live index, so the search sees the same
+// releases as the pages.
+func handleVersionsJSON(w http.ResponseWriter, r *http.Request) {
+	data := loadVersionsJSON(r.Context())
+	if data == nil {
+		http.Error(w, "index unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	w.Write(data)
+}
+
 func loadVersionsJSON(ctx context.Context) []byte {
 	// In dev mode, try local file first
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") == "" {
@@ -388,14 +402,14 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 			Description: info.Description,
 			Tags:        info.Tags,
 			Downloads:   counts[artifactType+"/"+name],
+			TesslScore:  info.TesslScore,
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
 			entry.Models = benchmarkModels(info.Models)
 			for _, m := range entry.Models {
-				if m.Effectiveness > entry.BestScore {
-					entry.BestScore = m.Effectiveness
-					entry.BestModel = m.Label
+				if m.Effectiveness > entry.Best.Effectiveness {
+					entry.Best = m
 				}
 			}
 		}
@@ -588,11 +602,11 @@ func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifa
 	detail.Models = benchmarkModels(info.Models)
 }
 
-// benchmarkModels returns the models sorted by ID, so pages show them in
-// the same order on every load.
+// benchmarkModels returns the models newest first, as newestModelFirst
+// orders them, so pages show them in the same order on every load.
 func benchmarkModels(models map[string]versionindex.Model) []templates.BenchmarkModel {
 	var out []templates.BenchmarkModel
-	for _, id := range slices.Sorted(maps.Keys(models)) {
+	for _, id := range slices.SortedFunc(maps.Keys(models), newestModelFirst) {
 		m := models[id]
 		bm := templates.BenchmarkModel{ID: id, Label: m.Label, Effectiveness: m.Effectiveness}
 		for _, s := range m.Scenarios {
@@ -603,6 +617,29 @@ func benchmarkModels(models map[string]versionindex.Model) []templates.Benchmark
 		out = append(out, bm)
 	}
 	return out
+}
+
+// newestModelFirst orders model IDs by the numbers in them, highest
+// first, so claude-sonnet-5-5 comes before claude-sonnet-4.6. IDs with
+// the same numbers are ordered by name.
+func newestModelFirst(a, b string) int {
+	if c := slices.CompareFunc(modelNumbers(b), modelNumbers(a), cmp.Compare[int]); c != 0 {
+		return c
+	}
+	return strings.Compare(a, b)
+}
+
+// modelNumbers returns the runs of digits in a model ID, in order.
+func modelNumbers(id string) []int {
+	var nums []int
+	for _, f := range strings.FieldsFunc(id, func(r rune) bool { return r < '0' || r > '9' }) {
+		n, err := strconv.Atoi(f)
+		if err != nil {
+			continue
+		}
+		nums = append(nums, n)
+	}
+	return nums
 }
 
 func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templates.ArtifactDetail {

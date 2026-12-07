@@ -1,6 +1,10 @@
 package templates
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/tovrleaf/openkata/internal/assets"
+)
 
 templ Skills(skills []SkillEntry) {
 	@Layout("Skills") {
@@ -26,8 +30,21 @@ templ Skills(skills []SkillEntry) {
 									<span class="artifact-number">{ fmt.Sprintf("%02d", i+1) }</span>
 									<span class="artifact-name">{ s.Name }</span>
 									<span class="artifact-summary-right">
+										if s.TesslScore > 0 {
+											<span class="artifact-score artifact-quality" title="Quality score from Tessl">
+												<img class="artifact-score-icon benchmark-tessl-logo--light" src={ assets.URL("img/tessl-icon-black.svg") } alt=""/>
+												<img class="artifact-score-icon benchmark-tessl-logo--dark" src={ assets.URL("img/tessl-icon-white.svg") } alt=""/>
+												<span class="visually-hidden">Quality score from Tessl: </span>{ fmt.Sprintf("%d%%", s.TesslScore) }
+											</span>
+											<span class="artifact-sep">|</span>
+										}
 										if s.HasBenchmarks {
-											<span class="artifact-effectiveness">{ fmt.Sprintf("%d%%", s.BestScore) } { s.BestModel }</span>
+											<span class="artifact-score artifact-effectiveness" title={ "Effectiveness with " + ModelLabel(s.Best) }>
+												if icon := ModelIcon(s.Best); icon != "" {
+													<img class="artifact-score-icon" src={ assets.URL(icon) } alt=""/>
+												}
+												<span class="visually-hidden">{ "Effectiveness with " + ModelLabel(s.Best) + ": " }</span>{ fmt.Sprintf("%d%%", s.Best.Effectiveness) }
+											</span>
 											<span class="artifact-sep">|</span>
 										}
 										<span class="artifact-downloads">{ fmt.Sprintf("%d", s.Downloads) } ↓</span>

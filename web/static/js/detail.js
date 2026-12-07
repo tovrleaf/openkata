@@ -64,6 +64,21 @@
 		}
 	});
 
+	// Scenario tabs: one per model, the newest selected on load
+	document.querySelectorAll('.scenario-tab').forEach(function(btn) {
+		btn.addEventListener('click', function() {
+			var scenarios = btn.closest('.benchmark-scenarios');
+			scenarios.querySelectorAll('.scenario-tab').forEach(function(b) {
+				var on = b === btn;
+				b.classList.toggle('active', on);
+				b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+			scenarios.querySelectorAll('.scenario-panel').forEach(function(p) {
+				p.hidden = p.id !== btn.getAttribute('aria-controls');
+			});
+		});
+	});
+
 	// Relative link interception — resolve to Files tab
 	document.querySelectorAll('.tab-panel').forEach(function(panel) {
 		panel.addEventListener('click', function(e) {

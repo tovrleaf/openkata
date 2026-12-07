@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -1189,8 +1190,8 @@ func TestLoadArtifactListModelOrder(t *testing.T) {
 		for _, m := range list[0].Models {
 			ids = append(ids, m.ID)
 		}
-		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].BestModel != "B" || list[0].BestScore != 90 {
-			t.Fatalf("models %s, best %s %d; want a,b,c,d and B 90", got, list[0].BestModel, list[0].BestScore)
+		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].Best.ID != "b" || list[0].Best.Effectiveness != 90 {
+			t.Fatalf("models %s, best %s %d; want a,b,c,d and b 90", got, list[0].Best.ID, list[0].Best.Effectiveness)
 		}
 	}
 }
@@ -1214,5 +1215,57 @@ func TestFixedPagesExactPath(t *testing.T) {
 				t.Errorf("GET %s = %d, want %d", path, rec.Code, want)
 			}
 		}
+	}
+}
+
+func TestNewestModelFirst(t *testing.T) {
+	tests := []struct {
+		name string
+		ids  []string
+		want []string
+	}{
+		{"higher version first, whatever the separator",
+			[]string{"claude-sonnet-4.6", "claude-sonnet-5-5"},
+			[]string{"claude-sonnet-5-5", "claude-sonnet-4.6"}},
+		{"a minor version counts",
+			[]string{"claude-sonnet-4-5", "claude-sonnet-4.6"},
+			[]string{"claude-sonnet-4.6", "claude-sonnet-4-5"}},
+		{"numbers are compared as numbers, not text",
+			[]string{"model-9", "model-10"},
+			[]string{"model-10", "model-9"}},
+		{"the same version is ordered by name",
+			[]string{"claude-sonnet-5-5", "claude-opus-5-5"},
+			[]string{"claude-opus-5-5", "claude-sonnet-5-5"}},
+		{"IDs without numbers are ordered by name",
+			[]string{"m-b", "m-a"},
+			[]string{"m-a", "m-b"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := slices.SortedFunc(slices.Values(tt.ids), newestModelFirst)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("sorted %v with newestModelFirst = %v, want %v", tt.ids, got, tt.want)
+			}
+		})
+	}
+}
+
+// The search reads the live index from /versions.json, not a copy built
+// into the site.
+func TestHandleVersionsJSON(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	index := `{"skills": {"s": {"version": "1.0.0"}}}`
+	useFakeBucket(t, fakeBucket{"versions.json": index})
+	rec := httptest.NewRecorder()
+	handleVersionsJSON(rec, httptest.NewRequest("GET", "/versions.json", nil))
+	if rec.Code != 200 || rec.Body.String() != index || rec.Header().Get("Content-Type") != "application/json" {
+		t.Errorf("got %d %q %q, want 200, the bucket index and JSON", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+	}
+
+	useFakeBucket(t, fakeBucket{})
+	rec = httptest.NewRecorder()
+	handleVersionsJSON(rec, httptest.NewRequest("GET", "/versions.json", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("no index: got %d, want 503", rec.Code)
 	}
 }

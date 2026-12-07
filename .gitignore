@@ -10,6 +10,10 @@ specs/_current
 .worktrees/
 .local/
 
+# Dev copy of the index, made by make versions. The site reads the
+# bucket's
+web/static/versions.json
+
 # Docs last-updated dates, generated at deploy time and embedded in the
 # web binary
 web/docs/generated/*

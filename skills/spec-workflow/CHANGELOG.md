@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+- Validation reads the whole branch diff and lists every change no
+  requirement covers under Beyond the Spec, with a suggestion for each
+
 ## [1.2.1] - 2026-12-06
 
 ### Changed

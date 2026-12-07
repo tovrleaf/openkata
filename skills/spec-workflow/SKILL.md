@@ -11,7 +11,7 @@ description: >
   spec directory lifecycle (Draft → Implementing → Done) with explicit
   phase gates and user confirmation checkpoints before each transition.
 metadata:
-  version: "1.2.1"
+  version: "1.3.0"
   tags: "category:planning, category:workflow"
 ---
 

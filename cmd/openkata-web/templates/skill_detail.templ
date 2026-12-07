@@ -104,13 +104,23 @@ templ SkillDetailPage(skill ArtifactDetail) {
 					if skill.TesslScore > 0 {
 						<div class="benchmark-tessl">
 							<h3>Quality Score</h3>
-							<p class="benchmark-score">
-								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-score-link">{ fmt.Sprintf("%d", skill.TesslScore) }%</a>
-								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-tessl-logo-link">
-									<img class="benchmark-tessl-logo benchmark-tessl-logo--light" src={ assets.URL("img/tessl-icon-black.svg") } alt="Tessl"/>
-									<img class="benchmark-tessl-logo benchmark-tessl-logo--dark" src={ assets.URL("img/tessl-icon-white.svg") } alt="Tessl"/>
-								</a>
-							</p>
+							<table class="benchmark-table">
+								<thead><tr><th>Linter</th><th>Score</th></tr></thead>
+								<tbody>
+									<tr>
+										<td>
+											<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-name">
+												<img class="benchmark-icon benchmark-tessl-logo--light" src={ assets.URL("img/tessl-icon-black.svg") } alt=""/>
+												<img class="benchmark-icon benchmark-tessl-logo--dark" src={ assets.URL("img/tessl-icon-white.svg") } alt=""/>
+												Tessl
+											</a>
+										</td>
+										<td>
+											<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-score-link">{ fmt.Sprintf("%d%%", skill.TesslScore) }</a>
+										</td>
+									</tr>
+								</tbody>
+							</table>
 							<p class="benchmark-tessl-desc">Structural quality score from <a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank">tessl</a> lint. It measures formatting, metadata, and SKILL.md structure.</p>
 							if skill.Published {
 								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-tessl-link">View on Tessl Registry →</a>
@@ -125,7 +135,14 @@ templ SkillDetailPage(skill ArtifactDetail) {
 								<tbody>
 									for _, m := range skill.Models {
 										<tr>
-											<td>{ m.Label }</td>
+											<td>
+												<span class="benchmark-name">
+													if icon := ModelIcon(m); icon != "" {
+														<img class="benchmark-icon" src={ assets.URL(icon) } alt=""/>
+													}
+													{ ModelLabel(m) }
+												</span>
+											</td>
 											<td>{ fmt.Sprintf("%d%%", m.Effectiveness) }</td>
 										</tr>
 									}
@@ -135,18 +152,30 @@ templ SkillDetailPage(skill ArtifactDetail) {
 						</div>
 						<div class="benchmark-scenarios">
 							<h3>Scenarios</h3>
-							for _, m := range skill.Models {
-								<h4>{ m.Label }</h4>
-								for _, s := range m.Scenarios {
-									<div class="scenario-row">
-										<div class="scenario-row-top">
-											<span class={ ScenarioBarClass(s.Score) }></span>
-											<span class="scenario-score">{ fmt.Sprintf("%d%%", s.Score) }</span>
-											<span class="scenario-name">{ s.Name }</span>
-										</div>
-										<div class="scenario-row-desc">{ s.Description }</div>
-									</div>
+							<div class="scenario-tabs" role="group" aria-label="Scenarios by model">
+								for i, m := range skill.Models {
+									<button
+										type="button"
+										id={ "scenario-tab-" + m.ID }
+										class={ "tab", "scenario-tab", templ.KV("active", i == 0) }
+										aria-controls={ "scenario-panel-" + m.ID }
+										aria-pressed={ fmt.Sprint(i == 0) }
+									>{ ModelLabel(m) }</button>
 								}
+							</div>
+							for i, m := range skill.Models {
+								<div class="scenario-panel" id={ "scenario-panel-" + m.ID } hidden?={ i != 0 }>
+									for _, s := range m.Scenarios {
+										<div class="scenario-row">
+											<div class="scenario-row-top">
+												<span class={ ScenarioBarClass(s.Score) }></span>
+												<span class="scenario-score">{ fmt.Sprintf("%d%%", s.Score) }</span>
+												<span class="scenario-name">{ s.Name }</span>
+											</div>
+											<div class="scenario-row-desc">{ s.Description }</div>
+										</div>
+									}
+								</div>
 							}
 						</div>
 					}

@@ -173,3 +173,21 @@ func ScenarioBarClass(score int) string {
 		return "scenario-bar scenario-bar--red"
 	}
 }
+
+// ModelLabel returns the name a model is shown under: its label, or its ID
+// when the report has no label.
+func ModelLabel(m BenchmarkModel) string {
+	if m.Label != "" {
+		return m.Label
+	}
+	return m.ID
+}
+
+// ModelIcon returns the static path of the icon shown before a model's
+// name, or "" when its maker has none.
+func ModelIcon(m BenchmarkModel) string {
+	if strings.HasPrefix(m.ID, "claude-") {
+		return "img/claude-icon.svg"
+	}
+	return ""
+}
