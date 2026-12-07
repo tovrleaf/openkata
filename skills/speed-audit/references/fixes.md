@@ -14,9 +14,9 @@ marks what `scripts/scan.mjs` looks for.
 3. **Compress with Brotli or Gzip.** Applies when: no `content-encoding:
    br` or `gzip` on HTML, JS or CSS (`headers.sh`). Large text files
    shrink by up to 70–90%.
-4. **Remove packages you don't use.** Applies when: dependencies nothing
-   imports (`npx -y knip --include dependencies`), or a large library
-   for one function.
+4. **Remove packages you don't use.** Applies when: dependencies
+   nothing imports (`npx -y knip@6.53.0 --include dependencies`), or a
+   large library for one function.
 5. **Load third-party scripts async.** Applies when: a `<script src>`
    from another origin has no `async` or `defer` (scan), or Lighthouse's
    "3rd parties" or "Render-blocking requests".

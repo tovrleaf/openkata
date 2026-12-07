@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Runs Lighthouse on a simulated slow phone several times for one URL, and prints the median of each number, the
-// bytes by type and the top savings Lighthouse estimates with the requests behind them, as JSON. Each full report is a few hundred KB; this keeps only what the audit
-// needs. Needs Chrome or Chromium; npx downloads Lighthouse.
+// bytes by type and the top savings Lighthouse estimates with the requests behind them, as JSON. Each full report is
+// a few hundred KB; this keeps only what the audit needs. Needs Chrome or Chromium; Lighthouse 13.7.0 comes through
+// npx.
 //
 //   node lighthouse.mjs <url> [runs=3]
 import { spawnSync } from "node:child_process";
 
-const LIGHTHOUSE = ["-y", "lighthouse", "--only-categories=performance", "--form-factor=mobile",
+const LIGHTHOUSE = ["-y", "lighthouse@13.7.0", "--only-categories=performance", "--form-factor=mobile",
   "--throttling-method=simulate", "--output=json", "--output-path=stdout", "--chrome-flags=--headless=new", "--quiet"];
 
 // The rows of an audit's details; newer audits nest tables inside a list

@@ -84,7 +84,7 @@ it.
 ```bash
 mkdir -p .speed-audit/runs
 node <skill-folder>/scripts/scan.mjs . > .speed-audit/runs/<YYYY-MM-DD>.scan.json
-npx -y knip --include dependencies
+npx -y knip@6.53.0 --include dependencies
 ```
 
 The scan covers the 9 fixes a script can spot, and prints each
@@ -102,7 +102,7 @@ the report.
 Then check what the script can't see, with the measurements in hand:
 
 - bundle size per page, from the build's own report or
-  `npx -y source-map-explorer`
+  `npx -y source-map-explorer@2.5.3`
 - whether a slow route makes the same query many times (the query
   log)
 - whether independent requests run one after another

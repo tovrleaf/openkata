@@ -31,6 +31,15 @@ The skill runs on apps it has never seen, in any stack. The shell
 scripts need only bash and curl, and the scan needs only Node.js. A
 missing package would stop the audit before it starts.
 
+## Why the tools are pinned
+
+Lighthouse, knip and source-map-explorer run through `npx`. Without a
+version, each run downloads and executes whatever npm has that day.
+The pinned versions run the same code every time, and
+`lighthouse.mjs` keeps reading the audit IDs it was written for. A
+newer version comes in on purpose: bump the pin, run the audit once,
+and release the skill with a changelog entry.
+
 ## Why failed requests are counted, not timed
 
 A request that fails often fails fast. Timing it would make the
