@@ -93,10 +93,10 @@ func testJob() Job {
 			"/job/prompt.md": []byte("SECRET PROMPT TEXT"),
 			"/work/in.md":    []byte("input"),
 		},
-		Workdir: "/work",
-		Command: []string{"sh", "-c", "agent < /job/prompt.md"},
-		Domains: []string{"api.example.com", "auth.example.com"},
-		Secrets: []Secret{{Env: "TEST_TOKEN", Hosts: []string{"api.example.com"}, Value: "tok-s3cret"}},
+		CopyWorkspace: true,
+		Command:       []string{"sh", "-c", "agent < /job/prompt.md"},
+		Domains:       []string{"api.example.com", "auth.example.com"},
+		Secrets:       []Secret{{Env: "TEST_TOKEN", Hosts: []string{"api.example.com"}, Value: "tok-s3cret"}},
 	}
 }
 
@@ -148,7 +148,7 @@ func TestMsbRunSequence(t *testing.T) {
 func TestMsbSecretOnlyInRunEnv(t *testing.T) {
 	f := &fakeMsb{}
 	job := testJob()
-	job.Workdir = ""
+	job.CopyWorkspace = false
 	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestMsbRemovesVMWhenStartFails(t *testing.T) {
 func TestMsbExitCode(t *testing.T) {
 	f := &fakeMsb{exitCode: 3}
 	job := testJob()
-	job.Workdir = ""
+	job.CopyWorkspace = false
 	res, err := newTestSandbox(f, time.Minute).Run(context.Background(), job)
 	if err != nil {
 		t.Fatalf("Run() error = %v, want nil for a command that fails", err)
@@ -237,7 +237,7 @@ func TestMsbExitCode(t *testing.T) {
 func TestMsbRedactsOutput(t *testing.T) {
 	f := &fakeMsb{stdout: "token is tok-s3cret", stderr: "tok-s3cret!"}
 	job := testJob()
-	job.Workdir = ""
+	job.CopyWorkspace = false
 	res, err := newTestSandbox(f, time.Minute).Run(context.Background(), job)
 	if err != nil {
 		t.Fatal(err)

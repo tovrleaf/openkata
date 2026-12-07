@@ -48,7 +48,6 @@ It strips ANSI codes, which other harnesses print too.
 // Harness is one agent CLI that can run in a sandbox.
 type Harness interface {
     Name() string
-    Version() string              // pinned version of the agent CLI
     Image() string                // OCI base image, e.g. "node:22.23.5"
     Install() []string            // shell steps run as root, in order, pinned
     User() string                 // runs the agent, e.g. "node"
@@ -102,7 +101,7 @@ type Job struct {
     User     string
     Home     string            // given to User after unpacking
     Files    map[string][]byte // guest path -> contents, packed into one tar
-    Workdir  string            // copied out after the run, "" for none
+    CopyWorkspace bool         // copy /work out after the run
     Command  []string
     Domains  []string
     Secrets  []Secret
@@ -264,10 +263,8 @@ The report's `config` becomes:
 ```json
 {
   "harness": "claude-code",
-  "harness_version": "2.1.337",
   "agent_model": "claude-sonnet-5-5",
   "judge_harness": "claude-code",
-  "judge_harness_version": "2.1.337",
   "judge_model": "claude-opus-5-5",
   "model_label": "Sonnet 5.5"
 }

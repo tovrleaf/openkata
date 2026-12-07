@@ -9,8 +9,6 @@ import (
 // Harness is one agent CLI that can run in a sandbox.
 type Harness interface {
 	Name() string
-	// Version is the pinned version of the agent CLI, recorded in reports.
-	Version() string
 	// Image is the OCI base image, pinned to a full version, e.g.
 	// "node:22.23.5". A floating tag would stay frozen in the cached
 	// snapshot.

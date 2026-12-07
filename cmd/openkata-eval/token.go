@@ -84,6 +84,11 @@ func guardIgnored(file string, w io.Writer) error {
 	if isIgnored(top, abs) {
 		return nil
 	}
+	// git never ignores a tracked file, so .gitignore cannot help.
+	if _, err := git(top, "ls-files", "--error-unmatch", abs); err == nil {
+		return fmt.Errorf("%w: git tracks %s in %s, so the token may already be in its history. Stop tracking it, ignore it, and replace the token if the repository was ever pushed:\n  git -C %s rm --cached %s",
+			errNotIgnored, abs, top, top, abs)
+	}
 
 	rel, err := filepath.Rel(top, dir)
 	if err != nil {

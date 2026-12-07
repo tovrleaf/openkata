@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -127,7 +126,7 @@ func TestAgentJob(t *testing.T) {
 	if !slices.Equal(job.Domains, wantDomains) {
 		t.Errorf("job domains = %v, want %v", job.Domains, wantDomains)
 	}
-	if job.Workdir != "/work" || job.User != "node" || job.Snapshot != "okeval-claude-code-test" ||
+	if !job.CopyWorkspace || job.User != "node" || job.Snapshot != "okeval-claude-code-test" ||
 		!slices.Equal(job.Command, newClaudeCode().AgentCommand("test-model")) || len(job.Secrets) != 1 {
 		t.Errorf("job = %+v, want workdir /work as node, the snapshot, the agent command and the secret", job)
 	}
@@ -175,34 +174,6 @@ func TestRunnerAgentFailure(t *testing.T) {
 	}
 }
 
-func TestIntegrationJSONOutput(t *testing.T) {
-	eval := computeOverall([]ScenarioResult{{Name: "s", Score: 1, MaxScore: 1, Percentage: 100, Pass: true}}, 95)
-	outPath := filepath.Join(t.TempDir(), "results.json")
-	cfg := Config{Harness: "claude-code", HarnessVersion: "1.2.3", Model: "m", Judge: "claude-code", JudgeVersion: "4.5.6", JudgeModel: "j", ModelLabel: "M"}
-	if err := writeJSONOutput(outPath, "test-skill", "", cfg, eval, true); err != nil {
-		t.Fatal(err)
-	}
-	data, _ := os.ReadFile(outPath)
-	var out struct {
-		Config map[string]string `json:"config"`
-	}
-	if err := json.Unmarshal(data, &out); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]string{
-		"harness": "claude-code", "harness_version": "1.2.3", "agent_model": "m",
-		"judge_harness": "claude-code", "judge_harness_version": "4.5.6", "judge_model": "j", "model_label": "M",
-	}
-	for k, v := range want {
-		if out.Config[k] != v {
-			t.Errorf("config[%q] = %q, want %q", k, out.Config[k], v)
-		}
-	}
-	if _, ok := out.Config["backend"]; ok {
-		t.Errorf("config = %v, want no backend", out.Config)
-	}
-}
-
 func TestIntegrationExitCode(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -243,6 +214,19 @@ func TestParsePathTrailingSlash(t *testing.T) {
 		skill, mode, scen := parsePath(tt.in)
 		if skill != tt.skill || mode != tt.mode || scen != tt.scenario {
 			t.Errorf("parsePath(%q) = %q %v %q, want %q %v %q", tt.in, skill, mode, scen, tt.skill, tt.mode, tt.scenario)
+		}
+	}
+}
+
+func TestSkillName(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "my-skill")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	for _, in := range []string{".", "./", dir, "../my-skill"} {
+		if got := skillName(in); got != "my-skill" {
+			t.Errorf("skillName(%q) = %q, want my-skill", in, got)
 		}
 	}
 }

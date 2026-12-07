@@ -111,6 +111,22 @@ func TestGuardIgnored(t *testing.T) {
 		}
 	})
 
+	t.Run("tracked file", func(t *testing.T) {
+		top := gitRepo(t)
+		file := filepath.Join(top, "openkata-eval", "claude-token")
+		writeFile(t, file, "x")
+		if _, err := git(top, "add", file); err != nil {
+			t.Fatal(err)
+		}
+		err := guardIgnored(file, &bytes.Buffer{})
+		if !errors.Is(err, errNotIgnored) || !strings.Contains(err.Error(), "rm --cached") {
+			t.Fatalf("guardIgnored() = %v, want %v saying to run git rm --cached", err, errNotIgnored)
+		}
+		if _, err := os.Stat(filepath.Join(top, ".gitignore")); err == nil {
+			t.Errorf("guardIgnored() wrote .gitignore, want it untouched for a tracked file")
+		}
+	})
+
 	t.Run("gitignore cannot be written", func(t *testing.T) {
 		if os.Geteuid() == 0 {
 			t.Skip("root can write a read-only file")

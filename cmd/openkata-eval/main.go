@@ -56,7 +56,6 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: --judge: %v\n", err)
 		os.Exit(2)
 	}
-	cfg.HarnessVersion, cfg.JudgeVersion = agentH.Version(), judgeH.Version()
 	if cfg.JudgeModel == "" {
 		cfg.JudgeModel = judgeH.DefaultJudgeModel()
 	}
@@ -146,7 +145,7 @@ func main() {
 		direct = true
 	}
 	if cfg.Output != "" {
-		skill := filepath.Base(skillPath)
+		skill := skillName(skillPath)
 		if err := writeJSONOutput(cfg.Output, skill, skillPath, cfg, evalResult, direct); err != nil {
 			fmt.Fprintf(os.Stderr, "error writing output: %v\n", err)
 			os.Exit(1)

@@ -106,7 +106,7 @@ func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
 	}
 	files := map[string][]byte{jobPromptFile: task}
 
-	skillDir := r.Agent.SkillDir(filepath.Base(filepath.Clean(r.SkillPath)))
+	skillDir := r.Agent.SkillDir(skillName(r.SkillPath))
 	err = walkFiles(r.SkillPath, func(rel string, data []byte) {
 		if !exclude.FromInstall(rel) {
 			files[skillDir+"/"+rel] = data
@@ -129,14 +129,14 @@ func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
 	}
 
 	return Job{
-		Snapshot: r.Snapshot,
-		User:     r.Agent.User(),
-		Home:     r.Agent.Home(),
-		Files:    files,
-		Workdir:  workDir,
-		Command:  r.Agent.AgentCommand(r.Model),
-		Domains:  append(slices.Clone(r.Agent.Domains()), s.Domains...),
-		Secrets:  r.Secrets,
+		Snapshot:      r.Snapshot,
+		User:          r.Agent.User(),
+		Home:          r.Agent.Home(),
+		Files:         files,
+		CopyWorkspace: true,
+		Command:       r.Agent.AgentCommand(r.Model),
+		Domains:       append(slices.Clone(r.Agent.Domains()), s.Domains...),
+		Secrets:       r.Secrets,
 	}, before, nil
 }
 

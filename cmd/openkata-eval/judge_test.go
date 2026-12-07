@@ -381,7 +381,7 @@ func TestHarnessCompleter(t *testing.T) {
 	if !slices.Equal(j.Command, h.CompleteCommand("claude-opus-5-5")) {
 		t.Errorf("job command = %v, want the harness's CompleteCommand", j.Command)
 	}
-	if j.Snapshot != "snap" || j.User != "node" || j.Workdir != "" || len(j.Secrets) != 1 {
+	if j.Snapshot != "snap" || j.User != "node" || j.CopyWorkspace || len(j.Secrets) != 1 {
 		t.Errorf("job = %+v, want snapshot snap, user node, no workdir and the secret", j)
 	}
 }

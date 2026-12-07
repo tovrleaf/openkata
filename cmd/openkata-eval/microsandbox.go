@@ -30,9 +30,9 @@ type Job struct {
 	Home string
 	// Files maps guest paths to contents. They are packed into one tar.
 	Files map[string][]byte
-	// Workdir is copied out after the run. "" copies nothing.
-	Workdir string
-	Command []string
+	// CopyWorkspace copies /work out after the run.
+	CopyWorkspace bool
+	Command       []string
 	// Domains the VM may reach, besides DNS.
 	Domains []string
 	Secrets []Secret
@@ -42,7 +42,7 @@ type Job struct {
 type Result struct {
 	Stdout, Stderr string
 	ExitCode       int
-	// Workspace maps paths relative to Workdir to contents.
+	// Workspace maps paths relative to /work to contents.
 	Workspace map[string]string
 }
 
@@ -152,11 +152,11 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 		return res, fmt.Errorf("running command: %w", runErr)
 	}
 
-	if job.Workdir == "" {
+	if !job.CopyWorkspace {
 		return res, nil
 	}
 	if err := m.msb(ctx, job, msbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--",
-		"tar", "-C", job.Workdir, "-cf", "/tmp/out.tar", "."); err != nil {
+		"tar", "-C", workDir, "-cf", "/tmp/out.tar", "."); err != nil {
 		return res, fmt.Errorf("packing workspace: %w", m.timedOut(ctx, err))
 	}
 	outTar := filepath.Join(tmp, "out.tar")

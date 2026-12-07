@@ -33,11 +33,10 @@ func defaultClaudeTokenFile() string {
 	return filepath.Join(home, ".config", "openkata-eval", "claude-token")
 }
 
-func (c *claudeCode) Name() string    { return "claude-code" }
-func (c *claudeCode) Image() string   { return claudeCodeImage }
-func (c *claudeCode) User() string    { return "node" }
-func (c *claudeCode) Home() string    { return "/home/node" }
-func (c *claudeCode) Version() string { return claudeCodeVersion }
+func (c *claudeCode) Name() string  { return "claude-code" }
+func (c *claudeCode) Image() string { return claudeCodeImage }
+func (c *claudeCode) User() string  { return "node" }
+func (c *claudeCode) Home() string  { return "/home/node" }
 
 func (c *claudeCode) Install() []string {
 	return []string{

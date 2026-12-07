@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +19,7 @@ func TestWriteJSONOutput(t *testing.T) {
 		Model:      "claude-sonnet-5-5",
 		Judge:      "claude-code",
 		JudgeModel: "claude-opus-5-5",
+		ModelLabel: "Sonnet 5.5",
 	}
 	result := EvalResult{
 		Scenarios: []ScenarioResult{
@@ -63,8 +65,18 @@ func TestWriteJSONOutput(t *testing.T) {
 	if out.Skill != "commit-conventions" {
 		t.Errorf("Skill = %q, want %q", out.Skill, "commit-conventions")
 	}
-	if out.Config.Harness != "claude-code" || out.Config.JudgeModel != "claude-opus-5-5" {
-		t.Errorf("Config = %+v, want harness claude-code and judge model claude-opus-5-5", out.Config)
+	var raw struct {
+		Config map[string]string `json:"config"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	wantConfig := map[string]string{
+		"harness": "claude-code", "agent_model": "claude-sonnet-5-5",
+		"judge_harness": "claude-code", "judge_model": "claude-opus-5-5", "model_label": "Sonnet 5.5",
+	}
+	if !maps.Equal(raw.Config, wantConfig) {
+		t.Errorf("config = %v, want %v", raw.Config, wantConfig)
 	}
 	if len(out.Scenarios) != 1 {
 		t.Fatalf("len(Scenarios) = %d, want 1", len(out.Scenarios))

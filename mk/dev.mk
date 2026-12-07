@@ -41,5 +41,7 @@ stats: ## Fetch analytics data to .local/stats/
 eval-local: bin/openkata-eval ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
 	@./bin/openkata-eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
 
+# Phony, so go build always runs and an old binary is never used.
+.PHONY: bin/openkata-eval
 bin/openkata-eval:
 	@go build -o bin/openkata-eval ./cmd/openkata-eval/

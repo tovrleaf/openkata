@@ -86,8 +86,8 @@ func TestIntegrationSandbox(t *testing.T) {
 			"/work/in.md":   []byte("original\n"),
 			"/work/sub/a.t": []byte("a"),
 		},
-		Workdir: workDir,
-		Command: h.AgentCommand(""),
+		CopyWorkspace: true,
+		Command:       h.AgentCommand(""),
 	})
 	if err != nil {
 		t.Fatalf("Run() error = %v\nstderr: %s", err, res.Stderr)
@@ -137,11 +137,11 @@ func TestIntegrationSandboxTimeout(t *testing.T) {
 	sb := &msbSandbox{exec: osExecutor{}, timeout: 20 * time.Second, newName: func() string { return name }}
 	start := time.Now()
 	_, err = sb.Run(context.Background(), Job{
-		Snapshot: snap,
-		User:     h.User(),
-		Files:    map[string][]byte{"/work/x": []byte("x")},
-		Workdir:  workDir,
-		Command:  []string{"sleep", "300"},
+		Snapshot:      snap,
+		User:          h.User(),
+		Files:         map[string][]byte{"/work/x": []byte("x")},
+		CopyWorkspace: true,
+		Command:       []string{"sleep", "300"},
 	})
 	if !errors.Is(err, errTimeout) {
 		t.Fatalf("Run() error = %v, want %v", err, errTimeout)

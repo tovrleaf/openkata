@@ -51,7 +51,7 @@ func TestComputeDiffNoChanges(t *testing.T) {
 func TestFormatDiffForJudge(t *testing.T) {
 	diff := DiffSummary{
 		Added:    []FileEntry{{Path: "new.md", Content: "# New"}},
-		Modified: []FileEntry{{Path: "old.md", Content: "# Updated"}},
+		Modified: []FileEntry{{Path: "old.md", Before: "keep\nold\n", Content: "keep\nnew\n"}},
 		Deleted:  []string{"removed.txt"},
 	}
 
@@ -77,6 +77,10 @@ func TestFormatDiffForJudge(t *testing.T) {
 	}
 	if !strings.Contains(result, "removed.txt") {
 		t.Error("missing deleted file name")
+	}
+	diffAt, contentsAt := strings.Index(result, "-old\n+new\n"), strings.Index(result, "New contents:\n```\nkeep\nnew\n")
+	if diffAt < 0 || contentsAt < 0 || diffAt > contentsAt {
+		t.Errorf("formatDiffForJudge() =\n%s\nwant the diff of old.md, then its new contents", result)
 	}
 }
 
@@ -141,18 +145,5 @@ func TestUnifiedDiff(t *testing.T) {
 				t.Errorf("unifiedDiff(%q, %q) =\n%s\nwant\n%s", tt.before, tt.after, got, tt.want)
 			}
 		})
-	}
-}
-
-func TestFormatDiffForJudgeShowsDiffAndContents(t *testing.T) {
-	diff := computeDiff(map[string]string{"a.md": "keep\nold\n"}, map[string]string{"a.md": "keep\nnew\n"})
-	got := formatDiffForJudge("out", diff)
-	for _, want := range []string{"-old\n+new\n", "New contents:\n```\nkeep\nnew\n"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("formatDiffForJudge() =\n%s\nwant it to hold %q", got, want)
-		}
-	}
-	if strings.Index(got, "-old") > strings.Index(got, "New contents:") {
-		t.Errorf("formatDiffForJudge() shows the contents before the diff")
 	}
 }
