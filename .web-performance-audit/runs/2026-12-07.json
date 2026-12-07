@@ -563,7 +563,10 @@
         "app": 149,
         "repeated_reads": 28
       },
-      "after": null
+      "after": {
+        "app_ms_median": 112,
+        "repeated_reads": 0
+      }
     }
   },
   "server_after_fix_3": {
@@ -589,6 +592,117 @@
         0.155,
         0.214
       ]
+    }
+  },
+  "after_deploy": {
+    "release": "v0.18.1",
+    "measured_on": "production",
+    "command": "node skills/web-performance-audit/scripts/lighthouse.mjs <url>",
+    "lab": {
+      "/": {
+        "runs": 3,
+        "lcp_ms": 951,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 240552,
+        "js_bytes": 23170,
+        "bytes_by_type": {
+          "image": 127304,
+          "font": 61646,
+          "script": 23170,
+          "other": 16398,
+          "stylesheet": 7831,
+          "document": 4202
+        },
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 120\u00a0ms",
+            "FCP": 100,
+            "LCP": 100,
+            "requests": [
+              {
+                "url": "https://openkata.dev/static/css/style.css?v=a066f6b391",
+                "ms": 150
+              }
+            ]
+          }
+        ]
+      },
+      "/skills/": {
+        "runs": 3,
+        "lcp_ms": 953,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 183961,
+        "js_bytes": 23151,
+        "bytes_by_type": {
+          "font": 91108,
+          "image": 38992,
+          "script": 23170,
+          "other": 16399,
+          "stylesheet": 7832,
+          "document": 6503
+        },
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 120\u00a0ms",
+            "FCP": 100,
+            "LCP": 100,
+            "requests": [
+              {
+                "url": "https://openkata.dev/static/css/style.css?v=a066f6b391",
+                "ms": 150
+              }
+            ]
+          }
+        ]
+      },
+      "/skills/critical-thinking/": {
+        "runs": 3,
+        "lcp_ms": 948,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 156228,
+        "js_bytes": 23165,
+        "bytes_by_type": {
+          "font": 61642,
+          "image": 41192,
+          "script": 23163,
+          "other": 16397,
+          "stylesheet": 7830,
+          "document": 5997
+        },
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 110\u00a0ms",
+            "FCP": 100,
+            "LCP": 100,
+            "requests": [
+              {
+                "url": "https://openkata.dev/static/css/style.css?v=a066f6b391",
+                "ms": 150
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "server_timing_skill_page": {
+      "requests": 7,
+      "app_ms_median": 112,
+      "spans": [
+        "s3-index",
+        "s3-versions",
+        "dynamodb-downloads",
+        "s3-detail"
+      ],
+      "ttfb_s_median": 0.302
     }
   }
 }
