@@ -298,9 +298,34 @@ func loadVersionsJSON(ctx context.Context) []byte {
 	return data
 }
 
+type indexKey struct{}
+
+// sharedIndex holds the index of one request, so a page that needs it
+// more than once reads it once.
+type sharedIndex struct {
+	once sync.Once
+	idx  *versionindex.Index
+}
+
+// withSharedIndex lets every loadIndex call in a request share one read.
+func withSharedIndex(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), indexKey{}, &sharedIndex{})))
+	})
+}
+
 // loadIndex returns the parsed versions.json, or nil when it cannot be
-// read.
+// read. Within a request wrapped by withSharedIndex, it reads the file
+// once.
 func loadIndex(ctx context.Context) *versionindex.Index {
+	if s, ok := ctx.Value(indexKey{}).(*sharedIndex); ok {
+		s.once.Do(func() { s.idx = readIndex(ctx) })
+		return s.idx
+	}
+	return readIndex(ctx)
+}
+
+func readIndex(ctx context.Context) *versionindex.Index {
 	data := loadVersionsJSON(ctx)
 	if data == nil {
 		return nil
@@ -384,14 +409,26 @@ func setPrevNext(ctx context.Context, detail *templates.ArtifactDetail) {
 	if detail == nil {
 		return
 	}
-	list := loadArtifactList(ctx, detail.Type)
-	for i, entry := range list {
-		if entry.Name == detail.Name {
+	// Only the names are needed, so this skips the download counts that
+	// loadArtifactList reads.
+	idx := loadIndex(ctx)
+	if idx == nil {
+		return
+	}
+	var names []string
+	for name, info := range idx.Of(detail.Type) {
+		if info.Version != "0.0.0" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for i, name := range names {
+		if name == detail.Name {
 			if i > 0 {
-				detail.Prev = list[i-1].Name
+				detail.Prev = names[i-1]
 			}
-			if i < len(list)-1 {
-				detail.Next = list[i+1].Name
+			if i < len(names)-1 {
+				detail.Next = names[i+1]
 			}
 			return
 		}
