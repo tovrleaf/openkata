@@ -1379,15 +1379,6 @@ section {
 
 /* Benchmarks tab */
 
-.benchmark-score {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0.25rem 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .benchmark-score-link {
   text-decoration: none;
   color: inherit;
@@ -1397,14 +1388,15 @@ section {
   text-decoration: underline;
 }
 
-.benchmark-tessl-logo-link {
+.benchmark-name {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
 }
 
-.benchmark-tessl-logo {
-  height: 1.5rem;
-  width: auto;
+.benchmark-icon {
+  height: 1.25rem;
+  width: 1.25rem;
 }
 
 .benchmark-tessl-logo--dark {
@@ -1444,12 +1436,16 @@ section {
 
 .benchmark-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin-top: 0.5rem;
 }
 
+/* Two equal columns, so the tables on the tab line up */
 .benchmark-table th,
 .benchmark-table td {
+  width: 50%;
+  vertical-align: middle;
   padding: 0.5rem 0.75rem;
   text-align: left;
   border-bottom: 1px solid var(--color-border, #e5e7eb);
@@ -1458,6 +1454,14 @@ section {
 .benchmark-table thead th {
   font-weight: 600;
   font-size: 0.875rem;
+}
+
+.scenario-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+  margin: 0.5rem 0 var(--space-md);
 }
 
 .scenario-row {
@@ -1511,7 +1515,26 @@ section {
   font-size: 0.8125rem;
 }
 
-.artifact-effectiveness {
-  color: var(--color-green, #22c55e);
-  font-weight: 600;
+.artifact-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+}
+
+.artifact-score-icon {
+  height: 1em;
+  width: 1em;
+}
+
+/* Read by screen readers, not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
