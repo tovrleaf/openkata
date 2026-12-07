@@ -1,0 +1,203 @@
+{
+  "date": "2026-12-06",
+  "target": "https://openkata.dev",
+  "lab": {
+    "command": "node skills/speed-audit/scripts/lighthouse.mjs <url>",
+    "pages": {
+      "https://openkata.dev/": {
+        "runs": 3,
+        "lcp_ms": 2276,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 359565,
+        "js_bytes": 23170,
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 1,420\u00a0ms",
+            "FCP": 1400,
+            "LCP": 1400
+          },
+          {
+            "id": "unused-css-rules",
+            "title": "Reduce unused CSS",
+            "estimate": "Est savings of 90\u00a0KiB",
+            "FCP": 600,
+            "LCP": 600
+          },
+          {
+            "id": "unminified-css",
+            "title": "Minify CSS",
+            "estimate": "Est savings of 9\u00a0KiB",
+            "FCP": 200,
+            "LCP": 200
+          }
+        ]
+      },
+      "https://openkata.dev/skills/": {
+        "runs": 3,
+        "lcp_ms": 2391,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 315294,
+        "js_bytes": 23170,
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 1,380\u00a0ms",
+            "FCP": 1400,
+            "LCP": 1400
+          },
+          {
+            "id": "unused-css-rules",
+            "title": "Reduce unused CSS",
+            "estimate": "Est savings of 90\u00a0KiB",
+            "FCP": 550,
+            "LCP": 550
+          },
+          {
+            "id": "unminified-css",
+            "title": "Minify CSS",
+            "estimate": "Est savings of 9\u00a0KiB",
+            "FCP": 200,
+            "LCP": 200
+          }
+        ]
+      },
+      "https://openkata.dev/skills/critical-thinking/": {
+        "runs": 3,
+        "lcp_ms": 2401,
+        "tbt_ms": 0,
+        "cls": 0,
+        "total_bytes": 280811,
+        "js_bytes": 23171,
+        "savings": [
+          {
+            "id": "render-blocking-insight",
+            "title": "Render-blocking requests",
+            "estimate": "Est savings of 1,390\u00a0ms",
+            "FCP": 1400,
+            "LCP": 1400
+          },
+          {
+            "id": "unused-css-rules",
+            "title": "Reduce unused CSS",
+            "estimate": "Est savings of 90\u00a0KiB",
+            "FCP": 550,
+            "LCP": 550
+          },
+          {
+            "id": "unminified-css",
+            "title": "Minify CSS",
+            "estimate": "Est savings of 9\u00a0KiB",
+            "FCP": 200,
+            "LCP": 200
+          }
+        ]
+      }
+    }
+  },
+  "server": {
+    "command": "skills/speed-audit/scripts/timing.sh <urls>",
+    "ttfb_s": {
+      "/": [
+        0.162,
+        0.497
+      ],
+      "/skills/": [
+        0.188,
+        1.904
+      ],
+      "/skills/critical-thinking/": [
+        0.31,
+        0.382
+      ],
+      "/docs/": [
+        0.145,
+        0.549
+      ],
+      "/catalog/": [
+        0.145,
+        0.166
+      ]
+    }
+  },
+  "field": null,
+  "tracing": null,
+  "fixes": {
+    "date": "2026-12-07",
+    "measured_on": "local build, no AWS credentials",
+    "command": "node skills/speed-audit/scripts/lighthouse.mjs <url>",
+    "baseline": {
+      "/": {
+        "lcp_ms": 2452,
+        "cls": 0.009,
+        "total_bytes": 433540
+      },
+      "/skills/": {
+        "lcp_ms": 2537,
+        "cls": 0,
+        "total_bytes": 388406
+      },
+      "/skills/critical-thinking/": {
+        "lcp_ms": 2611,
+        "cls": 0.002,
+        "total_bytes": 361581
+      }
+    },
+    "fix_8": {
+      "commit": "feaabe1",
+      "/": {
+        "lcp_ms": 1834,
+        "cls": 0,
+        "total_bytes": 327355
+      },
+      "/skills/": {
+        "lcp_ms": 1952,
+        "cls": 0,
+        "total_bytes": 282444
+      },
+      "/skills/critical-thinking/": {
+        "lcp_ms": 1952,
+        "cls": 0,
+        "total_bytes": 258064
+      }
+    },
+    "fix_3": {
+      "commit": "d1ea51a",
+      "/": {
+        "lcp_ms": 1802,
+        "cls": 0,
+        "total_bytes": 321815,
+        "html_bytes": [
+          10240,
+          4127
+        ]
+      },
+      "/skills/": {
+        "lcp_ms": 1988,
+        "cls": 0,
+        "total_bytes": 265445,
+        "html_bytes": [
+          23813,
+          6281
+        ]
+      },
+      "/skills/critical-thinking/": {
+        "lcp_ms": 1802,
+        "cls": 0,
+        "total_bytes": 240213,
+        "html_bytes": [
+          25595,
+          7195
+        ]
+      }
+    },
+    "fix_29": {
+      "commit": "be72410",
+      "note": "Server-Timing header; production reading pending deploy"
+    }
+  }
+}
