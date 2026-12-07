@@ -3,3 +3,5 @@
   and `tessl review fix`, in place of `tessl skill review`
 - Pages paint sooner: the site serves its own fonts, so a page no
   longer waits on Google Fonts before it shows anything
+- Pages download faster: the server compresses HTML with gzip, which
+  makes the skills page about a quarter of its size
