@@ -1,0 +1,4 @@
+status     ttfb_med  ttfb_max total_med total_max failed  url
+200           0.084     0.112     0.091     0.120      0  https://staging.shop.example/
+200           3.210     4.480     3.260     4.530      0  https://staging.shop.example/api/orders?customer=8812
+200           0.071     0.095     0.074     0.101      0  https://staging.shop.example/api/products

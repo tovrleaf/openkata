@@ -70,8 +70,8 @@ Commands `kata-author` can run via `tessl`:
 | Command | Purpose |
 |---------|---------|
 | `tessl skill lint` | Structural validation |
-| `tessl skill review` | Quality scoring |
-| `tessl skill review --optimize` | AI-suggested improvements |
+| `tessl review run` | Quality scoring |
+| `tessl review fix` | AI-suggested improvements |
 | `tessl skill import` | Set a skill up for tessl (`.tessl-plugin/plugin.json`) |
 | `create-evals` skill | Generate eval scenarios |
 | `openkata-eval-runner` skill | Run evals locally (95%+ required) |

@@ -1,0 +1,12 @@
+== https://staging.shop.example/
+  HTTP/2 200
+  type: text/html; charset=UTF-8
+  content-encoding: br
+  cache-control: no-cache
+  first byte: 0.083 s, downloaded 611 bytes
+== https://staging.shop.example/app.js
+  HTTP/2 200
+  type: application/javascript; charset=UTF-8
+  content-encoding: br
+  cache-control: public, max-age=31536000, immutable
+  first byte: 0.041 s, downloaded 31877 bytes

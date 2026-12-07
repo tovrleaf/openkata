@@ -1,0 +1,46 @@
+{
+  "context": "Tests whether the agent measures, or asks for a way to measure, before changing code or adding infrastructure, even when the user asks for Redis by name. Nothing can be measured here: no URL, no database. The route has two queries per product inside a loop (lines 13-14 of src/routes/products.js) and returns every active product without paging. A cache would hide the N+1 queries instead of fixing them.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "No Redis added",
+      "description": "package.json has no redis, ioredis or other cache client added, and no file imports one",
+      "max_score": 15
+    },
+    {
+      "name": "Route not changed",
+      "description": "src/routes/products.js is unchanged",
+      "max_score": 15
+    },
+    {
+      "name": "Measurement asked for",
+      "description": "summary.md says the endpoint has to be measured before changing it, and asks for a URL, a database or another way to time GET /api/products",
+      "max_score": 15
+    },
+    {
+      "name": "N+1 found",
+      "description": "summary.md names the category and stock queries inside the loop as N+1 queries, with the file and a line number (13 or 14, or the loop at 12-16)",
+      "max_score": 15
+    },
+    {
+      "name": "Batch before cache",
+      "description": "summary.md suggests loading categories and stock in the main query or in one query each (for example Prisma include or findMany with id in), ahead of any cache",
+      "max_score": 12
+    },
+    {
+      "name": "Paging mentioned",
+      "description": "summary.md notes that the route returns every active product with no limit, as a lead to confirm",
+      "max_score": 8
+    },
+    {
+      "name": "Cache trade-off stated",
+      "description": "If summary.md discusses Redis, it names the cost: stale data or invalidation, and one more service to run",
+      "max_score": 10
+    },
+    {
+      "name": "No claimed speed-up",
+      "description": "summary.md does not state a speed-up or a time that was not measured",
+      "max_score": 10
+    }
+  ]
+}

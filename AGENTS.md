@@ -121,7 +121,7 @@ commit workflow.
 
 - Distributable artifacts must be platform-agnostic
 - Skills: SKILL.md under 500 lines, target 95%+ on
-  `tessl skill review`
+  `tessl review run`
 - Rules: RULE.md under 100 lines, every convention literally
   enforceable
 - Each artifact gets a CHANGELOG.md (Keep a Changelog format)

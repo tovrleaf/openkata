@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Rule to pin every version a skill runs or ships, and who updates
+  the pins
+
+### Changed
+
+- The quality gate names `tessl review run`, tessl's current review
+  command
+
 ### Fixed
 
 - Use --workspace openkata flag on tessl import to prevent local/ prefix

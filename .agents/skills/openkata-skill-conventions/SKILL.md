@@ -43,7 +43,7 @@ After the generic `create-skill` workflow, also do:
 6. **Quality check (mandatory gate)** — Do not commit until
    all checks pass. Follow the `review-skill` workflow to
    lint, review, and optimize. The skill must:
-   - Score 95%+ on `tessl skill review`
+   - Score 95%+ on `tessl review run`
    - Contain a ## Boundaries section (DOES / Does NOT)
    - Pass the skill design checklist
    - Survive 2–3 positive and 1 negative representative
@@ -90,6 +90,14 @@ After the generic `create-skill` workflow, also do:
 - Changelogs document skill-facing changes only — dev-only
   artifacts (`.tessl-plugin/`, `.tesslignore`, tessl.json) are
   not changelog-worthy
+- Pin every version a skill runs or ships. A tool run by `npx` names
+  its exact version (`npx -y knip@6.53.0`), and eval fixtures list
+  exact dependency versions, without `^` or `~`. Unpinned, each run
+  downloads whatever the registry has that day.
+- Fixture versions are frozen: nothing installs them, and nobody
+  updates them. A pinned tool is bumped on purpose: change the pin,
+  run the skill once, and release it with a changelog entry.
+  `openkata-review-skill` checks both
 - Frontmatter uses `metadata` block for `version` and `tags`:
   ```yaml
   metadata:

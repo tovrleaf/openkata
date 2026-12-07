@@ -17,7 +17,7 @@ the 95% threshold is met.
 | Tool | Use for |
 |------|---------|
 | `./bin/openkata-eval` | Scoring (runs locally, same model as users) |
-| `tessl skill review --optimize` | Instruction polish after passing |
+| `tessl review fix` | Instruction polish after passing |
 | `tessl eval run` | NOT used — model mismatch makes results unreliable |
 
 ## Workflow
@@ -47,7 +47,7 @@ the 95% threshold is met.
 
 7. **Optimize** — Once passing locally, run:
    ```bash
-   tessl skill review --optimize skills/<name>
+   tessl review fix skills/<name>
    ```
    Apply any worthwhile suggestions, re-run local evals
    to confirm no regression.
@@ -65,7 +65,7 @@ Single scenario mode always exits 0 (debug tool).
 ## Boundaries
 
 - DOES run evals, suggest and apply SKILL.md fixes
-- DOES run tessl optimize for polish after passing
+- DOES run `tessl review fix` for polish after passing
 - Does NOT publish, tag, or release
 - Does NOT use tessl eval run for scoring
 

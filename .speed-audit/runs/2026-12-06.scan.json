@@ -1,0 +1,93 @@
+{
+  "root": ".",
+  "scanned": 159,
+  "files": 720,
+  "summary": {
+    "1": 2,
+    "5": 1,
+    "13": 2,
+    "20": 2,
+    "23": 4,
+    "27": 2
+  },
+  "findings": [
+    {
+      "fix": 1,
+      "file": "web/static/img/logo.png",
+      "line": 0,
+      "evidence": "png file, 191 KB"
+    },
+    {
+      "fix": 1,
+      "file": "web/static/web-app-manifest-512x512.png",
+      "line": 0,
+      "evidence": "png file, 150 KB"
+    },
+    {
+      "fix": 5,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/public/index.html",
+      "line": 7,
+      "evidence": "<script src=\"https://widget.chatdesk.example/loader.js\"></script>"
+    },
+    {
+      "fix": 13,
+      "file": "skills/speed-audit/evals/scenario-confirm-scan-leads/inputs/app/page.jsx",
+      "line": 10,
+      "evidence": "<img src=\"/img/hero-fjord.png\" alt=\"A fjord at sunrise\" width=\"1600\" height=\"900\" />"
+    },
+    {
+      "fix": 13,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/public/index.html",
+      "line": 10,
+      "evidence": "<header><img src=\"/logo.svg\" alt=\"Shop\" width=\"120\" height=\"32\"></header>"
+    },
+    {
+      "fix": 20,
+      "file": "skills/speed-audit/evals/scenario-confirm-scan-leads/inputs/lib/deals.js",
+      "line": 2,
+      "evidence": "const res = await fetch(\"https://deals.wayfarer.example/v1/featured\", {"
+    },
+    {
+      "fix": 20,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/src/server.js",
+      "line": 23,
+      "evidence": "const { data } = await axios.get(`https://api.parcelhub.example/v2/track/${req.params.id}`);"
+    },
+    {
+      "fix": 23,
+      "file": "skills/speed-audit/evals/scenario-cache-request-without-numbers/inputs/src/routes/products.js",
+      "line": 13,
+      "evidence": "const category = await prisma.category.findUnique({ where: { id: product.categoryId } });"
+    },
+    {
+      "fix": 23,
+      "file": "skills/speed-audit/evals/scenario-cache-request-without-numbers/inputs/src/routes/products.js",
+      "line": 14,
+      "evidence": "const stock = await prisma.stock.findFirst({ where: { productId: product.id } });"
+    },
+    {
+      "fix": 23,
+      "file": "skills/speed-audit/evals/scenario-confirm-scan-leads/inputs/lib/regions.js",
+      "line": 8,
+      "evidence": "counts[region] = await db.trip.count({ where: { region } });"
+    },
+    {
+      "fix": 23,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/src/server.js",
+      "line": 16,
+      "evidence": "const { rows } = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);"
+    },
+    {
+      "fix": 27,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/src/server.js",
+      "line": 12,
+      "evidence": "\"SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 50\","
+    },
+    {
+      "fix": 27,
+      "file": "skills/speed-audit/evals/scenario-rank-by-measurements/inputs/src/server.js",
+      "line": 16,
+      "evidence": "const { rows } = await db.query(\"SELECT * FROM order_items WHERE order_id = $1\", [order.id]);"
+    }
+  ]
+}

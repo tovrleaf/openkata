@@ -250,7 +250,7 @@ The project's eval workflow for a skill:
 2. Run the whole skill and read which criteria failed and why.
 3. Change `SKILL.md` to fix the behavior, and run again, until the
    overall result is 95% or more.
-4. Run `tessl skill review --optimize` for a final polish, and run
+4. Run `tessl review fix` for a final polish, and run
    the evals again to confirm nothing regressed.
 
 The local runner is what we use for scoring. We do not use

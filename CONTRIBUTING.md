@@ -17,6 +17,12 @@
 - [Tessl CLI](https://docs.tessl.io/introduction-to-tessl/installation) —
   for reviewing and evaluating kata
 
+The repository's `.mcp.json` gives Claude Code two MCP servers.
+Claude Code asks you to approve them the first time you open the
+repository. The tessl server needs the Tessl CLI, and its reviews need
+`tessl login`. The Playwright server needs Node.js, and it lets an
+agent open the local site from `make dev` in a browser.
+
 ## Adding a skill
 
 1. Use the `create-skill` skill or follow its workflow manually
@@ -27,7 +33,7 @@
 4. Include CHANGELOG.md (Keep a Changelog format)
 5. Include `references/ACKNOWLEDGMENTS.md` if drawing on
    external sources
-6. Run `tessl skill review` — target 95%+
+6. Run `tessl review run` — target 95%+
 
 ## Adding a rule
 
@@ -51,7 +57,7 @@
 
 ## Quality bar
 
-- Skills must score 95%+ on `tessl skill review`
+- Skills must score 95%+ on `tessl review run`
 - Rules must pass the Quality Checklist in `create-rule`
 - All conventions in SKILL.md/RULE.md must be specific and
   literally enforceable
