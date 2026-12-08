@@ -26,7 +26,9 @@ Checked in the code on 2026-12-08:
   - **Eval reports** are dated files in `main`, and each names the
     `skill_version` it measured. Since spec 0034 a report can be
     added after a release. The bucket build reads reports from the
-    released version and from a checkout of `main` (`-reports .`)
+    released version and from a checkout of `main` (`-reports .`).
+    Only a model's newest report is looked at, so a newer report
+    for another version hides one for the current version
   - **The quality score** is the `score` field of
     `.tessl-plugin/plugin.json`. It names no version. The bucket
     build reads it only from the released version (`readTesslScore`,
@@ -46,9 +48,9 @@ Checked in the code on 2026-12-08:
   gives no API access, so `count_tokens` is not available
 - `claude -p` reports the input tokens of a call. A call with the
   text minus a call with one character gives the text's count. On
-  2026-12-07 this gave clear-writing 138 tokens for its description
-  and 1,800 for its SKILL.md body, with Sonnet 5.5. The overhead was
-  the same on every run of that session
+  2026-12-07 with Sonnet 5.5, clear-writing's description alone gave
+  138 tokens. Its SKILL.md body without the frontmatter gave 1,800.
+  The overhead was the same on every run of that session
 - A count from characters is not good enough. On clear-writing the
   estimate was 25–35% too low
 - Every skill's frontmatter has only `name`, `description` and
@@ -66,8 +68,9 @@ Checked in the code on 2026-12-08:
   measured
 - For each kind of measurement, and for each model where that
   applies, the newest file for the skill's current version counts.
-  A file for another version never shows. This is the rule eval
-  reports follow now
+  A file for another version never shows. Eval reports follow this
+  rule too, so a newer report for another version no longer hides
+  one for the current version
 - The bucket holds what is installed, and facts about the artifact:
   its versions, description, tags and `private` flag. The index
   never reads a measurement from the bucket
@@ -77,8 +80,8 @@ Checked in the code on 2026-12-08:
 
 - `make tokens skills/<name>` counts one skill on the author's
   machine with `claude -p` and the Team plan. `make tokens` with no
-  skill counts every skill whose current SKILL.md has no matching
-  count
+  skill counts every skill whose SKILL.md has no matching count. A
+  skill without `metadata.version` is skipped with a warning
 - It counts two numbers:
   - **Startup:** the frontmatter `name` and `description`, as the
     agent sees them before the skill is used
@@ -92,6 +95,10 @@ Checked in the code on 2026-12-08:
   the version in its frontmatter. With `AT=<tag>` it counts the
   SKILL.md in that tag and records the tag's version. This is for
   counting a released version that `main` has changed since
+- A SKILL.md that changed since the tag of its frontmatter version
+  is never measured under that version. `make tokens` and
+  `make quality` stop and name `AT=<tag>`. With no skill named,
+  `make tokens` counts the SKILL.md of the tag instead
 - A failed call stops the target with an error. It never writes an
   estimate
 
@@ -105,7 +112,8 @@ Checked in the code on 2026-12-08:
   SKILL.md that was reviewed
 - `make quality skills/<name> SCORE=<n>` writes a quality file from
   the score of a review. The review workflow calls it instead of
-  editing `plugin.json`
+  editing `plugin.json`. `AT=<tag>` records the score of a released
+  version, as for `make tokens`
 - `<time>` has the format eval reports use, such as
   `2026-12-08T101500`
 - The `score` field is removed from every `plugin.json`. Nothing
@@ -239,7 +247,12 @@ These were confirmed with the user on 2026-12-08.
 ## Verification
 
 - `make tokens skills/clear-writing` writes a token file whose
-  counts are within 5% of the counts measured on 2026-12-07
+  counts are within 5% of 146 at startup and 2,003 on activation.
+  These were measured on 2026-12-08. They are above the counts of
+  2026-12-07, which left out the `name:` and `description:` lines
+  and the frontmatter
+- `make skills list` shows the score for the version in the
+  frontmatter
 - Running it twice with no change gives the same counts
 - A pull request that bumps a skill's version without new quality
   and token files fails for that skill. `make quality` and
