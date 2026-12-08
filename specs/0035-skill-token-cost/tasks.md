@@ -1,0 +1,221 @@
+# Tasks: Show the Token Cost of Each Skill
+
+Tasks 1–5 add the measurement files and the commands that write and
+check them, with no change to the index. Tasks 6 and 7 make the index
+read every measurement from `main`. Tasks 8 and 9 move the existing
+quality scores and remove `score` from `plugin.json`. Task 10 counts
+every released skill. Task 11 shows the counts on the site, and
+tasks 12 and 13 cover the docs and the changelog fragment.
+
+## Tasks
+
+### 1. Measurement files package
+- **Status**: Pending
+- **Goal**: One package reads quality and token files and picks the
+  one that counts for a version
+- **Boundary**: `internal/measurements/` (new). It has:
+  - the `Quality` and `Tokens` types, read from `evals/quality/` and
+    `evals/tokens/`
+  - `ForVersion`, which picks the newest file for the version
+  - the `<time>.json` file name
+  - `Hash`, the SHA-256 of a SKILL.md
+  - `FrontmatterVersion`, the `metadata.version` of a SKILL.md
+- **Key files**: `internal/evalresults/evalresults.go` for file
+  selection, `cmd/openkata-eval/output.go` for the time format
+- **Depends**: None
+- **Done when**:
+  - For a version, the newest file with that `skill_version` counts.
+    A newer file for another version does not hide it
+  - A file that does not parse is skipped. No file for the version
+    gives none
+  - `Hash` matches `shasum -a 256` of the file
+- **Verify**: `go test ./internal/measurements/...`
+
+### 2. The same selection for eval reports
+- **Status**: Pending
+- **Goal**: Eval reports follow the rule of task 1: for each model,
+  the newest report for the version counts
+- **Boundary**: `internal/evalresults/evalresults.go` and its test.
+  `Newest` stays for callers that still use it, until task 7
+- **Key files**: Task 1's `ForVersion`
+- **Depends**: 1
+- **Done when**:
+  - A report for an unreleased version, newer than the report for
+    the current version, no longer hides it
+  - Every other existing test passes unchanged
+- **Verify**: `go test ./internal/evalresults/...`
+
+### 3. `make quality`
+- **Status**: Pending
+- **Goal**: The score of a review is recorded as a quality file
+- **Boundary**: `cmd/measure/` (new) with the `quality` command,
+  `mk/dev.mk` target `quality`
+- **Key files**: `mk/dev.mk` (`eval-local` passes `skills/<name>`)
+- **Depends**: 1
+- **Done when**:
+  - `make quality skills/<name> SCORE=97` writes
+    `skills/<name>/evals/quality/<time>.json` with `skill_version`,
+    the score and the SKILL.md hash
+  - A missing or out-of-range `SCORE` (outside 0–100) is an error
+    and writes nothing
+- **Verify**: `go test ./cmd/measure/...`
+
+### 4. `make tokens`
+- **Status**: Pending
+- **Goal**: A skill's startup and activation tokens are counted with
+  `claude -p` and recorded as a token file
+- **Boundary**: `cmd/measure/` `tokens` command, `mk/dev.mk` target
+  `tokens`
+- **Key files**: spec Background for the subtraction method
+- **Depends**: 1
+- **Done when**:
+  - It measures the overhead first, then counts the `name` and
+    `description` (startup) and the whole SKILL.md (activation),
+    with Sonnet 5.5
+  - The token file holds `skill_version`, both counts, the model
+    ID, the Claude Code version and the SKILL.md hash
+  - `AT=<tag>` counts the SKILL.md of that tag and records its
+    version
+  - With no skill it counts every skill whose current SKILL.md has
+    no token file with a matching hash
+  - A failed or unparsable call stops with an error and writes
+    nothing
+  - Tests use a fake `claude` on `PATH`. No test calls a model
+- **Verify**: `go test ./cmd/measure/...`
+
+### 5. Release check in the pull request build
+- **Status**: Pending
+- **Goal**: A pending release without fresh quality and token files
+  fails the build
+- **Boundary**: `cmd/measure/` `check` command,
+  `.github/workflows/build.yaml`
+- **Key files**: `cmd/generate-versions/main.go` (`latestTag`),
+  `internal/gittest`
+- **Depends**: 3, 4
+- **Done when**:
+  - A release is pending when a skill's frontmatter version has no
+    tag. That version then needs a quality file and a token file.
+    Each must hold the hash of the SKILL.md. Otherwise the check fails, naming the skill and the target
+    to run
+  - A skill whose frontmatter version is tagged is not checked
+  - It needs no credentials and calls no model
+  - The test package calls `gittest.Isolate` from `TestMain`
+- **Verify**: `go test ./cmd/measure/...`, then
+  `go run ./cmd/measure check` passes on this branch
+
+### 6. Index reads quality and token files
+- **Status**: Pending
+- **Goal**: `versions.json` gets the quality score and the token
+  counts from `main`, in local mode and in the bucket build
+- **Boundary**: `internal/versionindex/versionindex.go` (a `Tokens`
+  field), `cmd/generate-versions/main.go` and `bucket.go`.
+  `readTesslScore` keeps only the `private` flag
+- **Key files**: `cmd/generate-versions/bucket_test.go`
+- **Depends**: 1
+- **Done when**:
+  - `tessl_score` comes from the quality file for the current
+    version, and never from `plugin.json`
+  - A `tokens` entry holds startup, activation and the model
+  - The bucket build reads them from the `-reports` checkout only
+- **Verify**: `go test ./cmd/generate-versions/... ./internal/...`
+
+### 7. Index reads eval reports only from `main`
+- **Status**: Pending
+- **Goal**: No measurement is read from the bucket
+- **Boundary**: `cmd/generate-versions/bucket.go`
+  (`readEvalReports` removed), its tests, the `-reports` help text,
+  `.github/workflows/rebuild-versions.yaml` (paths
+  `skills/*/evals/**`), `Newest` in `internal/evalresults` if unused
+- **Key files**: `.github/workflows/publish.yaml`
+- **Depends**: 2, 6
+- **Done when**:
+  - Before the change, every report in each skill's latest tag is
+    confirmed to be in `main`. The result goes in the progress log
+  - The index has the same eval models for every skill as the live
+    `versions.json`
+- **Verify**: `go test ./cmd/generate-versions/...`
+
+### 8. Quality files for the released skills
+- **Status**: Pending
+- **Goal**: Every released skill keeps its quality score, and
+  create-evals gets 97
+- **Boundary**: `skills/*/evals/quality/` (new files only)
+- **Key files**: each skill's latest tag (`plugin.json`, SKILL.md)
+- **Depends**: 6
+- **Done when**:
+  - Each of the 15 released skills has one quality file for its
+    current version. The score comes from its tag's `plugin.json`,
+    and the hash from its tag's SKILL.md
+  - create-evals has 97 for 1.0.0, from `4aa84ab`
+  - `make versions` gives the scores the live site shows, plus 97
+    for create-evals
+
+### 9. Remove `score` from `plugin.json`
+- **Status**: Pending
+- **Goal**: The quality file is the only copy of the score
+- **Boundary**: `skills/*/.tessl-plugin/plugin.json`,
+  `scripts/list-skills.sh`, `.agents/skills/openkata-review-skill/`,
+  `.agents/skills/openkata-optimize-skills/`,
+  `.agents/skills/openkata-skill-conventions/`,
+  `.agents/prompts/optimize-skill.md`
+- **Depends**: 3, 8
+- **Done when**:
+  - No `plugin.json` has `score`, and
+    `grep -rn '"score"' skills/*/.tessl-plugin` finds nothing
+  - `make skills list` shows the same scores as before
+  - The review workflow records the score with `make quality`
+
+### 10. Token files for the released skills
+- **Status**: Pending
+- **Goal**: Every released skill has counts for its current version
+- **Boundary**: `skills/*/evals/tokens/` (new files only)
+- **Depends**: 4
+- **Done when**:
+  - Each of the 15 released skills has a token file for its current
+    version. create-evals and critical-thinking are counted with
+    `AT=<tag>`
+  - clear-writing is within 5% of the counts of 2026-12-07
+  - A second run of one skill gives the same counts
+- **Note**: This runs `claude -p` on the maintainer's Team plan,
+  about 30 calls. Ask before running it
+
+### 11. Token counts on the site
+- **Status**: Pending
+- **Goal**: The skill page and `/skills/` show the counts
+- **Boundary**: `cmd/openkata-web/templates/types.go`,
+  `skill_detail.templ`, `skills.templ`, `helpers.go`,
+  `cmd/openkata-web/handlers.go`, their tests, `web/static/` styles
+- **Key files**: how `TesslScore` is shown on both pages
+- **Depends**: 6
+- **Done when**:
+  - The skill page shows "1.9k tokens on activation" and "~140
+    tokens at startup". It names the model that counted them. It
+    says that other files are read only when needed
+  - Above 5,000 activation tokens the number is a warning
+  - `/skills/` shows the activation count next to the two scores,
+    in the same font
+  - A skill with no counts shows none
+- **Verify**: `templ generate ./cmd/openkata-web/templates/` and
+  `go test ./cmd/openkata-web/...`
+
+### 12. Docs
+- **Status**: Pending
+- **Goal**: The docs state the one rule and the new steps
+- **Boundary**: `web/docs/reference/scoring.md`, `tessl.md`,
+  `evals.md`, `storage.md`, `web/docs/contributing/release-artifact.md`,
+  `authoring.md`, `.agents/skills/openkata-ryu-release/` if it lists
+  release steps
+- **Depends**: 5, 7, 9
+- **Done when**: Every item under "Docs and workflows" in the spec is
+  covered, and the clear-writing check passes on the changed lines
+
+### 13. Changelog fragment
+- **Status**: Pending
+- **Goal**: The release notes describe the change
+- **Boundary**: `.changes/0035-skill-token-cost.md`
+- **Key files**: `web/docs/contributing/conventions.md`
+  (changelog fragments)
+- **Depends**: 11, 12
+- **Done when**: `go run ./cmd/changelog check` passes
+
+## Progress Log
