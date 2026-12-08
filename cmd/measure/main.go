@@ -4,12 +4,13 @@
 //
 //	measure quality [-at <tag>] skills/<name> <score>
 //	measure tokens [-at <tag>] [skills/<name> ...]
-//	measure check
+//	measure check [-base <rev>]
 //
 // It runs from the root of the repository.
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ import (
 const usage = `usage:
   measure quality [-at <tag>] skills/<name> <score>
   measure tokens [-at <tag>] [skills/<name> ...]
-  measure check`
+  measure check [-base <rev>]`
 
 // now is the clock that names the files, replaced in tests.
 var now = time.Now
@@ -54,7 +55,14 @@ func run(args []string, out io.Writer) error {
 		at, rest := atFlag(rest)
 		return recordTokens(rest, at, out)
 	case "check":
-		return check(".", out)
+		base := ""
+		if len(rest) == 2 && (rest[0] == "-base" || rest[0] == "--base") {
+			base, rest = rest[1], nil
+		}
+		if len(rest) != 0 {
+			return errors.New(usage)
+		}
+		return check(".", base, out)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }
@@ -98,6 +106,13 @@ func loadSkill(skillDir, tag string) (skillSource, error) {
 		if src.version == "" {
 			return skillSource{}, fmt.Errorf("%s/SKILL.md: no metadata.version in the frontmatter", skillDir)
 		}
+		// A file for a released version must measure the released text.
+		released := "skills/" + name + "/v" + src.version
+		if tagged(".", released) {
+			if old, err := exec.Command("git", "show", released+":skills/"+name+"/SKILL.md").Output(); err == nil && !bytes.Equal(old, data) {
+				return skillSource{}, &changedSinceTagError{skill: skillDir, tag: "v" + src.version}
+			}
+		}
 		return src, nil
 	}
 
@@ -114,6 +129,14 @@ func loadSkill(skillDir, tag string) (skillSource, error) {
 	src.content = data
 	src.version = strings.TrimPrefix(tag, "skills/"+name+"/v")
 	return src, nil
+}
+
+// changedSinceTagError says that SKILL.md names a released version but
+// differs from that release.
+type changedSinceTagError struct{ skill, tag string }
+
+func (e *changedSinceTagError) Error() string {
+	return fmt.Sprintf("%s: SKILL.md changed since %s but keeps its version. Add AT=%s to measure the release, or bump the version", e.skill, e.tag, e.tag)
 }
 
 // writeFile writes v as a new measurement file of kind for the skill and

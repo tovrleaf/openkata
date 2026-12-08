@@ -14,11 +14,13 @@ import (
 
 // check fails when a skill has a release pending without its
 // measurements. A release is pending when the version in the frontmatter
-// has no tag. That version then needs a quality file and a token file,
-// each with the hash of the SKILL.md. A skill whose version is tagged is
-// not checked: edits between releases are measured at the next one. It
-// calls no model and needs no credentials.
-func check(root string, out io.Writer) error {
+// has no tag, or, with base set, when its tag is not in base yet: a
+// release is tagged on its branch before the merge. That version then
+// needs a quality file and a token file, each with the hash of the
+// SKILL.md. A skill released in base is not checked: edits between
+// releases are measured at the next one. It calls no model and needs no
+// credentials.
+func check(root, base string, out io.Writer) error {
 	paths, err := filepath.Glob(filepath.Join(root, "skills", "*", "SKILL.md"))
 	if err != nil {
 		return err
@@ -37,7 +39,7 @@ func check(root string, out io.Writer) error {
 			problems = append(problems, fmt.Sprintf("%s: SKILL.md has no metadata.version", name))
 			continue
 		}
-		if tagged(root, "skills/"+name+"/v"+version) {
+		if tag := "skills/" + name + "/v" + version; tagged(root, tag) && (base == "" || inBase(root, tag, base)) {
 			continue
 		}
 		pending++
@@ -59,6 +61,13 @@ func check(root string, out io.Writer) error {
 	}
 	fmt.Fprintf(out, "Measurements are in place for %d pending release(s).\n", pending)
 	return nil
+}
+
+// inBase reports whether the commit of tag is in base.
+func inBase(root, tag, base string) bool {
+	cmd := exec.Command("git", "merge-base", "--is-ancestor", "refs/tags/"+tag, base)
+	cmd.Dir = root
+	return cmd.Run() == nil
 }
 
 func tagged(root, tag string) bool {

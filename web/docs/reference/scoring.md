@@ -173,7 +173,8 @@ typical round for a skill is:
    commit. CI then rebuilds the index.
 
 The pull request build checks step 3. A release is pending when a
-skill's frontmatter version has no tag yet. That version then needs
+skill's frontmatter version has no tag yet, or its tag is not in
+`main` yet. That version then needs
 a quality file and a token file. Both must hold the hash of the
 current `SKILL.md`.
 The check calls no model. A skill with no release pending is not

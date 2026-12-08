@@ -26,29 +26,28 @@ const overheadPrompt = "x"
 // recordTokens counts and records the given skills, or, with none given,
 // every skill whose SKILL.md has no token file with a matching hash.
 func recordTokens(skillDirs []string, tag string, out io.Writer) error {
+	var sources []skillSource
+	var err error
 	if len(skillDirs) == 0 {
 		if tag != "" {
 			return errors.New("AT needs a skill: make tokens skills/<name> AT=<tag>")
 		}
-		var err error
-		if skillDirs, err = uncounted("."); err != nil {
-			return err
-		}
-		if len(skillDirs) == 0 {
-			fmt.Fprintln(out, "Every skill has a count for its SKILL.md.")
-			return nil
-		}
+		sources, err = uncounted("skills")
+	} else {
+		sources, err = loadSkills(skillDirs, tag)
 	}
-
-	var sources []skillSource
-	for _, dir := range skillDirs {
-		src, err := loadSkill(dir, tag)
-		if err != nil {
-			return err
-		}
-		sources = append(sources, src)
+	if err != nil {
+		return err
 	}
+	return countAll(sources, out)
+}
 
+// countAll counts the skills and writes a token file for each.
+func countAll(sources []skillSource, out io.Writer) error {
+	if len(sources) == 0 {
+		fmt.Fprintln(out, "Every skill has a count for its SKILL.md.")
+		return nil
+	}
 	c, err := newCounter()
 	if err != nil {
 		return err
@@ -85,26 +84,42 @@ func recordTokens(skillDirs []string, tag string, out io.Writer) error {
 	return nil
 }
 
-// uncounted returns the skill folders under root/skills whose SKILL.md
-// has no token file with its hash.
-func uncounted(root string) ([]string, error) {
-	paths, err := filepath.Glob(filepath.Join(root, "skills", "*", "SKILL.md"))
+// uncounted returns the skills under dir whose SKILL.md has no token file
+// with its hash. A skill whose SKILL.md changed since the release its
+// version names is measured as released.
+func uncounted(dir string) ([]skillSource, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*", "SKILL.md"))
 	if err != nil {
 		return nil, err
 	}
-	var dirs []string
+	var sources []skillSource
 	for _, p := range paths {
-		data, err := os.ReadFile(p)
+		src, err := loadSkill(filepath.Dir(p), "")
+		var changed *changedSinceTagError
+		if errors.As(err, &changed) {
+			src, err = loadSkill(filepath.Dir(p), changed.tag)
+		}
 		if err != nil {
 			return nil, err
 		}
-		dir := filepath.Dir(p)
-		if !hasHash(measurements.ReadDir(dir, measurements.TokensDir), measurements.Hash(data)) {
-			rel, _ := filepath.Rel(root, dir)
-			dirs = append(dirs, rel)
+		if !hasHash(measurements.ReadDir(src.dir, measurements.TokensDir), measurements.Hash(src.content)) {
+			sources = append(sources, src)
 		}
 	}
-	return dirs, nil
+	return sources, nil
+}
+
+// loadSkills loads each named skill, at tag when it is set.
+func loadSkills(dirs []string, tag string) ([]skillSource, error) {
+	var sources []skillSource
+	for _, dir := range dirs {
+		src, err := loadSkill(dir, tag)
+		if err != nil {
+			return nil, err
+		}
+		sources = append(sources, src)
+	}
+	return sources, nil
 }
 
 func hasHash(files []measurements.File, hash string) bool {

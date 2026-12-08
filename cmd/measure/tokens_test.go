@@ -160,3 +160,36 @@ func TestTokensAtNeedsSkill(t *testing.T) {
 		t.Error("AT without a skill succeeded")
 	}
 }
+
+// SKILL.md changed after v1.0.0 but still says 1.0.0: the released text
+// must be measured, never the edit.
+func TestChangedSinceTag(t *testing.T) {
+	repo(t)
+	fixClock(t)
+	installFake(t, "")
+	released := strings.Replace(skillMD, "1.1.0", "1.0.0", 1)
+	write(t, "skills/demo/SKILL.md", released+"Edited after the release.\n")
+
+	for _, args := range [][]string{
+		{"tokens", "skills/demo"},
+		{"quality", "skills/demo", "90"},
+	} {
+		err := run(args, &strings.Builder{})
+		if err == nil || !strings.Contains(err.Error(), "AT=v1.0.0") {
+			t.Errorf("run(%q) error = %v, want one that names AT=v1.0.0", args, err)
+		}
+	}
+
+	// With no skill named, the released text is counted.
+	if err := run([]string{"tokens"}, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := measurements.TokensFor("skills/demo", "1.0.0")
+	if !ok || got.SkillSHA256 != measurements.Hash([]byte(released)) {
+		t.Errorf("got %+v, %v; want the count of the released SKILL.md", got, ok)
+	}
+	var out strings.Builder
+	if err := run([]string{"tokens"}, &out); err != nil || !strings.Contains(out.String(), "Every skill has a count") {
+		t.Errorf("second run: %v, %q", err, out.String())
+	}
+}

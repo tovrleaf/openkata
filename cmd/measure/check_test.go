@@ -74,3 +74,29 @@ func TestCheckNoVersion(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// A release is tagged on its branch before the merge, so a tag that is
+// not in base is still a pending release.
+func TestCheckTagNotInBase(t *testing.T) {
+	repo(t)
+	git(t, "branch", "base")
+	// The release commit: version 1.1.0, tagged on the branch.
+	git(t, "add", ".")
+	git(t, "commit", "-q", "-m", "release")
+	git(t, "tag", "skills/demo/v1.1.0")
+
+	if err := run([]string{"check"}, &strings.Builder{}); err != nil {
+		t.Errorf("without base the tagged version is not checked, got %v", err)
+	}
+	err := run([]string{"check", "-base", "base"}, &strings.Builder{})
+	if err == nil || !strings.Contains(err.Error(), "demo 1.1.0: no quality score") {
+		t.Errorf("with base the release is pending, got %v", err)
+	}
+	git(t, "branch", "-f", "base", "HEAD")
+	if err := run([]string{"check", "-base", "base"}, &strings.Builder{}); err != nil {
+		t.Errorf("once the tag is in base the skill is not checked, got %v", err)
+	}
+	if err := run([]string{"check", "-base"}, &strings.Builder{}); err == nil {
+		t.Error("-base without a value was accepted")
+	}
+}

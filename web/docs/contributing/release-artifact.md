@@ -90,9 +90,9 @@ major, as described in the versioning page.
    which goes into the release commit.
 
    The pull request build checks this step, because the site shows
-   only measurements of the released version. While a skill's
-   frontmatter version has no tag, the build fails unless both files
-   exist for that version. Each must also hold the hash of the
+   only measurements of the released version. Until the release is
+   in `main`, the build fails unless both files exist for that
+   version. Each must also hold the hash of the
    current `SKILL.md`, so a change after the review or the count
    fails it too. The check calls no model and needs no secret.
 
