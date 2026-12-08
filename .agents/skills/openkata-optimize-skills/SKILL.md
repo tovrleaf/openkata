@@ -18,9 +18,9 @@ Improve skills to 95%+ review score with passing evals.
 ## Workflow
 
 1. **Select targets** — Ask the user: "All skills below 95%,
-   or a specific skill?" If all, read the `score` field from
-   each `skills/*/.tessl-plugin/plugin.json` and list those
-   below 95%. If specific, use the named skill.
+   or a specific skill?" If all, run `make skills list`, which
+   shows each skill's score from its quality files, and list
+   those below 95%. If specific, use the named skill.
 2. **Optimize** — For each target, follow `openkata-review-skill`
    (lint, review, optimize, checklist) then `openkata-eval-runner`
    (generate scenarios, run evals). Iterate until both pass
@@ -40,13 +40,13 @@ Improve skills to 95%+ review score with passing evals.
 - Do not add repo-internal boundaries (publishing, releasing,
   tagging) to distributable skills. Those belong in
   openkata-skill-conventions.
-- After optimization, persist the final score to
-  `.tessl-plugin/plugin.json`.
+- After optimization, record the final score with
+  `make quality skills/<name> SCORE=<n>`.
 
 ## Boundaries
 
 **DOES:**
-- Read scores from plugin.json to find targets
+- Read scores from the quality files to find targets
 - Run tessl lint, review, optimize
 - Generate eval scenarios and run evaluation
 - Update create-skill with learned patterns

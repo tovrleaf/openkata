@@ -81,22 +81,27 @@ for dir in .agents/skills/*/; do
       eval_indicator="\033[31m×\033[0m"
     fi
 
-    # Score from plugin.json
-    score_indicator=""
-    score_file="${skill_dir}/.tessl-plugin/plugin.json"
-    if [[ -f "${score_file}" ]]; then
-      score_val="$(grep -o '"score": [0-9]*' "${score_file}" | grep -o '[0-9]*' || true)"
-      if [[ -n "${score_val}" ]]; then
-        if [[ "${score_val}" -ge 95 ]]; then
-          score_indicator="\033[32m${score_val}%\033[0m"
-        else
-          score_indicator="\033[33m${score_val}%\033[0m"
+    # Score from the newest quality file for the frontmatter version,
+    # which is the version being released when a release is pending
+    version_num="$(awk -F': *' 'NR == 1 { next } /^---$/ { exit }
+      /^  version:/ { gsub(/["'"'"']/, "", $2); print $2; exit }' \
+      "${skill_dir}/SKILL.md" 2>/dev/null || true)"
+    score_val=""
+    if [[ -n "${version_num}" && -d "${skill_dir}/evals/quality" ]]; then
+      while IFS= read -r quality_file; do
+        if grep -q "\"skill_version\": \"${version_num}\"" "${quality_file}"; then
+          score_val="$(grep -o '"score": [0-9]*' "${quality_file}" \
+            | grep -o '[0-9]*' || true)"
+          break
         fi
-      else
-        score_indicator="\033[2m-\033[0m"
-      fi
-    else
+      done < <(ls -r "${skill_dir}/evals/quality/"*.json 2>/dev/null || true)
+    fi
+    if [[ -z "${score_val}" ]]; then
       score_indicator="\033[2m-\033[0m"
+    elif [[ "${score_val}" -ge 95 ]]; then
+      score_indicator="\033[32m${score_val}%\033[0m"
+    else
+      score_indicator="\033[33m${score_val}%\033[0m"
     fi
 
     # Registry indicator (only with TESSL_CHECK=1)

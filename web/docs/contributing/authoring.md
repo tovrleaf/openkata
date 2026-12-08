@@ -96,7 +96,9 @@ metadata:
   what was adapted, and the version it was adopted in.
 
 Distributable skills also have `evals/`, described in
-[how we use evals](../reference/evals.md). A skill that has been set
+[how we use evals](../reference/evals.md). It also holds the skill's
+quality scores and token counts, described in
+[how we score skills](../reference/scoring.md). A skill that has been set
 up for tessl carries `.tessl-plugin/plugin.json` and a
 `.tesslignore`, described in
 [how we use tessl](../reference/tessl.md). Both are development
@@ -184,7 +186,8 @@ Nothing is committed until the review passes.
 
 **Skills**
 
-- The score on `tessl review run` is 95% or more.
+- The score on `tessl review run` is 95% or more. Record it with
+  `make quality skills/<name> SCORE=<n>`.
 - The skill has a `## Boundaries` section.
 - It passes the skill design checklist, which covers the problem and
   scope, how well it triggers, the workflow, packaging, portability,

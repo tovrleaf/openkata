@@ -62,8 +62,9 @@ jobs:
             "s3://openkata-artifacts/${{ steps.tag.outputs.type }}/${{ steps.tag.outputs.name }}/${{ steps.tag.outputs.version }}/" \
             --delete
 
-  # The index is built from main, not from the tag, so reports added to
-  # main after another skill's tag are kept. It shares a concurrency group
+  # The index reads every measurement (eval reports, quality scores, token
+  # counts) from main, never from the bucket, so measurements added to main
+  # after a skill's tag are kept. It shares a concurrency group
   # with rebuild-versions.yaml, so two builds never upload at once. A
   # waiting build may be replaced by a newer one, which reads the same
   # bucket and a newer main.

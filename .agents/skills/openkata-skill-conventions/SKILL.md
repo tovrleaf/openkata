@@ -49,9 +49,8 @@ After the generic `create-skill` workflow, also do:
    - Survive 2–3 positive and 1 negative representative
      prompt
 
-   After the quality check passes, persist the review
-   score to `.tessl-plugin/plugin.json` (set the
-   `"score"` field to the numeric percentage).
+   After the quality check passes, record the review
+   score with `make quality skills/<name> SCORE=<n>`.
 
 7. **Acknowledge sources** — If the skill draws on external
    practices, add or update `references/ACKNOWLEDGMENTS.md`

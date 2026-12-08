@@ -98,13 +98,13 @@ func TestForVersion(t *testing.T) {
 			want:    nil,
 		},
 		{
-			name: "a stale newest report hides the model even if an older one matches",
+			name: "a newer report for another version does not hide one for the version",
 			files: []File{
 				{Path: "m/2026-06-01T100000.json", Data: reportJSON("1.1.0", "M", 99)},
-				{Path: "m/2026-06-09T100000.json", Data: reportJSON("1.0.0", "M", 70)},
+				{Path: "m/2026-06-09T100000.json", Data: reportJSON("1.2.0", "M", 70)},
 			},
 			version: "1.1.0",
-			want:    nil,
+			want:    map[string]versionindex.Model{"m": {Label: "M", Effectiveness: 99}},
 		},
 		{
 			name: "one model can count while another does not",
@@ -116,13 +116,13 @@ func TestForVersion(t *testing.T) {
 			want:    map[string]versionindex.Model{"a": {Label: "A", Effectiveness: 90}},
 		},
 		{
-			name: "a malformed newest report leaves the model out",
+			name: "a malformed newest report is skipped",
 			files: []File{
 				{Path: "m/2026-06-01T100000.json", Data: reportJSON("1.0.0", "M", 99)},
 				{Path: "m/2026-06-09T100000.json", Data: []byte("not json")},
 			},
 			version: "1.0.0",
-			want:    nil,
+			want:    map[string]versionindex.Model{"m": {Label: "M", Effectiveness: 99}},
 		},
 		{
 			name: "files that are not model reports are ignored",
@@ -185,26 +185,6 @@ func TestForVersionIgnoresInputOrder(t *testing.T) {
 		got := ForVersion(files, "1.0.0")
 		if got["m"].Effectiveness != 80 {
 			t.Errorf("ForVersion(%v) effectiveness = %d, want 80 whatever the order", []string{files[0].Path, files[1].Path}, got["m"].Effectiveness)
-		}
-	}
-}
-
-func TestNewest(t *testing.T) {
-	got := Newest([]string{
-		"b/2026-06-01T100000.json",
-		"a/2026-06-01T100000.json",
-		"a/2026-06-09T100000.json",
-		"a/README.md",
-		"top.json",
-		"a/sub/deep.json",
-	})
-	want := []string{"a/2026-06-09T100000.json", "b/2026-06-01T100000.json"}
-	if len(got) != len(want) {
-		t.Fatalf("Newest() = %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("Newest()[%d] = %q, want %q", i, got[i], want[i])
 		}
 	}
 }

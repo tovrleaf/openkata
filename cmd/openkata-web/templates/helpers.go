@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -153,7 +154,7 @@ func SkillTabs(skill ArtifactDetail) []TabDef {
 		tabs = append(tabs, TabDef{"rationale", "Rationale"})
 	}
 	tabs = append(tabs, TabDef{"changelog", "Changelog"})
-	if len(skill.Models) > 0 || skill.TesslScore > 0 {
+	if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
 		tabs = append(tabs, TabDef{"benchmarks", "Benchmarks"})
 	}
 	if skill.Acknowledgments != "" {
@@ -190,4 +191,31 @@ func ModelIcon(m BenchmarkModel) string {
 		return "img/claude-icon.svg"
 	}
 	return ""
+}
+
+// TokenWarnAbove is the activation count above which it is shown as a
+// warning. Anthropic suggests keeping SKILL.md under about 5,000 tokens.
+const TokenWarnAbove = 5000
+
+// FormatTokens shows a token count: as is below 1,000, and from 1,000 on
+// rounded to one decimal with a k, such as 1.9k.
+func FormatTokens(n int) string {
+	if n < 1000 {
+		return strconv.Itoa(n)
+	}
+	return strconv.FormatFloat(float64(n)/1000, 'f', 1, 64) + "k"
+}
+
+// TokenModelLabel names the model that counted the tokens, such as
+// Sonnet 5.5 for claude-sonnet-5-5. An ID it cannot read is shown as is.
+func TokenModelLabel(id string) string {
+	rest, ok := strings.CutPrefix(id, "claude-")
+	if !ok {
+		return id
+	}
+	family, version, ok := strings.Cut(rest, "-")
+	if !ok || family == "" {
+		return id
+	}
+	return strings.ToUpper(family[:1]) + family[1:] + " " + strings.ReplaceAll(version, "-", ".")
 }

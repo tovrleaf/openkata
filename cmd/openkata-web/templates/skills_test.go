@@ -30,6 +30,19 @@ func TestSkillsListScores(t *testing.T) {
 			want:  []string{`title="Effectiveness with GPT 6"><span class="visually-hidden">`},
 		},
 		{
+			name:  "the activation count sits next to the scores, in the same font",
+			entry: SkillEntry{Name: "s", TesslScore: 99, Tokens: &TokenCount{Startup: 140, Activation: 1900, Model: "claude-sonnet-5-5"}},
+			want: []string{
+				`(?s)99%.*class="artifact-score artifact-tokens" title="1900 tokens when the skill is used, counted with Sonnet 5.5"><span class="visually-hidden">Tokens on activation: </span>1.9k tok.*artifact-downloads`,
+			},
+			not: []string{`artifact-tokens--warn`},
+		},
+		{
+			name:  "over 5,000 activation tokens is a warning",
+			entry: SkillEntry{Name: "s", Tokens: &TokenCount{Startup: 1, Activation: 5001, Model: "claude-sonnet-5-5"}},
+			want:  []string{`artifact-tokens--warn`, `5.0k tok`},
+		},
+		{
 			name:  "no scores, no score badges",
 			entry: SkillEntry{Name: "s"},
 			not:   []string{`artifact-score`},

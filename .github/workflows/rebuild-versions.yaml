@@ -1,12 +1,14 @@
 name: Rebuild versions.json
 
-# A report merged to main for a skill's current version shows on the site
-# without a new release. See specs/0034-show-new-eval-reports.
+# A measurement merged to main for a skill's current version shows on the
+# site without a new release: an eval report, a quality score or a token
+# count. See specs/0034-show-new-eval-reports and
+# specs/0035-skill-token-cost.
 on:
   push:
     branches: [main]
     paths:
-      - 'skills/*/evals/results/**'
+      - 'skills/*/evals/**'
   workflow_dispatch:
 
 permissions:

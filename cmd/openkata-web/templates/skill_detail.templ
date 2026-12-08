@@ -99,7 +99,7 @@ templ SkillDetailPage(skill ArtifactDetail) {
 				}
 			</section>
 
-			if len(skill.Models) > 0 || skill.TesslScore > 0 {
+			if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
 				<section class="tab-panel" id="panel-benchmarks">
 					if skill.TesslScore > 0 {
 						<div class="benchmark-tessl">
@@ -126,6 +126,9 @@ templ SkillDetailPage(skill ArtifactDetail) {
 								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-tessl-link">View on Tessl Registry →</a>
 							}
 						</div>
+					}
+					if skill.Tokens != nil {
+						@SkillTokens(*skill.Tokens)
 					}
 					if len(skill.Models) > 0 {
 						<div class="benchmark-effectiveness">
@@ -192,4 +195,37 @@ templ SkillDetailPage(skill ArtifactDetail) {
 
 		@Footer()
 	}
+}
+
+// SkillTokens is the token cost table of the Benchmarks tab. Above
+// TokenWarnAbove the activation count is a warning.
+templ SkillTokens(t TokenCount) {
+	<div class="benchmark-tokens">
+		<h3>Token Cost</h3>
+		<table class="benchmark-table">
+			<thead><tr><th>Model</th><th>Tokens</th></tr></thead>
+			<tbody>
+				<tr>
+					<td>
+						<span class="benchmark-name">
+							if icon := ModelIcon(BenchmarkModel{ID: t.Model}); icon != "" {
+								<img class="benchmark-icon" src={ assets.URL(icon) } alt=""/>
+							}
+							{ TokenModelLabel(t.Model) }
+						</span>
+					</td>
+					<td>
+						~{ FormatTokens(t.Startup) } at startup<br/>
+						if t.Activation > TokenWarnAbove {
+							<span class="benchmark-tokens-warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md"><span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) }</span>
+						} else {
+							{ FormatTokens(t.Activation) }
+						}
+						on activation
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<p class="benchmark-effectiveness-desc">Startup is the name and description, which the agent sees in every session. Activation is the whole SKILL.md, read when the skill is used. Other files in the skill are read only when needed.</p>
+	</div>
 }

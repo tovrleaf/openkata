@@ -12,6 +12,8 @@
 
 - Uses tessl's current commands, `tessl review run` and
   `tessl review fix`, in place of `tessl skill review`
+- Records the final score with `make quality`, as a quality file for
+  the skill version
 
 ## 1.0.0 — 2026-04-25
 

@@ -11,6 +11,7 @@
 
 - The quality gate names `tessl review run`, tessl's current review
   command
+- The review score is recorded with `make quality`
 
 ### Fixed
 

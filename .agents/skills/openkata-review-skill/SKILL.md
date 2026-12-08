@@ -35,11 +35,13 @@ on both new and updated skills in `.agents/skills/` or `skills/`.
 6. **Report** — Summarize what changed, the before/after review score,
    and any remaining warnings.
 
-7. **Persist score** — After review, update the skill's
-   `.tessl-plugin/plugin.json` with the final score:
-   read the JSON, set the `"score"` field to the numeric
-   percentage, and write it back. This keeps scores
-   queryable without re-running tessl.
+7. **Persist score** — After review, record the final score
+   with `make quality skills/<name> SCORE=<n>`. It writes a
+   quality file in `evals/quality/` for the version in the
+   frontmatter, with the hash of the SKILL.md. This keeps
+   scores queryable without re-running tessl, and the site
+   reads them from there. Never put a score in
+   `.tessl-plugin/plugin.json`.
 
 8. **Quality checklist** — If `skills/create-skill/` and
    `skills/create-skill/references/skill-design-checklist.md` both

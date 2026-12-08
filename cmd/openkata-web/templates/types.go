@@ -17,6 +17,7 @@ type SkillEntry struct {
 	Best          BenchmarkModel
 	HasBenchmarks bool
 	Models        []BenchmarkModel
+	Tokens        *TokenCount
 }
 
 type ArtifactDetail struct {
@@ -38,6 +39,16 @@ type ArtifactDetail struct {
 	Models          []BenchmarkModel
 	TesslScore      int
 	Published       bool
+	Tokens          *TokenCount
+}
+
+// TokenCount is what a skill costs in tokens, counted by Model. Startup is
+// the name and description the agent sees before the skill is used, and
+// Activation the whole SKILL.md.
+type TokenCount struct {
+	Startup    int
+	Activation int
+	Model      string
 }
 
 type BenchmarkModel struct {

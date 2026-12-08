@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -22,7 +21,7 @@ import (
 var (
 	local   = flag.Bool("local", false, "Read from local filesystem instead of S3")
 	output  = flag.String("out", "", "Output path (default: /tmp/versions.json, or web/static/versions.json with --local)")
-	reports = flag.String("reports", "", "A checkout of main to read eval reports from, besides the bucket")
+	reports = flag.String("reports", "", "A checkout of main to read measurements from: eval reports, quality scores and token counts")
 )
 
 func main() {
@@ -57,20 +56,11 @@ func runLocal() {
 		}
 	}
 
-	// Load tessl scores for skills
+	// Quality scores and token counts, from the working tree
 	for name, info := range versions.Skills {
-		pData, err := os.ReadFile(filepath.Join("skills", name, ".tessl-plugin", "plugin.json"))
-		if err == nil {
-			var plugin struct {
-				Score   int  `json:"score"`
-				Private bool `json:"private"`
-			}
-			if json.Unmarshal(pData, &plugin) == nil && plugin.Score > 0 {
-				info.TesslScore = plugin.Score
-				info.Published = !plugin.Private
-				versions.Skills[name] = info
-			}
-		}
+		skillDir := filepath.Join("skills", name)
+		addMeasurements(&info, skillDir, isPublic(readFileOrNil(filepath.Join(skillDir, ".tessl-plugin", "plugin.json"))))
+		versions.Skills[name] = info
 	}
 
 	// Scan rules
