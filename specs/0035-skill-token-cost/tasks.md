@@ -46,7 +46,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./internal/evalresults/...`
 
 ### 3. `make quality`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The score of a review is recorded as a quality file
 - **Boundary**: `cmd/measure/` (new) with the `quality` command,
   `mk/dev.mk` target `quality`

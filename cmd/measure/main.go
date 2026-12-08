@@ -1,0 +1,130 @@
+// Command measure records and checks the measurements of a skill version:
+// its quality score and its token counts. See specs/0035-skill-token-cost
+// and internal/measurements.
+//
+//	measure quality [-at <tag>] skills/<name> <score>
+//	measure tokens [-at <tag>] [skills/<name> ...]
+//	measure check
+//
+// It runs from the root of the repository.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/tovrleaf/openkata/internal/measurements"
+)
+
+const usage = `usage:
+  measure quality [-at <tag>] skills/<name> <score>
+  measure tokens [-at <tag>] [skills/<name> ...]
+  measure check`
+
+// now is the clock that names the files, replaced in tests.
+var now = time.Now
+
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "measure:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string, out io.Writer) error {
+	if len(args) == 0 {
+		return errors.New(usage)
+	}
+	cmd, rest := args[0], args[1:]
+	switch cmd {
+	case "quality":
+		at, rest := atFlag(rest)
+		if len(rest) != 2 {
+			return errors.New(usage)
+		}
+		return recordQuality(rest[0], rest[1], at, out)
+	}
+	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
+}
+
+// atFlag takes "-at <tag>" or "--at <tag>" from the front of args. An
+// empty tag, as make passes when AT is unset, means none.
+func atFlag(args []string) (string, []string) {
+	if len(args) >= 2 && (args[0] == "-at" || args[0] == "--at") {
+		return args[1], args[2:]
+	}
+	return "", args
+}
+
+// skillSource is the SKILL.md being measured and the version it records.
+type skillSource struct {
+	name    string
+	dir     string
+	content []byte
+	version string
+}
+
+// loadSkill reads the SKILL.md of skillDir from the working tree, or from
+// tag when it is set. A tag may be given as v1.0.0 or in full, as
+// skills/<name>/v1.0.0. The version comes from the frontmatter, or from
+// the tag.
+func loadSkill(skillDir, tag string) (skillSource, error) {
+	skillDir = filepath.Clean(skillDir)
+	name := filepath.Base(skillDir)
+	if filepath.Dir(skillDir) != "skills" || name == "" {
+		return skillSource{}, fmt.Errorf("%s: not a skill folder, want skills/<name>", skillDir)
+	}
+	src := skillSource{name: name, dir: skillDir}
+
+	if tag == "" {
+		data, err := os.ReadFile(filepath.Join(skillDir, "SKILL.md"))
+		if err != nil {
+			return skillSource{}, err
+		}
+		src.content = data
+		src.version = measurements.FrontmatterVersion(data)
+		if src.version == "" {
+			return skillSource{}, fmt.Errorf("%s/SKILL.md: no metadata.version in the frontmatter", skillDir)
+		}
+		return src, nil
+	}
+
+	if !strings.Contains(tag, "/") {
+		tag = "skills/" + name + "/" + tag
+	}
+	if !strings.HasPrefix(tag, "skills/"+name+"/v") {
+		return skillSource{}, fmt.Errorf("tag %s is not a tag of %s", tag, name)
+	}
+	data, err := exec.Command("git", "show", tag+":skills/"+name+"/SKILL.md").Output()
+	if err != nil {
+		return skillSource{}, fmt.Errorf("reading SKILL.md at %s: %w", tag, err)
+	}
+	src.content = data
+	src.version = strings.TrimPrefix(tag, "skills/"+name+"/v")
+	return src, nil
+}
+
+// writeFile writes v as a new measurement file of kind for the skill and
+// returns its path.
+func writeFile(skillDir, kind string, v any) (string, error) {
+	dir := filepath.Join(skillDir, "evals", kind)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	data, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, measurements.FileName(now()))
+	if _, err := os.Stat(path); err == nil {
+		return "", fmt.Errorf("%s already exists", path)
+	}
+	return path, os.WriteFile(path, append(data, '\n'), 0o644)
+}
