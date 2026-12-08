@@ -10,7 +10,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 ## Tasks
 
 ### 1. Measurement files package
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One package reads quality and token files and picks the
   one that counts for a version
 - **Boundary**: `internal/measurements/` (new). It has:
@@ -166,7 +166,8 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   - The review workflow records the score with `make quality`
 
 ### 10. Token files for the released skills
-- **Status**: Pending
+- **Status**: Deferred. The user chose on 2026-12-08 to build only the
+  framework in this branch and run no counts yet
 - **Goal**: Every released skill has counts for its current version
 - **Boundary**: `skills/*/evals/tokens/` (new files only)
 - **Depends**: 4
