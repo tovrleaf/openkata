@@ -72,9 +72,6 @@ templ SkillDetailPage(skill ArtifactDetail) {
 				if skill.Description != "" {
 					<p class="detail-description">{ skill.Description }</p>
 				}
-				if skill.Tokens != nil {
-					@SkillTokens(*skill.Tokens)
-				}
 				if skill.Docs != "" {
 					<div class="detail-docs">
 						@templ.Raw(skill.Docs)
@@ -102,7 +99,7 @@ templ SkillDetailPage(skill ArtifactDetail) {
 				}
 			</section>
 
-			if len(skill.Models) > 0 || skill.TesslScore > 0 {
+			if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
 				<section class="tab-panel" id="panel-benchmarks">
 					if skill.TesslScore > 0 {
 						<div class="benchmark-tessl">
@@ -129,6 +126,9 @@ templ SkillDetailPage(skill ArtifactDetail) {
 								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-tessl-link">View on Tessl Registry →</a>
 							}
 						</div>
+					}
+					if skill.Tokens != nil {
+						@SkillTokens(*skill.Tokens)
 					}
 					if len(skill.Models) > 0 {
 						<div class="benchmark-effectiveness">
@@ -197,19 +197,28 @@ templ SkillDetailPage(skill ArtifactDetail) {
 	}
 }
 
-// SkillTokens shows what a skill costs in tokens, and which model counted
-// them. Above TokenWarnAbove the activation count is a warning.
+// SkillTokens is the token cost table of the Benchmarks tab. Above
+// TokenWarnAbove the activation count is a warning.
 templ SkillTokens(t TokenCount) {
-	<p class="detail-tokens">
-		if t.Activation > TokenWarnAbove {
-			<span class="detail-tokens-count detail-tokens-count--warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md">
-				<span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) } tokens on activation
-			</span>
-		} else {
-			<span class="detail-tokens-count">{ FormatTokens(t.Activation) } tokens on activation</span>
-		}
-		<span class="artifact-sep">|</span>
-		<span class="detail-tokens-count">~{ FormatTokens(t.Startup) } tokens at startup</span>
-		<span class="detail-tokens-note">Counted with { TokenModelLabel(t.Model) }. Other files in the skill are read only when needed.</span>
-	</p>
+	<div class="benchmark-tokens">
+		<h3>Token Cost</h3>
+		<table class="benchmark-table">
+			<thead><tr><th>When</th><th>Tokens</th></tr></thead>
+			<tbody>
+				<tr>
+					<td>At startup</td>
+					<td>~{ FormatTokens(t.Startup) }</td>
+				</tr>
+				<tr>
+					<td>On activation</td>
+					if t.Activation > TokenWarnAbove {
+						<td class="benchmark-tokens-warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md"><span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) }</td>
+					} else {
+						<td>{ FormatTokens(t.Activation) }</td>
+					}
+				</tr>
+			</tbody>
+		</table>
+		<p class="benchmark-tessl-desc">Counted with { TokenModelLabel(t.Model) }. Startup is the name and description, which the agent sees in every session. Activation is the whole SKILL.md, read when the skill is used. Other files in the skill are read only when needed.</p>
+	</div>
 }

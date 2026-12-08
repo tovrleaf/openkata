@@ -154,7 +154,7 @@ func SkillTabs(skill ArtifactDetail) []TabDef {
 		tabs = append(tabs, TabDef{"rationale", "Rationale"})
 	}
 	tabs = append(tabs, TabDef{"changelog", "Changelog"})
-	if len(skill.Models) > 0 || skill.TesslScore > 0 {
+	if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
 		tabs = append(tabs, TabDef{"benchmarks", "Benchmarks"})
 	}
 	if skill.Acknowledgments != "" {

@@ -1422,6 +1422,7 @@ section {
 }
 
 .benchmark-tessl,
+.benchmark-tokens,
 .benchmark-effectiveness,
 .benchmark-scenarios {
   margin-bottom: 2.5rem;
@@ -1533,21 +1534,8 @@ section {
 }
 
 .artifact-tokens--warn,
-.detail-tokens-count--warn {
+.benchmark-tokens-warn {
   color: var(--color-red);
-}
-
-.detail-tokens {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  color: var(--color-ink-muted);
-  margin-bottom: var(--space-md);
-}
-
-.detail-tokens-note {
-  display: block;
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
 }
 
 .artifact-score-icon {

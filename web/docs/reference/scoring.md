@@ -114,9 +114,9 @@ larger activation count as a warning.
 
 ## Where the scores are shown
 
-Both scores appear only for skills that have them. A skill without
-evals or without a review shows no scores, and a skill with
-neither has no Benchmarks tab.
+Each figure appears only for skills that have it. A skill with no
+eval results, no review score and no token count has no Benchmarks
+tab.
 
 - **On the listing**, a skill with a token count shows its
   activation count, such as `1.9k tok`. A skill with eval results
@@ -124,11 +124,11 @@ neither has no Benchmarks tab.
   effectiveness and the model that earned it, for example `96%`
   with a model name. If two models tie, one of them is named.
   Expanding the entry lists the score of every model.
-- **On the skill's page**, the Overview tab shows the activation
-  and startup tokens, and the model that counted them. The
-  Benchmarks tab holds:
+- **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published
+  - the **Token Cost** table, with the startup and activation
+    counts and the model that counted them
   - the **Effectiveness** table, one row for each model
   - the **Scenarios** for each model, with each scenario's score
     and description. A bar shows the score: green from 95%, yellow

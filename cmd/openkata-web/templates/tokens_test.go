@@ -37,26 +37,36 @@ func renderDetail(t *testing.T, skill ArtifactDetail) string {
 }
 
 func TestSkillDetailTokens(t *testing.T) {
+	// A count alone is enough for a Benchmarks tab.
 	got := renderDetail(t, ArtifactDetail{Name: "s", Version: "1.0.0", Tokens: &TokenCount{Startup: 140, Activation: 1900, Model: "claude-sonnet-5-5"}})
+	panel := got[strings.Index(got, `id="panel-benchmarks"`):]
 	for _, want := range []string{
-		"1.9k tokens on activation",
-		"~140 tokens at startup",
-		"Counted with Sonnet 5.5. Other files in the skill are read only when needed.",
+		"<h3>Token Cost</h3>",
+		"<td>At startup</td><td>~140</td>",
+		"<td>On activation</td><td>1.9k</td>",
+		"Counted with Sonnet 5.5.",
+		"Other files in the skill are read only when needed.",
 	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("page lacks %q", want)
+		if !strings.Contains(panel, want) {
+			t.Errorf("Benchmarks tab lacks %q", want)
 		}
 	}
-	if strings.Contains(got, "detail-tokens-count--warn") {
+	if !strings.Contains(got, `aria-controls="panel-benchmarks"`) && !strings.Contains(got, `data-tab="benchmarks"`) && !strings.Contains(got, ">Benchmarks<") {
+		t.Error("no Benchmarks tab button")
+	}
+	if strings.Contains(got, "benchmark-tokens-warn") {
 		t.Error("1,900 tokens shown as a warning")
+	}
+	if i := strings.Index(got, `id="panel-overview"`); strings.Contains(got[i:strings.Index(got, `id="panel-files"`)], "Token Cost") {
+		t.Error("token cost is on the Overview tab")
 	}
 
 	got = renderDetail(t, ArtifactDetail{Name: "s", Version: "1.0.0", Tokens: &TokenCount{Startup: 200, Activation: 5001, Model: "claude-sonnet-5-5"}})
-	if !strings.Contains(got, "detail-tokens-count--warn") || !strings.Contains(got, "Warning: </span>5.0k tokens on activation") {
+	if !strings.Contains(got, "benchmark-tokens-warn") || !strings.Contains(got, "Warning: </span>5.0k</td>") {
 		t.Error("5,001 tokens not shown as a warning")
 	}
 
-	if got := renderDetail(t, ArtifactDetail{Name: "s", Version: "1.0.0"}); strings.Contains(got, "detail-tokens") {
-		t.Error("a skill with no count shows one")
+	if got := renderDetail(t, ArtifactDetail{Name: "s", Version: "1.0.0"}); strings.Contains(got, "Token Cost") || strings.Contains(got, `id="panel-benchmarks"`) {
+		t.Error("a skill with no count shows token cost or a Benchmarks tab")
 	}
 }
