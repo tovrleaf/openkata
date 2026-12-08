@@ -21,7 +21,7 @@ import (
 var (
 	local   = flag.Bool("local", false, "Read from local filesystem instead of S3")
 	output  = flag.String("out", "", "Output path (default: /tmp/versions.json, or web/static/versions.json with --local)")
-	reports = flag.String("reports", "", "A checkout of main to read eval reports from, besides the bucket")
+	reports = flag.String("reports", "", "A checkout of main to read measurements from: eval reports, quality scores and token counts")
 )
 
 func main() {

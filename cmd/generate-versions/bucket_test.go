@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -23,11 +22,10 @@ import (
 
 // fakeBucket is an in-memory bucket.
 type fakeBucket struct {
-	objects  map[string]string
-	pageSize int              // keys per page for listings without a delimiter, 0 for one page
-	listErr  map[string]error // prefix to the error its listing returns
-	getErr   map[string]error // key to the error reading it returns
-	gets     []string         // every key that was read
+	objects map[string]string
+	listErr map[string]error // prefix to the error its listing returns
+	getErr  map[string]error // key to the error reading it returns
+	gets    []string         // every key that was read
 }
 
 func (f *fakeBucket) GetObject(ctx context.Context, in *s3.GetObjectInput, opts ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
@@ -74,21 +72,9 @@ func (f *fakeBucket) ListObjectsV2(ctx context.Context, in *s3.ListObjectsV2Inpu
 		return out, nil
 	}
 
-	start := 0
-	if in.ContinuationToken != nil {
-		start, _ = strconv.Atoi(*in.ContinuationToken)
-	}
-	end := len(keys)
-	if f.pageSize > 0 && start+f.pageSize < end {
-		end = start + f.pageSize
-	}
 	out := &s3.ListObjectsV2Output{}
-	for _, k := range keys[start:end] {
+	for _, k := range keys {
 		out.Contents = append(out.Contents, types.Object{Key: aws.String(k)})
-	}
-	if end < len(keys) {
-		out.IsTruncated = aws.Bool(true)
-		out.NextContinuationToken = aws.String(strconv.Itoa(end))
 	}
 	return out, nil
 }
@@ -108,14 +94,13 @@ func skillMD(name, desc, tags string) string {
 func testBucket() *fakeBucket {
 	return &fakeBucket{objects: map[string]string{
 		// alpha: 1.10.0 is newer than 1.9.0 although it sorts first as text.
-		"skills/alpha/1.9.0/SKILL.md":                                 skillMD("alpha", "Old alpha.", "category:old"),
-		"skills/alpha/1.9.0/evals/results/m1/2026-05-01T100000.json":  report("1.9.0", "Model one", 50),
-		"skills/alpha/1.10.0/SKILL.md":                                skillMD("alpha", "Alpha does things.", "category:review, tool:git"),
-		"skills/alpha/1.10.0/.tessl-plugin/plugin.json":               `{"score": 11, "private": false}`,
-		"skills/alpha/1.10.0/evals/results/m1/2026-06-01T100000.json": report("1.10.0", "Model one", 90),
-		"skills/alpha/1.10.0/evals/results/m1/2026-06-09T100000.json": report("1.10.0", "Model one", 92.4),
-		"skills/alpha/1.10.0/evals/results/m2/2026-06-02T100000.json": report("1.9.0", "Model two", 80),
-		"skills/alpha/1.10.0/evals/results/README.md":                 "not a report",
+		"skills/alpha/1.9.0/SKILL.md":                                skillMD("alpha", "Old alpha.", "category:old"),
+		"skills/alpha/1.9.0/evals/results/m1/2026-05-01T100000.json": report("1.9.0", "Model one", 1),
+		"skills/alpha/1.10.0/SKILL.md":                               skillMD("alpha", "Alpha does things.", "category:review, tool:git"),
+		"skills/alpha/1.10.0/.tessl-plugin/plugin.json":              `{"score": 11, "private": false}`,
+		// Reports in the bucket are never read: they come from main.
+		"skills/alpha/1.10.0/evals/results/m1/2026-12-01T100000.json": report("1.10.0", "Model one", 1),
+		"skills/alpha/1.10.0/evals/results/m9/2026-12-01T100000.json": report("1.10.0", "Model nine", 1),
 		// beta has no tessl file and no evals.
 		"skills/beta/1.0.0/SKILL.md": "# beta\n",
 		// gamma has a zero score, delta a private plugin. A score in the
@@ -214,75 +199,13 @@ func TestBuildIndexFromBucket(t *testing.T) {
 	})
 }
 
-func TestBuildIndexFromBucketReadsOnlyWhatItNeeds(t *testing.T) {
+func TestBuildIndexFromBucketReadsNoMeasurementFromBucket(t *testing.T) {
 	b := testBucket()
 	mustBuildIndex(t, b)
-
-	reports := map[string]bool{}
 	for _, k := range b.gets {
-		if strings.Contains(k, "/evals/results/") {
-			reports[k] = true
+		if strings.Contains(k, "/evals/") {
+			t.Errorf("read %s from the bucket, want no measurement read from it", k)
 		}
-	}
-	want := map[string]bool{
-		"skills/alpha/1.10.0/evals/results/m1/2026-06-09T100000.json": true,
-		"skills/alpha/1.10.0/evals/results/m2/2026-06-02T100000.json": true,
-	}
-	if len(reports) != len(want) {
-		t.Errorf("reports read = %v, want only the newest of each model in the newest version: %v", reports, want)
-	}
-	for k := range want {
-		if !reports[k] {
-			t.Errorf("report %s was not read", k)
-		}
-	}
-}
-
-func TestBuildIndexFromBucketFollowsPages(t *testing.T) {
-	b := testBucket()
-	b.pageSize = 1
-	idx := mustBuildIndex(t, b)
-	if got := idx.Skills["alpha"].Models["m1"].Effectiveness; got != 92 {
-		t.Errorf("Skills[alpha].Models[m1].Effectiveness = %d with one key per page, want 92", got)
-	}
-}
-
-func TestBuildIndexFromBucketSurvivesFailures(t *testing.T) {
-	tests := []struct {
-		name  string
-		setup func(*fakeBucket)
-		check func(*testing.T, *fakeBucket)
-	}{
-		{
-			name: "listing the reports fails",
-			setup: func(b *fakeBucket) {
-				b.listErr = map[string]error{"skills/alpha/1.10.0/evals/results/": errors.New("boom")}
-			},
-		},
-		{
-			name: "reading the newest report fails",
-			setup: func(b *fakeBucket) {
-				b.getErr = map[string]error{"skills/alpha/1.10.0/evals/results/m1/2026-06-09T100000.json": errors.New("boom")}
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			b := testBucket()
-			tt.setup(b)
-			idx := mustBuildIndex(t, b)
-
-			a, ok := idx.Skills["alpha"]
-			if !ok || a.Version != "1.10.0" || a.TesslScore != 97 {
-				t.Fatalf("Skills[alpha] = %+v, want it indexed with its version and score", a)
-			}
-			if _, has := a.Models["m1"]; has {
-				t.Errorf("Skills[alpha].Models = %v, want no m1 when its report cannot be read", a.Models)
-			}
-			if idx.Skills["delta"].TesslScore != 88 || idx.Rules["rule-a"].Version != "2.0.0" {
-				t.Errorf("other artifacts were affected: delta %+v, rule %+v", idx.Skills["delta"], idx.Rules["rule-a"])
-			}
-		})
 	}
 }
 
@@ -325,6 +248,12 @@ func testMain(t *testing.T) string {
 		"skills/delta/evals/tokens/2026-06-01T100000.json": `{"skill_version":"1.0.0","startup":1,"activation":2,"model":"m"}`,
 		// Rules never get measurements.
 		"rules/rule-a/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":99}`,
+		"rules/rule-a/evals/results/m1/x.json":              report("2.0.0", "Model one", 70),
+		// Eval reports.
+		"skills/alpha/evals/results/m1/2026-06-01T100000.json": report("1.10.0", "Model one", 90),
+		"skills/alpha/evals/results/m1/2026-06-09T100000.json": report("1.10.0", "Model one", 92.4),
+		"skills/alpha/evals/results/m2/2026-06-02T100000.json": report("1.9.0", "Model two", 80),
+		"skills/alpha/evals/results/README.md":                 "not a report",
 	})
 	return dir
 }
@@ -381,7 +310,7 @@ func writeReports(t *testing.T, dir string, reports map[string]string) {
 }
 
 func TestBuildIndexFromBucketReadsReportsFromMain(t *testing.T) {
-	main := t.TempDir()
+	main := testMain(t)
 	writeReports(t, main, map[string]string{
 		// m3 was committed after alpha's tag, for the current version.
 		"skills/alpha/evals/results/m3/2026-07-01T100000.json": report("1.10.0", "Model three", 88),
@@ -389,7 +318,7 @@ func TestBuildIndexFromBucketReadsReportsFromMain(t *testing.T) {
 		"skills/alpha/evals/results/m1/2026-07-02T100000.json": report("1.10.0", "Model one", 95),
 		// m4 was run against an older version, so it never shows.
 		"skills/alpha/evals/results/m4/2026-07-03T100000.json": report("1.9.0", "Model four", 70),
-		// beta has no reports in the bucket, only on main.
+		// beta has reports only on main.
 		"skills/beta/evals/results/m1/2026-07-01T100000.json": report("1.0.0", "Model one", 60),
 		// A skill that is not in the bucket is not indexed.
 		"skills/unreleased/evals/results/m1/2026-07-01T100000.json": report("0.1.0", "Model one", 50),
@@ -418,32 +347,11 @@ func TestBuildIndexFromBucketReadsReportsFromMain(t *testing.T) {
 	}
 }
 
-func TestBuildIndexFromBucketKeepsNewerBucketReport(t *testing.T) {
-	main := t.TempDir()
-	writeReports(t, main, map[string]string{
-		"skills/alpha/evals/results/m1/2026-05-01T100000.json": report("1.10.0", "Model one", 10),
-	})
-	idx, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket", main)
-	if err != nil {
-		t.Fatalf("buildIndexFromBucket() error = %v", err)
-	}
-	if got := idx.Skills["alpha"].Models["m1"].Effectiveness; got != 92 {
-		t.Errorf("Models[m1].Effectiveness = %d, want 92 from the bucket's newer report", got)
-	}
-}
-
-// Local mode reads the working tree, and the bucket build reads the bucket
-// and main. With the same reports in both, they give the same models.
+// Local mode reads the working tree, and the bucket build reads main. With
+// the same files, they give the same models.
 func TestLocalAndBucketAgree(t *testing.T) {
-	b := testBucket()
-	main := t.TempDir()
-	for k, v := range b.objects {
-		if rest, ok := strings.CutPrefix(k, "skills/alpha/1.10.0/evals/results/"); ok {
-			writeReports(t, main, map[string]string{"skills/alpha/evals/results/" + rest: v})
-		}
-	}
-
-	idx, err := buildIndexFromBucket(context.Background(), b, "bucket", main)
+	main := testMain(t)
+	idx, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket", main)
 	if err != nil {
 		t.Fatalf("buildIndexFromBucket() error = %v", err)
 	}

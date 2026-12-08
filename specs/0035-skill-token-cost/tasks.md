@@ -120,7 +120,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./cmd/generate-versions/... ./internal/...`
 
 ### 7. Index reads eval reports only from `main`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: No measurement is read from the bucket
 - **Boundary**: `cmd/generate-versions/bucket.go`
   (`readEvalReports` removed), its tests, the `-reports` help text,
@@ -220,3 +220,24 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Done when**: `go run ./cmd/changelog check` passes
 
 ## Progress Log
+
+### 2026-12-08: Tasks 1–7
+
+Task 10 is deferred: the user chose to build only the framework in
+this branch, with no model calls. The clear-writing check of
+`make tokens` against the counts of 2026-12-07 waits for it too.
+
+Task 2 changed two cases of `internal/evalresults`. A newer report
+for another version no longer hides a report for the version. Nor
+does a newest report that does not parse.
+
+`make tokens` cannot use `claude --bare`, which refuses the OAuth
+login of the Team plan. It runs from an empty folder with a fixed
+system prompt. Tools, slash commands and MCP servers are off. It
+checks that two overhead calls agree.
+
+Task 7: the latest tag of each skill holds 3 reports, and all 3 are
+on `origin/main` with the same content. With the bucket read removed,
+`make versions` gives the same eval models for all 15 skills as the
+live `versions.json` of 2026-12-08. `evalresults.Newest` had no
+callers left and was removed.

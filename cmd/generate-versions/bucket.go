@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -25,19 +24,16 @@ type bucketAPI interface {
 
 // buildIndexFromBucket builds the index from what is published in the
 // bucket: for each artifact its newest version folder, with the description
-// and tags from its main file and, for a skill, the eval results read from
-// that version's own files.
+// and tags from its main file.
 //
-// When reportsDir is set, it is a checkout of main. A skill's quality score
-// and token counts are read from reportsDir/skills/<name>/evals only, and
-// its reports are also read from reportsDir/skills/<name>/evals/results. Then a report
-// committed after a skill's tag counts too. The rules of evalresults apply
-// to both sets together, so the newest report of a model counts, wherever
-// it was read from.
+// The measurements of a skill version, its eval reports, quality score and
+// token counts, are read only from mainDir, a checkout of main, under
+// skills/<name>/evals. The bucket holds what is installed, and never a
+// measurement. Then a measurement committed after a skill's tag counts,
+// with no release. Without mainDir there are no measurements.
 //
 // A failed listing is an error, since it would leave out whole artifacts.
-// Eval reports that cannot be read are left out and reported on stderr.
-func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, reportsDir string) (*versionindex.Index, error) {
+func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, mainDir string) (*versionindex.Index, error) {
 	versions := versionindex.New()
 
 	for _, artifactType := range []string{"skills", "rules", "profiles"} {
@@ -75,13 +71,11 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, reports
 
 			switch artifactType {
 			case "skills":
-				files := readEvalReports(ctx, client, bucket, versionPrefix)
-				if reportsDir != "" {
-					skillDir := filepath.Join(reportsDir, "skills", name)
-					files = append(files, readReportFiles(skillDir)...)
+				if mainDir != "" {
+					skillDir := filepath.Join(mainDir, "skills", name)
+					info.Models = evalresults.ForVersion(readReportFiles(skillDir), latest)
 					addMeasurements(&info, skillDir, readPublic(ctx, client, bucket, versionPrefix))
 				}
-				info.Models = evalresults.ForVersion(files, latest)
 				versions.Skills[name] = info
 			case "rules":
 				versions.Rules[name] = info
@@ -104,38 +98,6 @@ func readPublic(ctx context.Context, client bucketAPI, bucket, versionPrefix str
 	return isPublic(data)
 }
 
-// readEvalReports returns the eval reports in the version's own
-// evals/results folder. Only the newest report of each model is
-// downloaded, since evalresults ignores the others.
-//
-// A report that cannot be downloaded is skipped. Then an older report of
-// that model on main can count. It was still run against the current
-// version, so it is a real result, only not the newest one.
-func readEvalReports(ctx context.Context, client bucketAPI, bucket, versionPrefix string) []evalresults.File {
-	resultsPrefix := versionPrefix + "evals/results/"
-	keys, err := listKeys(ctx, client, bucket, resultsPrefix)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "listing eval results under %s: %v\n", resultsPrefix, err)
-		return nil
-	}
-
-	paths := make([]string, 0, len(keys))
-	for _, k := range keys {
-		paths = append(paths, strings.TrimPrefix(k, resultsPrefix))
-	}
-
-	var files []evalresults.File
-	for _, rel := range evalresults.Newest(paths) {
-		data, err := getObject(ctx, client, bucket, resultsPrefix+rel)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "reading eval report %s%s: %v\n", resultsPrefix, rel, err)
-			continue
-		}
-		files = append(files, evalresults.File{Path: rel, Data: data})
-	}
-	return files
-}
-
 // listPrefixes returns the names of the folders directly under prefix.
 func listPrefixes(ctx context.Context, client bucketAPI, bucket, prefix string) ([]string, error) {
 	resp, err := client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
@@ -156,30 +118,6 @@ func listPrefixes(ctx context.Context, client bucketAPI, bucket, prefix string) 
 		}
 	}
 	return names, nil
-}
-
-// listKeys returns every key under prefix, following the pages of the
-// listing.
-func listKeys(ctx context.Context, client bucketAPI, bucket, prefix string) ([]string, error) {
-	var keys []string
-	var token *string
-	for {
-		resp, err := client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{
-			Bucket:            &bucket,
-			Prefix:            &prefix,
-			ContinuationToken: token,
-		})
-		if err != nil {
-			return nil, err
-		}
-		for _, o := range resp.Contents {
-			keys = append(keys, *o.Key)
-		}
-		if !aws.ToBool(resp.IsTruncated) || resp.NextContinuationToken == nil {
-			return keys, nil
-		}
-		token = resp.NextContinuationToken
-	}
 }
 
 func getObject(ctx context.Context, client bucketAPI, bucket, key string) ([]byte, error) {

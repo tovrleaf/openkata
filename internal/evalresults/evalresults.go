@@ -90,26 +90,6 @@ func toModel(r report) versionindex.Model {
 	return m
 }
 
-// Newest returns, for each model, the path of its newest report, sorted. Paths that are not "<model>/<name>.json" are ignored.
-func Newest(paths []string) []string {
-	newest := map[string]string{}
-	for _, p := range paths {
-		model, name, ok := split(p)
-		if !ok {
-			continue
-		}
-		if cur, seen := newest[model]; !seen || name > fileName(cur) {
-			newest[model] = p
-		}
-	}
-	out := make([]string, 0, len(newest))
-	for _, p := range newest {
-		out = append(out, p)
-	}
-	sort.Strings(out)
-	return out
-}
-
 // split separates "<model>/<name>.json" into its model and file name.
 func split(p string) (model, name string, ok bool) {
 	p = path.Clean(strings.ReplaceAll(p, "\\", "/"))
