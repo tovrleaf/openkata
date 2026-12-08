@@ -1,0 +1,8 @@
+{
+  "skill_version": "1.0.1",
+  "startup": 119,
+  "activation": 1596,
+  "model": "claude-sonnet-5-5",
+  "claude_code_version": "2.1.337",
+  "skill_sha256": "9d609b1fed51f884438ea398327d8224ce6e23fcf5974fbbccbe6aa0a7f83137"
+}

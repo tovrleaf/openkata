@@ -166,8 +166,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   - The review workflow records the score with `make quality`
 
 ### 10. Token files for the released skills
-- **Status**: Deferred. The user chose on 2026-12-08 to build only the
-  framework in this branch and run no counts yet
+- **Status**: Done
 - **Goal**: Every released skill has counts for its current version
 - **Boundary**: `skills/*/evals/tokens/` (new files only)
 - **Depends**: 4
@@ -275,3 +274,25 @@ changes nothing, `go vet` and `go test ./...` pass, the README badges
 are current, and `go run ./cmd/measure check` finds no pending
 release. Next: `/validate-spec` in a fresh session. Task 10 and the
 clear-writing count stay open until the user asks for a run.
+
+### 2026-12-08: Validation fixes and task 10
+
+The first validation found that the release check skipped every
+release. A release is tagged on its branch and pushed before the
+merge, so the pull request build already sees the tag. The check now
+takes `-base`, and CI passes `HEAD^1`, which is `main`. The tag of
+commit-conventions 1.4.0 points at `ace2483`, which never reached
+`main`, so that skill stays checked.
+
+Measuring a SKILL.md that changed since the tag its version names is
+now an error. With no skill named, `make tokens` counts the released
+text. create-evals and critical-thinking were counted this way, and
+their hashes match their tags.
+
+The user asked for the counts. The counts for clear-writing were 146
+tokens at startup and 2,003 on activation. Two runs with Claude Code
+2.1.337 gave the same. On 2026-12-07 it gave 138 for the description and 1,800
+for the body. The 8 extra startup tokens are the `name:` and
+`description:` lines. The activation count also holds the
+frontmatter, so the two cannot be compared within 5%. No skill is
+above 5,000 activation tokens.
