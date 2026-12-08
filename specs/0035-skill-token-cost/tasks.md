@@ -151,7 +151,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
     for create-evals
 
 ### 9. Remove `score` from `plugin.json`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The quality file is the only copy of the score
 - **Boundary**: `skills/*/.tessl-plugin/plugin.json`,
   `scripts/list-skills.sh`, `.agents/skills/openkata-review-skill/`,
