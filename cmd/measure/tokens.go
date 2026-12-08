@@ -99,6 +99,10 @@ func uncounted(dir string) ([]skillSource, error) {
 		if errors.As(err, &changed) {
 			src, err = loadSkill(filepath.Dir(p), changed.tag)
 		}
+		if errors.Is(err, errNoVersion) {
+			fmt.Fprintf(os.Stderr, "skipped: %v\n", err)
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}

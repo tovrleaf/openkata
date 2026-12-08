@@ -104,7 +104,7 @@ func loadSkill(skillDir, tag string) (skillSource, error) {
 		src.content = data
 		src.version = measurements.FrontmatterVersion(data)
 		if src.version == "" {
-			return skillSource{}, fmt.Errorf("%s/SKILL.md: no metadata.version in the frontmatter", skillDir)
+			return skillSource{}, fmt.Errorf("%s/SKILL.md: %w", skillDir, errNoVersion)
 		}
 		// A file for a released version must measure the released text.
 		released := "skills/" + name + "/v" + src.version
@@ -130,6 +130,8 @@ func loadSkill(skillDir, tag string) (skillSource, error) {
 	src.version = strings.TrimPrefix(tag, "skills/"+name+"/v")
 	return src, nil
 }
+
+var errNoVersion = errors.New("no metadata.version in the frontmatter")
 
 // changedSinceTagError says that SKILL.md names a released version but
 // differs from that release.

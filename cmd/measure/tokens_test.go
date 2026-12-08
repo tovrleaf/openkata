@@ -193,3 +193,23 @@ func TestChangedSinceTag(t *testing.T) {
 		t.Errorf("second run: %v, %q", err, out.String())
 	}
 }
+
+func TestTokensAllSkipsSkillWithoutVersion(t *testing.T) {
+	repo(t)
+	fixClock(t)
+	installFake(t, "")
+	write(t, "skills/bare/SKILL.md", "---\nname: bare\ndescription: No version.\n---\n")
+	if err := run([]string{"tokens"}, &strings.Builder{}); err != nil {
+		t.Fatalf("one skill without a version stopped the run: %v", err)
+	}
+	if n := len(measurements.ReadDir("skills/demo", measurements.TokensDir)); n != 1 {
+		t.Errorf("demo has %d token files, want 1", n)
+	}
+	if n := len(measurements.ReadDir("skills/bare", measurements.TokensDir)); n != 0 {
+		t.Errorf("bare was counted without a version")
+	}
+	// Named, it is still an error.
+	if err := run([]string{"tokens", "skills/bare"}, &strings.Builder{}); err == nil {
+		t.Error("counting a named skill without a version succeeded")
+	}
+}
