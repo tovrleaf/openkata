@@ -48,8 +48,6 @@ for dir in .agents/skills/*/; do
     fi
   fi
 
-  version_num="${version#v}"
-
   changes=""
   if [[ -n "${tag}" ]]; then
     changes="$(git diff "${tag}" -- "${skill_dir}" ':!'"${skill_dir}"'/CHANGELOG.md' ':!'"${skill_dir}"'/evals' ':!'"${skill_dir}"'/tile.json' ':!'"${skill_dir}"'/.tesslignore' ':!'"${skill_dir}"'/.tessl-plugin' 2>/dev/null)"
@@ -83,7 +81,11 @@ for dir in .agents/skills/*/; do
       eval_indicator="\033[31m×\033[0m"
     fi
 
-    # Score from the newest quality file for the version
+    # Score from the newest quality file for the frontmatter version,
+    # which is the version being released when a release is pending
+    version_num="$(awk -F': *' 'NR == 1 { next } /^---$/ { exit }
+      /^  version:/ { gsub(/["'"'"']/, "", $2); print $2; exit }' \
+      "${skill_dir}/SKILL.md" 2>/dev/null || true)"
     score_val=""
     if [[ -n "${version_num}" && -d "${skill_dir}/evals/quality" ]]; then
       while IFS= read -r quality_file; do
