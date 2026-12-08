@@ -296,3 +296,12 @@ for the body. The 8 extra startup tokens are the `name:` and
 `description:` lines. The activation count also holds the
 frontmatter, so the two cannot be compared within 5%. No skill is
 above 5,000 activation tokens.
+
+### 2026-12-08: Second validation
+
+The second validation passed every requirement section and listed
+five minor issues. The user asked to fix all five. Three were spec
+wording, and the spec now matches the build. `make skills list`
+looks up the score of the frontmatter version. `make tokens` with no
+skill skips a skill without a version. A real run of `make tokens`
+with no skill found nothing to count and called no model.
