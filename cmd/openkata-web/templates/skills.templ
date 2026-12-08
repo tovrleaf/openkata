@@ -38,6 +38,12 @@ templ Skills(skills []SkillEntry) {
 											</span>
 											<span class="artifact-sep">|</span>
 										}
+										if s.Tokens != nil {
+											<span class={ "artifact-score", "artifact-tokens", templ.KV("artifact-tokens--warn", s.Tokens.Activation > TokenWarnAbove) } title={ fmt.Sprintf("%d tokens when the skill is used, counted with %s", s.Tokens.Activation, TokenModelLabel(s.Tokens.Model)) }>
+												<span class="visually-hidden">Tokens on activation: </span>{ FormatTokens(s.Tokens.Activation) } tok
+											</span>
+											<span class="artifact-sep">|</span>
+										}
 										if s.HasBenchmarks {
 											<span class="artifact-score artifact-effectiveness" title={ "Effectiveness with " + ModelLabel(s.Best) }>
 												if icon := ModelIcon(s.Best); icon != "" {

@@ -181,7 +181,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   about 30 calls. Ask before running it
 
 ### 11. Token counts on the site
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The skill page and `/skills/` show the counts
 - **Boundary**: `cmd/openkata-web/templates/types.go`,
   `skill_detail.templ`, `skills.templ`, `helpers.go`,
@@ -253,3 +253,14 @@ In local mode commit-conventions also gets `published: true`. Its
 working tree `plugin.json` is public, but the one in its tag is
 private. The bucket build reads the tag's file, so the live site
 does not change. This was so before this spec.
+
+### 2026-12-08: Tasks 9 and 11
+
+Task 11 was checked in a local server with sample counts for two
+skills. At 375 pixels the rows of `/skills/` were already wider than
+the screen, and the token count made them wider still. On phones the
+scores now take their own row under the tags, and it wraps. No row
+overflows now. This layout change goes beyond the spec.
+
+The token counts sit in the Overview tab of the skill page, under the
+description, since the header has no room for them on phones.

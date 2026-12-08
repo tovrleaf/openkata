@@ -72,6 +72,9 @@ templ SkillDetailPage(skill ArtifactDetail) {
 				if skill.Description != "" {
 					<p class="detail-description">{ skill.Description }</p>
 				}
+				if skill.Tokens != nil {
+					@SkillTokens(*skill.Tokens)
+				}
 				if skill.Docs != "" {
 					<div class="detail-docs">
 						@templ.Raw(skill.Docs)
@@ -192,4 +195,21 @@ templ SkillDetailPage(skill ArtifactDetail) {
 
 		@Footer()
 	}
+}
+
+// SkillTokens shows what a skill costs in tokens, and which model counted
+// them. Above TokenWarnAbove the activation count is a warning.
+templ SkillTokens(t TokenCount) {
+	<p class="detail-tokens">
+		if t.Activation > TokenWarnAbove {
+			<span class="detail-tokens-count detail-tokens-count--warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md">
+				<span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) } tokens on activation
+			</span>
+		} else {
+			<span class="detail-tokens-count">{ FormatTokens(t.Activation) } tokens on activation</span>
+		}
+		<span class="artifact-sep">|</span>
+		<span class="detail-tokens-count">~{ FormatTokens(t.Startup) } tokens at startup</span>
+		<span class="detail-tokens-note">Counted with { TokenModelLabel(t.Model) }. Other files in the skill are read only when needed.</span>
+	</p>
 }

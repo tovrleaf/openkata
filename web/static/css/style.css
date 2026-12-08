@@ -1280,10 +1280,14 @@ section {
     grid-row: 1;
   }
 
+  /* Its own row under the tags, so the scores never push the row past
+     the screen. */
   .artifact-summary-right {
-    grid-column: 3;
-    grid-row: 2;
-    align-self: start;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    flex-shrink: 1;
   }
 
   .artifact-sep {
@@ -1522,6 +1526,28 @@ section {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   color: var(--color-ink-muted);
+}
+
+.artifact-tokens {
+  white-space: nowrap;
+}
+
+.artifact-tokens--warn,
+.detail-tokens-count--warn {
+  color: var(--color-red);
+}
+
+.detail-tokens {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-ink-muted);
+  margin-bottom: var(--space-md);
+}
+
+.detail-tokens-note {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
 }
 
 .artifact-score-icon {

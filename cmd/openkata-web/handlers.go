@@ -403,6 +403,7 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 			Tags:        info.Tags,
 			Downloads:   counts[artifactType+"/"+name],
 			TesslScore:  info.TesslScore,
+			Tokens:      tokenCount(info.Tokens),
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
@@ -589,8 +590,8 @@ func versionsWith(listed []string, version string) []string {
 	return listed
 }
 
-// applyIndexScores sets the quality score, the published flag and the
-// benchmark models from the index entry. The index holds only the latest
+// applyIndexScores sets the quality score, the published flag, the
+// benchmark models and the token count from the index entry. The index holds only the latest
 // version of an artifact, so a page for any other version gets none of them:
 // a result must never be shown for a version it was not run against.
 func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifact) {
@@ -600,6 +601,16 @@ func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifa
 	detail.TesslScore = info.TesslScore
 	detail.Published = info.Published
 	detail.Models = benchmarkModels(info.Models)
+	detail.Tokens = tokenCount(info.Tokens)
+}
+
+// tokenCount converts the index's token count for the templates. None
+// stays none.
+func tokenCount(t *versionindex.Tokens) *templates.TokenCount {
+	if t == nil {
+		return nil
+	}
+	return &templates.TokenCount{Startup: t.Startup, Activation: t.Activation, Model: t.Model}
 }
 
 // benchmarkModels returns the models newest first, as newestModelFirst
