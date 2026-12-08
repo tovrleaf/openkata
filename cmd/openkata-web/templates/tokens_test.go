@@ -42,9 +42,9 @@ func TestSkillDetailTokens(t *testing.T) {
 	panel := got[strings.Index(got, `id="panel-benchmarks"`):]
 	for _, want := range []string{
 		"<h3>Token Cost</h3>",
-		"<th>Model</th><th>At startup</th><th>On activation</th>",
+		"<th>Model</th><th>Tokens</th>",
 		"claude-icon",
-		"Sonnet 5.5</span></td><td>~140</td><td>1.9k</td>",
+		"~140 at startup<br>1.9k on activation",
 		"Other files in the skill are read only when needed.",
 	} {
 		if !strings.Contains(panel, want) {
@@ -62,7 +62,7 @@ func TestSkillDetailTokens(t *testing.T) {
 	}
 
 	got = renderDetail(t, ArtifactDetail{Name: "s", Version: "1.0.0", Tokens: &TokenCount{Startup: 200, Activation: 5001, Model: "claude-sonnet-5-5"}})
-	if !strings.Contains(got, "benchmark-tokens-warn") || !strings.Contains(got, "Warning: </span>5.0k</td>") {
+	if !strings.Contains(got, "benchmark-tokens-warn") || !strings.Contains(got, "Warning: </span>5.0k</span> on activation") {
 		t.Error("5,001 tokens not shown as a warning")
 	}
 

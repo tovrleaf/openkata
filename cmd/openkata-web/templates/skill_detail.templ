@@ -127,9 +127,6 @@ templ SkillDetailPage(skill ArtifactDetail) {
 							}
 						</div>
 					}
-					if skill.Tokens != nil {
-						@SkillTokens(*skill.Tokens)
-					}
 					if len(skill.Models) > 0 {
 						<div class="benchmark-effectiveness">
 							<h3>Effectiveness</h3>
@@ -153,6 +150,11 @@ templ SkillDetailPage(skill ArtifactDetail) {
 							</table>
 							<p class="benchmark-effectiveness-desc">How well the skill performs across eval scenarios. The score is an average over runs with an LLM.</p>
 						</div>
+					}
+					if skill.Tokens != nil {
+						@SkillTokens(*skill.Tokens)
+					}
+					if len(skill.Models) > 0 {
 						<div class="benchmark-scenarios">
 							<h3>Scenarios</h3>
 							<div class="scenario-tabs" role="group" aria-label="Scenarios by model">
@@ -203,7 +205,7 @@ templ SkillTokens(t TokenCount) {
 	<div class="benchmark-tokens">
 		<h3>Token Cost</h3>
 		<table class="benchmark-table">
-			<thead><tr><th>Model</th><th>At startup</th><th>On activation</th></tr></thead>
+			<thead><tr><th>Model</th><th>Tokens</th></tr></thead>
 			<tbody>
 				<tr>
 					<td>
@@ -214,12 +216,15 @@ templ SkillTokens(t TokenCount) {
 							{ TokenModelLabel(t.Model) }
 						</span>
 					</td>
-					<td>~{ FormatTokens(t.Startup) }</td>
-					if t.Activation > TokenWarnAbove {
-						<td class="benchmark-tokens-warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md"><span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) }</td>
-					} else {
-						<td>{ FormatTokens(t.Activation) }</td>
-					}
+					<td>
+						~{ FormatTokens(t.Startup) } at startup<br/>
+						if t.Activation > TokenWarnAbove {
+							<span class="benchmark-tokens-warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md"><span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) }</span>
+						} else {
+							{ FormatTokens(t.Activation) }
+						}
+						on activation
+					</td>
 				</tr>
 			</tbody>
 		</table>

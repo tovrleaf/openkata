@@ -127,9 +127,9 @@ tab.
 - **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published
+  - the **Effectiveness** table, one row for each model
   - the **Token Cost** table, with the startup and activation
     counts and the model that counted them
-  - the **Effectiveness** table, one row for each model
   - the **Scenarios** for each model, with each scenario's score
     and description. A bar shows the score: green from 95%, yellow
     from 70% and red below that
