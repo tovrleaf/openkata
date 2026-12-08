@@ -127,6 +127,9 @@ templ SkillDetailPage(skill ArtifactDetail) {
 							}
 						</div>
 					}
+					if skill.Tokens != nil {
+						@SkillTokens(*skill.Tokens)
+					}
 					if len(skill.Models) > 0 {
 						<div class="benchmark-effectiveness">
 							<h3>Effectiveness</h3>
@@ -150,11 +153,6 @@ templ SkillDetailPage(skill ArtifactDetail) {
 							</table>
 							<p class="benchmark-effectiveness-desc">How well the skill performs across eval scenarios. The score is an average over runs with an LLM.</p>
 						</div>
-					}
-					if skill.Tokens != nil {
-						@SkillTokens(*skill.Tokens)
-					}
-					if len(skill.Models) > 0 {
 						<div class="benchmark-scenarios">
 							<h3>Scenarios</h3>
 							<div class="scenario-tabs" role="group" aria-label="Scenarios by model">
