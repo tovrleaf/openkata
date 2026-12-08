@@ -211,7 +211,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   covered, and the clear-writing check passes on the changed lines
 
 ### 13. Changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The release notes describe the change
 - **Boundary**: `.changes/0035-skill-token-cost.md`
 - **Key files**: `web/docs/contributing/conventions.md`
