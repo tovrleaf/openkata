@@ -38,48 +38,35 @@ type report struct {
 // ForVersion returns the effectiveness of a skill by model, keyed by the
 // model folder name, or nil when no report counts.
 //
-// For each model only the newest report is considered, the one whose file
-// name sorts last. It counts only if it parses and was run against
-// version. A newest report that does not count leaves the model out, even if
-// an older one would have matched, so a stale result is never shown. Files
+// For each model, the newest report that parses and was run against
+// version counts. Reports are ordered by file name, which is their time. A
+// newer report for another version, such as one for a release still to
+// come, does not hide it. This is the rule of internal/measurements. Files
 // that are not "<model>/<name>.json" are ignored.
 func ForVersion(files []File, version string) map[string]versionindex.Model {
+	// A path given twice is one report: the later copy wins.
 	byPath := map[string]File{}
-	paths := make([]string, 0, len(files))
 	for _, f := range files {
-		if _, seen := byPath[f.Path]; !seen {
-			paths = append(paths, f.Path)
-		}
 		byPath[f.Path] = f
 	}
-	newest := map[string]File{}
-	for _, p := range Newest(paths) {
-		model, _, _ := split(p)
-		newest[model] = byPath[p]
+	byModel := map[string][]File{}
+	for p, f := range byPath {
+		if model, _, ok := split(p); ok {
+			byModel[model] = append(byModel[model], f)
+		}
 	}
 
 	models := map[string]versionindex.Model{}
-	for model, f := range newest {
-		var r report
-		if err := json.Unmarshal(f.Data, &r); err != nil {
-			continue
+	for model, fs := range byModel {
+		sort.Slice(fs, func(i, j int) bool { return fileName(fs[i].Path) > fileName(fs[j].Path) })
+		for _, f := range fs {
+			var r report
+			if json.Unmarshal(f.Data, &r) != nil || r.SkillVersion != version {
+				continue
+			}
+			models[model] = toModel(r)
+			break
 		}
-		if r.SkillVersion != version {
-			continue
-		}
-		m := versionindex.Model{
-			Label:         r.Config.ModelLabel,
-			Effectiveness: round(r.OverallPercentage),
-		}
-		for _, s := range r.Scenarios {
-			m.Scenarios = append(m.Scenarios, versionindex.Scenario{
-				Name:        s.Name,
-				Description: s.Description,
-				Pass:        s.Pass,
-				Score:       round(s.Percentage),
-			})
-		}
-		models[model] = m
 	}
 	if len(models) == 0 {
 		return nil
@@ -87,9 +74,23 @@ func ForVersion(files []File, version string) map[string]versionindex.Model {
 	return models
 }
 
-// Newest returns, for each model, the path of its newest report, sorted. It
-// is the selection ForVersion makes, for callers that want to read only
-// those files. Paths that are not "<model>/<name>.json" are ignored.
+func toModel(r report) versionindex.Model {
+	m := versionindex.Model{
+		Label:         r.Config.ModelLabel,
+		Effectiveness: round(r.OverallPercentage),
+	}
+	for _, s := range r.Scenarios {
+		m.Scenarios = append(m.Scenarios, versionindex.Scenario{
+			Name:        s.Name,
+			Description: s.Description,
+			Pass:        s.Pass,
+			Score:       round(s.Percentage),
+		})
+	}
+	return m
+}
+
+// Newest returns, for each model, the path of its newest report, sorted. Paths that are not "<model>/<name>.json" are ignored.
 func Newest(paths []string) []string {
 	newest := map[string]string{}
 	for _, p := range paths {

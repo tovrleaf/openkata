@@ -32,7 +32,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./internal/measurements/...`
 
 ### 2. The same selection for eval reports
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Eval reports follow the rule of task 1: for each model,
   the newest report for the version counts
 - **Boundary**: `internal/evalresults/evalresults.go` and its test.

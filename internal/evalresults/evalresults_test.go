@@ -98,13 +98,13 @@ func TestForVersion(t *testing.T) {
 			want:    nil,
 		},
 		{
-			name: "a stale newest report hides the model even if an older one matches",
+			name: "a newer report for another version does not hide one for the version",
 			files: []File{
 				{Path: "m/2026-06-01T100000.json", Data: reportJSON("1.1.0", "M", 99)},
-				{Path: "m/2026-06-09T100000.json", Data: reportJSON("1.0.0", "M", 70)},
+				{Path: "m/2026-06-09T100000.json", Data: reportJSON("1.2.0", "M", 70)},
 			},
 			version: "1.1.0",
-			want:    nil,
+			want:    map[string]versionindex.Model{"m": {Label: "M", Effectiveness: 99}},
 		},
 		{
 			name: "one model can count while another does not",
@@ -116,13 +116,13 @@ func TestForVersion(t *testing.T) {
 			want:    map[string]versionindex.Model{"a": {Label: "A", Effectiveness: 90}},
 		},
 		{
-			name: "a malformed newest report leaves the model out",
+			name: "a malformed newest report is skipped",
 			files: []File{
 				{Path: "m/2026-06-01T100000.json", Data: reportJSON("1.0.0", "M", 99)},
 				{Path: "m/2026-06-09T100000.json", Data: []byte("not json")},
 			},
 			version: "1.0.0",
-			want:    nil,
+			want:    map[string]versionindex.Model{"m": {Label: "M", Effectiveness: 99}},
 		},
 		{
 			name: "files that are not model reports are ignored",
