@@ -9,5 +9,6 @@
   the site without a new release, as eval reports already do
 
 ### Fixed
-- create-evals shows its quality score
+- create-evals shows its quality score, and web-performance-audit its
+  effectiveness score
 - On phones, the skills list no longer runs wider than the screen
