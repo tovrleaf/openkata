@@ -264,3 +264,14 @@ overflows now. This layout change goes beyond the spec.
 
 The token counts sit in the Overview tab of the skill page, under the
 description, since the header has no room for them on phones.
+
+### 2026-12-08: Tasks 12 and 13
+
+The docs and the local release skill name `make quality` and
+`make tokens`. The section "Adding a report after the release" is now
+"Adding a measurement after the release", and the link from
+`evals.md` follows it. The pre-push checks pass: `templ generate`
+changes nothing, `go vet` and `go test ./...` pass, the README badges
+are current, and `go run ./cmd/measure check` finds no pending
+release. Next: `/validate-spec` in a fresh session. Task 10 and the
+clear-writing count stay open until the user asks for a run.
