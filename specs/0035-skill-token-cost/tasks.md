@@ -136,7 +136,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./cmd/generate-versions/...`
 
 ### 8. Quality files for the released skills
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every released skill keeps its quality score, and
   create-evals gets 97
 - **Boundary**: `skills/*/evals/quality/` (new files only)
@@ -241,3 +241,15 @@ on `origin/main` with the same content. With the bucket read removed,
 `make versions` gives the same eval models for all 15 skills as the
 live `versions.json` of 2026-12-08. `evalresults.Newest` had no
 callers left and was removed.
+
+### 2026-12-08: Task 8
+
+Each quality file was written with `measure quality -at <tag>`, from
+the score in the tag's `plugin.json`. The 97 of create-evals came from
+`4aa84ab`. Its SKILL.md there is the same as in the tag. `make versions` now gives every skill the score the live site
+shows, and 97 for create-evals.
+
+In local mode commit-conventions also gets `published: true`. Its
+working tree `plugin.json` is public, but the one in its tag is
+private. The bucket build reads the tag's file, so the live site
+does not change. This was so before this spec.
