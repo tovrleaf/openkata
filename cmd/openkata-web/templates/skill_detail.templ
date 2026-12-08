@@ -203,14 +203,18 @@ templ SkillTokens(t TokenCount) {
 	<div class="benchmark-tokens">
 		<h3>Token Cost</h3>
 		<table class="benchmark-table">
-			<thead><tr><th>When</th><th>Tokens</th></tr></thead>
+			<thead><tr><th>Model</th><th>At startup</th><th>On activation</th></tr></thead>
 			<tbody>
 				<tr>
-					<td>At startup</td>
+					<td>
+						<span class="benchmark-name">
+							if icon := ModelIcon(BenchmarkModel{ID: t.Model}); icon != "" {
+								<img class="benchmark-icon" src={ assets.URL(icon) } alt=""/>
+							}
+							{ TokenModelLabel(t.Model) }
+						</span>
+					</td>
 					<td>~{ FormatTokens(t.Startup) }</td>
-				</tr>
-				<tr>
-					<td>On activation</td>
 					if t.Activation > TokenWarnAbove {
 						<td class="benchmark-tokens-warn" title="Over the 5,000 tokens Anthropic suggests for a SKILL.md"><span aria-hidden="true">⚠ </span><span class="visually-hidden">Warning: </span>{ FormatTokens(t.Activation) }</td>
 					} else {
@@ -219,6 +223,6 @@ templ SkillTokens(t TokenCount) {
 				</tr>
 			</tbody>
 		</table>
-		<p class="benchmark-tessl-desc">Counted with { TokenModelLabel(t.Model) }. Startup is the name and description, which the agent sees in every session. Activation is the whole SKILL.md, read when the skill is used. Other files in the skill are read only when needed.</p>
+		<p class="benchmark-effectiveness-desc">Startup is the name and description, which the agent sees in every session. Activation is the whole SKILL.md, read when the skill is used. Other files in the skill are read only when needed.</p>
 	</div>
 }

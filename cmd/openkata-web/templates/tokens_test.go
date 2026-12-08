@@ -42,9 +42,9 @@ func TestSkillDetailTokens(t *testing.T) {
 	panel := got[strings.Index(got, `id="panel-benchmarks"`):]
 	for _, want := range []string{
 		"<h3>Token Cost</h3>",
-		"<td>At startup</td><td>~140</td>",
-		"<td>On activation</td><td>1.9k</td>",
-		"Counted with Sonnet 5.5.",
+		"<th>Model</th><th>At startup</th><th>On activation</th>",
+		"claude-icon",
+		"Sonnet 5.5</span></td><td>~140</td><td>1.9k</td>",
 		"Other files in the skill are read only when needed.",
 	} {
 		if !strings.Contains(panel, want) {
