@@ -100,3 +100,33 @@ func TestCheckTagNotInBase(t *testing.T) {
 		t.Error("-base without a value was accepted")
 	}
 }
+
+// An edit after a release's tag waits for the next release. The release
+// is measured as tagged, so the check must not ask for the edit.
+func TestCheckEditAfterTag(t *testing.T) {
+	repo(t)
+	fixClock(t)
+	installFake(t, "")
+	git(t, "branch", "base")
+	git(t, "add", ".")
+	git(t, "commit", "-q", "-m", "release")
+	git(t, "tag", "skills/demo/v1.1.0")
+	write(t, "skills/demo/SKILL.md", skillMD+"Fixed after the tag.\n")
+
+	// The commands refuse the edit and measure the tag instead.
+	for _, args := range [][]string{
+		{"quality", "-at", "v1.1.0", "skills/demo", "97"},
+		{"tokens", "-at", "v1.1.0", "skills/demo"},
+	} {
+		if err := run(args, &strings.Builder{}); err != nil {
+			t.Fatalf("run(%q): %v", args, err)
+		}
+	}
+	var out strings.Builder
+	if err := run([]string{"check", "-base", "base"}, &out); err != nil {
+		t.Fatalf("check failed after measuring the tag: %v", err)
+	}
+	if !strings.Contains(out.String(), "1 pending") {
+		t.Errorf("output %q", out.String())
+	}
+}

@@ -174,9 +174,9 @@ typical round for a skill is:
 
 The pull request build checks step 3. A release is pending when a
 skill's frontmatter version has no tag yet, or its tag is not in
-`main` yet. That version then needs
-a quality file and a token file. Both must hold the hash of the
-current `SKILL.md`.
+`main` yet. That version then needs a quality file and a token
+file. Both must hold the hash of the released `SKILL.md`: the tag's
+once the version is tagged, and the working tree's before.
 The check calls no model. A skill with no release pending is not
 checked, so edits between releases are measured at the next one.
 

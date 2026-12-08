@@ -125,9 +125,11 @@ Checked in the code on 2026-12-08:
   release is pending when the frontmatter version has no tag, or when
   its tag is not in `main` yet. A release is tagged on its branch and
   pushed before the merge, so the build usually sees the tag. It fails
-  when that version has no token file or no quality file, or when the
-  newest one's hash does not match the SKILL.md. The message names
-  the skill and the target to run
+  when that version has no token file or no quality file. It also
+  fails when the newest one's hash does not match the released
+  SKILL.md. That is the
+  tag's SKILL.md once the version is tagged, and the working tree's
+  before. The message names the skill and the target to run
 - A skill whose release is in `main` is not checked. Edits to `main`
   between releases are measured at the next release
 - A tag that never reached `main` keeps its skill checked. This was

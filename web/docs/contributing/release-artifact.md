@@ -92,9 +92,10 @@ major, as described in the versioning page.
    The pull request build checks this step, because the site shows
    only measurements of the released version. Until the release is
    in `main`, the build fails unless both files exist for that
-   version. Each must also hold the hash of the
-   current `SKILL.md`, so a change after the review or the count
-   fails it too. The check calls no model and needs no secret.
+   version. Each must also hold the hash of the released `SKILL.md`,
+   so a change after the review or the count, before the tag, fails
+   it too. A change after the tag waits for the next release. The
+   check calls no model and needs no secret.
 
 7. **Commit** with the release message, adding the `Assisted-by`
    trailer if an agent helped:

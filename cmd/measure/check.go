@@ -16,8 +16,8 @@ import (
 // measurements. A release is pending when the version in the frontmatter
 // has no tag, or, with base set, when its tag is not in base yet: a
 // release is tagged on its branch before the merge. That version then
-// needs a quality file and a token file, each with the hash of the
-// SKILL.md. A skill released in base is not checked: edits between
+// needs a quality file and a token file, each with the hash of its
+// SKILL.md: the tag's when it is tagged, else the working tree's. A skill released in base is not checked: edits between
 // releases are measured at the next one. It calls no model and needs no
 // credentials.
 func check(root, base string, out io.Writer) error {
@@ -39,10 +39,21 @@ func check(root, base string, out io.Writer) error {
 			problems = append(problems, fmt.Sprintf("%s: SKILL.md has no metadata.version", name))
 			continue
 		}
-		if tag := "skills/" + name + "/v" + version; tagged(root, tag) && (base == "" || inBase(root, tag, base)) {
+		tag := "skills/" + name + "/v" + version
+		isTagged := tagged(root, tag)
+		if isTagged && (base == "" || inBase(root, tag, base)) {
 			continue
 		}
 		pending++
+		// A tagged release is measured as tagged: later edits wait for the
+		// next release, and make quality and make tokens record the tag's text.
+		if isTagged {
+			cmd := exec.Command("git", "show", tag+":skills/"+name+"/SKILL.md")
+			cmd.Dir = root
+			if data, err = cmd.Output(); err != nil {
+				return fmt.Errorf("reading SKILL.md at %s: %w", tag, err)
+			}
+		}
 		hash := measurements.Hash(data)
 		skill := "skills/" + name
 		if q, ok := measurements.QualityFor(dir, version); !ok {
