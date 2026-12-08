@@ -53,6 +53,8 @@ func run(args []string, out io.Writer) error {
 	case "tokens":
 		at, rest := atFlag(rest)
 		return recordTokens(rest, at, out)
+	case "check":
+		return check(".", out)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }

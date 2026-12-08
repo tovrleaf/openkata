@@ -30,6 +30,11 @@ jobs:
       - name: Show the unreleased changes
         run: go run ./cmd/changelog unreleased -base HEAD^1
 
+      # A skill whose version has no tag yet needs a quality score and a
+      # token count for its SKILL.md. See specs/0035-skill-token-cost.
+      - name: Check skill measurements
+        run: go run ./cmd/measure check
+
       - name: Install templ
         run: go install github.com/a-h/templ/cmd/templ@v0.3.1001
 

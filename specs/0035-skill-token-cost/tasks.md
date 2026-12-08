@@ -84,7 +84,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./cmd/measure/...`
 
 ### 5. Release check in the pull request build
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A pending release without fresh quality and token files
   fails the build
 - **Boundary**: `cmd/measure/` `check` command,
