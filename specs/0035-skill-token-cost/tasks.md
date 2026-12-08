@@ -200,7 +200,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   `go test ./cmd/openkata-web/...`
 
 ### 12. Docs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs state the one rule and the new steps
 - **Boundary**: `web/docs/reference/scoring.md`, `tessl.md`,
   `evals.md`, `storage.md`, `web/docs/contributing/release-artifact.md`,

@@ -9,6 +9,8 @@
   report with the release commit
 - Steps for releasing the site, which has a `vMAJOR.MINOR.PATCH` tag of
   its own
+- Release step to record a skill's quality score and token count with
+  `make quality` and `make tokens`
 
 ## [1.0.0] - 2026-06-11
 

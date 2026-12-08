@@ -77,8 +77,9 @@ The workflow:
    the bucket root.
 
 A second workflow, `rebuild-versions.yaml`, runs when a push to
-`main` changes `skills/*/evals/results/`. It only does step 4, so a
-report merged after a release shows without a new tag. The two
+`main` changes anything under `skills/*/evals/`. It only does step
+4, so an eval report, quality score or token count merged after a
+release shows without a new tag. The two
 workflows share a concurrency group, so two builds of the index never
 run at the same time.
 
@@ -93,29 +94,28 @@ The `generate-versions` command builds the index in one of two ways.
 each type it lists the artifact names, and for each name the version
 folders. It takes the highest version and reads the description and
 tags from the frontmatter of the artifact's main file in that
-version. For skills, it also reads the tessl score from
-`.tessl-plugin/plugin.json` and the eval results from
-`evals/results/` in that version's folder. With `-reports .`, as
-both workflows run it, it also reads `skills/<name>/evals/results/`
-in the checkout of `main`. It uses the same rules as the repository
-mode, over both sets of reports. A skill counts as published unless the plugin
-file marks it private. It then uploads the result as
-`s3://openkata-artifacts/versions.json`.
+version. For skills, it reads the `private` flag from
+`.tessl-plugin/plugin.json` in that version's folder: a skill counts
+as published unless the file marks it private. Both workflows pass
+a checkout of `main` with `-reports .`. Every measurement comes from
+`skills/<name>/evals/` there: the eval reports, the quality score
+and the token counts. None is read from the bucket. It then
+uploads the result as `s3://openkata-artifacts/versions.json`.
 
 **From the repository**, with `make versions`. It reads the artifact
 folders in the working tree. The version is the newest git tag for
 the artifact, or `0.0.0` if it has never been tagged. For skills it
-also reads the eval results in
-`skills/<name>/evals/results/<model>/`. It takes the newest result
-file of each model, and keeps it only when it was run against the
-skill's current version. The output is written to
+also reads the measurements in `skills/<name>/evals/`. The output is
+written to
 `web/static/versions.json`. `make dev` runs it before it starts the
 server.
 
-Both modes write the eval results (`models`) and the tessl score.
-The bucket mode reads the tessl score from the files uploaded with
-the version. It reads eval reports from those files and from `main`,
-so a report for the current version can be merged after the tag.
+Both modes write the eval results (`models`), the quality score
+(`tessl_score`) and the token counts (`tokens`). Both take, for each
+kind, the newest file for the skill's current version, as
+[how we score skills](scoring.md#one-rule-for-every-measurement)
+describes. So a measurement for the current version can be merged
+after the tag.
 
 ### Which copy is used
 

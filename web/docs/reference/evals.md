@@ -274,10 +274,10 @@ The
 `make versions` reads these reports when it builds `versions.json`
 from the repository, as described in
 [where artifacts are stored](storage.md). The live index reads them
-from the released version in the bucket and from `main`. For each
-model it takes the newest report of the two. It keeps the report only
-if its `skill_version` is the skill's current version, so a report for
-an older version never shows up. The overall result becomes that
+only from `main`, never from the released version in the bucket. For
+each model it takes the newest report whose `skill_version` is the
+skill's current version, so a report for an older version never
+shows up. The overall result becomes that
 model's effectiveness, and `--model-label` becomes its name on the
 site. These are the figures
 on the Benchmarks tab, described in
@@ -286,7 +286,7 @@ on the Benchmarks tab, described in
 A report for the current version can be merged to `main` after the
 release. Merging it rebuilds the live index, so it shows without a new
 release. See
-[adding a report after the release](../contributing/release-artifact.md#adding-a-report-after-the-release).
+[adding a measurement after the release](../contributing/release-artifact.md#adding-a-measurement-after-the-release).
 
 The `evals/` folder is not part of an installed skill.
 

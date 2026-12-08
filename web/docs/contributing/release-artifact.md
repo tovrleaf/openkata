@@ -73,9 +73,30 @@ major, as described in the versioning page.
 
    A report for the current version can also be added later, without
    a new release. See
-   [adding a report after the release](#adding-a-report-after-the-release).
+   [adding a measurement after the release](#adding-a-measurement-after-the-release).
 
-6. **Commit** with the release message, adding the `Assisted-by`
+6. **For a skill, record its quality score and token count.** Do
+   this after the version bump too:
+
+   ```bash
+   make quality skills/<name> SCORE=<n>
+   make tokens skills/<name>
+   ```
+
+   `SCORE` is the final score of the skill's tessl review, as
+   [how we use tessl](../reference/tessl.md) describes. `make tokens`
+   counts the skill with `claude -p`, so it needs a Claude login. Both
+   write a file for the new version under `skills/<name>/evals/`,
+   which goes into the release commit.
+
+   The pull request build checks this step, because the site shows
+   only measurements of the released version. While a skill's
+   frontmatter version has no tag, the build fails unless both files
+   exist for that version. Each must also hold the hash of the
+   current `SKILL.md`, so a change after the review or the count
+   fails it too. The check calls no model and needs no secret.
+
+7. **Commit** with the release message, adding the `Assisted-by`
    trailer if an agent helped:
 
    ```text
@@ -85,7 +106,7 @@ major, as described in the versioning page.
    `release` is one of the commit types in the git-naming rule, for
    the commit that releases an artifact.
 
-7. **Tag the release commit.**
+8. **Tag the release commit.**
 
    ```bash
    git tag <type>/<name>/vX.Y.Z
@@ -93,7 +114,7 @@ major, as described in the versioning page.
 
    Tag the commit you just made, never an earlier one.
 
-8. **Push the commit and the tag.**
+9. **Push the commit and the tag.**
 
    ```bash
    make push
@@ -105,7 +126,7 @@ major, as described in the versioning page.
    "Check that releases went out" below. To push by hand, push the
    tag separately: `git push origin <type>/<name>/vX.Y.Z`.
 
-9. **For a skill, optionally publish it to the Tessl registry.**
+10. **For a skill, optionally publish it to the Tessl registry.**
 
    ```bash
    cd <type>/<name> && tessl tile publish --bump patch
@@ -126,6 +147,8 @@ Before you tag, these must all be true:
 - the tag points at the release commit
 - for a skill with evals, the release commit holds a report for this
   version
+- for a skill, the release commit holds a quality file and a token
+  file for this version
 
 ## What CI does with the tag
 
@@ -133,9 +156,9 @@ Pushing a tag that matches `skills/*/v*`, `rules/*/v*` or
 `profiles/*/v*` starts the publish workflow. It uploads the artifact
 as it was at the tag to `<type>/<name>/<version>/` in the bucket.
 Then it regenerates `versions.json` from a checkout of `main`. It
-reads a skill's eval results from the uploaded version and from
-`skills/<name>/evals/results/` on `main`. So publishing one skill
-keeps the reports added to other skills after their tags.
+reads every measurement of a skill from `skills/<name>/evals/` on
+`main`, and none from the uploaded version. So publishing one skill
+keeps the measurements added to other skills after their tags.
 
 If the tag cannot start the workflow, for example because the AWS
 trust policy does not allow tag-triggered runs, start it by hand:
@@ -194,27 +217,38 @@ bucket.
    `artifactRedirects` map, under its type, pointing to the new name.
    The site then sends a permanent redirect from the old page.
 
-## Adding a report after the release
+## Adding a measurement after the release
 
-A new model or harness can score a skill that is already released.
-Run `make eval-local skills/<name>` on the released version, without
-bumping it, and merge the report to `main`. No tag is needed.
+A skill that is already released can be measured again, with no new
+release. Merge the new file to `main`. No tag is needed.
+
+- **A new model or harness:** run `make eval-local skills/<name>` on
+  the released version, without bumping it.
+- **A new review:** run `make quality skills/<name> SCORE=<n>`.
+  Has `main` changed the skill's `SKILL.md` since its tag? Then
+  review the released files, and add `AT=<tag>`, such as
+  `AT=v1.2.0`.
+- **A token count:** run `make tokens skills/<name>`. If `main` has
+  changed the skill's `SKILL.md` since its tag, add `AT=<tag>` to
+  count the released `SKILL.md`.
 
 The merge starts the rebuild workflow
 (`.github/workflows/rebuild-versions.yaml`). It runs on every push to
-`main` that changes `skills/*/evals/results/`, and rebuilds
-`versions.json` the same way the publish workflow does. The new model
-shows on the Benchmarks tab when the workflow has finished.
+`main` that changes anything under `skills/*/evals/`, and rebuilds
+`versions.json` the same way the publish workflow does. The new
+figure shows on the site when the workflow has finished.
 
-The report counts only if its `skill_version` is the skill's current
-version. A report for an older version never shows.
+A measurement counts only if its `skill_version` is the skill's
+current version. One for an older version never shows.
 
 ## Mistakes to avoid
 
 - Reading the current version from the changelog or the frontmatter
   instead of the tag.
 - Releasing without a difference since the last tag.
-- Running the evals before the version bump. The report is then for
-  the old version and never shows.
+- Running the evals, `make quality` or `make tokens` before the
+  version bump. The file is then for the old version and never shows.
+- Putting a score in `plugin.json`. The site reads it only from the
+  quality files.
 - Tagging a commit other than the release commit.
 - Editing the version in `plugin.json` by hand.

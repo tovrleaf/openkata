@@ -35,14 +35,15 @@ The CLI is listed as a prerequisite in the contributing guide, and
 
 - **`.tessl-plugin/plugin.json`** is made by `tessl skill import`. It
   holds the name `openkata/<skill>`, the description, the `skills`
-  list, the `private` flag, tessl's own `version`, and the `score`.
+  list, the `private` flag and tessl's own `version`.
 - **`.tesslignore`** lists what is left out of the published package,
   such as `CHANGELOG.md` and `evals/`.
 
 At the repository root, `tessl.json` holds the workspace settings.
 
-The `score` field is filled in by our review workflow after a review,
-so scores can be read without running tessl. The `version` in
+The review score is not kept in `plugin.json`. Our review workflow
+records it with `make quality`, in the skill's `evals/quality/`
+folder, so scores can be read without running tessl. The `version` in
 `plugin.json` is tessl's version of the published package, and
 `tessl tile publish --bump` manages it. It is expected to differ from
 the version of the skill itself, which comes from its git tag.
@@ -59,7 +60,8 @@ workflow for a skill is:
 2. Review, and read the score, suggestions and warnings.
 3. Run `tessl review fix`, and apply the changes that make sense.
 4. Lint again, to confirm the skill is still valid.
-5. Record the final score in `plugin.json`.
+5. Record the final score with
+   `make quality skills/<name> SCORE=<n>`.
 6. Run our own skill design checklist. A skill without a
    `## Boundaries` section fails it.
 

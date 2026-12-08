@@ -71,25 +71,38 @@ When in doubt, ask the user.
    before the bump are ignored. The new report in
    `evals/results/` goes into the release commit.
 
-6. Commit:
+6. For a skill, record its quality score and token count,
+   also after the bump:
+   ```bash
+   make quality skills/<name> SCORE=<n>
+   make tokens skills/<name>
+   ```
+   `SCORE` is the final score of the skill's tessl review. Ask
+   the user before `make tokens`: it calls `claude -p` on
+   their plan. The new files in `evals/quality/` and
+   `evals/tokens/` go into the release commit. The pull
+   request build fails without them, or when `SKILL.md`
+   changed after them.
+
+7. Commit:
    ```text
    release(<type>): <name> vX.Y.Z
 
    Assisted-by: <agent>:<model>
    ```
 
-7. Tag:
+8. Tag:
    ```bash
    git tag <type>/<name>/vX.Y.Z
    ```
 
-8. Push by telling the user to run `make push`. It lists
+9. Push by telling the user to run `make push`. It lists
    the commits and the tags that exist only locally, asks,
    then pushes the branch and each tag separately. Run it
    yourself (`make push YES=1`) only when opening a new pull
    request, which the user has authorized.
 
-9. Ask the user: "Release to tessl registry as well? (y/n)"
+10. Ask the user: "Release to tessl registry as well? (y/n)"
    If yes:
    ```bash
    cd <type>/<name> && tessl tile publish --bump patch
@@ -105,6 +118,9 @@ When in doubt, ask the user.
   earlier commit)
 - For a skill with evals, the release commit holds a report
   whose `skill_version` is the tag's version
+- For a skill, the release commit holds a quality file and a
+  token file for the tag's version
+- `go run ./cmd/measure check` passes
 - CHANGELOG entry must not be empty
 
 ## Renaming an Artifact
@@ -182,9 +198,9 @@ confirms the push.
 
 - NEVER determine current version from CHANGELOG.md —
   it may contain unreleased or untagged entries
-- NEVER run the evals before the version bump — the report
-  would be for the previous version and the site would show
-  no effectiveness for the release
+- NEVER run the evals, `make quality` or `make tokens` before
+  the version bump. The file would be for the previous
+  version, so the site would not show it
 - NEVER skip the diff check — releasing unchanged
   artifacts creates noise
 - NEVER use `git tag` on a commit other than HEAD
