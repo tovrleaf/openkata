@@ -45,6 +45,10 @@ eval-local: bin/openkata-eval ## Run local skill evals: make eval-local skills/<
 quality: ## Record a review score: make quality skills/<name> SCORE=<n> [AT=<tag>]
 	@go run ./cmd/measure quality $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS)) $(SCORE)
 
+.PHONY: tokens
+tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<tag>]
+	@go run ./cmd/measure tokens $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
+
 # Phony, so go build always runs and an old binary is never used.
 .PHONY: bin/openkata-eval
 bin/openkata-eval:

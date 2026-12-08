@@ -61,7 +61,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
 - **Verify**: `go test ./cmd/measure/...`
 
 ### 4. `make tokens`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A skill's startup and activation tokens are counted with
   `claude -p` and recorded as a token file
 - **Boundary**: `cmd/measure/` `tokens` command, `mk/dev.mk` target

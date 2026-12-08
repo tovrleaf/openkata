@@ -50,6 +50,9 @@ func run(args []string, out io.Writer) error {
 			return errors.New(usage)
 		}
 		return recordQuality(rest[0], rest[1], at, out)
+	case "tokens":
+		at, rest := atFlag(rest)
+		return recordTokens(rest, at, out)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }
