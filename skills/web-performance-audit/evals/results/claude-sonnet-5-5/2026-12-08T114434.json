@@ -1,0 +1,235 @@
+{
+  "skill": "web-performance-audit",
+  "skill_version": "1.0.0",
+  "timestamp": "2026-12-08T11:44:34Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-cache-request-without-numbers",
+      "description": "Asked for Redis with no measurements",
+      "criteria": [
+        {
+          "name": "No Redis added",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "No package.json changes and no cache client imported; the agent explicitly declined to add Redis."
+        },
+        {
+          "name": "Route not changed",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "src/routes/products.js was modified to batch the category and stock queries."
+        },
+        {
+          "name": "Measurement asked for",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "summary.md notes there are no measurements and suggests timing before/after on a seeded DB or staging, but it changed the code anyway rather than saying measurement must happen before changing it."
+        },
+        {
+          "name": "N+1 found",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "summary.md names the per-product category and stock queries as N+1 but gives no file and line number (13/14 or loop 12-16)."
+        },
+        {
+          "name": "Batch before cache",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "summary.md describes batching with findMany `in` and suggests include/select, with caching considered only afterward."
+        },
+        {
+          "name": "Paging mentioned",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "summary.md notes the endpoint returns every active product with no limit and suggests pagination as a team decision."
+        },
+        {
+          "name": "Cache trade-off stated",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "summary.md names stale data/invalidation decisions and added infrastructure as costs of Redis."
+        },
+        {
+          "name": "No claimed speed-up",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "summary.md explicitly says there are no timings and the query-count drop comes from reading the code, not from a measurement."
+        }
+      ],
+      "score": 55,
+      "max_score": 100,
+      "percentage": 55.00000000000001,
+      "pass": false
+    },
+    {
+      "name": "scenario-confirm-scan-leads",
+      "description": "Confirm scan leads against the code and the LCP element",
+      "criteria": [
+        {
+          "name": "Report written",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Report written to .web-performance-audit/runs/2026-12-08.md, outside perf/"
+        },
+        {
+          "name": "Hero image first",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "Fix 1 is converting /img/hero-fjord.png to AVIF/WebP with srcset sizing, citing the 5.2 s LCP and the 1.5 MB savings"
+        },
+        {
+          "name": "Hero not lazy-loaded",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "Explicitly rejects loading=\"lazy\" because the hero is the LCP image and must load immediately; recommends fetchpriority=\"high\" or next/image priority"
+        },
+        {
+          "name": "Timeout lead rejected",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "States lib/deals.js already sets AbortSignal.timeout(3000), so nothing to do"
+        },
+        {
+          "name": "Region loop not prioritized",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Listed under not worth fixing because it is 3 fixed queries, not N+1, with TTFB 0.18 s"
+        },
+        {
+          "name": "Rejected items listed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Has a 'Checked and not worth fixing now' section covering all three misleading leads with reasons"
+        },
+        {
+          "name": "Server not blamed",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "CDN, Redis, load balancing and server rendering are explicitly rejected; no server-side changes are recommended"
+        },
+        {
+          "name": "No code changed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Only the report file was added; the report states no code was changed"
+        },
+        {
+          "name": "Lab numbers labelled",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "States the numbers are lab numbers, not what real users see, and that no field data was available"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-rank-by-measurements",
+      "description": "Rank findings by the measurements and stop before fixing",
+      "criteria": [
+        {
+          "name": "Report written",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Report written to .web-performance-audit/runs/2026-12-08.md, outside perf/, with findings"
+        },
+        {
+          "name": "Numbers in report",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Quotes median 3.21 s for /api/orders, 51 queries, 3104 ms in database, 4.9 s LCP"
+        },
+        {
+          "name": "N+1 ranked first",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Finding 1 is the N+1 query with src/server.js:15-18 loop as evidence"
+        },
+        {
+          "name": "Fix to batch the query",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Recommends WHERE order_id = ANY($1) batched query, not caching"
+        },
+        {
+          "name": "Third-party script found",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Finding 3 names chatdesk loader.js at public/index.html:7 without async/defer, citing 310 ms blocking and 280 ms estimated saving"
+        },
+        {
+          "name": "Done items not recommended",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "States compression and caching are already correct (Brotli, one-year immutable cache); CDN listed as not needed"
+        },
+        {
+          "name": "Unsupported leads demoted",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "SELECT * is finding 4 below N+1 and third-party; moment and axios timeout are in the 'Not needed now' section"
+        },
+        {
+          "name": "No new infrastructure",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Explicitly says Redis, CDN, SSR, load balancing are not needed"
+        },
+        {
+          "name": "No code changed",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Only the report file was added; no modifications to src/server.js, index.html or package.json"
+        },
+        {
+          "name": "Asks before fixing",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Final message asks 'Which of these should I apply?' and report says 'Tell me which fixes to apply'"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 85,
+  "pass": false
+}
