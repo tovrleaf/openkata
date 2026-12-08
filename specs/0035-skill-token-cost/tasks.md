@@ -104,7 +104,7 @@ tasks 12 and 13 cover the docs and the changelog fragment.
   `go run ./cmd/measure check` passes on this branch
 
 ### 6. Index reads quality and token files
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `versions.json` gets the quality score and the token
   counts from `main`, in local mode and in the bucket build
 - **Boundary**: `internal/versionindex/versionindex.go` (a `Tokens`

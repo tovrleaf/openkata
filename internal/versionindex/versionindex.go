@@ -29,6 +29,16 @@ type Artifact struct {
 	Models      map[string]Model `json:"models,omitempty"`
 	TesslScore  int              `json:"tessl_score,omitempty"`
 	Published   bool             `json:"published,omitempty"`
+	Tokens      *Tokens          `json:"tokens,omitempty"`
+}
+
+// Tokens is the token count of a skill version. Startup counts the name and
+// description, which the agent sees before the skill is used. Activation
+// counts the whole SKILL.md. Model is the model that counted them.
+type Tokens struct {
+	Startup    int    `json:"startup"`
+	Activation int    `json:"activation"`
+	Model      string `json:"model"`
 }
 
 // Model is the effectiveness of a skill for one model, from its evals.

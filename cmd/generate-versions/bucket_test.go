@@ -111,14 +111,15 @@ func testBucket() *fakeBucket {
 		"skills/alpha/1.9.0/SKILL.md":                                 skillMD("alpha", "Old alpha.", "category:old"),
 		"skills/alpha/1.9.0/evals/results/m1/2026-05-01T100000.json":  report("1.9.0", "Model one", 50),
 		"skills/alpha/1.10.0/SKILL.md":                                skillMD("alpha", "Alpha does things.", "category:review, tool:git"),
-		"skills/alpha/1.10.0/.tessl-plugin/plugin.json":               `{"score": 97, "private": false}`,
+		"skills/alpha/1.10.0/.tessl-plugin/plugin.json":               `{"score": 11, "private": false}`,
 		"skills/alpha/1.10.0/evals/results/m1/2026-06-01T100000.json": report("1.10.0", "Model one", 90),
 		"skills/alpha/1.10.0/evals/results/m1/2026-06-09T100000.json": report("1.10.0", "Model one", 92.4),
 		"skills/alpha/1.10.0/evals/results/m2/2026-06-02T100000.json": report("1.9.0", "Model two", 80),
 		"skills/alpha/1.10.0/evals/results/README.md":                 "not a report",
 		// beta has no tessl file and no evals.
 		"skills/beta/1.0.0/SKILL.md": "# beta\n",
-		// gamma has a zero score, delta a private plugin.
+		// gamma has a zero score, delta a private plugin. A score in the
+		// bucket is never read: scores come from main (testMain).
 		"skills/gamma/1.0.0/SKILL.md":                  skillMD("gamma", "Gamma.", "category:x"),
 		"skills/gamma/1.0.0/.tessl-plugin/plugin.json": `{"score": 0, "private": false}`,
 		"skills/delta/2.0.0/SKILL.md":                  skillMD("delta", "Delta.", "category:y"),
@@ -162,6 +163,19 @@ func TestBuildIndexFromBucket(t *testing.T) {
 			a := idx.Skills[tt.name]
 			if a.TesslScore != tt.score || a.Published != tt.published {
 				t.Errorf("Skills[%s] score %d published %v, want %d and %v", tt.name, a.TesslScore, a.Published, tt.score, tt.published)
+			}
+		}
+	})
+
+	t.Run("token counts come from main", func(t *testing.T) {
+		got := idx.Skills["alpha"].Tokens
+		want := &versionindex.Tokens{Startup: 140, Activation: 1900, Model: "claude-sonnet-5-5"}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("Skills[alpha].Tokens = %+v, want %+v", got, want)
+		}
+		for _, name := range []string{"beta", "gamma", "delta"} {
+			if got := idx.Skills[name].Tokens; got != nil {
+				t.Errorf("Skills[%s].Tokens = %+v, want none", name, got)
 			}
 		}
 	})
@@ -287,6 +301,7 @@ func TestBuildIndexOutputShape(t *testing.T) {
 	out := string(data)
 	for _, want := range []string{
 		`"tessl_score": 97`, `"published": true`, `"models": {`, `"effectiveness": 92`, `"label": "Model one"`,
+		`"tokens": {`, `"activation": 1900`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("index = %s\nwant it to contain %s", out, want)
@@ -294,13 +309,47 @@ func TestBuildIndexOutputShape(t *testing.T) {
 	}
 }
 
+// testMain is a checkout of main with the quality and token files of the
+// skills in testBucket.
+func testMain(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	writeReports(t, dir, map[string]string{
+		"skills/alpha/evals/quality/2026-06-01T100000.json": `{"skill_version":"1.10.0","score":97}`,
+		// A newer score for an older version does not count.
+		"skills/alpha/evals/quality/2026-06-02T100000.json": `{"skill_version":"1.9.0","score":50}`,
+		"skills/alpha/evals/tokens/2026-06-01T100000.json":  `{"skill_version":"1.10.0","startup":140,"activation":1900,"model":"claude-sonnet-5-5"}`,
+		"skills/gamma/evals/quality/2026-06-01T100000.json": `{"skill_version":"1.0.0","score":0}`,
+		"skills/delta/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":88}`,
+		// A token count for another version does not count.
+		"skills/delta/evals/tokens/2026-06-01T100000.json": `{"skill_version":"1.0.0","startup":1,"activation":2,"model":"m"}`,
+		// Rules never get measurements.
+		"rules/rule-a/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":99}`,
+	})
+	return dir
+}
+
 func mustBuildIndex(t *testing.T, b *fakeBucket) *versionindex.Index {
 	t.Helper()
-	idx, err := buildIndexFromBucket(context.Background(), b, "bucket", "")
+	idx, err := buildIndexFromBucket(context.Background(), b, "bucket", testMain(t))
 	if err != nil {
 		t.Fatalf("buildIndexFromBucket() error = %v", err)
 	}
 	return idx
+}
+
+// Without a checkout of main there are no measurements, whatever the
+// bucket's plugin files say.
+func TestBuildIndexFromBucketReadsNoScoreFromBucket(t *testing.T) {
+	idx, err := buildIndexFromBucket(context.Background(), testBucket(), "bucket", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, a := range idx.Skills {
+		if a.TesslScore != 0 || a.Published || a.Tokens != nil {
+			t.Errorf("Skills[%s] = %+v, want no score or tokens without main", name, a)
+		}
+	}
 }
 
 // A failed listing would drop whole artifacts, and the index is uploaded

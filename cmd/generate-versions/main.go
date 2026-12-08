@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -57,20 +56,11 @@ func runLocal() {
 		}
 	}
 
-	// Load tessl scores for skills
+	// Quality scores and token counts, from the working tree
 	for name, info := range versions.Skills {
-		pData, err := os.ReadFile(filepath.Join("skills", name, ".tessl-plugin", "plugin.json"))
-		if err == nil {
-			var plugin struct {
-				Score   int  `json:"score"`
-				Private bool `json:"private"`
-			}
-			if json.Unmarshal(pData, &plugin) == nil && plugin.Score > 0 {
-				info.TesslScore = plugin.Score
-				info.Published = !plugin.Private
-				versions.Skills[name] = info
-			}
-		}
+		skillDir := filepath.Join("skills", name)
+		addMeasurements(&info, skillDir, isPublic(readFileOrNil(filepath.Join(skillDir, ".tessl-plugin", "plugin.json"))))
+		versions.Skills[name] = info
 	}
 
 	// Scan rules

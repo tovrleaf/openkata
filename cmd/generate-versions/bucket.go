@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -26,11 +25,12 @@ type bucketAPI interface {
 
 // buildIndexFromBucket builds the index from what is published in the
 // bucket: for each artifact its newest version folder, with the description
-// and tags from its main file and, for a skill, the tessl score and the eval
-// results, all read from that version's own files.
+// and tags from its main file and, for a skill, the eval results read from
+// that version's own files.
 //
-// When reportsDir is set, it is a checkout of main, and a skill's reports
-// are also read from reportsDir/skills/<name>/evals/results. Then a report
+// When reportsDir is set, it is a checkout of main. A skill's quality score
+// and token counts are read from reportsDir/skills/<name>/evals only, and
+// its reports are also read from reportsDir/skills/<name>/evals/results. Then a report
 // committed after a skill's tag counts too. The rules of evalresults apply
 // to both sets together, so the newest report of a model counts, wherever
 // it was read from.
@@ -75,10 +75,11 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, reports
 
 			switch artifactType {
 			case "skills":
-				info.TesslScore, info.Published = readTesslScore(ctx, client, bucket, versionPrefix)
 				files := readEvalReports(ctx, client, bucket, versionPrefix)
 				if reportsDir != "" {
-					files = append(files, readReportFiles(filepath.Join(reportsDir, "skills", name))...)
+					skillDir := filepath.Join(reportsDir, "skills", name)
+					files = append(files, readReportFiles(skillDir)...)
+					addMeasurements(&info, skillDir, readPublic(ctx, client, bucket, versionPrefix))
 				}
 				info.Models = evalresults.ForVersion(files, latest)
 				versions.Skills[name] = info
@@ -92,22 +93,15 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, reports
 	return versions, nil
 }
 
-// readTesslScore returns the score from the version's tessl plugin file and
-// whether the skill is published, which it is unless the plugin is private.
-// A missing file, or a score of zero, means no score.
-func readTesslScore(ctx context.Context, client bucketAPI, bucket, versionPrefix string) (int, bool) {
+// readPublic reports whether the version's tessl plugin file says the
+// skill is on the Tessl registry, which it is unless the plugin is private.
+// A missing file means it is not.
+func readPublic(ctx context.Context, client bucketAPI, bucket, versionPrefix string) bool {
 	data, err := getObject(ctx, client, bucket, versionPrefix+".tessl-plugin/plugin.json")
 	if err != nil {
-		return 0, false
+		return false
 	}
-	var plugin struct {
-		Score   int  `json:"score"`
-		Private bool `json:"private"`
-	}
-	if json.Unmarshal(data, &plugin) != nil || plugin.Score <= 0 {
-		return 0, false
-	}
-	return plugin.Score, !plugin.Private
+	return isPublic(data)
 }
 
 // readEvalReports returns the eval reports in the version's own
