@@ -10,9 +10,10 @@ depth: Deep
 As the maintainer, I want to hand an idea to a factory. The idea
 gets its own branch at once. I plan it there with an agent, and I
 approve the plan. Then builders work on its tasks in disposable
-sandboxes, and a validator checks the result against the spec. At the
-end I get a pull request to review and merge. I also want to learn how such a
-factory works by building it.
+sandboxes. A validator checks the result against the spec, and a
+reviewer checks it against our rules. At the end I get a pull request
+to review and merge. I also want to learn how such a factory works by
+building it.
 
 As a skill author, I want the same tool to run evals, with one
 settings file for both.
@@ -84,6 +85,10 @@ Checked in the code on 2026-12-13 and 2026-12-14:
   when they copy a workspace out (`unpackWorkspace`, :71)
 - Claude Code reads `AGENTS.md` from its working folder, so a copy
   of the repository brings its instructions with it
+- Nothing in the repository reviews code against its rules.
+  `openkata-review-skill` and `openkata-review-rule` review skills
+  and rules. Claude Code has a built-in `/code-review`, which other
+  harnesses do not have, and whose checks are not kept here
 - `specs/_current` is ignored by git, so each worktree has its own
 
 ### Concurrency
@@ -200,29 +205,48 @@ the host.
 - The skills say nothing about subagents. Whether a builder starts
   its own subagents is left to the harness
 
-### Validation
+### Validation and review
 
 - When every task is Done, `kobo run` starts the validator in a fresh
   VM. The validator gets `spec.md`, the diff against `main` and the
   code. It never gets `tasks.md`, `design.md` or the progress log, as
   in `/validate-spec`
+- At the same time, `kobo run` starts the reviewer in another fresh
+  VM. The reviewer gets the diff against `main`, the code,
+  `AGENTS.md` and the rules in `rules/`. It never gets the spec,
+  `tasks.md`, `design.md` or the progress log, so it judges the code
+  on its own merits
+- The reviewer sorts each finding as a bug, a broken rule or a
+  suggestion. A broken rule names the `RULE.md` or `AGENTS.md` line
+  it breaks
 - At the same time, the runner runs the checks that need no agent,
   in a VM with the toolchain. They are `templ generate`, the build,
   the Go tests, `make badges` and the clear-writing check on changed
   text
-- The validator writes `specs/NNNN-slug/validation-report.md`. The
-  runner commits it on the host
-- A failed requirement or check becomes a new task in `tasks.md`.
+- The validator writes `specs/NNNN-slug/validation-report.md`, and
+  the reviewer writes `specs/NNNN-slug/review-report.md`. The runner
+  commits both on the host
+- A failed requirement, a failed check, a bug or a broken rule
+  becomes a new task in `tasks.md`. A suggestion does not.
   The runner builds those tasks as above, then validation runs again
 - A work item gets at most `factory.validation_rounds` rounds, 3 by
   default. After the last failed round the run stops, and the user
-  gets the report
+  gets the reports
+- `/review-code` runs the reviewer by hand on the current branch, as
+  `/validate-spec` runs the validator. It gives a fresh agent the
+  `code-reviewer` profile and the inputs above, and writes the
+  review report
+- The `code-reviewer` profile is a local profile in
+  `.agents/profiles/code-reviewer.md`. It is the reviewer's
+  instructions, as `spec-validator` is the validator's
 
 ### Pull request
 
 - When validation passes, a VM job writes the pull request
   description with the github-create-pr skill. The changes include a
   changelog fragment when AGENTS.md asks for one
+- The description lists the reviewer's suggestions under "Review
+  notes", for the user to decide on
 - The host pushes the branch with `make push YES=1` and opens the
   pull request with `gh`. The description is checked with the
   clear-writing script first
@@ -269,6 +293,7 @@ the host.
       planner:   { harness: claude-code, model: claude-opus-5-5 }
       builder:   { harness: claude-code, model: claude-sonnet-5-5 }
       validator: { harness: claude-code, model: claude-opus-5-5 }
+      reviewer:  { harness: claude-code, model: claude-opus-5-5 }
       pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
     toolchain:
       install: [...]
@@ -303,8 +328,8 @@ the host.
 - The skills are local companions in `.agents/skills/kobo-*`. They
   are not distributed or tagged
 - Each stage that an agent works on has its own skill. The stages
-  are starting a work item, planning, one build task, validation and
-  the pull request description
+  are starting a work item, planning, one build task, validation,
+  review and the pull request description
 
 ### Code
 
@@ -313,8 +338,8 @@ the host.
   sandbox and the tar helpers move from `cmd/openkata-eval` to a
   package under `internal/`. `kobo eval` and the factory both use it
 - `kobo` runs its VM jobs through the same `Harness` and `Sandbox`.
-  It uses `AgentCommand` for builders, the validator and the PR
-  writer, and `CompleteCommand` only for the eval judge
+  It uses `AgentCommand` for builders, the validator, the reviewer
+  and the PR writer, and `CompleteCommand` only for the eval judge
 - Tests follow the go-testing rule. No test starts a real VM, calls
   a model or pushes to GitHub
 
@@ -330,7 +355,8 @@ the host.
 - `web/docs/reference/evals.md` describes `kobo eval` and
   `openkata.yaml`
 - The README's vocabulary table gets a row for kōbō only
-- AGENTS.md describes `kobo`, `openkata.yaml` and the push exception
+- AGENTS.md describes `kobo`, `openkata.yaml` and the push exception.
+  It names `/review-code` next to `/validate-spec`
 
 ## Decisions
 
@@ -349,10 +375,14 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 - **Files move in and out of a VM as in the eval runner**, one VM per
   task, with commits made on the host
 - **Up to 2 tasks build at once by default**, set in the settings
-- **One validator**, with the checks that need no agent beside it
+- **One validator and one reviewer**, side by side, with the checks
+  that need no agent beside them. The validator checks the spec, and
+  the reviewer checks our rules and the quality of the code
+- **Bugs and broken rules block, suggestions do not.** Suggestions go
+  to the pull request description
 - **Evals become `kobo eval`**, with one settings file,
   `openkata.yaml`, in sections `factory` and `evals`
-- **Opus 5.5 plans, validates and judges. Sonnet 5.5 builds and
+- **Opus 5.5 plans, validates, reviews and judges. Sonnet 5.5 builds and
   writes the pull request description**
 - **Kata words only in the docs and the ADR.** `kobo` is the only one
   outside them
@@ -377,6 +407,12 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   gain past 3, for more load on the subscription and the host
 - **Several validators**, one for each part of the spec. Requirements
   that cross parts would fall between them
+- **Claude Code's built-in `/code-review` as the reviewer.** Other
+  harnesses do not have it, and its checks are not kept in this
+  repository
+- **Every review finding as a task.** Rounds would be spent on taste
+- **A distributable `code-reviewer` profile.** It will change while
+  the factory takes shape
 - **Distributable skills in `skills/`.** Versions, changelogs and
   evals would slow down a design that is still changing
 - **A separate spec for merging the evals.** Both changes move the
