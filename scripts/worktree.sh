@@ -14,7 +14,7 @@
 set -euo pipefail
 
 # Gitignored local files every worktree shares with the main checkout
-readonly LINKS=(TODO.md .local .kiro/settings)
+readonly LINKS=(TODO.md .local)
 
 common="$(git rev-parse --path-format=absolute --git-common-dir)"
 root="$(dirname "${common}")"
