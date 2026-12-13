@@ -3,34 +3,39 @@ status: Draft
 depth: Deep
 ---
 
-# Kōbō: a Workshop that Turns Ideas into Pull Requests
+# Kōbō: a Factory that Turns Ideas into Pull Requests
 
 ## Story
 
-As the maintainer, I want to hand an idea to a workshop. The idea
+As the maintainer, I want to hand an idea to a factory. The idea
 gets its own branch at once. I plan it there with an agent, and I
-approve the spec. Then agents build it in disposable sandboxes,
-another agent tests it against the spec, and I get a pull request
-to review and merge. I also want to learn how such a factory works
-by building it.
+approve the plan. Then builders work on its tasks in disposable
+sandboxes, and a validator checks the result against the spec. At the
+end I get a pull request to review and merge. I also want to learn how such a
+factory works by building it.
 
-## Vocabulary
+As a skill author, I want the same tool to run evals, with one
+settings file for both.
 
-The workshop is called kōbō. The other terms are documented, and only
-kōbō is used in commands and file names.
+## Words
 
-| Term | Kanji | Meaning | In kōbō |
-|---|---|---|---|
-| kōbō | 工房 | workshop | the factory |
-| keiko | 稽古 | practice session | one work item and its branch |
-| kumite | 組手 | sparring | validation of a keiko against its spec |
-| uchi-deshi | 内弟子 | live-in apprentice | an agent that works on a keiko |
+This spec, the settings and the code use plain words. The site docs
+and the ADR use the kata words of ADR 0004.
 
-Code and file names write kōbō as `kobo`.
+| In this spec | In the docs | Meaning |
+|---|---|---|
+| factory, `kobo` | kōbō (工房, workshop) | the whole tool |
+| work item | keiko (稽古, practice) | one idea and its branch, until it is merged |
+| builder | uchi-deshi (内弟子, apprentice) | an agent that does one task in a VM |
+| validation, validator | kumite (組手, sparring) | checking a work item against its spec |
+
+`kobo` is the name of the binary. It is the only kata word outside the
+docs. Settings and paths belong to openkata: `openkata.yaml` and
+`~/.config/openkata/`.
 
 ## Background
 
-Checked in the code on 2026-12-13:
+Checked in the code on 2026-12-13 and 2026-12-14:
 
 - Most stages exist as separate parts, and nothing joins them:
   - planning: the spec-workflow skill, phases 1–3, and the
@@ -59,6 +64,16 @@ Checked in the code on 2026-12-13:
   `api.anthropic.com`. The `Harness` interface
   (`cmd/openkata-eval/harness.go`) and the sandbox are in package
   `main`, so no other binary can use them
+- The eval runner reads `.openkata-eval.yaml` from the folder it runs
+  in, then six `OPENKATA_EVAL_*` environment variables, then flags
+  (`loadConfig`, `cmd/openkata-eval/config.go:83`). Its defaults are
+  threshold 95, timeout 300 seconds and concurrency 2. No such file
+  exists in the maintainer's checkout. It reads the token from
+  `~/.config/openkata-eval/claude-token`
+- `make eval-local` (`mk/dev.mk:41`), `web/docs/reference/evals.md`,
+  the `openkata-eval-runner` and `openkata-optimize-skills` local
+  skills and `/optimize-skill` call `openkata-eval`. Specs 0036 and
+  0037 are drafts written against it
 - The Claude Code harness image is `node:22.23.5`. It has no Go,
   `templ` or Python packages, which a build of this repository needs
 - The tracked files of the repository total about 6 MB in 838 files
@@ -71,14 +86,32 @@ Checked in the code on 2026-12-13:
   of the repository brings its instructions with it
 - `specs/_current` is ignored by git, so each worktree has its own
 
+### Concurrency
+
+On 2026-12-14 the tasks of 18 earlier specs were run through a
+simulation. A task started when every task it depends on was done,
+and every task took the same time:
+
+| Concurrency | Steps for all 18 specs | Saved |
+|---|---|---|
+| 1 | 135 | — |
+| 2 | 89 | 34% |
+| 3 | 82 | 39% |
+| 5 | 79 | 41% |
+
+Only specs 0016, 0017 and 0024 ever had more than three tasks ready at
+once. Tasks that share a file cannot run together, so the real gain is
+lower. Each extra VM uses the same Claude subscription and memory on
+the host.
+
 ## Requirements
 
-### Keiko
+### Work items
 
-- A keiko is one branch from start to end. Its state is what the
-  branch holds: the brief, `specs/NNNN-*/`, the progress log in
-  `tasks.md`, the validation report and the pull request
-- `kobo new "<idea>"` starts a keiko from the main checkout. It
+- A work item is one branch from start to end. Its state is what the
+  branch holds: the brief, `specs/NNNN-*/`, `tasks.md`, the
+  validation report and the pull request
+- `kobo new "<idea>"` starts a work item from the main checkout. It
   names the branch `feature/<slug>` as the git-naming rule says,
   writes the idea to a brief and runs `scripts/worktree.sh new`.
   The session in the new space starts planning
@@ -87,8 +120,8 @@ Checked in the code on 2026-12-13:
 
 ### Spec numbers
 
-- `kobo number` reserves the next spec number for the current
-  keiko. It fetches from `origin`, then takes one more than the
+- `kobo number` reserves the next spec number for the current work
+  item. It fetches from `origin`, then takes one more than the
   highest number found in:
   - the `specs/NNNN-*` folders of every local and remote branch
   - branch names of the form `<type>/NNNN-*`
@@ -103,12 +136,15 @@ Checked in the code on 2026-12-13:
 
 ### Planning
 
-- Planning runs in the keiko's Herdr space on the host, with the
+- Planning runs in the work item's Herdr space on the host, with the
   user in the conversation. It follows spec-workflow phases 1–3 with
   the limits of the spec-planner profile
 - The planning skill calls `kobo number` when spec-workflow creates
   the spec folder, so the spec gets a number that no other branch
   holds
+- Every task in `tasks.md` names the tasks it depends on and the
+  files it changes (its boundary). `kobo approve` refuses a plan in
+  which a task lacks either
 - Planning ends when the user approves the plan: `spec.md`,
   `design.md` when the depth is Deep, and `tasks.md`. This is the
   first of two points where the user decides. The second is merging
@@ -118,69 +154,147 @@ Checked in the code on 2026-12-13:
 
 ### Building
 
-- `kobo run` builds a keiko with no user in the loop. It runs each
-  Pending task of `tasks.md` in order, one task per VM
-- For each task, a fresh microsandbox VM gets the files of the
-  branch at `HEAD`, without `.git`. No host folder is mounted. An
-  uchi-deshi does that one task, updates `tasks.md` and writes its
-  commit message to a file
-- The runner copies the workspace out, applies the changes to the
-  keiko's worktree and commits on the host with that message. The
-  git hooks of the repository run on that commit
+- `kobo run` builds a work item with no user in the loop. A task
+  starts when every task it depends on is done, and its boundary
+  shares no file with a task that is running
+- At most `factory.concurrency` tasks run at once. The default is 2
+- Each task runs in a fresh microsandbox VM. The VM gets the files of
+  the branch at `HEAD`, without `.git`. No host folder is mounted. A
+  builder does that one task, runs the task's Verify command if it
+  has one, and writes its commit message to a file
+- The runner copies the workspace out and applies the changes to the
+  work item's worktree. It commits on the host with the builder's
+  message, and the git hooks of the repository run
+- The runner, not the builder, sets a task's status and writes the
+  progress log in `tasks.md`. A change the builder makes to
+  `tasks.md` is not applied
+- If a task's changes do not apply to the new `HEAD`, the runner runs
+  that task again on the new `HEAD`. This does not count as a try
 - If a hook rejects the commit, the runner starts a new VM for the
-  same task with the hook's output. Each task gets at most three
-  tries. After the third failure the run stops and says why
+  same task with the hook's output. Each task gets at most
+  `factory.task_tries` tries, 3 by default. After the last failure
+  the run stops and says why
+- A job stopped by the subscription's usage limit is not a failed
+  try. The run waits and says until when, or stops and says how to
+  resume
 - The VM has no git remote and no GitHub token. Only the host
   commits and pushes
 - The Claude token follows the rules of spec 0033: it never enters
   the VM, a command line, a log or a report
-- The VM can reach only DNS, the harness's domains and the domains
-  a build of this repository needs, such as the Go module proxy
+- The VM can reach only DNS, the harness's domains and the
+  toolchain's domains
 - The VM image has the harness and this repository's build tools:
   Go, `templ` and Python 3
 - The build tools are a toolchain, kept apart from the harness. A
   toolchain is a list of install steps and the domains its build
-  needs. The snapshot runs the harness's steps, then the
-  toolchain's. Its name is a hash of the image and both lists of
-  steps, as in spec 0033. Another harness can use the same toolchain
+  needs, set in `openkata.yaml`. The snapshot runs the harness's
+  steps, then the toolchain's. Its name is a hash of the image and
+  both lists of steps, as in spec 0033. Another harness can use the
+  same toolchain
 - The runner packs symlinks into the VM as links, as they are at
   `HEAD`. If a task adds, removes or changes a link, the runner
   commits nothing for that task, and the run stops and says why. A
   link from the VM can then never point outside the repository
 - The skills of this repository are installed where the harness
-  finds skills, so the uchi-deshi can use them
+  finds skills, so the builder can use them
+- The skills say nothing about subagents. Whether a builder starts
+  its own subagents is left to the harness
 
-### Kumite
+### Validation
 
-- When every task is Done, `kobo run` starts kumite in a fresh VM.
-  The agent gets `spec.md`, the diff against `main` and the code. It
-  never gets `tasks.md`, `design.md` or the progress log, as in
-  `/validate-spec`
-- Kumite writes `specs/NNNN-slug/validation-report.md`. The runner
-  commits it on the host
-- If the report fails a requirement, the runner adds a task to
-  `tasks.md` for each failure and builds those tasks as above. Then
-  kumite runs again in a new VM
-- A keiko gets at most three kumite rounds. After the third failed
-  round the run stops, and the user gets the report
+- When every task is Done, `kobo run` starts the validator in a fresh
+  VM. The validator gets `spec.md`, the diff against `main` and the
+  code. It never gets `tasks.md`, `design.md` or the progress log, as
+  in `/validate-spec`
+- At the same time, the runner runs the checks that need no agent,
+  in a VM with the toolchain. They are `templ generate`, the build,
+  the Go tests, `make badges` and the clear-writing check on changed
+  text
+- The validator writes `specs/NNNN-slug/validation-report.md`. The
+  runner commits it on the host
+- A failed requirement or check becomes a new task in `tasks.md`.
+  The runner builds those tasks as above, then validation runs again
+- A work item gets at most `factory.validation_rounds` rounds, 3 by
+  default. After the last failed round the run stops, and the user
+  gets the report
 
 ### Pull request
 
-- When kumite passes, a VM job writes the pull request description
-  with the github-create-pr skill. The keiko's changes include a
+- When validation passes, a VM job writes the pull request
+  description with the github-create-pr skill. The changes include a
   changelog fragment when AGENTS.md asks for one
 - The host pushes the branch with `make push YES=1` and opens the
   pull request with `gh`. The description is checked with the
   clear-writing script first
 - The user reviews and merges. `kobo` never merges
 
+### Job log
+
+- Every VM job writes a line to the work item's run log. The line
+  holds the role, the task, the start time, the duration, the tokens
+  used and the result. The log stays out of git
+- `kobo status` shows each work item's totals: jobs, time and tokens
+
 ### Status
 
-- `kobo status` lists every keiko: its branch, its phase, its last
-  commit and its pull request. It changes nothing
-- The phases are planning, approved, building, kumite, failed, pull
-  request open and merged. The phase comes from the state the
+- `kobo status` lists every work item: its branch, its phase, its
+  last commit and its pull request. It changes nothing
+- The phases are planning, approved, building, validating, failed,
+  pull request open and merged. The phase comes from the state the
   branch holds and from whether a run is in progress
+
+### Evals
+
+- `kobo eval <path>` replaces `openkata-eval`. It runs a skill's
+  scenarios as `openkata-eval` does today: the same scenarios,
+  judge, scoring and reports
+- `make eval-local` stays, and calls `kobo eval`
+- `cmd/openkata-eval` is removed. The callers named in the
+  background use `kobo eval`
+- Specs 0036 and 0037 are updated to say `kobo eval`
+
+### Settings
+
+- `openkata.yaml` at the root of the repository holds the settings,
+  and is committed. It holds no secrets
+- It has two sections, `factory` and `evals`:
+
+  ```yaml
+  factory:
+    concurrency: 2
+    task_tries: 3
+    validation_rounds: 3
+    job_timeout: 30m
+    roles:
+      planner:   { harness: claude-code, model: claude-opus-5-5 }
+      builder:   { harness: claude-code, model: claude-sonnet-5-5 }
+      validator: { harness: claude-code, model: claude-opus-5-5 }
+      pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
+    toolchain:
+      install: [...]
+      domains: [proxy.golang.org, sum.golang.org]
+  evals:
+    harness: claude-code
+    judge: { harness: claude-code, model: claude-opus-5-5 }
+    threshold: 95
+    timeout: 5m
+    concurrency: 2
+  ```
+
+- The agent model of an eval stays a required `--model` flag, because
+  reports are filed by model
+- A flag overrides the file for one run, such as
+  `kobo run --concurrency 1`
+- An unknown harness name stops `kobo` and lists the known ones
+- `.openkata-eval.yaml` and the `OPENKATA_EVAL_*` variables are no
+  longer read. If one is present, `kobo` warns and names the setting
+  in `openkata.yaml` that replaces it
+- The token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from
+  `~/.config/openkata/claude-token`. If only the old file
+  `~/.config/openkata-eval/claude-token` exists, `kobo` reads it and
+  says how to move it
+- The `.gitignore` check of spec 0033 applies to the new folder: it
+  adds `openkata/` to the repository that holds `~/.config`
 
 ### Skills
 
@@ -189,77 +303,96 @@ Checked in the code on 2026-12-13:
 - The skills are local companions in `.agents/skills/kobo-*`. They
   are not distributed or tagged
 - Each stage that an agent works on has its own skill. The stages
-  are starting a keiko, planning, one build task in a VM, kumite in
-  a VM and the pull request description. A stage's skill can be changed
-  without changing `kobo`
+  are starting a work item, planning, one build task, validation and
+  the pull request description
 
 ### Code
 
 - `kobo` is a Go binary built from `cmd/kobo` to `bin/kobo`
 - The `Harness` interface, the Claude Code harness, the microsandbox
   sandbox and the tar helpers move from `cmd/openkata-eval` to a
-  package under `internal/`. `openkata-eval` uses that package and
-  behaves as before. Its tests pass
+  package under `internal/`. `kobo eval` and the factory both use it
 - `kobo` runs its VM jobs through the same `Harness` and `Sandbox`.
-  It uses `AgentCommand` for the uchi-deshi, kumite and the PR
-  writer. It needs no judge, so it does not use `CompleteCommand`
+  It uses `AgentCommand` for builders, the validator and the PR
+  writer, and `CompleteCommand` only for the eval judge
 - Tests follow the go-testing rule. No test starts a real VM, calls
   a model or pushes to GitHub
 
 ### Docs
 
 - A new ADR in `docs/adr/` adds kōbō, keiko, kumite and uchi-deshi
-  to the vocabulary of ADR 0004
-- `web/docs/architecture/kobo.md` explains the workshop: the path of
-  a keiko, the two decisions the user makes, the sandbox and the
-  vocabulary. `agent-workflow.md` links to it
+  to the vocabulary of ADR 0004, with the plain words used outside
+  the docs
+- `web/docs/architecture/kobo.md` explains kōbō in the kata words.
+  It covers the path of a keiko, the two decisions the user makes,
+  the sandbox and the vocabulary. It also has the concurrency table
+  and how it was measured. `agent-workflow.md` links to it
+- `web/docs/reference/evals.md` describes `kobo eval` and
+  `openkata.yaml`
 - The README's vocabulary table gets a row for kōbō only
-- AGENTS.md describes `kobo` and its push exception
+- AGENTS.md describes `kobo`, `openkata.yaml` and the push exception
 
 ## Decisions
 
-These were confirmed with the user on 2026-12-13.
+These were confirmed with the user on 2026-12-13 and 2026-12-14.
 
-- **Kōbō is built for this repository.** It is modular, and the
-  method lives in skills, but it does not need to work elsewhere
+- **The factory is built for this repository.** It is modular, and
+  the method lives in skills, but it does not need to work elsewhere
 - **The user decides twice**: approving the plan and merging the
   pull request. Everything between runs unattended
-- **A keiko gets its branch before it has a spec.** Planning,
+- **A work item gets its branch before it has a spec.** Planning,
   grilling and research take time and happen on that branch
 - **Spec numbers are checked across every branch and reserved by
   pushing the renamed branch**
-- **Building and kumite run in microsandbox**, and planning runs on
-  the host with the user
+- **Building and validation run in microsandbox**, and planning runs
+  on the host with the user
 - **Files move in and out of a VM as in the eval runner**, one VM per
   task, with commits made on the host
+- **Up to 2 tasks build at once by default**, set in the settings
+- **One validator**, with the checks that need no agent beside it
+- **Evals become `kobo eval`**, with one settings file,
+  `openkata.yaml`, in sections `factory` and `evals`
+- **Opus 5.5 plans, validates and judges. Sonnet 5.5 builds and
+  writes the pull request description**
+- **Kata words only in the docs and the ADR.** `kobo` is the only one
+  outside them
 - **One spec** covers the whole path, from idea to pull request
 
 ## Rejected Approaches
 
-- **A queue of ideas** (GitHub issues or a queue file) before a
-  keiko starts. It is more to build, and ideas start at once
+- **A queue of ideas** (GitHub issues or a queue file) before a work
+  item starts. It is more to build, and ideas start at once
 - **Shell scripts first.** `kobo status` would soon outgrow them,
-  and Go can reuse the sandbox code of `openkata-eval`
-- **Building on the host in the keiko's worktree.** It works today,
-  but an unattended agent with all tools allowed would run on the
-  user's machine
+  and Go can reuse the sandbox code
+- **Building on the host in the work item's worktree.** It works
+  today, but an unattended agent with all tools allowed would run on
+  the user's machine
 - **Planning inside a VM.** Planning is a conversation with the
   user, and it writes only to `specs/`
-- **Copying `.git` into the VM** so the agent commits there. Hooks
+- **Copying `.git` into the VM** so the builder commits there. Hooks
   would not run on the host, and the history would pass through the
   VM
 - **A GitHub token in the VM.** Only the host needs to push
+- **Concurrency above 3 by default.** The simulation shows little
+  gain past 3, for more load on the subscription and the host
+- **Several validators**, one for each part of the spec. Requirements
+  that cross parts would fall between them
 - **Distributable skills in `skills/`.** Versions, changelogs and
   evals would slow down a design that is still changing
-- **Two specs**, one for the workshop and one for the sandbox. The
+- **A separate spec for merging the evals.** Both changes move the
+  same code
+- **`kobo.yaml` and `~/.config/kobo/`.** Settings and paths belong to
+  openkata, and use plain words
+- **`KOBO_*` environment variables.** Flags and the settings file are
+  enough
+- **Two specs**, one for the factory and one for the sandbox. The
   user wants the whole path in one place
 
 ## Out of Scope
 
-- Harnesses other than Claude Code. The interface allows them
-- Running kōbō in CI or on Linux
-- Several keiko builds sharing one VM, or a limit on how many run at
-  once
+- Harnesses other than Claude Code. The interface and the settings
+  allow them
+- Running the factory in CI or on Linux
 - Merging, and removing worktrees after a merge. `/finish` does that
-- Using kōbō in other repositories
+- Using the factory in other repositories
 - Evals for the `kobo-*` skills
