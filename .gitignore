@@ -3,7 +3,6 @@ bin/
 *.exe
 
 # Local tool config
-.kiro/settings/
 TODO.md
 tmp/
 specs/_current

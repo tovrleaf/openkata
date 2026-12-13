@@ -6,10 +6,6 @@ rules:
 profiles:
 	@./scripts/list-profiles.sh
 
-.PHONY: agents
-agents:
-	@./scripts/list-agents.sh
-
 .PHONY: adrs
 adrs:
 	@./scripts/list-adrs.sh

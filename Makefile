@@ -1,7 +1,6 @@
 .DEFAULT_GOAL := help
 
 include mk/skills.mk
-include mk/chat.mk
 include mk/catalog.mk
 include mk/dev.mk
 include mk/deploy.mk
@@ -17,7 +16,6 @@ help: ## Show this help
 	@printf "  \033[36m%-16s\033[0m %s\n" "skills status" "List skills with registry status"
 	@printf "  \033[36m%-16s\033[0m %s\n" "rules" "List all rules with type and version"
 	@printf "  \033[36m%-16s\033[0m %s\n" "profiles" "List all agent profiles"
-	@printf "  \033[36m%-16s\033[0m %s\n" "agents" "List all Kiro agent configs"
 	@printf "  \033[36m%-16s\033[0m %s\n" "adrs" "List all architecture decision records"
 	@printf "  \033[36m%-16s\033[0m %s\n" "specs" "List all feature specs with status"
 	@echo ""
@@ -26,8 +24,6 @@ help: ## Show this help
 	@printf "  \033[36m%-16s\033[0m %s\n" "test" "Run all tests"
 	@printf "  \033[36m%-16s\033[0m %s\n" "dev" "Start local dev server with hot reload"
 	@printf "  \033[36m%-16s\033[0m %s\n" "hooks" "Turn on the clear-writing git hooks"
-	@printf "  \033[36m%-16s\033[0m %s\n" "chat master" "Start Kiro chat with dojo-master agent"
-	@printf "  \033[36m%-16s\033[0m %s\n" "chat eval" "Start Kiro chat with kata-author for eval work"
 	@printf "  \033[36m%-16s\033[0m %s\n" "versions" "Generate versions.json from local files"
 	@printf "  \033[36m%-16s\033[0m %s\n" "quality" "Record a skill's review score"
 	@printf "  \033[36m%-16s\033[0m %s\n" "tokens" "Count skill tokens with claude -p"
