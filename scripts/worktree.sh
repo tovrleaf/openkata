@@ -118,7 +118,7 @@ EOF
 
 # Removes the worktree and branch, then closes the space
 remove() {
-  local branch="$1" dir space
+  local branch="$1" dir space out
   dir="$(git -C "${root}" worktree list --porcelain \
     | awk -v b="refs/heads/${branch}" \
       '/^worktree /{w=substr($0,10)} $0=="branch "b{print w}')"
@@ -135,10 +135,21 @@ remove() {
   # branch the main checkout is on, which may not be main.
   git -C "${root}" branch -D "${branch}"
   echo "worktree: ${branch} and its worktree removed"
-  # Last: closing the space ends its terminals, maybe this one
-  if [[ -n "${space}" ]]; then
-    herdr-app do space.close \
-      "{\"id\":\"${space}\",\"confirmed\":true}" >/dev/null
+  if [[ -z "${space}" ]]; then
+    echo "worktree: no Herdr space shows ${dir}; nothing to close"
+    return 0
+  fi
+  # Last, and said first: closing ends its terminals, maybe this one
+  echo "worktree: closing Herdr space ${space} (a session in it ends too)"
+  out="$(herdr-app do space.close \
+    "{\"id\":\"${space}\",\"confirmed\":true}" 2>&1)" || true
+  # Herdr can accept a close and leave the space open: look again
+  sleep 2
+  if [[ -n "$(space_of "${dir}")" ]]; then
+    echo "worktree: the space is still open; close it by hand." \
+      "Herdr answered: ${out:-nothing}"
+  else
+    echo "worktree: Herdr space closed"
   fi
 }
 
