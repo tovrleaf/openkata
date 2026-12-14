@@ -83,6 +83,15 @@ Checked in the code on 2026-12-13 and 2026-12-14:
   The eval runner's tar helpers pack plain files only
   (`packFiles`, `cmd/openkata-eval/tarball.go:19`), and skip links
   when they copy a workspace out (`unpackWorkspace`, :71)
+- An eval report holds `skill`, `skill_version`, the time, the
+  harness and models, the threshold, the scenarios and the score. It
+  holds no hash of what it evaluated, and `skill_version` changes
+  only on a release. So two reports from one version cannot be told
+  apart by what they tested
+- `cmd/measure check` already works this way for quality scores and
+  token counts. Each file stores `skill_sha256`, a hash of
+  `SKILL.md`, and the check fails when the hash no longer matches
+  (`cmd/measure/check.go:57`)
 - Claude Code reads `AGENTS.md` from its working folder, so a copy
   of the repository brings its instructions with it
 - Nothing in the repository reviews code against its rules.
@@ -231,11 +240,15 @@ the host.
   it breaks
 - At the same time, the runner runs `make ci` in a VM with the
   toolchain (see Checks)
+- At the same time, the runner checks each skill that the work item
+  changed and that has evals. If its eval report is not current, the
+  runner runs `kobo eval` for it and commits the report on the host.
+  If it is current, nothing runs (see Evals)
 - The verifier writes `specs/NNNN-slug/validation-report.md`, and
   the reviewer writes `specs/NNNN-slug/review-report.md`. The runner
   commits both on the host
-- A failed requirement, a failed check, a bug or a broken rule
-  becomes a new task in `tasks.md`. A suggestion does not.
+- A failed requirement, a failed check, a bug, a broken rule or an
+  eval below the threshold becomes a new task in `tasks.md`. A suggestion does not.
   The runner builds those tasks as above, then verification runs again
 - A work item gets at most `factory.verification_rounds` rounds, 3 by
   default. After the last failed round the run stops, and the user
@@ -266,6 +279,9 @@ the host.
   - the build and the Go tests
   - the clear-writing check on changed lines of text files, and on
     each commit message since the base
+  - eval reports: a skill released since the base needs a current
+    eval report for `evals.model`. A changed skill that is not
+    released gets a note, not a failure
 - `make ci` runs every check even when one fails, then lists each
   failed check with its output. It exits non-zero if any failed
 - The name says what it does: it runs what CI runs. `make check`
@@ -318,6 +334,22 @@ the host.
   background use `kobo eval`
 - Specs 0036 and 0037 are updated to say `kobo eval`
 
+### Current eval reports
+
+- Every new eval report stores `content_sha256`, one hash over what
+  the eval tested. It covers the skill files the runner copies into
+  the VM and the files of every scenario. That is `SKILL.md`, `references/`, `scripts/`,
+  `assets/`, and each scenario's `task.md`, `inputs/`,
+  `scenario.json` and `criteria.json`. Results and changelogs are not
+  in it
+- A report is current for a model when it is the newest report for
+  that model and its `content_sha256` matches the files now. A report
+  without the field is never current
+- `kobo eval --if-stale <path>` runs only when the report is not
+  current, and says which it found
+- `kobo run` and `make ci` use this same rule. One package under
+  `internal/` holds it, with `cmd/measure check`'s hash rules
+
 ### Settings
 
 - `openkata.yaml` at the root of the repository holds the settings,
@@ -342,13 +374,15 @@ the host.
   evals:
     harness: claude-code
     judge: { harness: claude-code, model: claude-opus-5-5 }
+    model: claude-sonnet-5-5   # the agent model kobo uses
     threshold: 95
     timeout: 5m
     concurrency: 2
   ```
 
-- The agent model of an eval stays a required `--model` flag, because
-  reports are filed by model
+- `kobo eval` run by hand still needs `--model`, because reports are
+  filed by model. `evals.model` is the model `kobo run` and `make ci`
+  use, since nobody passes a flag there
 - A flag overrides the file for one run, such as
   `kobo run --concurrency 1`
 - An unknown harness name stops `kobo` and lists the known ones
@@ -431,6 +465,9 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   the reviewer checks our rules and the quality of the code
 - **Bugs and broken rules block, suggestions do not.** Suggestions go
   to the pull request description
+- **Evals run only when their report is stale.** A hash of what an
+  eval tested tells a current report from an old one, so evals the
+  user already ran are not run again
 - **Evals become `kobo eval`**, with one settings file,
   `openkata.yaml`, in sections `factory` and `evals`
 - **Opus 5.5 plans, verifies, reviews and judges. Sonnet 5.5 builds and
