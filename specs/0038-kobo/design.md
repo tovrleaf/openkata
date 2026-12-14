@@ -62,11 +62,12 @@ Its tests move with the code they test.
   of the idea unless one is given. It writes the brief into the
   worktree's git folder, next to the run state
 - It runs `git worktree add -b feature/<slug> .worktrees/<slug> main`
-  and links in `TODO.md` and `.local`, as `scripts/worktree.sh` does.
-  Both read the list of local files from one place
+  and nothing more. Builders get only the files at `HEAD`, so the
+  factory needs no ignored files
 - **Herdr is optional.** If `HC_TERMINAL_ID` is set and `herdr-app` is
   on the PATH, `kobo new` runs `scripts/worktree.sh open`, a new
-  subcommand that opens the space for an existing worktree. Otherwise
+  subcommand that opens the space for an existing worktree. It also
+  links in `TODO.md` and `.local`, as `new` does today. Otherwise
   it prints the folder, the brief and the command to start planning.
   The Go code never calls `herdr-app`, and no test needs it
 - `kobo number` runs `git fetch --prune origin`, then reads every

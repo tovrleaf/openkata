@@ -138,8 +138,8 @@ the host.
 - `kobo new "<idea>"` starts a work item from the main checkout. It
   names the branch `feature/<slug>` as the git-naming rule says, and
   writes the idea to a brief. It makes the worktree
-  `.worktrees/<slug>` from `main` and links in the local files, as
-  `scripts/worktree.sh` does
+  `.worktrees/<slug>` from `main`. It links in no ignored files.
+  `scripts/worktree.sh` keeps linking them when Herdr opens a space
 - `kobo` does not need Herdr. If Herdr is running, `kobo new` opens a
   Herdr space whose session starts planning on the brief. If not, it
   prints the worktree folder and the brief, and the user starts a
