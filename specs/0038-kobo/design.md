@@ -8,13 +8,13 @@ method lives in the `kobo-*` skills. The binary handles state, git,
 VMs and GitHub.
 
 ```text
-kobo new ──► scripts/worktree.sh new ──► planning session (kobo-plan)
+kobo new ──► worktree ──► planning session (kobo-plan), in Herdr if running
                                             └─ kobo number
 kobo approve ──► kobo run
                    ├─ build:   scheduler ──► builder VM per task
                    │                         └─ apply + check + commit (host)
-                   ├─ verify:  verifier VM, reviewer VM, make ci VM,
-                   │           kobo eval for stale skills
+                   ├─ verify:  make ci VM, kobo eval for stale skills,
+                   │           then verifier VM and reviewer VM
                    │           └─ findings ──► fix tasks ──► build again
                    └─ pr:      PR writer VM ──► make push YES=1 ──► gh pr create
 kobo status, kobo eval
@@ -59,8 +59,16 @@ Its tests move with the code they test.
 ### Work items and numbers
 
 - `kobo new "<idea>" [--slug s]` derives the slug from the first words
-  of the idea unless one is given, writes the brief to the scratch
-  folder and runs `scripts/worktree.sh new feature/<slug> <brief>`
+  of the idea unless one is given. It writes the brief into the
+  worktree's git folder, next to the run state
+- It runs `git worktree add -b feature/<slug> .worktrees/<slug> main`
+  and links in `TODO.md` and `.local`, as `scripts/worktree.sh` does.
+  Both read the list of local files from one place
+- **Herdr is optional.** If `HC_TERMINAL_ID` is set and `herdr-app` is
+  on the PATH, `kobo new` runs `scripts/worktree.sh open`, a new
+  subcommand that opens the space for an existing worktree. Otherwise
+  it prints the folder, the brief and the command to start planning.
+  The Go code never calls `herdr-app`, and no test needs it
 - `kobo number` runs `git fetch --prune origin`, then reads every
   local and remote branch with `git for-each-ref`. For each it lists
   `specs/` with `git ls-tree` and parses branch names. The number is
@@ -123,8 +131,14 @@ one task at a time, under a lock:
   `/job/diff.patch`, the diff against the merge base with `main`
   without those files. The reviewer gets the tree without the work
   item's spec folder, and that diff without it
-- The `make ci` job gets the bundle and runs `make ci BASE=main`. Its
-  output goes to the run folder, not to git
+- The `make ci` job and the stale evals run first. The `make ci` job
+  gets the bundle and runs `make ci BASE=main`. Its output goes to
+  the run folder, not to git
+- Then the verifier and the reviewer run side by side. The verifier
+  also gets the summary of `make ci` and `git log --stat` since the
+  merge base, in `/job/ci.md` and `/job/log.txt`
+- The reviewer is skipped when `factory.roles.reviewer.enabled` is
+  `false`, and the run log says so
 - For each skill the work item changed, the runner computes
   `EvalContentHash`. If `EvalCurrent` is false for `evals.model`, it
   runs `kobo eval` in the same process, and commits the report
@@ -227,28 +241,20 @@ host.
 - **Run state in the git folder.** It needs no ignore rule, and
   removing the worktree removes it
 
-### To confirm
-
-These settle round 9's open points. The spec says less, so they need
-your answer before the tasks:
-
-- **The verifier also gets `make ci`'s summary and `git log --stat`
-  since `main`.** It treats each message as a claim to check, not as
-  evidence. Recommended: yes, and the spec says so
-- **The reviewer judges, and no longer checks rules.** `make ci`
-  checks what a script can. The reviewer keeps `AGENTS.md` and
-  `rules/` as context, and reports bugs, regressions, needless code,
-  weak tests and missing docs. It no longer files a "broken rule"
-  class. Recommended: yes
-- **The reviewer can be turned off** with
-  `factory.roles.reviewer.enabled: false`. Recommended: yes, default
-  on
+- **Checks first, then the verifier and the reviewer.** The verifier
+  reads the result of `make ci` and the commit log, and treats each
+  message as a claim. Confirmed on 2026-12-15
+- **The reviewer judges and can be turned off.** It has no "broken
+  rule" class, since `make ci` checks rules a script can check.
+  Confirmed on 2026-12-15
+- **Herdr stays optional.** Only `scripts/worktree.sh` talks to it
 
 ## Dependencies
 
 - `msb` (microsandbox) on the host, as for evals today
 - `git` 2.38 or later, for `merge-tree --write-tree`
 - `gh`, logged in, for status and the pull request
+- Herdr is not a dependency. With it, `kobo new` opens a space
 - Python 3 on the host and in the image, for the clear-writing check
 - `gopkg.in/yaml.v3`, already in `go.mod`
 - The node image's Debian base has `git`. The toolchain adds Go,

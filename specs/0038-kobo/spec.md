@@ -136,9 +136,14 @@ the host.
   branch holds: the brief, `specs/NNNN-*/`, `tasks.md`, the
   validation report and the pull request
 - `kobo new "<idea>"` starts a work item from the main checkout. It
-  names the branch `feature/<slug>` as the git-naming rule says,
-  writes the idea to a brief and runs `scripts/worktree.sh new`.
-  The session in the new space starts planning
+  names the branch `feature/<slug>` as the git-naming rule says, and
+  writes the idea to a brief. It makes the worktree
+  `.worktrees/<slug>` from `main` and links in the local files, as
+  `scripts/worktree.sh` does
+- `kobo` does not need Herdr. If Herdr is running, `kobo new` opens a
+  Herdr space whose session starts planning on the brief. If not, it
+  prints the worktree folder and the brief, and the user starts a
+  session there
 - `kobo new` refuses to run inside a worktree, as
   `scripts/worktree.sh` does
 
@@ -156,11 +161,12 @@ the host.
 - The user authorizes `kobo` to push the branch when it reserves a
   number. AGENTS.md says so next to the existing `make push YES=1`
   exception
-- The worktree folder and the Herdr space keep their names
+- The worktree folder, and the Herdr space if there is one, keep
+  their names
 
 ### Planning
 
-- Planning runs in the work item's Herdr space on the host, with the
+- Planning runs in the work item's worktree on the host, with the
   user in the conversation. It follows spec-workflow phases 1–3 with
   the limits of the spec-planner profile
 - The planning skill calls `kobo number` when spec-workflow creates
@@ -226,29 +232,34 @@ the host.
 
 ### Verification and review
 
-- When every task is Done, `kobo run` starts the verifier in a fresh
-  VM. The verifier uses the published `spec-validator` profile. It gets `spec.md`, the diff against `main` and the
-  code. It never gets `tasks.md`, `design.md` or the progress log, as
+- When every task is Done, the runner first runs `make ci` in a VM
+  with the toolchain (see Checks). Beside it, it checks each skill
+  that the work item changed and that has evals. If its eval report
+  is not current, the runner runs `kobo eval` for it and commits the
+  report on the host. If it is current, nothing runs (see Evals)
+- Then `kobo run` starts the verifier in a fresh
+  VM. The verifier uses the published `spec-validator` profile. It
+  gets `spec.md`, the diff against `main`, the code, the summary of
+  `make ci` and `git log --stat` since `main`. It treats each commit
+  message as a claim to check against the code, not as evidence. It never gets `tasks.md`, `design.md` or the progress log, as
   in `/validate-spec`
 - At the same time, `kobo run` starts the reviewer in another fresh
-  VM. The reviewer gets the diff against `main`, the code,
-  `AGENTS.md` and the rules in `rules/`. It never gets the spec,
+  VM, unless `factory.roles.reviewer.enabled` is `false`. The reviewer
+  gets the diff against `main`, the code, `AGENTS.md` and the rules
+  in `rules/`. It never gets the spec,
   `tasks.md`, `design.md` or the progress log, so it judges the code
   on its own merits
-- The reviewer sorts each finding as a bug, a broken rule or a
-  suggestion. A broken rule names the `RULE.md` or `AGENTS.md` line
-  it breaks
-- At the same time, the runner runs `make ci` in a VM with the
-  toolchain (see Checks)
-- At the same time, the runner checks each skill that the work item
-  changed and that has evals. If its eval report is not current, the
-  runner runs `kobo eval` for it and commits the report on the host.
-  If it is current, nothing runs (see Evals)
+- The reviewer asks whether this is good code. A script checks what
+  a script can, in `make ci`, so the reviewer judges what it cannot.
+  It sorts each finding as a bug, a regression, code nobody asked
+  for, a weak test, missing docs, or a suggestion. `AGENTS.md` and
+  `rules/` are context for that judgment, not a checklist
 - The verifier writes `specs/NNNN-slug/validation-report.md`, and
   the reviewer writes `specs/NNNN-slug/review-report.md`. The runner
   commits both on the host
-- A failed requirement, a failed check, a bug, a broken rule or an
-  eval below the threshold becomes a new task in `tasks.md`. A suggestion does not.
+- A failed requirement, a failed check, an eval below the threshold
+  or a reviewer finding becomes a new task in `tasks.md`. A suggestion
+  does not.
   The runner builds those tasks as above, then verification runs again
 - A work item gets at most `factory.verification_rounds` rounds, 3 by
   default. After the last failed round the run stops, and the user
@@ -366,7 +377,7 @@ the host.
       planner:   { harness: claude-code, model: claude-opus-5-5 }
       builder:   { harness: claude-code, model: claude-sonnet-5-5 }
       verifier:  { harness: claude-code, model: claude-opus-5-5 }
-      reviewer:  { harness: claude-code, model: claude-opus-5-5 }
+      reviewer:  { harness: claude-code, model: claude-opus-5-5, enabled: true }
       pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
     toolchain:
       install: [...]
@@ -442,6 +453,15 @@ the host.
 - The page says how to run one check alone and how to set `BASE`. It
   also says how to add a check, so that `kobo` and CI both run it
 - `conventions.md`, AGENTS.md and the `kobo` page link to it
+- The `kobo` page has a section on what goes into a VM, for each
+  role. It shows the files sent in and what comes back, and why the
+  VM has no `.git`, no remote and no token. It explains the git
+  bundle that gives `make ci` the history, and how it is made and
+  cloned. It gives the bundle's size for this repository, measured
+  when the page is written. It also says how links and executable files survive
+  the trip
+- The `kobo` page says that Herdr is optional, and what `kobo new`
+  does without it
 
 ## Decisions
 
@@ -462,9 +482,13 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 - **Up to 2 tasks build at once by default**, set in the settings
 - **One verifier and one reviewer**, side by side, with the checks
   that need no agent beside them. The verifier checks the spec, and
-  the reviewer checks our rules and the quality of the code
-- **Bugs and broken rules block, suggestions do not.** Suggestions go
-  to the pull request description
+  the reviewer judges the code
+- **Checks run first, then the verifier and the reviewer.** The
+  verifier reads the summary of `make ci`, so it does not repeat it
+- **The reviewer judges and does not check rules.** `make ci` checks
+  what a script can. The reviewer can be turned off
+- **Findings block, suggestions do not.** Suggestions go to the pull
+  request description
 - **Evals run only when their report is stale.** A hash of what an
   eval tested tells a current report from an old one, so evals the
   user already ran are not run again
@@ -539,6 +563,8 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 - Harnesses other than Claude Code. The interface and the settings
   allow them
 - Running the factory in CI or on Linux
+- Depending on Herdr. `kobo` uses it when it is running, and works
+  without it
 - Merging, and removing worktrees after a merge. `/finish` does that
 - Using the factory in other repositories
 - Evals for the `kobo-*` skills
