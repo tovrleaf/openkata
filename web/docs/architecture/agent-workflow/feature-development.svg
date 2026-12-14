@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="aw-feature" viewBox="0 0 380 346" width="434" role="img" aria-labelledby="aw-feature-title">
-  <title id="aw-feature-title">Plan with spec-planner, implement with the frontend and backend developers, then validate with spec-validator. A failed validation goes back to implement.</title>
+  <title id="aw-feature-title">Plan with spec-planner, implement in a Herdr worktree, then validate with /validate-spec. A failed validation goes back to implement.</title>
   <style>
     #aw-feature { font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     #aw-feature .box { fill: var(--color-surface-raised, #fff); stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
@@ -33,10 +33,10 @@
   <text class="note" x="190" y="50">spec-planner</text>
   <rect class="box" x="100" y="102" width="180" height="52" rx="3"/>
   <text class="strong" x="190" y="124">2. Implement</text>
-  <text class="note" x="190" y="142">frontend + backend</text>
+  <text class="note" x="190" y="142">Herdr worktree</text>
   <rect class="box" x="100" y="194" width="180" height="52" rx="3"/>
   <text class="strong" x="190" y="216">3. Validate</text>
-  <text class="note" x="190" y="234">spec-validator</text>
+  <text class="note" x="190" y="234">/validate-spec</text>
   <rect class="end" x="130" y="296" width="120" height="40" rx="20.0"/>
   <text x="190" y="321">Done</text>
   <path class="edge" d="M190,62 V102" marker-end="url(#aw-feature-arrow)"/>
