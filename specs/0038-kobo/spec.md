@@ -90,6 +90,16 @@ Checked in the code on 2026-12-13 and 2026-12-14:
   and rules. Claude Code has a built-in `/code-review`, which other
   harnesses do not have, and whose checks are not kept here
 - `specs/_current` is ignored by git, so each worktree has its own
+- The git hooks in `scripts/githook/`, turned on with `make hooks`,
+  check two things. `pre-commit` runs the clear-writing check on the
+  changed lines of staged text files. `commit-msg` checks the subject
+  format (`cmd/changelog check-message`) and runs the clear-writing
+  check on the message. They run only in a clone where someone ran
+  `make hooks`
+- The pull request build (`.github/workflows/build.yaml`) checks
+  commit subjects, changelog fragments, skill measurements and README
+  badges, and runs `templ generate`, the build and the tests. It does
+  not run the clear-writing check
 
 ### Concurrency
 
@@ -168,15 +178,15 @@ the host.
   builder does that one task, runs the task's Verify command if it
   has one, and writes its commit message to a file
 - The runner copies the workspace out and applies the changes to the
-  work item's worktree. It commits on the host with the builder's
-  message, and the git hooks of the repository run
+  work item's worktree. It runs the commit checks on the builder's
+  message, then commits on the host with it
 - The runner, not the builder, sets a task's status and writes the
   progress log in `tasks.md`. A change the builder makes to
   `tasks.md` is not applied
 - If a task's changes do not apply to the new `HEAD`, the runner runs
   that task again on the new `HEAD`. This does not count as a try
-- If a hook rejects the commit, the runner starts a new VM for the
-  same task with the hook's output. Each task gets at most
+- If a check rejects the message or the changed text, the runner
+  starts a new VM for the same task with the check's output. Each task gets at most
   `factory.task_tries` tries, 3 by default. After the last failure
   the run stops and says why
 - A job stopped by the subscription's usage limit is not a failed
@@ -219,10 +229,8 @@ the host.
 - The reviewer sorts each finding as a bug, a broken rule or a
   suggestion. A broken rule names the `RULE.md` or `AGENTS.md` line
   it breaks
-- At the same time, the runner runs the checks that need no agent,
-  in a VM with the toolchain. They are `templ generate`, the build,
-  the Go tests, `make badges` and the clear-writing check on changed
-  text
+- At the same time, the runner runs `make checks` in a VM with the
+  toolchain (see Checks)
 - The verifier writes `specs/NNNN-slug/validation-report.md`, and
   the reviewer writes `specs/NNNN-slug/review-report.md`. The runner
   commits both on the host
@@ -242,6 +250,22 @@ the host.
 - The `code-reviewer` profile is a local profile in
   `.agents/profiles/code-reviewer.md`. It is the reviewer's
   instructions, as `spec-validator` is the verifier's
+
+### Checks
+
+- `make checks` runs every check that needs no agent, against a base
+  commit. It runs the checks of the pull request build. It also runs
+  the clear-writing check on changed lines of text and on each commit
+  message since the base
+- `make commit-check` checks one commit message: the subject format
+  and the clear-writing check
+- `kobo` and the pull request build run these same targets. A check
+  lives in one place
+- The git hooks go: `scripts/githook/`, `make hooks` and its help
+  line. AGENTS.md says to run `make checks` before pushing, and no
+  longer mentions the hooks
+- With the hooks gone, nothing checks a commit made outside `kobo`
+  until its pull request builds
 
 ### Pull request
 
@@ -391,11 +415,17 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   Spec 0038 has verify and review. Validation comes in spec 0039. The
   verifier keeps the published `spec-validator` profile and its
   `validation-report.md` until then
+- **The git hooks go.** `kobo` runs the checks itself, and the pull
+  request build runs the same ones for work done outside `kobo`
+- **Ponytail waits for spec 0040.** Spec 0038 has its own reviewer
 - **Kata words only in the docs and the ADR.** `kobo` is the only one
   outside them
 - **One spec** covers the whole path, from idea to pull request
 
 ## Rejected Approaches
+
+- **Keeping the git hooks** for work outside `kobo`. A check would
+  live in two places, and only clones that ran `make hooks` get them
 
 - **A queue of ideas** (GitHub issues or a queue file) before a work
   item starts. It is more to build, and ideas start at once
@@ -406,9 +436,8 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   the user's machine
 - **Planning inside a VM.** Planning is a conversation with the
   user, and it writes only to `specs/`
-- **Copying `.git` into the VM** so the builder commits there. Hooks
-  would not run on the host, and the history would pass through the
-  VM
+- **Copying `.git` into the VM** so the builder commits there. The
+  history would pass through the VM
 - **A GitHub token in the VM.** Only the host needs to push
 - **Concurrency above 3 by default.** The simulation shows little
   gain past 3, for more load on the subscription and the host
@@ -432,6 +461,9 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   user wants the whole path in one place
 
 ## Out of Scope
+
+- Ponytail, as the reviewer or as the builders' coding style. Spec
+  0040 (`specs/0040-ponytail/`) covers it, and how to install it
 
 - Validating the plan before the build. Spec 0039
   (`specs/0039-goldfish-spec-review/`) will replace `/validate-spec`
