@@ -229,7 +229,7 @@ the host.
 - The reviewer sorts each finding as a bug, a broken rule or a
   suggestion. A broken rule names the `RULE.md` or `AGENTS.md` line
   it breaks
-- At the same time, the runner runs `make checks` in a VM with the
+- At the same time, the runner runs `make ci` in a VM with the
   toolchain (see Checks)
 - The verifier writes `specs/NNNN-slug/validation-report.md`, and
   the reviewer writes `specs/NNNN-slug/review-report.md`. The runner
@@ -253,17 +253,31 @@ the host.
 
 ### Checks
 
-- `make checks` runs every check that needs no agent, against a base
-  commit. It runs the checks of the pull request build. It also runs
-  the clear-writing check on changed lines of text and on each commit
-  message since the base
+- `make ci` runs every check that needs no agent, against a base
+  commit. `BASE` sets it, and the default is `main`. It runs, in
+  order:
+  - commit subjects since the base (`cmd/changelog check-commits`)
+  - changelog fragments (`cmd/changelog check`)
+  - skill measurements (`cmd/measure check`)
+  - `templ generate`, then a check that the committed `_templ.go`
+    files match what it wrote
+  - README badges: `scripts/update-readme-badges.sh`, then a check
+    that `README.md` did not change
+  - the build and the Go tests
+  - the clear-writing check on changed lines of text files, and on
+    each commit message since the base
+- `make ci` runs every check even when one fails, then lists each
+  failed check with its output. It exits non-zero if any failed
+- The name says what it does: it runs what CI runs. `make check`
+  keeps its job of checking that the tools are installed
 - `make commit-check` checks one commit message: the subject format
   and the clear-writing check
-- `kobo` and the pull request build run these same targets. A check
-  lives in one place
+- `kobo` and the pull request build run these same targets. The pull
+  request build calls `make ci` in place of its separate steps. A
+  check lives in one place
 - The git hooks go: `scripts/githook/`, `make hooks` and its help
-  line. AGENTS.md says to run `make checks` before pushing, and no
-  longer mentions the hooks
+  line. AGENTS.md says to run `make ci` before pushing, and no longer
+  mentions the hooks
 - With the hooks gone, nothing checks a commit made outside `kobo`
   until its pull request builds
 
@@ -384,6 +398,16 @@ the host.
 - The README's vocabulary table gets a row for kōbō only
 - AGENTS.md describes `kobo`, `openkata.yaml` and the push exception.
   It names `/verify-spec` and `/review-code` next to `/validate-spec`
+- A new page, `web/docs/contributing/checks.md`, documents `make ci`
+  and `make commit-check`. For each check it gives:
+  - what it checks, and why the repository has it
+  - the command it runs
+  - when it fails, with an example of the output
+  - how to fix a failure
+  - where it runs: in `kobo`, in the pull request build and by hand
+- The page says how to run one check alone and how to set `BASE`. It
+  also says how to add a check, so that `kobo` and CI both run it
+- `conventions.md`, AGENTS.md and the `kobo` page link to it
 
 ## Decisions
 
@@ -415,6 +439,9 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   Spec 0038 has verify and review. Validation comes in spec 0039. The
   verifier keeps the published `spec-validator` profile and its
   `validation-report.md` until then
+- **`make ci` runs every check that needs no agent.** It replaces the
+  separate steps of the pull request build, and its page in the docs
+  is the one list of checks
 - **The git hooks go.** `kobo` runs the checks itself, and the pull
   request build runs the same ones for work done outside `kobo`
 - **Ponytail waits for spec 0040.** Spec 0038 has its own reviewer
