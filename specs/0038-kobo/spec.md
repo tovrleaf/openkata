@@ -172,9 +172,18 @@ the host.
 - The planning skill calls `kobo number` when spec-workflow creates
   the spec folder, so the spec gets a number that no other branch
   holds
+- For a Standard or Deep spec, the planner asks what the plan
+  assumes that nobody has seen work. Each answer is a risk, listed in
+  a "Risks" section of `spec.md`. "None" is a valid answer. A Quick
+  spec has no Risks section
+- Each risk gets a risk test: a small experiment on the host, run
+  with the user before approval. It writes what happened to
+  `specs/NNNN-slug/notes/<risk>.md`. If a risk test fails, the plan
+  changes before the user approves it
 - Every task in `tasks.md` names the tasks it depends on and the
   files it changes (its boundary). `kobo approve` refuses a plan in
-  which a task lacks either
+  which a task lacks either, or a listed risk has no note.
+  `tasks.md` holds only the build work
 - Planning ends when the user approves the plan: `spec.md`,
   `design.md` when the depth is Deep, and `tasks.md`. This is the
   first of two points where the user decides. The second is merging
@@ -462,6 +471,10 @@ the host.
   the trip
 - The `kobo` page says that Herdr is optional, and what `kobo new`
   does without it
+- The `kobo` page has a section on risk tests. It says what a risk
+  is and which depths have one. It says the tests run before
+  approval, and why. It says where the notes go. Spec 0038's own risk tests are
+  its example
 
 ## Decisions
 
@@ -505,6 +518,11 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   is the one list of checks
 - **The git hooks go.** `kobo` runs the checks itself, and the pull
   request build runs the same ones for work done outside `kobo`
+- **Risk tests run in planning, for Standard and Deep specs.** A
+  failed one changes the plan, so it runs before the user approves.
+  Quick specs skip them. Of the specs so far, many risky ones were
+  Standard: infrastructure, CI/CD, the MCP deployment, the first eval
+  runner and automatic releases
 - **Ponytail waits for spec 0040.** Spec 0038 has its own reviewer
 - **Kata words only in the docs and the ADR.** `kobo` is the only one
   outside them
@@ -548,6 +566,23 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 - **Two specs**, one for the factory and one for the sandbox. The
   user wants the whole path in one place
 
+## Risks
+
+Each risk has a test, run on the host before approval. Its note is
+in `specs/0038-kobo/notes/`.
+
+- **The toolchain in a VM** (`toolchain.md`). Go, `templ` and Python
+  install in a snapshot. `go build ./...` and `go test ./...` run in a
+  VM that reaches only the Go proxy domains
+- **Files in and out** (`files.md`). A link and an executable file
+  survive the trip into the VM and back. A git bundle of every branch
+  and tag clones in the node image. The note gives the bundle's size
+- **What `claude -p` reports** (`claude-p.md`). The usage limit
+  message and its reset time can be recognized.
+  `--output-format json` gives token counts on a subscription. Real
+  outputs, with the token and account details removed, go to
+  `internal/sandbox/testdata/`
+
 ## Out of Scope
 
 - Ponytail, as the reviewer or as the builders' coding style. Spec
@@ -562,6 +597,8 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 
 - Harnesses other than Claude Code. The interface and the settings
   allow them
+- Adding risks to spec-workflow. `kobo-plan` tries them first. A
+  later spec changes the published skill
 - Running the factory in CI or on Linux
 - Depending on Herdr. `kobo` uses it when it is running, and works
   without it

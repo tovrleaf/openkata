@@ -261,10 +261,11 @@ host.
 - The node image's Debian base has `git`. The toolchain adds Go,
   `templ` and Python
 
-### Risks to test first
+### Risks
 
-- Go and `templ` install in the snapshot, and `go test ./...` runs in
-  a VM with only the Go proxy domains allowed
-- Links and executable files survive the trip into the VM and back
-- The usage limit message of `claude -p` and its reset time
-- `claude -p --output-format json` reports tokens on a subscription
+The spec's Risks section lists three. Each is tested on the host
+before approval, and its note is in `notes/`. The sandbox changes
+above wait on them: the toolchain on `toolchain.md`, modes, links
+and the bundle on `files.md`, and `UsageLimit` and tokens on
+`claude-p.md`. If a note shows a risk failed, this design changes
+first
