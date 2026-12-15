@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"bytes"
@@ -24,8 +24,8 @@ func TestReadToken(t *testing.T) {
 		{"file when variable unset", "", "from-file", "from-file", nil},
 		{"whitespace removed", "", "  abc\ndef \n", "abcdef", nil},
 		{"variable whitespace removed", " a b\n", "", "ab", nil},
-		{"missing file", "", "", "", errNoToken},
-		{"blank file", "", " \n\t", "", errNoToken},
+		{"missing file", "", "", "", ErrNoToken},
+		{"blank file", "", " \n\t", "", ErrNoToken},
 	}
 	for i, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -34,12 +34,12 @@ func TestReadToken(t *testing.T) {
 			if tt.file != "" {
 				writeFile(t, file, tt.file)
 			}
-			got, err := readToken(env, file)
+			got, err := ReadToken(env, file)
 			if !errors.Is(err, tt.wantErr) {
-				t.Fatalf("readToken() error = %v, want %v", err, tt.wantErr)
+				t.Fatalf("ReadToken() error = %v, want %v", err, tt.wantErr)
 			}
 			if got != tt.want {
-				t.Errorf("readToken() = %q, want %q", got, tt.want)
+				t.Errorf("ReadToken() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -47,9 +47,9 @@ func TestReadToken(t *testing.T) {
 
 func TestReadTokenMissingFileSaysHow(t *testing.T) {
 	t.Setenv("OPENKATA_EVAL_TEST_TOKEN", "")
-	_, err := readToken("OPENKATA_EVAL_TEST_TOKEN", filepath.Join(t.TempDir(), "none"))
+	_, err := ReadToken("OPENKATA_EVAL_TEST_TOKEN", filepath.Join(t.TempDir(), "none"))
 	if err == nil || !strings.Contains(err.Error(), "claude setup-token") {
-		t.Errorf("readToken() error = %v, want it to mention claude setup-token", err)
+		t.Errorf("ReadToken() error = %v, want it to mention claude setup-token", err)
 	}
 }
 
@@ -119,8 +119,8 @@ func TestGuardIgnored(t *testing.T) {
 			t.Fatal(err)
 		}
 		err := guardIgnored(file, &bytes.Buffer{})
-		if !errors.Is(err, errNotIgnored) || !strings.Contains(err.Error(), "rm --cached") {
-			t.Fatalf("guardIgnored() = %v, want %v saying to run git rm --cached", err, errNotIgnored)
+		if !errors.Is(err, ErrNotIgnored) || !strings.Contains(err.Error(), "rm --cached") {
+			t.Fatalf("guardIgnored() = %v, want %v saying to run git rm --cached", err, ErrNotIgnored)
 		}
 		if _, err := os.Stat(filepath.Join(top, ".gitignore")); err == nil {
 			t.Errorf("guardIgnored() wrote .gitignore, want it untouched for a tracked file")
@@ -140,8 +140,8 @@ func TestGuardIgnored(t *testing.T) {
 		file := filepath.Join(top, "openkata-eval", "claude-token")
 		writeFile(t, file, "x")
 		err := guardIgnored(file, &bytes.Buffer{})
-		if !errors.Is(err, errNotIgnored) {
-			t.Fatalf("guardIgnored() = %v, want %v", err, errNotIgnored)
+		if !errors.Is(err, ErrNotIgnored) {
+			t.Fatalf("guardIgnored() = %v, want %v", err, ErrNotIgnored)
 		}
 		realGI, _ := filepath.EvalSymlinks(gi)
 		if !strings.Contains(err.Error(), "echo 'openkata-eval/' >> "+realGI) {
@@ -176,8 +176,8 @@ func TestRedact(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := redact(tt.in, secrets); got != tt.want {
-				t.Errorf("redact(%q) = %q, want %q", tt.in, got, tt.want)
+			if got := Redact(tt.in, secrets); got != tt.want {
+				t.Errorf("Redact(%q) = %q, want %q", tt.in, got, tt.want)
 			}
 		})
 	}
@@ -221,11 +221,11 @@ func TestReadTokenGuardsFileWhenVariableSet(t *testing.T) {
 	file := filepath.Join(top, "openkata-eval", "claude-token")
 	writeFile(t, file, "from-file")
 
-	got, err := readToken(env, file)
+	got, err := ReadToken(env, file)
 	if err != nil || got != "from-env" {
-		t.Fatalf("readToken() = %q, %v, want from-env", got, err)
+		t.Fatalf("ReadToken() = %q, %v, want from-env", got, err)
 	}
 	if !isIgnored(top, file) {
-		t.Errorf("token file is not ignored after readToken() with the variable set")
+		t.Errorf("token file is not ignored after ReadToken() with the variable set")
 	}
 }

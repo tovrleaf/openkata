@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 // read the host's ~/.ssh, writes outside the workspace and tries the
 // network.
 type alpineHarness struct {
-	*claudeCode
+	*ClaudeCode
 	// hostHome is the host's home folder, which must not exist in the VM.
 	hostHome string
 	// escape names the files the agent writes outside the workspace.
@@ -46,7 +46,7 @@ func requireIntegration(t *testing.T) {
 	if os.Getenv("OPENKATA_EVAL_INTEGRATION") != "1" {
 		t.Skip("set OPENKATA_EVAL_INTEGRATION=1 to run against real microsandbox VMs")
 	}
-	if err := checkMsb(); err != nil {
+	if err := CheckMsb(); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -55,7 +55,7 @@ func requireIntegration(t *testing.T) {
 func vmExists(t *testing.T, name string) bool {
 	t.Helper()
 	cmd := exec.Command("msb", "ls")
-	cmd.Env = msbEnv(nil)
+	cmd.Env = MsbEnv(nil)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("msb ls: %v\n%s", err, out)
@@ -69,20 +69,20 @@ func TestIntegrationSandbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := alpineHarness{claudeCode: newClaudeCode(), hostHome: home, escape: uniqueSandboxName() + ".txt"}
-	snap, err := (&snapshots{exec: osExecutor{}, out: os.Stderr}).Ensure(context.Background(), h)
+	h := alpineHarness{ClaudeCode: NewClaudeCode(), hostHome: home, escape: UniqueName() + ".txt"}
+	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	name := uniqueSandboxName()
-	sb := &msbSandbox{exec: osExecutor{}, timeout: 2 * time.Minute, newName: func() string { return name }}
+	name := UniqueName()
+	sb := &Msb{exec: OSExecutor{}, timeout: 2 * time.Minute, newName: func() string { return name }}
 	res, err := sb.Run(context.Background(), Job{
 		Snapshot: snap,
 		User:     h.User(),
 		Home:     h.Home(),
 		Files: map[string][]byte{
-			jobPromptFile:   []byte("appended\n"),
+			PromptFile:      []byte("appended\n"),
 			"/work/in.md":   []byte("original\n"),
 			"/work/sub/a.t": []byte("a"),
 		},
@@ -127,14 +127,14 @@ func TestIntegrationSandbox(t *testing.T) {
 
 func TestIntegrationSandboxTimeout(t *testing.T) {
 	requireIntegration(t)
-	h := alpineHarness{claudeCode: newClaudeCode()}
-	snap, err := (&snapshots{exec: osExecutor{}, out: os.Stderr}).Ensure(context.Background(), h)
+	h := alpineHarness{ClaudeCode: NewClaudeCode()}
+	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	name := uniqueSandboxName()
-	sb := &msbSandbox{exec: osExecutor{}, timeout: 20 * time.Second, newName: func() string { return name }}
+	name := UniqueName()
+	sb := &Msb{exec: OSExecutor{}, timeout: 20 * time.Second, newName: func() string { return name }}
 	start := time.Now()
 	_, err = sb.Run(context.Background(), Job{
 		Snapshot:      snap,
@@ -143,8 +143,8 @@ func TestIntegrationSandboxTimeout(t *testing.T) {
 		CopyWorkspace: true,
 		Command:       []string{"sleep", "300"},
 	})
-	if !errors.Is(err, errTimeout) {
-		t.Fatalf("Run() error = %v, want %v", err, errTimeout)
+	if !errors.Is(err, ErrTimeout) {
+		t.Fatalf("Run() error = %v, want %v", err, ErrTimeout)
 	}
 	if took := time.Since(start); took > time.Minute {
 		t.Errorf("Run() took %v, want it to stop soon after the 20s timeout", took)

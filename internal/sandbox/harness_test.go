@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"errors"
@@ -9,17 +9,17 @@ import (
 )
 
 func TestLookupHarness(t *testing.T) {
-	h, err := lookupHarness("claude-code")
+	h, err := Lookup("claude-code")
 	if err != nil {
-		t.Fatalf("lookupHarness(claude-code) error = %v", err)
+		t.Fatalf("Lookup(claude-code) error = %v", err)
 	}
 	if h.Name() != "claude-code" {
-		t.Errorf("lookupHarness(claude-code).Name() = %q, want claude-code", h.Name())
+		t.Errorf("Lookup(claude-code).Name() = %q, want claude-code", h.Name())
 	}
 
-	_, err = lookupHarness("codex")
+	_, err = Lookup("codex")
 	if err == nil || !strings.Contains(err.Error(), "claude-code") {
-		t.Errorf("lookupHarness(codex) error = %v, want it to list claude-code", err)
+		t.Errorf("Lookup(codex) error = %v, want it to list claude-code", err)
 	}
 }
 
@@ -29,8 +29,8 @@ func TestLookupHarness(t *testing.T) {
 // versions.
 func TestHarnessesPinVersions(t *testing.T) {
 	fullVersion := regexp.MustCompile(`^\d+\.\d+\.\d+$`)
-	for _, name := range harnessNames() {
-		h, err := lookupHarness(name)
+	for _, name := range Names() {
+		h, err := Lookup(name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -46,7 +46,7 @@ func TestHarnessesPinVersions(t *testing.T) {
 }
 
 func TestClaudeCodeHarness(t *testing.T) {
-	h := newClaudeCode()
+	h := NewClaudeCode()
 	if got := h.SkillDir("clear-writing"); got != "/home/node/.claude/skills/clear-writing" {
 		t.Errorf("SkillDir(clear-writing) = %q", got)
 	}
@@ -66,15 +66,15 @@ func TestClaudeCodeHarness(t *testing.T) {
 }
 
 func TestClaudeCodeCommands(t *testing.T) {
-	h := newClaudeCode()
+	h := NewClaudeCode()
 	const model = "claude-sonnet-5-5; rm -rf /"
 	tests := []struct {
 		name  string
 		cmd   []string
 		reads []string
 	}{
-		{"agent", h.AgentCommand(model), []string{jobPromptFile}},
-		{"complete", h.CompleteCommand(model), []string{jobSystemFile, jobUserFile}},
+		{"agent", h.AgentCommand(model), []string{PromptFile}},
+		{"complete", h.CompleteCommand(model), []string{SystemFile, UserFile}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,7 +99,7 @@ func TestClaudeCodeCommands(t *testing.T) {
 }
 
 func TestClaudeCodeSecrets(t *testing.T) {
-	h := &claudeCode{token: func() (string, error) { return "tok", nil }}
+	h := &ClaudeCode{token: func() (string, error) { return "tok", nil }}
 	got, err := h.Secrets()
 	if err != nil {
 		t.Fatal(err)
@@ -109,8 +109,8 @@ func TestClaudeCodeSecrets(t *testing.T) {
 		t.Errorf("Secrets() = %+v, want one CLAUDE_CODE_OAUTH_TOKEN for api.anthropic.com", got)
 	}
 
-	h.token = func() (string, error) { return "", errNoToken }
-	if _, err := h.Secrets(); !errors.Is(err, errNoToken) {
-		t.Errorf("Secrets() error = %v, want %v", err, errNoToken)
+	h.token = func() (string, error) { return "", ErrNoToken }
+	if _, err := h.Secrets(); !errors.Is(err, ErrNoToken) {
+		t.Errorf("Secrets() error = %v, want %v", err, ErrNoToken)
 	}
 }

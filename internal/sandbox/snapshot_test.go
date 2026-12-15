@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"bytes"
@@ -12,7 +12,7 @@ import (
 
 // fakeHarness is a Harness with fields for the parts snapshots use.
 type fakeHarness struct {
-	claudeCode
+	ClaudeCode
 	name, image, user string
 	install           []string
 }
@@ -27,12 +27,12 @@ func baseHarness() *fakeHarness {
 }
 
 func TestSnapshotName(t *testing.T) {
-	base := snapshotName(baseHarness())
+	base := SnapshotName(baseHarness())
 	if !strings.HasPrefix(base, "okeval-t-") || len(base) != len("okeval-t-")+12 {
-		t.Errorf("snapshotName() = %q, want okeval-t-<12 hex digits>", base)
+		t.Errorf("SnapshotName() = %q, want okeval-t-<12 hex digits>", base)
 	}
-	if again := snapshotName(baseHarness()); again != base {
-		t.Errorf("snapshotName() = %q then %q, want the same name", base, again)
+	if again := SnapshotName(baseHarness()); again != base {
+		t.Errorf("SnapshotName() = %q then %q, want the same name", base, again)
 	}
 	changes := map[string]func(*fakeHarness){
 		"image":        func(h *fakeHarness) { h.image = "alpine:3" },
@@ -45,8 +45,8 @@ func TestSnapshotName(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := baseHarness()
 			change(h)
-			if got := snapshotName(h); got == base {
-				t.Errorf("snapshotName() after changing the %s = %q, want a new name", name, got)
+			if got := SnapshotName(h); got == base {
+				t.Errorf("SnapshotName() after changing the %s = %q, want a new name", name, got)
 			}
 		})
 	}
@@ -82,12 +82,12 @@ func (s *snapMsb) joined() []string {
 func TestEnsureReusesSnapshot(t *testing.T) {
 	m := &snapMsb{inspectOK: true}
 	var out bytes.Buffer
-	name, err := (&snapshots{exec: m, out: &out}).Ensure(context.Background(), baseHarness())
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if name != snapshotName(baseHarness()) {
-		t.Errorf("Ensure() = %q, want %q", name, snapshotName(baseHarness()))
+	if name != SnapshotName(baseHarness()) {
+		t.Errorf("Ensure() = %q, want %q", name, SnapshotName(baseHarness()))
 	}
 	if len(m.calls) != 1 || out.Len() != 0 {
 		t.Errorf("Ensure() made calls %v and printed %q, want only inspect and no output", m.joined(), out.String())
@@ -97,7 +97,7 @@ func TestEnsureReusesSnapshot(t *testing.T) {
 func TestEnsureBuildsSnapshot(t *testing.T) {
 	m := &snapMsb{}
 	var out bytes.Buffer
-	name, err := (&snapshots{exec: m, out: &out}).Ensure(context.Background(), baseHarness())
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestEnsureBuildsSnapshot(t *testing.T) {
 
 func TestEnsureStopsAtFailedStep(t *testing.T) {
 	m := &snapMsb{failOn: "apk add a"}
-	_, err := (&snapshots{exec: m, out: io.Discard}).Ensure(context.Background(), baseHarness())
+	_, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness())
 	if err == nil {
 		t.Fatal("Ensure() error = nil, want the failed step")
 	}

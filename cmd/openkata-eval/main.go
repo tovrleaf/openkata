@@ -104,7 +104,7 @@ func main() {
 	}
 
 	// Build snapshots before scenarios run in parallel.
-	snaps := &snapshots{exec: osExecutor{}, out: os.Stderr}
+	snaps := &snapshots{Exec: osExecutor{}, Out: os.Stderr}
 	agentSnap, err := snaps.Ensure(context.Background(), agentH)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)

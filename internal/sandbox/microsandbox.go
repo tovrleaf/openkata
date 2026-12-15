@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"bytes"
@@ -51,9 +51,9 @@ type Executor interface {
 	Run(ctx context.Context, env []string, stdin io.Reader, name string, args ...string) (stdout, stderr []byte, err error)
 }
 
-type osExecutor struct{}
+type OSExecutor struct{}
 
-func (osExecutor) Run(ctx context.Context, env []string, stdin io.Reader, name string, args ...string) ([]byte, []byte, error) {
+func (OSExecutor) Run(ctx context.Context, env []string, stdin io.Reader, name string, args ...string) ([]byte, []byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Env = env
 	cmd.Stdin = stdin
@@ -65,22 +65,22 @@ func (osExecutor) Run(ctx context.Context, env []string, stdin io.Reader, name s
 	return stdout.Bytes(), stderr.Bytes(), err
 }
 
-// errTimeout means a job ran longer than its timeout.
-var errTimeout = errors.New("timed out")
+// ErrTimeout means a job ran longer than its timeout.
+var ErrTimeout = errors.New("timed out")
 
-// msbSandbox runs jobs with the microsandbox CLI.
-type msbSandbox struct {
+// Msb runs jobs with the microsandbox CLI.
+type Msb struct {
 	exec    Executor
 	timeout time.Duration
 	// newName returns a unique sandbox name. Tests replace it.
 	newName func() string
 }
 
-func newMsbSandbox(timeout time.Duration) *msbSandbox {
-	return &msbSandbox{exec: osExecutor{}, timeout: timeout, newName: uniqueSandboxName}
+func NewMsb(timeout time.Duration) *Msb {
+	return &Msb{exec: OSExecutor{}, timeout: timeout, newName: UniqueName}
 }
 
-func uniqueSandboxName() string {
+func UniqueName() string {
 	b := make([]byte, 6)
 	rand.Read(b)
 	return "okeval-run-" + hex.EncodeToString(b)
@@ -90,7 +90,7 @@ func uniqueSandboxName() string {
 // command, copies the workdir out and removes the VM. The VM is removed
 // even after an error or a timeout. Secrets reach only the msb run
 // process, through its environment, and are redacted from all output.
-func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
+func (m *Msb) Run(ctx context.Context, job Job) (Result, error) {
 	var res Result
 	name := m.newName()
 
@@ -119,30 +119,30 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 	defer func() {
 		rmCtx, rmCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer rmCancel()
-		m.msb(rmCtx, job, msbEnv(nil), "rm", "--force", name)
+		m.msb(rmCtx, job, MsbEnv(nil), "rm", "--force", name)
 	}()
-	if err := m.msb(ctx, job, msbEnv(job.Secrets), m.runArgs(name, job)...); err != nil {
+	if err := m.msb(ctx, job, MsbEnv(job.Secrets), m.runArgs(name, job)...); err != nil {
 		return Result{}, fmt.Errorf("starting sandbox: %w", m.timedOut(ctx, err))
 	}
 
-	if err := m.msb(ctx, job, msbEnv(nil), "copy", "-q", inTar, name+":/tmp/job.tar"); err != nil {
+	if err := m.msb(ctx, job, MsbEnv(nil), "copy", "-q", inTar, name+":/tmp/job.tar"); err != nil {
 		return Result{}, fmt.Errorf("copying job files: %w", m.timedOut(ctx, err))
 	}
-	setup := "tar -C / -xf /tmp/job.tar && rm /tmp/job.tar && mkdir -p " + workDir + " " + jobDir +
-		" && chown -R " + job.User + ": " + workDir + " " + jobDir
+	setup := "tar -C / -xf /tmp/job.tar && rm /tmp/job.tar && mkdir -p " + WorkDir + " " + JobDir +
+		" && chown -R " + job.User + ": " + WorkDir + " " + JobDir
 	if job.Home != "" {
 		setup += " " + job.Home
 	}
-	if err := m.msb(ctx, job, msbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--", "sh", "-c", setup); err != nil {
+	if err := m.msb(ctx, job, MsbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--", "sh", "-c", setup); err != nil {
 		return Result{}, fmt.Errorf("unpacking job files: %w", m.timedOut(ctx, err))
 	}
 
-	args := []string{"exec", "--no-tty", "--no-stdin", "-u", job.User, "-w", workDir, name, "--"}
-	stdout, stderr, runErr := m.exec.Run(ctx, msbEnv(nil), nil, "msb", append(args, job.Command...)...)
-	res.Stdout = redact(string(stdout), job.Secrets)
-	res.Stderr = redact(string(stderr), job.Secrets)
+	args := []string{"exec", "--no-tty", "--no-stdin", "-u", job.User, "-w", WorkDir, name, "--"}
+	stdout, stderr, runErr := m.exec.Run(ctx, MsbEnv(nil), nil, "msb", append(args, job.Command...)...)
+	res.Stdout = Redact(string(stdout), job.Secrets)
+	res.Stderr = Redact(string(stderr), job.Secrets)
 	if ctx.Err() != nil {
-		return res, fmt.Errorf("%w after %s", errTimeout, m.timeout)
+		return res, fmt.Errorf("%w after %s", ErrTimeout, m.timeout)
 	}
 	var exitErr *exec.ExitError
 	switch {
@@ -155,12 +155,12 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 	if !job.CopyWorkspace {
 		return res, nil
 	}
-	if err := m.msb(ctx, job, msbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--",
-		"tar", "-C", workDir, "-cf", "/tmp/out.tar", "."); err != nil {
+	if err := m.msb(ctx, job, MsbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--",
+		"tar", "-C", WorkDir, "-cf", "/tmp/out.tar", "."); err != nil {
 		return res, fmt.Errorf("packing workspace: %w", m.timedOut(ctx, err))
 	}
 	outTar := filepath.Join(tmp, "out.tar")
-	if err := m.msb(ctx, job, msbEnv(nil), "copy", "-q", name+":/tmp/out.tar", outTar); err != nil {
+	if err := m.msb(ctx, job, MsbEnv(nil), "copy", "-q", name+":/tmp/out.tar", outTar); err != nil {
 		return res, fmt.Errorf("copying workspace out: %w", m.timedOut(ctx, err))
 	}
 	data, err := os.ReadFile(outTar)
@@ -173,7 +173,7 @@ func (m *msbSandbox) Run(ctx context.Context, job Job) (Result, error) {
 	return res, nil
 }
 
-func (m *msbSandbox) runArgs(name string, job Job) []string {
+func (m *Msb) runArgs(name string, job Job) []string {
 	rules := []string{"allow@dns"}
 	for _, d := range job.Domains {
 		rules = append(rules, "allow@"+d)
@@ -190,26 +190,26 @@ func (m *msbSandbox) runArgs(name string, job Job) []string {
 }
 
 // msb runs one msb command and returns its output in the error if it fails.
-func (m *msbSandbox) msb(ctx context.Context, job Job, env []string, args ...string) error {
+func (m *Msb) msb(ctx context.Context, job Job, env []string, args ...string) error {
 	stdout, stderr, err := m.exec.Run(ctx, env, nil, "msb", args...)
 	if err != nil {
 		out := strings.TrimSpace(string(stderr) + "\n" + string(stdout))
-		return fmt.Errorf("msb %s: %w: %s", args[0], err, redact(out, job.Secrets))
+		return fmt.Errorf("msb %s: %w: %s", args[0], err, Redact(out, job.Secrets))
 	}
 	return nil
 }
 
 // timedOut reports a timeout instead of the error it caused.
-func (m *msbSandbox) timedOut(ctx context.Context, err error) error {
+func (m *Msb) timedOut(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
-		return fmt.Errorf("%w after %s", errTimeout, m.timeout)
+		return fmt.Errorf("%w after %s", ErrTimeout, m.timeout)
 	}
 	return err
 }
 
-// msbEnv is the environment of an msb process: what msb needs from the
+// MsbEnv is the environment of an msb process: what msb needs from the
 // host, and the value of each secret. Nothing else from the host leaks in.
-func msbEnv(secrets []Secret) []string {
+func MsbEnv(secrets []Secret) []string {
 	var env []string
 	for _, k := range []string{"PATH", "HOME", "USER", "TMPDIR", "MSB_HOME"} {
 		if v, ok := os.LookupEnv(k); ok {
@@ -222,8 +222,8 @@ func msbEnv(secrets []Secret) []string {
 	return env
 }
 
-// checkMsb reports whether the msb CLI is installed.
-func checkMsb() error {
+// CheckMsb reports whether the msb CLI is installed.
+func CheckMsb() error {
 	if _, err := exec.LookPath("msb"); err != nil {
 		return errors.New("msb not found in PATH. Install microsandbox: " +
 			"brew install superradcompany/tap/microsandbox (see https://microsandbox.dev)")

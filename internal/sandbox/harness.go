@@ -1,4 +1,7 @@
-package main
+// Package sandbox runs agent jobs in microsandbox VMs: the harnesses that
+// run an agent CLI, the snapshots they start from, the files sent in and
+// out, and the token, which never enters a VM.
+package sandbox
 
 import (
 	"fmt"
@@ -36,28 +39,28 @@ type Harness interface {
 
 // The prompt files every harness command reads, so no prompt is an argument.
 const (
-	jobDir        = "/job"
-	jobPromptFile = jobDir + "/prompt.md"
-	jobSystemFile = jobDir + "/system.md"
-	jobUserFile   = jobDir + "/user.md"
-	workDir       = "/work"
+	JobDir     = "/job"
+	PromptFile = JobDir + "/prompt.md"
+	SystemFile = JobDir + "/system.md"
+	UserFile   = JobDir + "/user.md"
+	WorkDir    = "/work"
 )
 
 // harnesses holds a constructor for each known harness, by name.
 var harnesses = map[string]func() Harness{
-	"claude-code": func() Harness { return newClaudeCode() },
+	"claude-code": func() Harness { return NewClaudeCode() },
 }
 
-// lookupHarness returns the harness with the given name.
-func lookupHarness(name string) (Harness, error) {
+// Lookup returns the harness with the given name.
+func Lookup(name string) (Harness, error) {
 	if newH, ok := harnesses[name]; ok {
 		return newH(), nil
 	}
-	return nil, fmt.Errorf("unknown harness %q (known: %s)", name, strings.Join(harnessNames(), ", "))
+	return nil, fmt.Errorf("unknown harness %q (known: %s)", name, strings.Join(Names(), ", "))
 }
 
-// harnessNames lists the known harness names in order.
-func harnessNames() []string {
+// Names lists the known harness names in order.
+func Names() []string {
 	names := make([]string, 0, len(harnesses))
 	for n := range harnesses {
 		names = append(names, n)

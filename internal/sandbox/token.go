@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"errors"
@@ -21,17 +21,17 @@ type Secret struct {
 }
 
 var (
-	// errNoToken means neither the variable nor the file holds a token.
-	errNoToken = errors.New("no token found")
-	// errNotIgnored means the token file is in a git repository that does not ignore it.
-	errNotIgnored = errors.New("token file is not ignored by git")
+	// ErrNoToken means neither the variable nor the file holds a token.
+	ErrNoToken = errors.New("no token found")
+	// ErrNotIgnored means the token file is in a git repository that does not ignore it.
+	ErrNotIgnored = errors.New("token file is not ignored by git")
 )
 
-// readToken returns the token from the variable env, or else from file,
+// ReadToken returns the token from the variable env, or else from file,
 // with all whitespace removed. A token pasted from a terminal can wrap.
 // Whenever file exists, it is checked with guardIgnored, even when the
 // token comes from the variable, so a token file is never left tracked.
-func readToken(env, file string) (string, error) {
+func ReadToken(env, file string) (string, error) {
 	data, err := os.ReadFile(file)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("reading %s: %w", file, err)
@@ -47,7 +47,7 @@ func readToken(env, file string) (string, error) {
 	v := stripSpace(string(data))
 	if v == "" {
 		return "", fmt.Errorf("%w: run `claude setup-token`, then save the token it prints "+
-			"in %s with mode 600, or set %s", errNoToken, file, env)
+			"in %s with mode 600, or set %s", ErrNoToken, file, env)
 	}
 	return v, nil
 }
@@ -87,7 +87,7 @@ func guardIgnored(file string, w io.Writer) error {
 	// git never ignores a tracked file, so .gitignore cannot help.
 	if _, err := git(top, "ls-files", "--error-unmatch", abs); err == nil {
 		return fmt.Errorf("%w: git tracks %s in %s, so the token may already be in its history. Stop tracking it, ignore it, and replace the token if the repository was ever pushed:\n  git -C %s rm --cached %s",
-			errNotIgnored, abs, top, top, abs)
+			ErrNotIgnored, abs, top, top, abs)
 	}
 
 	rel, err := filepath.Rel(top, dir)
@@ -103,13 +103,13 @@ func guardIgnored(file string, w io.Writer) error {
 
 	if err := appendLine(gitignore, entry); err != nil {
 		return fmt.Errorf("%w: %s is in the git repository %s, and adding it to .gitignore failed (%v). Run:\n  %s",
-			errNotIgnored, abs, top, err, fix)
+			ErrNotIgnored, abs, top, err, fix)
 	}
 	fmt.Fprintf(w, "Added %s to %s, so git does not track the token.\n", entry, gitignore)
 
 	if !isIgnored(top, abs) {
 		return fmt.Errorf("%w: %s is still not ignored in %s. Make git ignore it, for example:\n  %s",
-			errNotIgnored, abs, top, fix)
+			ErrNotIgnored, abs, top, fix)
 	}
 	return nil
 }
@@ -159,8 +159,8 @@ func withoutGitEnv(env []string) []string {
 	return kept
 }
 
-// redact replaces the value of each secret in s with [redacted].
-func redact(s string, secrets []Secret) string {
+// Redact replaces the value of each secret in s with [redacted].
+func Redact(s string, secrets []Secret) string {
 	for _, sec := range secrets {
 		if sec.Value != "" {
 			s = strings.ReplaceAll(s, sec.Value, "[redacted]")

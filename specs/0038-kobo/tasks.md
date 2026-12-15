@@ -18,7 +18,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 ## Tasks
 
 ### 1. Move the sandbox to `internal/sandbox`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The harness, token, microsandbox, snapshot and tar code
   live in one package that both `kobo` and `openkata-eval` use
 - **Boundary**: `internal/sandbox/` (new), moved from
@@ -424,3 +424,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make ci BASE=main`
 
 ## Progress Log
+
+- 2026-12-16, task 1: moved the sandbox and its tests to
+  `internal/sandbox`, with the names other packages use exported.
+  `cmd/openkata-eval/sandbox.go` holds type aliases until task 6. The
+  unit tests and both integration tests against real VMs pass

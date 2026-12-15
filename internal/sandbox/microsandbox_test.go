@@ -1,4 +1,4 @@
-package main
+package sandbox
 
 import (
 	"context"
@@ -100,8 +100,8 @@ func testJob() Job {
 	}
 }
 
-func newTestSandbox(f *fakeMsb, timeout time.Duration) *msbSandbox {
-	return &msbSandbox{exec: f, timeout: timeout, newName: func() string { return "vm1" }}
+func newTestSandbox(f *fakeMsb, timeout time.Duration) *Msb {
+	return &Msb{exec: f, timeout: timeout, newName: func() string { return "vm1" }}
 }
 
 func TestMsbRunSequence(t *testing.T) {
@@ -177,7 +177,7 @@ func TestMsbRemovesVMOnFailure(t *testing.T) {
 	}{
 		{"copy fails", &fakeMsb{failOn: []string{"copy"}}, time.Minute, nil},
 		{"unpack fails", &fakeMsb{failOn: []string{"exec", "--no-tty", "--no-stdin", "vm1"}}, time.Minute, nil},
-		{"timeout", &fakeMsb{hang: true}, 50 * time.Millisecond, errTimeout},
+		{"timeout", &fakeMsb{hang: true}, 50 * time.Millisecond, ErrTimeout},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -203,7 +203,7 @@ func TestMsbRemovesVMWhenStartFails(t *testing.T) {
 		wantErr error
 	}{
 		{"run fails", &fakeMsb{failOn: []string{"run"}}, nil},
-		{"run times out", &fakeMsb{hangRun: true}, errTimeout},
+		{"run times out", &fakeMsb{hangRun: true}, ErrTimeout},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -248,7 +248,7 @@ func TestMsbRedactsOutput(t *testing.T) {
 
 	// An msb error that echoes the secret.
 	f2 := &errEchoMsb{secret: "tok-s3cret"}
-	_, err = (&msbSandbox{exec: f2, timeout: time.Minute, newName: func() string { return "vm1" }}).Run(context.Background(), job)
+	_, err = (&Msb{exec: f2, timeout: time.Minute, newName: func() string { return "vm1" }}).Run(context.Background(), job)
 	if err == nil || strings.Contains(err.Error(), "tok-s3cret") {
 		t.Errorf("Run() error = %v, want an error with the secret redacted", err)
 	}
@@ -267,22 +267,22 @@ func (e *errEchoMsb) Run(_ context.Context, _ []string, _ io.Reader, _ string, a
 func TestMsbEnvKeepsOnlyWhatMsbNeeds(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_OAUTH_TOKEN", "from-host")
 	t.Setenv("MSB_HOME", "/msb")
-	env := msbEnv([]Secret{{Env: "X", Value: "v"}})
+	env := MsbEnv([]Secret{{Env: "X", Value: "v"}})
 	if slices.Contains(env, "CLAUDE_CODE_OAUTH_TOKEN=from-host") {
-		t.Errorf("msbEnv() = %v, want no host variables beyond what msb needs", env)
+		t.Errorf("MsbEnv() = %v, want no host variables beyond what msb needs", env)
 	}
 	for _, want := range []string{"MSB_HOME=/msb", "X=v"} {
 		if !slices.Contains(env, want) {
-			t.Errorf("msbEnv() = %v, want %s", env, want)
+			t.Errorf("MsbEnv() = %v, want %s", env, want)
 		}
 	}
 }
 
 func TestCheckMsb(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	err := checkMsb()
+	err := CheckMsb()
 	if err == nil || !strings.Contains(err.Error(), "brew install") {
-		t.Errorf("checkMsb() with no msb = %v, want how to install it", err)
+		t.Errorf("CheckMsb() with no msb = %v, want how to install it", err)
 	}
 }
 
