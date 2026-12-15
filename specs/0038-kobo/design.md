@@ -43,18 +43,26 @@ Its tests move with the code they test.
   runs the harness's steps, then the toolchain's. The name hashes the
   image, the user and both lists. `kobo eval` passes an empty
   toolchain, so eval snapshots keep their names
+- **Network and size.** Every job runs with `--tls-intercept`, since
+  allowed domains work only through msb's TLS proxy. A job without a
+  secret, such as `make ci`, has no network otherwise. Jobs get the
+  toolchain's `memory` and `cpus`, 4 GB and 4 by default
 - **Files in and out.** `Job.Files` becomes a list of entries with a
   path, a mode and either data or a link target. Packing keeps the
   executable bit and writes links as links. The workspace comes back
   the same way. Today both drop the mode, and unpacking skips links
 - **Git in the VM.** A job can carry a git bundle. The VM clones it
-  into `/work`, so `make ci` has the history it needs. The repository
-  pack is 3.2 MiB, so a bundle of every branch and tag is small.
-  Builders get no bundle and no `.git`
-- **Usage limit.** `Harness` gains `UsageLimit(stdout, stderr string)
-  (time.Time, bool)`. For Claude Code it matches the usage limit
-  message of `claude -p` and reads the reset time if the message has
-  one. A test fixture holds a real message
+  into `/work`, so `make ci` has the history it needs. A bundle of
+  every branch and tag is 2.7 MB and clones in under a second. The
+  clone names branches `origin/<name>`, so the job creates a local
+  `main` first. Builders get no bundle and no `.git`
+- **Results, tokens and usage limit.** `AgentCommand` adds
+  `--output-format json`. `Harness` gains `ParseResult`, which gives
+  the final text, the tokens and the error fields. It also gains
+  `UsageLimit(Result) (time.Time, bool)`. For Claude Code, a limit
+  is `is_error` with a 429 status. A result that matches the CLI's
+  own limit pattern, given in `notes/claude-p.md`, is one too. It
+  reads a reset time after `resets at` when there is one
 
 ### Work items and numbers
 
@@ -133,8 +141,8 @@ one task at a time, under a lock:
   without those files. The reviewer gets the tree without the work
   item's spec folder, and that diff without it
 - The `make ci` job and the stale evals run first. The `make ci` job
-  gets the bundle and runs `make ci BASE=main`. Its output goes to
-  the run folder, not to git
+  gets the bundle, creates a local `main` and runs `make ci
+  BASE=main`. Its output goes to the run folder, not to git
 - Then the verifier and the reviewer run side by side. The verifier
   also gets the summary of `make ci` and `git log --stat` since the
   merge base, in `/job/ci.md` and `/job/log.txt`
@@ -263,9 +271,8 @@ host.
 
 ### Risks
 
-The spec's Risks section lists three. Each is tested on the host
-before approval, and its note is in `notes/`. The sandbox changes
-above wait on them: the toolchain on `toolchain.md`, modes, links
-and the bundle on `files.md`, and `UsageLimit` and tokens on
-`claude-p.md`. If a note shows a risk failed, this design changes
-first
+The spec's Risks section lists three, and all three ran. The
+sandbox changes above come from their notes in `notes/`. The TLS
+proxy, memory and CPUs come from `toolchain.md`. Modes, links and the
+bundle come from `files.md`, and results and limits from
+`claude-p.md`

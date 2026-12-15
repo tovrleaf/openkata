@@ -221,7 +221,10 @@ the host.
 - The Claude token follows the rules of spec 0033: it never enters
   the VM, a command line, a log or a report
 - The VM can reach only DNS, the harness's domains and the
-  toolchain's domains
+  toolchain's domains. Every job turns on msb's TLS proxy, because
+  msb 0.8.5 lets an allowed HTTPS domain through only with it on
+- Each job gets the memory and CPUs that `factory.toolchain` sets.
+  A VM's default of 512 MB cannot compile this repository
 - The VM image has the harness and this repository's build tools:
   Go, `templ` and Python 3
 - The build tools are a toolchain, kept apart from the harness. A
@@ -292,7 +295,8 @@ the host.
   - commit subjects since the base (`cmd/changelog check-commits`)
   - changelog fragments (`cmd/changelog check`)
   - skill measurements (`cmd/measure check`)
-  - `templ generate`, then a check that the committed `_templ.go`
+  - `templ generate` with the `templ` version that `go.mod` names,
+    then a check that the committed `_templ.go`
     files match what it wrote
   - README badges: `scripts/update-readme-badges.sh`, then a check
     that `README.md` did not change
@@ -391,6 +395,8 @@ the host.
     toolchain:
       install: [...]
       domains: [proxy.golang.org, sum.golang.org]
+      memory: 4G
+      cpus: 4
   evals:
     harness: claude-code
     judge: { harness: claude-code, model: claude-opus-5-5 }
@@ -569,19 +575,25 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
 ## Risks
 
 Each risk has a test, run on the host before approval. Its note is
-in `specs/0038-kobo/notes/`.
+in `specs/0038-kobo/notes/`. All three ran on 2026-12-15 and
+2026-12-16.
 
 - **The toolchain in a VM** (`toolchain.md`). Go, `templ` and Python
   install in a snapshot. `go build ./...` and `go test ./...` run in a
-  VM that reaches only the Go proxy domains
+  VM that reaches only the Go proxy domains. **Passed** after three
+  changes. Every job turns on msb's TLS proxy, and a job gets 4 GB
+  and 4 CPUs. `make ci` takes the `templ` version from `go.mod`
 - **Files in and out** (`files.md`). A link and an executable file
   survive the trip into the VM and back. A git bundle of every branch
-  and tag clones in the node image. The note gives the bundle's size
+  and tag clones in the node image. **Passed.** The bundle is 2.7 MB
+  and clones in under a second
 - **What `claude -p` reports** (`claude-p.md`). The usage limit
   message and its reset time can be recognized.
-  `--output-format json` gives token counts on a subscription. Real
-  outputs, with the token and account details removed, go to
-  `internal/sandbox/testdata/`
+  `--output-format json` gives token counts on a subscription.
+  **Tokens passed.** A limit cannot be reached on purpose, so the
+  limit fixture is built from the messages in the CLI. The first
+  real limit replaces it. The JSON result, with its ids set to zero,
+  is `notes/claude-p-result.json`
 
 ## Out of Scope
 

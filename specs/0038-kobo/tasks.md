@@ -57,8 +57,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `specs/0038-kobo/notes/files.md`
 - **Depends**: 2
 - **Done when**: The snapshot name hashes the image, the user and
-  both lists of steps. An empty toolchain gives today's name. A job
-  with a bundle clones it as the job's user before the command
+  both lists of steps. An empty toolchain gives today's name. Every
+  job runs with `--tls-intercept` and the toolchain's memory and
+  CPUs. A job with a bundle clones it as the job's user, and creates
+  a local `main`, before the command
 - **Verify**: `go test ./internal/sandbox/... -run 'Snapshot|Bundle'`
 
 ### 4. Usage limit and tokens in the harness
@@ -67,12 +69,14 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   read the tokens a job used
 - **Boundary**: `internal/sandbox/harness.go`,
   `internal/sandbox/harness_claude.go` and their tests
-- **Key files**: `internal/sandbox/testdata/`
+- **Key files**: `specs/0038-kobo/notes/claude-p.md`,
+  `specs/0038-kobo/notes/claude-p-result.json`
 - **Depends**: 1
-- **Done when**: `UsageLimit` finds the fixture's limit and its reset
-  time, and finds none in the normal result. `AgentCommand` asks for
-  JSON output, and a function reads the final text and the tokens
-  from it
+- **Done when**: `ParseResult` reads the final text and the tokens
+  from the result in the notes, copied to `internal/sandbox/testdata/`.
+  `UsageLimit` finds no limit in it, and finds one with its reset
+  time in a fixture built from the messages in the note.
+  `AgentCommand` asks for JSON output
 - **Verify**: `go test ./internal/sandbox/... -run 'Usage|Tokens'`
 
 ### 5. Settings in `openkata.yaml`
@@ -163,7 +167,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
     and exits non-zero
   - Commit messages are checked with `--no-merges`
   - The committed `_templ.go` files are compared with what
-    `templ generate` writes
+    `templ generate` writes, with the version `go.mod` names
   - `make commit-check MSG=<file>` checks one message
   - A test runs the script on a temporary repository with one bad
     commit and sees exactly that check fail
