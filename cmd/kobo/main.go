@@ -18,6 +18,7 @@ var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
 	"number":  runNumber,
 	"approve": runApprove,
 	"status":  runStatus,
+	"run":     runRun,
 }
 
 func usage(w io.Writer) {
@@ -30,6 +31,8 @@ Commands:
         reserve the next spec number by pushing the renamed branch
   approve
         check the approved plan, mark the spec Implementing and commit it
+  run
+        build the approved plan: each task in a VM, committed here
   status
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>

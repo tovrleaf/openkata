@@ -93,10 +93,40 @@ func NewMsb(timeout time.Duration) *Msb {
 	return &Msb{exec: OSExecutor{}, timeout: timeout, newName: UniqueName}
 }
 
+// NewNamedMsb is NewMsb with VMs named prefix and a random suffix, so
+// RemoveNamed can find the ones a killed process left.
+func NewNamedMsb(timeout time.Duration, prefix string) *Msb {
+	return &Msb{exec: OSExecutor{}, timeout: timeout, newName: func() string { return prefix + randomSuffix() }}
+}
+
 func UniqueName() string {
+	return "okeval-run-" + randomSuffix()
+}
+
+func randomSuffix() string {
 	b := make([]byte, 6)
 	rand.Read(b)
-	return "okeval-run-" + hex.EncodeToString(b)
+	return hex.EncodeToString(b)
+}
+
+// RemoveNamed removes the VMs whose names start with prefix, and
+// returns how many it removed.
+func RemoveNamed(ctx context.Context, x Executor, prefix string) (int, error) {
+	out, stderr, err := x.Run(ctx, MsbEnv(nil), nil, "msb", "list", "--quiet")
+	if err != nil {
+		return 0, fmt.Errorf("msb list: %w: %s", err, strings.TrimSpace(string(stderr)))
+	}
+	n := 0
+	for _, name := range strings.Fields(string(out)) {
+		if !strings.HasPrefix(name, prefix) {
+			continue
+		}
+		if _, stderr, err := x.Run(ctx, MsbEnv(nil), nil, "msb", "rm", "--force", name); err != nil {
+			return n, fmt.Errorf("msb rm %s: %w: %s", name, err, strings.TrimSpace(string(stderr)))
+		}
+		n++
+	}
+	return n, nil
 }
 
 // Run starts a VM from the job's snapshot, copies the files in, runs the

@@ -325,7 +325,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Apply`
 
 ### 22. `kobo run` builds
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A work item builds with no user in the loop
 - **Boundary**: `internal/factory/build.go` (new) and its test,
   `cmd/kobo/run.go` (new), `.agents/skills/kobo-build/` (new)
@@ -577,3 +577,13 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   staged by hand stays staged and out of the commit. `FilesAt` reads a
   commit's files with one `cat-file --batch`. Dropping `-m` from
   `read-tree` makes the hand-edit test fail, so it guards that case
+
+- 2026-12-16, task 22: `Builder.Attempt` sends the files at `HEAD` and
+  the local skills, never `.git`, into a fresh VM. It copies
+  `/job/out` back through the workspace and logs the job, then calls
+  `Apply`. A real `kobo run` built a two-task plan on a local test
+  branch. Both tasks ran at once, in 15 and 18 seconds. The second one
+  merged onto the moved `HEAD`, and both commits passed the checks. A
+  second run skipped the Done tasks. The test branch is deleted.
+  `kobo approve` now starts `kobo run` in the background, and `kobo
+  status` shows a finished build as built

@@ -18,7 +18,8 @@ import (
 const (
 	StageBuilding  = "building"
 	StageVerifying = "verifying"
-	StageFailed    = "failed" // stopped on a limit
+	StageFailed    = "failed" // stopped on a limit or a failed task
+	StageBuilt     = "built"  // every task is done; verification is next
 	StageDone      = "done"   // the pull request is open
 )
 

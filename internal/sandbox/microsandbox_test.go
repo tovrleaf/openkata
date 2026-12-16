@@ -65,6 +65,8 @@ func (f *fakeMsb) Run(ctx context.Context, env []string, _ io.Reader, name strin
 			err = exitError(f.exitCode)
 		}
 		return []byte(f.stdout), []byte(f.stderr), err
+	case args[0] == "list":
+		return []byte(f.stdout), nil, nil
 	case args[0] == "copy" && strings.Contains(args[2], ":"): // copying out
 		return nil, nil, os.WriteFile(args[3], f.workspace, 0o600)
 	}
@@ -357,5 +359,29 @@ func TestMsbSetupMakesFoldersItChowns(t *testing.T) {
 	setup := f.calls[2].args[len(f.calls[2].args)-1]
 	if !strings.Contains(setup, "mkdir -p /work /job") {
 		t.Errorf("setup = %q, want it to make /work and /job before chown", setup)
+	}
+}
+
+func TestRemoveNamed(t *testing.T) {
+	f := &fakeMsb{stdout: "kobo-demo-1a2b\nother\nkobo-demo-3c4d\nkobo-demolition-9\n"}
+	n, err := RemoveNamed(context.Background(), f, "kobo-demo-")
+	if err != nil || n != 2 {
+		t.Fatalf("RemoveNamed() = %d, %v", n, err)
+	}
+	var removed []string
+	for _, c := range f.calls {
+		if c.args[0] == "rm" {
+			removed = append(removed, c.args[len(c.args)-1])
+		}
+	}
+	if strings.Join(removed, ",") != "kobo-demo-1a2b,kobo-demo-3c4d" {
+		t.Errorf("removed %q", removed)
+	}
+}
+
+func TestNewNamedMsb(t *testing.T) {
+	m := NewNamedMsb(time.Minute, "kobo-demo-")
+	if a, b := m.newName(), m.newName(); !strings.HasPrefix(a, "kobo-demo-") || a == b {
+		t.Errorf("names %q and %q", a, b)
 	}
 }
