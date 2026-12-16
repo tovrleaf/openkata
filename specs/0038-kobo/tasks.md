@@ -186,7 +186,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/measure/...`
 
 ### 12. The pull request build runs `make ci`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: CI and `kobo` run the same checks
 - **Boundary**: `.github/workflows/build.yaml`
 - **Key files**: `scripts/ci.sh`
@@ -502,3 +502,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `skills/commit-conventions/v1.4.0` sits on `ace2483`, a commit no
   branch holds. So a tag alone would have asked every pull request
   for an eval of that skill
+
+- 2026-12-16, task 12: the pull request build sets up Go and Python,
+  shows the unreleased changes, then runs `make ci BASE=HEAD^1`. The
+  build needs no templ install step, since `make ci` runs it at the go.mod
+  version. `make ci BASE=HEAD^1` passed on a merge of this branch into
+  `main` in a throwaway worktree

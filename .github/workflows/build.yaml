@@ -19,36 +19,19 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Check commit subjects
-        run: go run ./cmd/changelog check-commits HEAD^1..HEAD^2
-
-      - name: Check changelog fragments
-        run: go run ./cmd/changelog check
+      # The clear-writing check is a Python script that needs only the
+      # standard library.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
 
       # For the reviewer: what the merge would release. It does not fail
       # when the pull request adds no fragment.
       - name: Show the unreleased changes
         run: go run ./cmd/changelog unreleased -base HEAD^1
 
-      # A skill released by this pull request, tagged on its branch or not
-      # at all, needs a quality score and a token count for its SKILL.md.
-      # HEAD^1 is main. See specs/0035-skill-token-cost.
-      - name: Check skill measurements
-        run: go run ./cmd/measure check -base HEAD^1
-
-      - name: Install templ
-        run: go install github.com/a-h/templ/cmd/templ@v0.3.1001
-
-      - name: Generate templates
-        run: templ generate ./cmd/openkata-web/templates/
-
-      - name: Check README badges
-        run: |
-          ./scripts/update-readme-badges.sh
-          git diff --exit-code README.md
-
-      - name: Build
-        run: go build ./...
-
-      - name: Test
-        run: go test ./...
+      # Every check that needs no agent, the same ones kobo and
+      # contributors run. HEAD^1 is main. make ci runs templ at the
+      # version go.mod names. See web/docs/contributing/checks.md.
+      - name: Run the checks
+        run: make ci BASE=HEAD^1
