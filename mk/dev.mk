@@ -11,6 +11,16 @@ dev: versions
 	@lsof -ti:8080 | xargs kill 2>/dev/null || true
 	@$(shell go env GOPATH)/bin/air
 
+.PHONY: ci
+ci: ## Run every check that needs no agent: make ci [BASE=main] [ONLY=a,b]
+	@BASE="$(or $(BASE),main)" ONLY="$(ONLY)" ./scripts/ci.sh
+
+.PHONY: commit-check
+commit-check: ## Check one commit message: make commit-check MSG=<file>
+	@test -n "$(MSG)" || { echo "usage: make commit-check MSG=<file>" >&2; exit 2; }
+	@go run ./cmd/changelog check-message "$(MSG)"
+	@python3 -B .agents/skills/clear-writing/scripts/check.py "$(MSG)"
+
 .PHONY: hooks
 hooks: ## Turn on the git hooks in scripts/githook
 	@git config core.hooksPath scripts/githook

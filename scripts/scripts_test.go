@@ -254,3 +254,86 @@ func TestListRulesPercent(t *testing.T) {
 		}
 	}
 }
+
+// ciRepo makes a repository whose main has one commit, then a feature
+// branch with a good commit, and returns it.
+func ciRepo(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: start")
+	git(t, dir, "checkout", "-q", "-b", "feat/x")
+	if err := os.WriteFile(filepath.Join(dir, "a.md"), []byte("# A\n\nShort and clear.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "add", "a.md")
+	git(t, dir, "commit", "-q", "-m", "docs: add a\n\nIt says one thing.")
+	return dir
+}
+
+// long is a sentence the clear-writing check flags for its length.
+const long = "This sentence goes on and on with many words that keep adding " +
+	"more and more detail until nobody can follow what it is saying at all."
+
+func TestCI(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(t *testing.T, dir string)
+		failed []string
+	}{
+		{"all pass", func(*testing.T, string) {}, nil},
+		{"bad subject", func(t *testing.T, dir string) {
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "fixed stuff")
+		}, []string{"subjects"}},
+		{"long sentence in a message", func(t *testing.T, dir string) {
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "fix: tidy\n\n"+long)
+		}, []string{"messages"}},
+		{"long sentence in a merge is not checked", func(t *testing.T, dir string) {
+			git(t, dir, "checkout", "-q", "-b", "side", "main")
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: side")
+			git(t, dir, "checkout", "-q", "feat/x")
+			git(t, dir, "merge", "-q", "--no-ff", "side", "-m", "Merge side\n\n"+long)
+		}, nil},
+		{"long sentence in a changed file", func(t *testing.T, dir string) {
+			os.WriteFile(filepath.Join(dir, "a.md"), []byte("# A\n\n"+long+"\n"), 0o644)
+		}, []string{"writing"}},
+		{"long sentence in an eval fixture is not checked", func(t *testing.T, dir string) {
+			p := filepath.Join(dir, "s", "evals", "scenario-1", "task.md")
+			os.MkdirAll(filepath.Dir(p), 0o755)
+			os.WriteFile(p, []byte(long+"\n"), 0o644)
+			git(t, dir, "add", "s")
+			git(t, dir, "commit", "-q", "-m", "test: add a fixture")
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := ciRepo(t)
+			tt.change(t, dir)
+			t.Setenv("ONLY", "subjects,writing,messages")
+			t.Setenv("BASE", "main")
+			out, code := run(t, dir, "ci.sh")
+			var failed []string
+			for _, line := range strings.Split(out, "\n") {
+				if f := strings.Fields(line); len(f) == 2 && f[1] == "FAIL" {
+					failed = append(failed, f[0])
+				}
+			}
+			if strings.Join(failed, ",") != strings.Join(tt.failed, ",") || (code != 0) != (len(tt.failed) > 0) {
+				t.Errorf("ci.sh failed %v with exit %d, want %v\n%s", failed, code, tt.failed, out)
+			}
+			for _, name := range tt.failed {
+				if !strings.Contains(out, "--- "+name+" failed:") {
+					t.Errorf("ci.sh output has no section for %s\n%s", name, out)
+				}
+			}
+		})
+	}
+}
+
+func TestCIRejectsUnknownCheck(t *testing.T) {
+	t.Setenv("ONLY", "subjects,lint")
+	out, code := run(t, ciRepo(t), "ci.sh")
+	if code != 2 || !strings.Contains(out, "unknown check lint") {
+		t.Errorf("ci.sh = exit %d, %q, want exit 2 naming lint", code, out)
+	}
+}

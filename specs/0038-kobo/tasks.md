@@ -154,7 +154,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go build ./... && go test ./...`
 
 ### 10. `make ci` and `make commit-check`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One target runs every check that needs no agent
 - **Boundary**: `scripts/ci.sh` (new) and its test, `mk/dev.mk`
   (`ci`, `commit-check`), `Makefile` (help lines)
@@ -482,3 +482,12 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   still in the skill's own name and in older specs. The code that
   reads the old token and settings files names it too. So does
   `web/docs/reference/evals.md`, which task 28 rewrites
+
+- 2026-12-16, task 10: `scripts/ci.sh` runs nine named checks against
+  the merge base of `BASE` and `HEAD`. `ONLY` picks some of them. It
+  builds `changelog` and `measure` from its own repository, so its
+  test runs it on throwaway repositories. It runs templ as
+  `templ@<version from go.mod>`, since the go.mod copy would need more
+  go.sum entries. The committed templates were from v0.3.1001, so
+  they are regenerated with v0.3.1020. The only change is where
+  `EscapeString` is called
