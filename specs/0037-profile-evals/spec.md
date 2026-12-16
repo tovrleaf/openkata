@@ -31,7 +31,7 @@ Checked in the code on 2026-12-08:
 - spec-workflow asks the user to confirm between phases. In
   `claude -p` nobody answers
 - The judge sees the agent's final answer and the changes to the
-  workspace (`formatDiffForJudge`, `cmd/openkata-eval/runner.go:90`).
+  workspace (`formatDiffForJudge`, `internal/evals/runner.go:94`).
   It does not see which files the agent read
 - Spec 0036 adds evals for rules: the rule goes in the instructions
   the agent always loads, and each scenario also runs without it
@@ -40,7 +40,7 @@ Checked in the code on 2026-12-08:
 
 ### Running
 
-- `openkata-eval profiles/<name>` and
+- `kobo eval profiles/<name>` and
   `make eval-local profiles/<name>` run a profile's scenarios. The
   runner knows a profile by its `<name>.md`
 - The profile's body goes where the harness always loads
@@ -132,5 +132,5 @@ These were confirmed with the user on 2026-12-08.
   unchanged workspace
 - `make versions` puts both scores in `versions.json`, and the
   profile page and `/profiles/` show them
-- `go test ./cmd/openkata-eval/... ./cmd/generate-versions/...
+- `go test ./cmd/kobo/... ./internal/evals/... ./cmd/generate-versions/...
   ./cmd/openkata-web/...` passes

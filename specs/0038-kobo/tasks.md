@@ -142,7 +142,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   ./cmd/kobo/...` and one real `make eval-local` run on a small skill
 
 ### 9. Remove `openkata-eval`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One eval tool is left
 - **Boundary**: `cmd/openkata-eval/` (deleted), references to it in
   `mk/`, `scripts/`, `.gitignore` and `.github/`. Specs 0036 and
@@ -473,3 +473,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   and `--if-stale` skips a current report. `make eval-local` builds
   and calls `bin/kobo`. A real run on `github-create-pr` with Haiku
   scored and wrote a report with `content_sha256`
+
+- 2026-12-16, task 9: `cmd/openkata-eval` is deleted, with its make
+  target. The `openkata-eval-runner` local skill and specs 0036 and
+  0037 say `kobo eval` and point at the new files. The old name is
+  still in the skill's own name and in older specs. The code that
+  reads the old token and settings files names it too. So does
+  `web/docs/reference/evals.md`, which task 28 rewrites

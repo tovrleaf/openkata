@@ -28,7 +28,7 @@ type evalFlags struct {
 }
 
 // seconds is a duration flag that also takes a bare number of seconds,
-// as openkata-eval's --timeout did.
+// as the old --timeout flag did.
 type seconds time.Duration
 
 func (s *seconds) String() string { return time.Duration(*s).String() }

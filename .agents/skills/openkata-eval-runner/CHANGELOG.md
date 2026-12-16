@@ -6,6 +6,8 @@
 
 - Polishes a passing skill with `tessl review fix`, which replaces
   `tessl skill review --optimize`
+- Runs evals with `make eval-local` and `kobo eval`, which replace
+  `bin/openkata-eval`
 
 ## 1.0.0 — 2026-05-25
 

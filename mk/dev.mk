@@ -50,10 +50,6 @@ tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<t
 	@go run ./cmd/measure tokens $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
 
 # Phony, so go build always runs and an old binary is never used.
-.PHONY: bin/openkata-eval
-bin/openkata-eval:
-	@go build -o bin/openkata-eval ./cmd/openkata-eval/
-
 .PHONY: bin/kobo
 bin/kobo:
 	@go build -o bin/kobo ./cmd/kobo/
