@@ -27,11 +27,11 @@ func baseHarness() *fakeHarness {
 }
 
 func TestSnapshotName(t *testing.T) {
-	base := SnapshotName(baseHarness())
+	base := SnapshotName(baseHarness(), Toolchain{})
 	if !strings.HasPrefix(base, "okeval-t-") || len(base) != len("okeval-t-")+12 {
 		t.Errorf("SnapshotName() = %q, want okeval-t-<12 hex digits>", base)
 	}
-	if again := SnapshotName(baseHarness()); again != base {
+	if again := SnapshotName(baseHarness(), Toolchain{}); again != base {
 		t.Errorf("SnapshotName() = %q then %q, want the same name", base, again)
 	}
 	changes := map[string]func(*fakeHarness){
@@ -45,10 +45,57 @@ func TestSnapshotName(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := baseHarness()
 			change(h)
-			if got := SnapshotName(h); got == base {
+			if got := SnapshotName(h, Toolchain{}); got == base {
 				t.Errorf("SnapshotName() after changing the %s = %q, want a new name", name, got)
 			}
 		})
+	}
+}
+
+func TestSnapshotNameToolchain(t *testing.T) {
+	// Fixed, so an empty toolchain keeps the names of existing snapshots.
+	if got := SnapshotName(baseHarness(), Toolchain{}); got != "okeval-t-76276b2d8312" {
+		t.Errorf("SnapshotName(empty toolchain) = %q, want %q", got, "okeval-t-76276b2d8312")
+	}
+	base := SnapshotName(baseHarness(), Toolchain{Install: []string{"install go"}})
+	if base == SnapshotName(baseHarness(), Toolchain{}) {
+		t.Error("SnapshotName() with a toolchain = the name without one, want a new name")
+	}
+	other := SnapshotName(baseHarness(), Toolchain{Install: []string{"install go 2"}})
+	if other == base {
+		t.Error("SnapshotName() after changing a toolchain step = the same name, want a new one")
+	}
+	// Domains, memory and CPUs are not installed, so they keep the name.
+	sized := Toolchain{Install: []string{"install go"}, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4}
+	if got := SnapshotName(baseHarness(), sized); got != base {
+		t.Errorf("SnapshotName() with domains and size = %q, want %q", got, base)
+	}
+	// A harness step moved into the toolchain changes the name.
+	h := baseHarness()
+	h.install = []string{"apk add a"}
+	if got := SnapshotName(h, Toolchain{Install: []string{"apk add b"}}); got == SnapshotName(baseHarness(), Toolchain{}) {
+		t.Error("SnapshotName() with a step moved to the toolchain = the old name, want a new one")
+	}
+}
+
+func TestEnsureRunsToolchainAfterHarness(t *testing.T) {
+	m := &snapMsb{}
+	tc := Toolchain{Install: []string{"install go"}}
+	name, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness(), tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != SnapshotName(baseHarness(), tc) {
+		t.Errorf("Ensure() = %q, want %q", name, SnapshotName(baseHarness(), tc))
+	}
+	var steps []string
+	for _, c := range m.joined() {
+		if _, step, ok := strings.Cut(c, " -- sh -c "); ok {
+			steps = append(steps, step)
+		}
+	}
+	if want := []string{"apk add a", "apk add b", "install go"}; !slices.Equal(steps, want) {
+		t.Errorf("Ensure() steps = %v, want %v", steps, want)
 	}
 }
 
@@ -82,12 +129,12 @@ func (s *snapMsb) joined() []string {
 func TestEnsureReusesSnapshot(t *testing.T) {
 	m := &snapMsb{inspectOK: true}
 	var out bytes.Buffer
-	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness())
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if name != SnapshotName(baseHarness()) {
-		t.Errorf("Ensure() = %q, want %q", name, SnapshotName(baseHarness()))
+	if name != SnapshotName(baseHarness(), Toolchain{}) {
+		t.Errorf("Ensure() = %q, want %q", name, SnapshotName(baseHarness(), Toolchain{}))
 	}
 	if len(m.calls) != 1 || out.Len() != 0 {
 		t.Errorf("Ensure() made calls %v and printed %q, want only inspect and no output", m.joined(), out.String())
@@ -97,7 +144,7 @@ func TestEnsureReusesSnapshot(t *testing.T) {
 func TestEnsureBuildsSnapshot(t *testing.T) {
 	m := &snapMsb{}
 	var out bytes.Buffer
-	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness())
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +168,7 @@ func TestEnsureBuildsSnapshot(t *testing.T) {
 
 func TestEnsureStopsAtFailedStep(t *testing.T) {
 	m := &snapMsb{failOn: "apk add a"}
-	_, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness())
+	_, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err == nil {
 		t.Fatal("Ensure() error = nil, want the failed step")
 	}

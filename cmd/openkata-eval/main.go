@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 func usage() {
@@ -105,12 +107,12 @@ func main() {
 
 	// Build snapshots before scenarios run in parallel.
 	snaps := &snapshots{Exec: osExecutor{}, Out: os.Stderr}
-	agentSnap, err := snaps.Ensure(context.Background(), agentH)
+	agentSnap, err := snaps.Ensure(context.Background(), agentH, sandbox.Toolchain{})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)
 		os.Exit(1)
 	}
-	judgeSnap, err := snaps.Ensure(context.Background(), judgeH)
+	judgeSnap, err := snaps.Ensure(context.Background(), judgeH, sandbox.Toolchain{})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", judgeH.Name(), err)
 		os.Exit(1)

@@ -145,6 +145,67 @@ func TestMsbRunSequence(t *testing.T) {
 	}
 }
 
+func TestMsbRunArgsTLSAndSize(t *testing.T) {
+	f := &fakeMsb{}
+	job := testJob()
+	job.CopyWorkspace = false
+	job.Secrets = nil
+	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	run := strings.Join(f.calls[0].args, " ")
+	// Without a secret, only --tls-intercept lets allowed domains through.
+	if !strings.Contains(run, "--tls-intercept") {
+		t.Errorf("msb run args = %q, want --tls-intercept", run)
+	}
+	if strings.Contains(run, "--memory") || strings.Contains(run, "--cpus") {
+		t.Errorf("msb run args = %q, want msb's default size when none is set", run)
+	}
+
+	f = &fakeMsb{}
+	job.Memory, job.CPUs = "4G", 4
+	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	if run := strings.Join(f.calls[0].args, " "); !strings.Contains(run, "--memory 4G --cpus 4") {
+		t.Errorf("msb run args = %q, want --memory 4G --cpus 4", run)
+	}
+}
+
+func TestMsbClonesBundle(t *testing.T) {
+	f := &fakeMsb{}
+	job := testJob()
+	job.CopyWorkspace = false
+	job.Files = map[string]File{"/job/prompt.md": Text([]byte("p"))}
+	job.Bundle = "/host/repo.bundle"
+	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	var calls []string
+	for _, c := range f.calls {
+		calls = append(calls, strings.Join(c.args, " "))
+	}
+	want := []string{"run", "copy", "copy", "exec", "exec", "exec", "rm"}
+	if got := f.subcommands(); !slices.Equal(got, want) {
+		t.Fatalf("msb calls = %v, want %v", got, want)
+	}
+	if calls[2] != "copy -q /host/repo.bundle vm1:/tmp/repo.bundle" {
+		t.Errorf("call 3 = %q, want the bundle copied in", calls[2])
+	}
+	if !strings.HasSuffix(calls[3], "&& chmod a+r /tmp/repo.bundle") || strings.Contains(calls[3], "-u ") {
+		t.Errorf("setup = %q, want root to make the bundle readable", calls[3])
+	}
+	clone := calls[4]
+	for _, part := range []string{"-u node", "git clone -q /tmp/repo.bundle /work", "git branch -q main origin/main"} {
+		if !strings.Contains(clone, part) {
+			t.Errorf("clone call = %q, want %q", clone, part)
+		}
+	}
+	if !strings.Contains(calls[5], "agent < /job/prompt.md") {
+		t.Errorf("call 6 = %q, want the command after the clone", calls[5])
+	}
+}
+
 func TestMsbSecretOnlyInRunEnv(t *testing.T) {
 	f := &fakeMsb{}
 	job := testJob()

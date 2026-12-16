@@ -48,7 +48,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/sandbox/... -run 'Pack|Unpack'`
 
 ### 3. Toolchain in snapshots, bundle in jobs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A snapshot can add a toolchain after the harness, and a
   job can carry a git bundle that the VM clones into `/work`
 - **Boundary**: `internal/sandbox/snapshot.go`,
@@ -435,3 +435,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   followed. The eval code keeps today's behavior through
   `sandbox.Text`. The integration test sends a script and a link
   through a real VM
+
+- 2026-12-16, task 3: `sandbox.Toolchain` adds install steps after the
+  harness, and an empty one keeps today's snapshot names. Every job
+  runs with `--tls-intercept`, and a job can set memory, CPUs and a
+  git bundle to clone. A new integration test builds a toolchain
+  snapshot and clones a bundle in a real VM

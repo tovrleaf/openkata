@@ -6,16 +6,34 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 )
 
-// SnapshotName names a harness's snapshot after a hash of what goes into
-// it, so changing the image, the user or an install step makes a new one.
-func SnapshotName(h Harness) string {
+// Toolchain is what a repository's builds need on top of a harness: install
+// steps run as root after the harness's, and the domains its builds reach.
+// Memory and CPUs size each VM that runs a job.
+type Toolchain struct {
+	Install []string
+	Domains []string
+	// Memory is a size such as "4G". Empty keeps msb's default.
+	Memory string
+	// CPUs is the number of virtual CPUs. Zero keeps msb's default.
+	CPUs int
+}
+
+// SnapshotName names a snapshot after a hash of what goes into it, so
+// changing the image, the user or an install step makes a new one. An
+// empty toolchain gives the harness's name alone.
+func SnapshotName(h Harness, tc Toolchain) string {
 	sum := sha256.New()
+	parts := append([]string{h.Image(), h.User()}, h.Install()...)
+	if len(tc.Install) > 0 {
+		parts = append(append(parts, "toolchain"), tc.Install...)
+	}
 	// Each part is prefixed with its length, so parts cannot run together.
-	for _, part := range append([]string{h.Image(), h.User()}, h.Install()...) {
+	for _, part := range parts {
 		fmt.Fprintf(sum, "%d:%s", len(part), part)
 	}
 	return "okeval-" + h.Name() + "-" + hex.EncodeToString(sum.Sum(nil))[:12]
@@ -31,11 +49,11 @@ type Snapshots struct {
 // snapshotBuildTimeout bounds building one snapshot.
 const snapshotBuildTimeout = 20 * time.Minute
 
-// Ensure returns the name of h's snapshot, building it first if it does
-// not exist. Call it before scenarios run in parallel, so no two runs
+// Ensure returns the name of the snapshot of h with tc, building it first
+// if it does not exist. Call it before scenarios run in parallel, so no two runs
 // build the same snapshot at once.
-func (s *Snapshots) Ensure(ctx context.Context, h Harness) (string, error) {
-	name := SnapshotName(h)
+func (s *Snapshots) Ensure(ctx context.Context, h Harness, tc Toolchain) (string, error) {
+	name := SnapshotName(h, tc)
 	env := MsbEnv(nil)
 	if _, _, err := s.Exec.Run(ctx, env, nil, "msb", "snapshot", "inspect", name); err == nil {
 		return name, nil
@@ -55,7 +73,7 @@ func (s *Snapshots) Ensure(ctx context.Context, h Harness) (string, error) {
 		s.Exec.Run(rmCtx, env, nil, "msb", "rm", "--force", build)
 	}()
 
-	for _, step := range h.Install() {
+	for _, step := range append(slices.Clone(h.Install()), tc.Install...) {
 		if err := s.msb(ctx, "exec", "--no-tty", "--no-stdin", build, "--", "sh", "-c", step); err != nil {
 			return "", fmt.Errorf("install step %q: %w", step, err)
 		}

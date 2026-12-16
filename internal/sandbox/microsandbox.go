@@ -36,6 +36,13 @@ type Job struct {
 	// Domains the VM may reach, besides DNS.
 	Domains []string
 	Secrets []Secret
+	// Bundle is a host path to a git bundle. The job's user clones it into
+	// /work before the command, with a local main branch. Leave Files
+	// under /work empty when it is set.
+	Bundle string
+	// Memory and CPUs size the VM, as in Toolchain.
+	Memory string
+	CPUs   int
 }
 
 // Result is what a job printed and left in its workdir.
@@ -68,6 +75,11 @@ func (OSExecutor) Run(ctx context.Context, env []string, stdin io.Reader, name s
 
 // ErrTimeout means a job ran longer than its timeout.
 var ErrTimeout = errors.New("timed out")
+
+// bundlePath is where a job's git bundle goes in the VM. The clone of it
+// names branches origin/<name>, so the job also gets a local main for
+// checks that compare with main.
+const bundlePath = "/tmp/repo.bundle"
 
 // Msb runs jobs with the microsandbox CLI.
 type Msb struct {
@@ -129,13 +141,29 @@ func (m *Msb) Run(ctx context.Context, job Job) (Result, error) {
 	if err := m.msb(ctx, job, MsbEnv(nil), "copy", "-q", inTar, name+":/tmp/job.tar"); err != nil {
 		return Result{}, fmt.Errorf("copying job files: %w", m.timedOut(ctx, err))
 	}
+	if job.Bundle != "" {
+		if err := m.msb(ctx, job, MsbEnv(nil), "copy", "-q", job.Bundle, name+":"+bundlePath); err != nil {
+			return Result{}, fmt.Errorf("copying git bundle: %w", m.timedOut(ctx, err))
+		}
+	}
 	setup := "tar -C / -xf /tmp/job.tar && rm /tmp/job.tar && mkdir -p " + WorkDir + " " + JobDir +
 		" && chown -R " + job.User + ": " + WorkDir + " " + JobDir
 	if job.Home != "" {
 		setup += " " + job.Home
 	}
+	if job.Bundle != "" {
+		setup += " && chmod a+r " + bundlePath
+	}
 	if err := m.msb(ctx, job, MsbEnv(nil), "exec", "--no-tty", "--no-stdin", name, "--", "sh", "-c", setup); err != nil {
 		return Result{}, fmt.Errorf("unpacking job files: %w", m.timedOut(ctx, err))
+	}
+	if job.Bundle != "" {
+		clone := "git clone -q " + bundlePath + " " + WorkDir + " && cd " + WorkDir +
+			" && (git show-ref -q --verify refs/heads/main || git branch -q main origin/main)"
+		if err := m.msb(ctx, job, MsbEnv(nil), "exec", "--no-tty", "--no-stdin", "-u", job.User, name, "--",
+			"sh", "-c", clone); err != nil {
+			return Result{}, fmt.Errorf("cloning git bundle: %w", m.timedOut(ctx, err))
+		}
 	}
 
 	args := []string{"exec", "--no-tty", "--no-stdin", "-u", job.User, "-w", WorkDir, name, "--"}
@@ -182,8 +210,17 @@ func (m *Msb) runArgs(name string, job Job) []string {
 	secs := int(m.timeout.Seconds())
 	args := []string{"run", "-q", "-d", "--from-snapshot", job.Snapshot, "--name", name,
 		"--net-default", "deny", "--net-rule", strings.Join(rules, ","),
+		// msb 0.8.5 lets an allowed HTTPS domain through only when its TLS
+		// proxy is on. A secret turns it on too, but a job may have none.
+		"--tls-intercept",
 		// A second guard: the VM stops itself shortly after the timeout.
 		"--max-duration", fmt.Sprintf("%ds", secs+60)}
+	if job.Memory != "" {
+		args = append(args, "--memory", job.Memory)
+	}
+	if job.CPUs > 0 {
+		args = append(args, "--cpus", fmt.Sprint(job.CPUs))
+	}
 	for _, s := range job.Secrets {
 		args = append(args, "--secret", s.Env+"@"+strings.Join(s.Hosts, ","))
 	}

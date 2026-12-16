@@ -70,7 +70,7 @@ func TestIntegrationSandbox(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := alpineHarness{ClaudeCode: NewClaudeCode(), hostHome: home, escape: UniqueName() + ".txt"}
-	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h)
+	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h, Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestIntegrationSandbox(t *testing.T) {
 func TestIntegrationSandboxTimeout(t *testing.T) {
 	requireIntegration(t)
 	h := alpineHarness{ClaudeCode: NewClaudeCode()}
-	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h)
+	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h, Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,5 +160,58 @@ func TestIntegrationSandboxTimeout(t *testing.T) {
 	}
 	if vmExists(t, name) {
 		t.Errorf("sandbox %s still exists after the timeout", name)
+	}
+}
+
+// TestIntegrationToolchainAndBundle builds a snapshot with a toolchain step,
+// then clones a git bundle in a VM of a set size.
+func TestIntegrationToolchainAndBundle(t *testing.T) {
+	requireIntegration(t)
+	repo := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "work"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first"},
+		{"branch", "main"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "second"},
+	} {
+		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	bundle := filepath.Join(t.TempDir(), "repo.bundle")
+	if out, err := exec.Command("git", "-C", repo, "bundle", "create", bundle, "--all").CombinedOutput(); err != nil {
+		t.Fatalf("git bundle: %v\n%s", err, out)
+	}
+
+	h := alpineHarness{ClaudeCode: NewClaudeCode()}
+	tc := Toolchain{Install: []string{"apk add --no-cache git"}, Memory: "1G", CPUs: 2}
+	snap, err := (&Snapshots{Exec: OSExecutor{}, Out: os.Stderr}).Ensure(context.Background(), h, tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := UniqueName()
+	sb := &Msb{exec: OSExecutor{}, timeout: 2 * time.Minute, newName: func() string { return name }}
+	res, err := sb.Run(context.Background(), Job{
+		Snapshot: snap,
+		User:     h.User(),
+		Home:     h.Home(),
+		Bundle:   bundle,
+		Memory:   tc.Memory,
+		CPUs:     tc.CPUs,
+		Command: []string{"sh", "-c", `git log --format=%s HEAD
+git rev-list --count main..HEAD
+nproc
+awk '/MemTotal/ {print ($2 > 900000) ? "MEM_SET" : "MEM_DEFAULT"}' /proc/meminfo`},
+	})
+	if err != nil {
+		t.Fatalf("Run() error = %v\nstderr: %s", err, res.Stderr)
+	}
+	for _, want := range []string{"second\nfirst", "\n1\n", "\n2\n", "MEM_SET"} {
+		if !strings.Contains(res.Stdout, want) {
+			t.Errorf("stdout = %q, want %q", res.Stdout, want)
+		}
+	}
+	if vmExists(t, name) {
+		t.Errorf("VM %s still exists after Run()", name)
 	}
 }
