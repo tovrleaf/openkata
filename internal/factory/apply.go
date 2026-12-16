@@ -204,7 +204,11 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	defer a.mu.Unlock()
 	g := Git{a.Dir}
 
-	changes, links := Changes(w.Sent, w.Got)
+	got, err := dropIgnored(g, w.Sent, w.Got)
+	if err != nil {
+		return stopped(err)
+	}
+	changes, links := Changes(w.Sent, got)
 	if len(links) > 0 {
 		return AttemptResult{Outcome: Stopped, Err: fmt.Errorf("the task added, removed or changed links, which kobo never commits: %s", strings.Join(links, ", "))}
 	}
@@ -290,6 +294,37 @@ func (a *Applier) Apply(w Work) AttemptResult {
 		return a.undo(g, tree, head, err)
 	}
 	return AttemptResult{Outcome: Committed}
+}
+
+// dropIgnored leaves out the files a VM added that .gitignore ignores,
+// such as build output. A file that was sent is kept even when it
+// matches, since git tracks it.
+func dropIgnored(g Git, sent, got map[string]sandbox.File) (map[string]sandbox.File, error) {
+	var added []string
+	for p := range got {
+		if _, ok := sent[p]; !ok {
+			added = append(added, p)
+		}
+	}
+	if len(added) == 0 {
+		return got, nil
+	}
+	out, err := g.RunIn(nil, strings.NewReader(strings.Join(added, "\x00")+"\x00"),
+		"check-ignore", "--no-index", "--stdin", "-z")
+	if err != nil && !strings.Contains(err.Error(), "exit status 1") { // 1: nothing ignored
+		return nil, err
+	}
+	if out == "" {
+		return got, nil
+	}
+	kept := make(map[string]sandbox.File, len(got))
+	for p, f := range got {
+		kept[p] = f
+	}
+	for _, p := range strings.Split(out, "\x00") {
+		delete(kept, p)
+	}
+	return kept, nil
 }
 
 func stopped(err error) AttemptResult { return AttemptResult{Outcome: Stopped, Err: err} }

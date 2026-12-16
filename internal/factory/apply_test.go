@@ -288,3 +288,26 @@ func TestMakeChecker(t *testing.T) {
 		t.Errorf("MakeChecker() on a bad subject = %v\n%s", err, out)
 	}
 }
+
+// Files .gitignore ignores, and links among them, are not committed.
+func TestApplyDropsIgnored(t *testing.T) {
+	dir, base := applyRepo(t)
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("bin/\n__pycache__/\nnode_modules/\n"), 0o644)
+	git(t, dir, "add", ".gitignore")
+	git(t, dir, "commit", "-q", "-m", "chore: ignore")
+	base = git(t, dir, "rev-parse", "HEAD")
+	w := work(t, dir, base, func(got map[string]sandbox.File) {
+		got["docs/b.md"] = sandbox.Text([]byte("b\n"))
+		got["bin/kobo"] = sandbox.File{Data: []byte("ELF"), Mode: 0o755}
+		got["scripts/__pycache__/x.pyc"] = sandbox.Text([]byte("pyc"))
+		got["node_modules/.bin/tool"] = sandbox.File{Link: "../tool/cli.js"}
+	})
+	if res := applier(dir).Apply(w); res.Outcome != Committed {
+		t.Fatalf("Apply() = %+v", res)
+	}
+	tree := git(t, dir, "ls-tree", "-r", "--name-only", "HEAD")
+	if !strings.Contains(tree, "docs/b.md") || strings.Contains(tree, "bin/") || strings.Contains(tree, "pycache") || strings.Contains(tree, "node_modules") {
+		t.Errorf("tree:\n%s", tree)
+	}
+	clean(t, dir)
+}
