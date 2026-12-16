@@ -298,7 +298,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: Read both skills against the spec's Planning section
 
 ### 20. The scheduler
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Tasks start in the right order, two at a time
 - **Boundary**: `internal/factory/schedule.go` (new) and its test
 - **Key files**: spec 0038 (Concurrency, Building)
@@ -562,3 +562,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   The Risks section names each note in backticks, as `kobo approve`
   checks. It ends with `kobo approve` once the user approves. Starting
   `kobo run` from `approve` waits for task 20
+
+- 2026-12-16, task 20: the scheduler runs tasks through a `Worker`,
+  so its tests need no VM. A task starts once its Depends are done and
+  its Boundary overlaps no running task. A folder ending in `/` covers
+  its files, and `*` overlaps everything. A failed check is a try. A
+  conflict and the usage limit are not. On a limit the scheduler lets
+  running jobs end, then waits or stops. The tests pass under `-race`
