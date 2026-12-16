@@ -26,7 +26,7 @@
       <path class="head" d="M0,0 L10,5 L0,10 z"/>
     </marker>
   </defs>
-  <rect class="end" x="140" y="10" width="200" height="40" rx="20"/>
+  <rect class="end" x="60" y="10" width="360" height="40" rx="20"/>
   <text x="240" y="35">Users</text>
   <path class="edge" d="M125,50 V110" marker-end="url(#infra-arrow)"/>
   <path class="edge" d="M355,50 V110" marker-end="url(#infra-arrow)"/>
