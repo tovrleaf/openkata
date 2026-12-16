@@ -83,6 +83,17 @@ func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
 		return 0, "", err
 	}
 	current := branch
+	// On any failure the branch gets its old name back. A numbered name
+	// means the number is reserved, so it must not stay after a push
+	// that failed.
+	reserved := false
+	defer func() {
+		if !reserved && current != branch {
+			if _, err := g.Run("branch", "-m", current, branch); err != nil {
+				fmt.Fprintf(out, "Could not rename %s back to %s: %v\n", current, branch, err)
+			}
+		}
+	}()
 	for try := 0; try < numberTries; try, n = try+1, n+1 {
 		name := fmt.Sprintf("%s/%04d-%s", m[1], n, m[2])
 		if _, err := g.Run("branch", "-m", current, name); err != nil {
@@ -102,6 +113,7 @@ func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
 			_, err := g.Run("push", "-q", "-u", "--force-with-lease=refs/heads/"+name+":", remote, name)
 			if err == nil {
 				fmt.Fprintf(out, "Reserved %04d: pushed %s to %s.\n", n, name, remote)
+				reserved = true
 				return n, name, nil
 			}
 			if taken, lsErr := g.Run("ls-remote", "--heads", remote, "refs/heads/"+name); lsErr != nil || taken == "" {
@@ -111,5 +123,5 @@ func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
 		}
 		fmt.Fprintf(out, "%s is taken on %s; trying the next number.\n", name, remote)
 	}
-	return 0, "", fmt.Errorf("no free number after %d tries; the branch is %s", numberTries, current)
+	return 0, "", fmt.Errorf("no free number after %d tries; the branch is still %s", numberTries, branch)
 }

@@ -122,3 +122,21 @@ func TestReserveRefuses(t *testing.T) {
 		t.Errorf("a failed fetch renamed the branch to %q", got)
 	}
 }
+
+// A push that fails for a reason other than a taken name gives the
+// branch its old name back, so the next kobo number tries again.
+func TestReserveFailedPush(t *testing.T) {
+	work, origin := withRemote(t)
+	hook := filepath.Join(origin, "hooks", "pre-receive")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho rejected >&2\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	git(t, work, "checkout", "-q", "-b", "feature/hooked")
+	var out strings.Builder
+	if _, _, err := Reserve(Git{work}, "origin", &out); err == nil {
+		t.Fatal("Reserve() succeeded against a remote that rejects pushes")
+	}
+	if got := git(t, work, "branch", "--show-current"); got != "feature/hooked" {
+		t.Errorf("branch = %q after a failed push, want feature/hooked", got)
+	}
+}
