@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"context"
@@ -15,13 +15,13 @@ import (
 
 const testSkill = "testdata/test-skill"
 
-func testRunner(sb Sandbox, judge Completer) *Runner {
+func testRunner(sb sandbox.Sandbox, judge Completer) *Runner {
 	return &Runner{
 		Sandbox:     sb,
-		Agent:       newClaudeCode(),
+		Agent:       sandbox.NewClaudeCode(),
 		Snapshot:    "okeval-claude-code-test",
 		Model:       "test-model",
-		Secrets:     []Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}},
+		Secrets:     []sandbox.Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}},
 		Judge:       judge,
 		Concurrency: 1,
 		SkillPath:   testSkill,
@@ -31,11 +31,11 @@ func testRunner(sb Sandbox, judge Completer) *Runner {
 // agentSandbox plays the agent: it records each job and returns res.
 type agentSandbox struct {
 	mu   sync.Mutex
-	jobs []Job
-	res  func(Job) (Result, error)
+	jobs []sandbox.Job
+	res  func(sandbox.Job) (sandbox.Result, error)
 }
 
-func (a *agentSandbox) Run(_ context.Context, job Job) (Result, error) {
+func (a *agentSandbox) Run(_ context.Context, job sandbox.Job) (sandbox.Result, error) {
 	a.mu.Lock()
 	a.jobs = append(a.jobs, job)
 	a.mu.Unlock()
@@ -43,7 +43,7 @@ func (a *agentSandbox) Run(_ context.Context, job Job) (Result, error) {
 }
 
 func stdoutSandbox(out string) *agentSandbox {
-	return &agentSandbox{res: func(Job) (Result, error) { return Result{Stdout: out}, nil }}
+	return &agentSandbox{res: func(sandbox.Job) (sandbox.Result, error) { return sandbox.Result{Stdout: out}, nil }}
 }
 
 // recordingJudge returns verdicts and records the user message.
@@ -61,9 +61,9 @@ func (r *recordingJudge) Complete(_, user string) (string, error) {
 }
 
 func TestRunnerScoresScenario(t *testing.T) {
-	scenarios, err := discoverScenarios(testSkill)
+	scenarios, err := DiscoverScenarios(testSkill)
 	if err != nil || len(scenarios) != 1 {
-		t.Fatalf("discoverScenarios() = %v, %v, want one scenario", scenarios, err)
+		t.Fatalf("DiscoverScenarios() = %v, %v, want one scenario", scenarios, err)
 	}
 	tests := []struct {
 		name      string
@@ -90,7 +90,7 @@ func TestRunnerScoresScenario(t *testing.T) {
 }
 
 func TestAgentJob(t *testing.T) {
-	scenarios, _ := discoverScenarios(testSkill)
+	scenarios, _ := DiscoverScenarios(testSkill)
 	r := testRunner(nil, nil)
 	job, before, err := r.agentJob(scenarios[0])
 	if err != nil {
@@ -98,8 +98,8 @@ func TestAgentJob(t *testing.T) {
 	}
 
 	task, _ := os.ReadFile(filepath.Join(testSkill, "evals/scenario-0/task.md"))
-	if string(job.Files[jobPromptFile].Data) != string(task) {
-		t.Errorf("prompt = %q, want task.md alone %q", job.Files[jobPromptFile].Data, task)
+	if string(job.Files[sandbox.PromptFile].Data) != string(task) {
+		t.Errorf("prompt = %q, want task.md alone %q", job.Files[sandbox.PromptFile].Data, task)
 	}
 
 	skillDir := "/home/node/.claude/skills/test-skill/"
@@ -113,7 +113,7 @@ func TestAgentJob(t *testing.T) {
 		skillDir + "assets/template.txt",
 		skillDir + "references/guide.md",
 		skillDir + "scripts/run.sh",
-		jobPromptFile,
+		sandbox.PromptFile,
 		"/work/src/main.js",
 	}
 	slices.Sort(want)
@@ -129,14 +129,14 @@ func TestAgentJob(t *testing.T) {
 		t.Errorf("job domains = %v, want %v", job.Domains, wantDomains)
 	}
 	if !job.CopyWorkspace || job.User != "node" || job.Snapshot != "okeval-claude-code-test" ||
-		!slices.Equal(job.Command, newClaudeCode().AgentCommand("test-model")) || len(job.Secrets) != 1 {
+		!slices.Equal(job.Command, sandbox.NewClaudeCode().AgentCommand("test-model")) || len(job.Secrets) != 1 {
 		t.Errorf("job = %+v, want workdir /work as node, the snapshot, the agent command and the secret", job)
 	}
 }
 
 func TestRunnerJudgeSeesDiff(t *testing.T) {
-	scenarios, _ := discoverScenarios(testSkill)
-	sb := &agentSandbox{res: func(job Job) (Result, error) {
+	scenarios, _ := DiscoverScenarios(testSkill)
+	sb := &agentSandbox{res: func(job sandbox.Job) (sandbox.Result, error) {
 		ws := map[string]sandbox.File{}
 		for p, f := range job.Files {
 			if rel, ok := strings.CutPrefix(p, "/work/"); ok {
@@ -145,7 +145,7 @@ func TestRunnerJudgeSeesDiff(t *testing.T) {
 		}
 		ws["src/main.js"] = sandbox.Text(append(ws["src/main.js"].Data, "console.log('added');\n"...))
 		ws["NOTES.md"] = sandbox.Text([]byte("new file\n"))
-		return Result{Stdout: "done with the edits", Workspace: ws}, nil
+		return sandbox.Result{Stdout: "done with the edits", Workspace: ws}, nil
 	}}
 	judge := &recordingJudge{response: `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`}
 	testRunner(sb, judge).Run(scenarios)
@@ -162,9 +162,9 @@ func TestRunnerJudgeSeesDiff(t *testing.T) {
 }
 
 func TestRunnerAgentFailure(t *testing.T) {
-	scenarios, _ := discoverScenarios(testSkill)
-	sb := &agentSandbox{res: func(Job) (Result, error) {
-		return Result{ExitCode: 1, Stderr: "Invalid API key"}, nil
+	scenarios, _ := DiscoverScenarios(testSkill)
+	sb := &agentSandbox{res: func(sandbox.Job) (sandbox.Result, error) {
+		return sandbox.Result{ExitCode: 1, Stderr: "Invalid API key"}, nil
 	}}
 	judge := &recordingJudge{}
 	results := testRunner(sb, judge).Run(scenarios)
@@ -179,14 +179,14 @@ func TestRunnerAgentFailure(t *testing.T) {
 func TestIntegrationExitCode(t *testing.T) {
 	tests := []struct {
 		name      string
-		mode      parseMode
+		mode      Mode
 		threshold int
 		pct       float64
 		wantExit  int
 	}{
-		{"skill pass", modeSkill, 95, 100, 0},
-		{"skill fail", modeSkill, 95, 60, 1},
-		{"scenario always 0", modeScenario, 95, 60, 0},
+		{"skill pass", ModeSkill, 95, 100, 0},
+		{"skill fail", ModeSkill, 95, 60, 1},
+		{"scenario always 0", ModeScenario, 95, 60, 0},
 	}
 
 	for _, tt := range tests {
@@ -196,9 +196,9 @@ func TestIntegrationExitCode(t *testing.T) {
 				Threshold:         tt.threshold,
 				Pass:              tt.pct >= float64(tt.threshold),
 			}
-			got := shouldExit(tt.mode, eval)
+			got := ShouldExit(tt.mode, eval)
 			if got != tt.wantExit {
-				t.Errorf("shouldExit() = %d, want %d", got, tt.wantExit)
+				t.Errorf("ShouldExit() = %d, want %d", got, tt.wantExit)
 			}
 		})
 	}
@@ -207,15 +207,15 @@ func TestIntegrationExitCode(t *testing.T) {
 func TestParsePathTrailingSlash(t *testing.T) {
 	tests := []struct {
 		in, skill, scenario string
-		mode                parseMode
+		mode                Mode
 	}{
-		{"skills/x/", "skills/x", "", modeSkill},
-		{"skills/x/evals/scenario-0/", "skills/x", "scenario-0", modeScenario},
+		{"skills/x/", "skills/x", "", ModeSkill},
+		{"skills/x/evals/scenario-0/", "skills/x", "scenario-0", ModeScenario},
 	}
 	for _, tt := range tests {
-		skill, mode, scen := parsePath(tt.in)
+		skill, mode, scen := ParsePath(tt.in)
 		if skill != tt.skill || mode != tt.mode || scen != tt.scenario {
-			t.Errorf("parsePath(%q) = %q %v %q, want %q %v %q", tt.in, skill, mode, scen, tt.skill, tt.mode, tt.scenario)
+			t.Errorf("ParsePath(%q) = %q %v %q, want %q %v %q", tt.in, skill, mode, scen, tt.skill, tt.mode, tt.scenario)
 		}
 	}
 }
@@ -227,42 +227,9 @@ func TestSkillName(t *testing.T) {
 	}
 	t.Chdir(dir)
 	for _, in := range []string{".", "./", dir, "../my-skill"} {
-		if got := skillName(in); got != "my-skill" {
-			t.Errorf("skillName(%q) = %q, want my-skill", in, got)
+		if got := SkillName(in); got != "my-skill" {
+			t.Errorf("SkillName(%q) = %q, want my-skill", in, got)
 		}
-	}
-}
-
-func TestLoadConfig(t *testing.T) {
-	t.Chdir(t.TempDir())
-	for _, v := range append([]string{"OPENKATA_EVAL_HARNESS", "OPENKATA_EVAL_JUDGE", "OPENKATA_EVAL_MODEL",
-		"OPENKATA_EVAL_JUDGE_MODEL", "OPENKATA_EVAL_THRESHOLD", "OPENKATA_EVAL_TIMEOUT"}, oldEnvVars...) {
-		t.Setenv(v, "")
-	}
-
-	cfg := loadConfig(&flagValues{})
-	if cfg.Harness != "claude-code" || cfg.Judge != "claude-code" || cfg.Model != "" || cfg.JudgeModel != "" ||
-		cfg.Timeout != 300 || cfg.Threshold != 95 || cfg.Concurrency != 2 || len(cfg.Warnings) != 0 {
-		t.Errorf("loadConfig() defaults = %+v", cfg)
-	}
-
-	os.WriteFile(configFile, []byte("model: from-file\ntimeout: 60\nbackend: kiro\nsandbox:\n  image: x\n"), 0o644)
-	t.Setenv("OPENKATA_EVAL_MODEL", "from-env")
-	t.Setenv("OPENKATA_EVAL_BACKEND", "kiro")
-	cfg = loadConfig(&flagValues{judge: "flag-judge"})
-	if cfg.Model != "from-env" || cfg.Timeout != 60 || cfg.Judge != "flag-judge" {
-		t.Errorf("loadConfig() = %+v, want model from-env, timeout 60, judge flag-judge", cfg)
-	}
-	warned := strings.Join(cfg.Warnings, "\n")
-	for _, want := range []string{`"backend"`, `"sandbox"`, "OPENKATA_EVAL_BACKEND"} {
-		if !strings.Contains(warned, want) {
-			t.Errorf("loadConfig() warnings = %q, want one about %s", warned, want)
-		}
-	}
-
-	cfg = loadConfig(&flagValues{model: "from-flag"})
-	if cfg.Model != "from-flag" {
-		t.Errorf("loadConfig() model = %q, want from-flag", cfg.Model)
 	}
 }
 
@@ -271,9 +238,9 @@ func TestDiscoverScenariosOldKeys(t *testing.T) {
 	dir := filepath.Join(skill, "evals", "scenario-0")
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "scenario.json"), []byte(`{"description":"d","sandbox":false,"network":"host","domains":["a.example"]}`), 0o644)
-	got, err := discoverScenarios(skill)
+	got, err := DiscoverScenarios(skill)
 	if err != nil || len(got) != 1 {
-		t.Fatalf("discoverScenarios() = %v, %v", got, err)
+		t.Fatalf("DiscoverScenarios() = %v, %v", got, err)
 	}
 	s := got[0]
 	if s.Description != "d" || !slices.Equal(s.Domains, []string{"a.example"}) {
@@ -314,8 +281,8 @@ func TestRunnerUnchangedCriterion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			sb := &agentSandbox{res: func(Job) (Result, error) {
-				return Result{Stdout: "I edited doc.md as asked.", Workspace: map[string]sandbox.File{"doc.md": sandbox.Text([]byte(tt.after))}}, nil
+			sb := &agentSandbox{res: func(sandbox.Job) (sandbox.Result, error) {
+				return sandbox.Result{Stdout: "I edited doc.md as asked.", Workspace: map[string]sandbox.File{"doc.md": sandbox.Text([]byte(tt.after))}}, nil
 			}}
 			r := testRunner(sb, unchangedJudge{})
 			r.SkillPath = skill

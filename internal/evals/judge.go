@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"context"
@@ -179,11 +179,17 @@ func stripANSI(s string) string {
 // harnessCompleter answers prompts with a harness in a fresh sandbox, so
 // the judge can be any harness. It implements Completer.
 type harnessCompleter struct {
-	sandbox  Sandbox
-	harness  Harness
+	sandbox  sandbox.Sandbox
+	harness  sandbox.Harness
 	snapshot string
 	model    string
-	secrets  []Secret
+	secrets  []sandbox.Secret
+}
+
+// NewJudge returns a Completer that runs h's CompleteCommand with model
+// in a fresh VM from snapshot, with secrets.
+func NewJudge(sb sandbox.Sandbox, h sandbox.Harness, snapshot, model string, secrets []sandbox.Secret) Completer {
+	return &harnessCompleter{sandbox: sb, harness: h, snapshot: snapshot, model: model, secrets: secrets}
 }
 
 // Complete runs the harness's CompleteCommand with the prompts in files.
@@ -191,13 +197,13 @@ type harnessCompleter struct {
 // completeWithRetry can see a rate limit.
 func (c *harnessCompleter) Complete(system, user string) (string, error) {
 	h := c.harness
-	res, err := c.sandbox.Run(context.Background(), Job{
+	res, err := c.sandbox.Run(context.Background(), sandbox.Job{
 		Snapshot: c.snapshot,
 		User:     h.User(),
 		Home:     h.Home(),
 		Files: map[string]sandbox.File{
-			jobSystemFile: sandbox.Text([]byte(system)),
-			jobUserFile:   sandbox.Text([]byte(user)),
+			sandbox.SystemFile: sandbox.Text([]byte(system)),
+			sandbox.UserFile:   sandbox.Text([]byte(user)),
 		},
 		Command: h.CompleteCommand(c.model),
 		Domains: h.Domains(),

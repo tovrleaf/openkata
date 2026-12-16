@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"encoding/json"
@@ -37,8 +37,8 @@ func printScenarioResult(r ScenarioResult) {
 	fmt.Printf("    Score: %d/%d (%.0f%%) %s\n\n", r.Score, r.MaxScore, r.Percentage, passLabel)
 }
 
-// printOverall prints the overall result line.
-func printOverall(result EvalResult) {
+// PrintOverall prints the overall result line.
+func PrintOverall(result EvalResult) {
 	passLabel := fmt.Sprintf("%sPASS%s", colorGreen, colorReset)
 	if !result.Pass {
 		passLabel = fmt.Sprintf("%sFAIL%s", colorRed, colorReset)
@@ -112,17 +112,17 @@ func parseSkillVersion(skillPath string) string {
 	return ""
 }
 
-// autoResolvePath returns the auto-resolved output path for a skill eval.
-func autoResolvePath(skillPath, model string, now time.Time) string {
+// AutoResolvePath returns the auto-resolved output path for a skill eval.
+func AutoResolvePath(skillPath, model string, now time.Time) string {
 	ts := now.UTC().Format("2006-01-02T150405")
 	// One folder per model: the site reads reports from results/<model>/.
 	folder := strings.NewReplacer("/", "_", "\\", "_", "..", "_").Replace(model)
 	return filepath.Join(skillPath, "evals", "results", folder, ts+".json")
 }
 
-// writeJSONOutput writes the eval result to a JSON file.
+// WriteJSONOutput writes the eval result to a JSON file.
 // If direct is true, outputPath is used as-is (no timestamp appended).
-func writeJSONOutput(outputPath string, skill string, skillPath string, cfg Config, result EvalResult, direct bool) error {
+func WriteJSONOutput(outputPath string, skill string, skillPath string, cfg Config, result EvalResult, direct bool) error {
 	now := time.Now().UTC()
 
 	out := JSONOutput{

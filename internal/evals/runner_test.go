@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"encoding/json"
@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 // fixedCompleter always returns the same response.
@@ -85,11 +87,11 @@ func TestRunnerThrottleRetry(t *testing.T) {
 	skillDir := setupTestScenario(t, "scenario-0")
 
 	var calls atomic.Int32
-	sb := &agentSandbox{res: func(Job) (Result, error) {
+	sb := &agentSandbox{res: func(sandbox.Job) (sandbox.Result, error) {
 		if calls.Add(1) <= 2 {
-			return Result{ExitCode: 1, Stdout: "API Error: 429 rate limit"}, nil
+			return sandbox.Result{ExitCode: 1, Stdout: "API Error: 429 rate limit"}, nil
 		}
-		return Result{Stdout: "Detailed response after retry that passes suspicious check"}, nil
+		return sandbox.Result{Stdout: "Detailed response after retry that passes suspicious check"}, nil
 	}}
 	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "ok"}, {"name": "criterion-b", "pass": true, "reason": "ok"}]`
 	r := testRunner(sb, &fixedCompleter{response: judgeResp})
@@ -132,7 +134,7 @@ func TestRetryNoSleepAfterLastAttempt(t *testing.T) {
 }
 
 func TestAgentText(t *testing.T) {
-	h := newClaudeCode()
+	h := sandbox.NewClaudeCode()
 	if got := agentText(h, `{"type":"result","result":"done with the edits","usage":{"input_tokens":3}}`); got != "done with the edits" {
 		t.Errorf("agentText(JSON result) = %q, want the result text", got)
 	}

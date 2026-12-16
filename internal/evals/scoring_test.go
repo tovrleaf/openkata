@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"math"
@@ -160,12 +160,12 @@ func TestComputeOverall(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := computeOverall(tt.scenarios, tt.threshold)
+			result := ComputeOverall(tt.scenarios, tt.threshold)
 			if math.Abs(result.OverallPercentage-tt.wantPct) > 0.01 {
-				t.Errorf("computeOverall() Percentage = %f, want %f", result.OverallPercentage, tt.wantPct)
+				t.Errorf("ComputeOverall() Percentage = %f, want %f", result.OverallPercentage, tt.wantPct)
 			}
 			if result.Pass != tt.wantPass {
-				t.Errorf("computeOverall() Pass = %v, want %v", result.Pass, tt.wantPass)
+				t.Errorf("ComputeOverall() Pass = %v, want %v", result.Pass, tt.wantPass)
 			}
 		})
 	}
@@ -174,25 +174,25 @@ func TestComputeOverall(t *testing.T) {
 func TestShouldExit(t *testing.T) {
 	tests := []struct {
 		name string
-		mode parseMode
+		mode Mode
 		pass bool
 		want int
 	}{
 		{
 			name: "skill mode pass",
-			mode: modeSkill,
+			mode: ModeSkill,
 			pass: true,
 			want: 0,
 		},
 		{
 			name: "skill mode fail",
-			mode: modeSkill,
+			mode: ModeSkill,
 			pass: false,
 			want: 1,
 		},
 		{
 			name: "scenario mode always 0",
-			mode: modeScenario,
+			mode: ModeScenario,
 			pass: false,
 			want: 0,
 		},
@@ -201,9 +201,9 @@ func TestShouldExit(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := EvalResult{Pass: tt.pass}
-			got := shouldExit(tt.mode, result)
+			got := ShouldExit(tt.mode, result)
 			if got != tt.want {
-				t.Errorf("shouldExit(%v, {Pass: %v}) = %d, want %d", tt.mode, tt.pass, got, tt.want)
+				t.Errorf("ShouldExit(%v, {Pass: %v}) = %d, want %d", tt.mode, tt.pass, got, tt.want)
 			}
 		})
 	}

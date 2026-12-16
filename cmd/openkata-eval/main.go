@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
@@ -48,12 +49,12 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error: no model: pass --model, set model in %s or OPENKATA_EVAL_MODEL\n", configFile)
 		os.Exit(2)
 	}
-	agentH, err := lookupHarness(cfg.Harness)
+	agentH, err := sandbox.Lookup(cfg.Harness)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: --harness: %v\n", err)
 		os.Exit(2)
 	}
-	judgeH, err := lookupHarness(cfg.Judge)
+	judgeH, err := sandbox.Lookup(cfg.Judge)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: --judge: %v\n", err)
 		os.Exit(2)
@@ -62,7 +63,7 @@ func main() {
 		cfg.JudgeModel = judgeH.DefaultJudgeModel()
 	}
 
-	skillPath, mode, scenarioName := parsePath(targetPath)
+	skillPath, mode, scenarioName := evals.ParsePath(targetPath)
 
 	// Validate skill has SKILL.md
 	if _, err := os.Stat(filepath.Join(skillPath, "SKILL.md")); err != nil {
@@ -70,13 +71,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	scenarios, err := discoverScenarios(skillPath)
+	scenarios, err := evals.DiscoverScenarios(skillPath)
 	if err != nil || len(scenarios) == 0 {
 		fmt.Fprintf(os.Stderr, "error: no eval scenarios found in %s/evals/\n", skillPath)
 		os.Exit(1)
 	}
-	if mode == modeScenario {
-		scenarios = slices.DeleteFunc(scenarios, func(s Scenario) bool { return s.Name != scenarioName })
+	if mode == evals.ModeScenario {
+		scenarios = slices.DeleteFunc(scenarios, func(s evals.Scenario) bool { return s.Name != scenarioName })
 		if len(scenarios) == 0 {
 			fmt.Fprintf(os.Stderr, "error: scenario %s not found\n", scenarioName)
 			os.Exit(1)
@@ -88,7 +89,7 @@ func main() {
 		}
 	}
 
-	if err := checkMsb(); err != nil {
+	if err := sandbox.CheckMsb(); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
@@ -106,7 +107,7 @@ func main() {
 	}
 
 	// Build snapshots before scenarios run in parallel.
-	snaps := &snapshots{Exec: osExecutor{}, Out: os.Stderr}
+	snaps := &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: os.Stderr}
 	agentSnap, err := snaps.Ensure(context.Background(), agentH, sandbox.Toolchain{})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)
@@ -118,17 +119,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	sandbox := newMsbSandbox(time.Duration(cfg.Timeout) * time.Second)
-	runner := &Runner{
-		Sandbox:  sandbox,
-		Agent:    agentH,
-		Snapshot: agentSnap,
-		Model:    cfg.Model,
-		Secrets:  agentSecrets,
-		Judge: &harnessCompleter{
-			sandbox: sandbox, harness: judgeH, snapshot: judgeSnap,
-			model: cfg.JudgeModel, secrets: judgeSecrets,
-		},
+	sb := sandbox.NewMsb(time.Duration(cfg.Timeout) * time.Second)
+	runner := &evals.Runner{
+		Sandbox:     sb,
+		Agent:       agentH,
+		Snapshot:    agentSnap,
+		Model:       cfg.Model,
+		Secrets:     agentSecrets,
+		Judge:       evals.NewJudge(sb, judgeH, judgeSnap, cfg.JudgeModel, judgeSecrets),
 		Concurrency: cfg.Concurrency,
 		SkillPath:   skillPath,
 	}
@@ -137,22 +135,22 @@ func main() {
 	results := runner.Run(scenarios)
 
 	// Compute overall
-	evalResult := computeOverall(results, cfg.Threshold)
-	printOverall(evalResult)
+	evalResult := evals.ComputeOverall(results, cfg.Threshold)
+	evals.PrintOverall(evalResult)
 
 	// Write JSON output
 	direct := false
-	if cfg.Output == "" && mode == modeSkill {
-		cfg.Output = autoResolvePath(skillPath, cfg.Model, time.Now())
+	if cfg.Output == "" && mode == evals.ModeSkill {
+		cfg.Output = evals.AutoResolvePath(skillPath, cfg.Model, time.Now())
 		direct = true
 	}
 	if cfg.Output != "" {
-		skill := skillName(skillPath)
-		if err := writeJSONOutput(cfg.Output, skill, skillPath, cfg, evalResult, direct); err != nil {
+		skill := evals.SkillName(skillPath)
+		if err := evals.WriteJSONOutput(cfg.Output, skill, skillPath, cfg, evalResult, direct); err != nil {
 			fmt.Fprintf(os.Stderr, "error writing output: %v\n", err)
 			os.Exit(1)
 		}
 	}
 
-	os.Exit(shouldExit(mode, evalResult))
+	os.Exit(evals.ShouldExit(mode, evalResult))
 }

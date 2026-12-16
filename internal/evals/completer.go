@@ -1,4 +1,4 @@
-package main
+package evals
 
 // Completer provides a single-shot chat completion.
 type Completer interface {

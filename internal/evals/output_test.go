@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"encoding/json"
@@ -41,9 +41,9 @@ func TestWriteJSONOutput(t *testing.T) {
 		Pass:              false,
 	}
 
-	err := writeJSONOutput(outPath, "commit-conventions", "", cfg, result, false)
+	err := WriteJSONOutput(outPath, "commit-conventions", "", cfg, result, false)
 	if err != nil {
-		t.Fatalf("writeJSONOutput() error: %v", err)
+		t.Fatalf("WriteJSONOutput() error: %v", err)
 	}
 
 	// Find the written file (has timestamp appended)
@@ -95,9 +95,9 @@ func TestWriteJSONOutputDirectory(t *testing.T) {
 	cfg := Config{Harness: "claude-code", Model: "test", JudgeModel: "test"}
 	result := EvalResult{Threshold: 95}
 
-	err := writeJSONOutput(dir, "test-skill", "", cfg, result, false)
+	err := WriteJSONOutput(dir, "test-skill", "", cfg, result, false)
 	if err != nil {
-		t.Fatalf("writeJSONOutput() error: %v", err)
+		t.Fatalf("WriteJSONOutput() error: %v", err)
 	}
 
 	entries, _ := os.ReadDir(dir)
@@ -202,10 +202,10 @@ func TestAutoResolvePath(t *testing.T) {
 		"openai/gpt-4o":     "openai_gpt-4o",
 		"..":                "_",
 	} {
-		got := autoResolvePath("skills/commit-conventions", model, now)
+		got := AutoResolvePath("skills/commit-conventions", model, now)
 		want := filepath.Join("skills", "commit-conventions", "evals", "results", folder, "2026-06-21T194300.json")
 		if got != want {
-			t.Errorf("autoResolvePath(%q) = %q, want %q", model, got, want)
+			t.Errorf("AutoResolvePath(%q) = %q, want %q", model, got, want)
 		}
 	}
 }

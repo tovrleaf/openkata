@@ -99,7 +99,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/settings/... ./internal/sandbox/...`
 
 ### 6. Move evals to `internal/evals`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The eval runner is a package that `kobo eval` calls
 - **Boundary**: `internal/evals/` (new), moved from
   `cmd/openkata-eval/`: `runner.go`, `judge.go`, `scoring.go`,
@@ -455,3 +455,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   risk test, with `templ` at the version `go.mod` names. The token
   moves to `~/.config/openkata/`, and the old file still works with a
   hint. The integration switch is now `OPENKATA_INTEGRATION`
+
+- 2026-12-16, task 6: the runner, judge, scoring, diff, report and
+  scenario code moved to `internal/evals` with their tests and test
+  data. They use `internal/sandbox` directly, so the aliases are gone.
+  `cmd/openkata-eval` keeps only its flags and its old settings file
+  until task 9 removes it

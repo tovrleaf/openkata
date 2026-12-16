@@ -1,4 +1,4 @@
-package main
+package evals
 
 // ScenarioResult holds the eval result for a single scenario.
 type ScenarioResult struct {
@@ -64,8 +64,8 @@ func scoreScenario(name, description string, verdicts []Verdict, criteria *Crite
 	return result
 }
 
-// computeOverall computes the overall eval result from scenario results.
-func computeOverall(scenarios []ScenarioResult, threshold int) EvalResult {
+// ComputeOverall computes the overall eval result from scenario results.
+func ComputeOverall(scenarios []ScenarioResult, threshold int) EvalResult {
 	result := EvalResult{
 		Scenarios: scenarios,
 		Threshold: threshold,
@@ -85,11 +85,11 @@ func computeOverall(scenarios []ScenarioResult, threshold int) EvalResult {
 	return result
 }
 
-// shouldExit returns the exit code based on mode and results.
+// ShouldExit returns the exit code based on mode and results.
 // Single scenario mode always returns 0.
 // Full skill mode returns 1 if below threshold.
-func shouldExit(mode parseMode, result EvalResult) int {
-	if mode == modeScenario {
+func ShouldExit(mode Mode, result EvalResult) int {
+	if mode == ModeScenario {
 		return 0
 	}
 	if !result.Pass {

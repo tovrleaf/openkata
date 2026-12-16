@@ -1,43 +1,13 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
-	"sort"
 	"strconv"
-	"strings"
 
+	"github.com/tovrleaf/openkata/internal/evals"
 	"gopkg.in/yaml.v3"
 )
-
-// Config holds all resolved configuration for the eval runner.
-type Config struct {
-	// Harness runs the agent, and Judge runs the judge.
-	Harness     string
-	Judge       string
-	Model       string
-	JudgeModel  string
-	ModelLabel  string
-	Threshold   int
-	Output      string
-	Timeout     int // seconds per sandbox run
-	Concurrency int
-	// Warnings name old settings that are no longer read.
-	Warnings []string
-}
-
-// Scenario holds a discovered scenario.
-type Scenario struct {
-	Dir         string
-	Name        string
-	Description string
-	// Domains the scenario's VM may reach besides the harness's.
-	Domains []string
-	// Warnings name old scenario.json keys that are no longer read.
-	Warnings []string
-}
 
 // yamlConfig mirrors the .openkata-eval.yaml file structure.
 type yamlConfig struct {
@@ -57,18 +27,11 @@ var (
 		"OPENKATA_EVAL_BACKEND", "OPENKATA_EVAL_DIRECT_TIMEOUT",
 		"OPENKATA_EVAL_HTTP_BASE_URL", "OPENKATA_EVAL_HTTP_API_KEY",
 	}
-	oldScenarioKeys = []string{"sandbox", "network"}
 )
 
-// scenarioJSON mirrors the scenario.json file.
-type scenarioJSON struct {
-	Description string   `json:"description"`
-	Domains     []string `json:"domains"`
-}
-
 // defaultConfig returns configuration defaults. The model has none.
-func defaultConfig() Config {
-	return Config{
+func defaultConfig() evals.Config {
+	return evals.Config{
 		Harness:     "claude-code",
 		Judge:       "claude-code",
 		Threshold:   95,
@@ -84,7 +47,7 @@ const configFile = ".openkata-eval.yaml"
 // Flag values are only applied if explicitly set (non-zero/non-empty).
 // The judge model stays empty unless set: it defaults to the judge
 // harness's model, which main knows.
-func loadConfig(flags *flagValues) Config {
+func loadConfig(flags *flagValues) evals.Config {
 	cfg := defaultConfig()
 
 	if data, err := os.ReadFile(configFile); err == nil {
@@ -161,72 +124,4 @@ type flagValues struct {
 	timeout    int
 	output     string
 	modelLabel string
-}
-
-// discoverScenarios finds scenario directories under the skill's evals/ dir.
-func discoverScenarios(skillPath string) ([]Scenario, error) {
-	evalsDir := filepath.Join(skillPath, "evals")
-	entries, err := os.ReadDir(evalsDir)
-	if err != nil {
-		return nil, fmt.Errorf("no evals directory found: %w", err)
-	}
-
-	var scenarios []Scenario
-	for _, e := range entries {
-		if !e.IsDir() || !strings.HasPrefix(e.Name(), "scenario-") {
-			continue
-		}
-		dir := filepath.Join(evalsDir, e.Name())
-		s := Scenario{Dir: dir, Name: e.Name()}
-		if data, err := os.ReadFile(filepath.Join(dir, "scenario.json")); err == nil {
-			var sj scenarioJSON
-			if err := json.Unmarshal(data, &sj); err != nil {
-				s.Warnings = append(s.Warnings, fmt.Sprintf("scenario.json is not valid JSON: %v", err))
-			}
-			s.Description = sj.Description
-			s.Domains = sj.Domains
-			var keys map[string]json.RawMessage
-			if json.Unmarshal(data, &keys) == nil {
-				for _, k := range oldScenarioKeys {
-					if _, ok := keys[k]; ok {
-						s.Warnings = append(s.Warnings, fmt.Sprintf("scenario.json: %q is no longer read and has no effect", k))
-					}
-				}
-			}
-		}
-		scenarios = append(scenarios, s)
-	}
-
-	sort.Slice(scenarios, func(i, j int) bool {
-		return scenarios[i].Name < scenarios[j].Name
-	})
-	return scenarios, nil
-}
-
-// parseMode determines if we're running a full skill or single scenario.
-type parseMode int
-
-const (
-	modeSkill parseMode = iota
-	modeScenario
-)
-
-// parsePath determines if the given path is a skill directory or a single scenario.
-// skillName is the folder name of the skill at path, also for ".".
-func skillName(path string) string {
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
-	return filepath.Base(path)
-}
-
-func parsePath(path string) (skillPath string, mode parseMode, scenarioName string) {
-	path = filepath.Clean(path)
-	base := filepath.Base(path)
-	if strings.HasPrefix(base, "scenario-") {
-		// Single scenario mode: path is like skills/X/evals/scenario-0
-		skillPath = filepath.Dir(filepath.Dir(path))
-		return skillPath, modeScenario, base
-	}
-	return path, modeSkill, ""
 }

@@ -1,4 +1,7 @@
-package main
+// Package evals runs a skill's eval scenarios: an agent does each task in a
+// fresh VM, a judge scores the result against its criteria, and the run
+// writes a report.
+package evals
 
 import (
 	"context"
@@ -18,12 +21,12 @@ import (
 // Runner orchestrates scenario execution.
 type Runner struct {
 	// Sandbox runs each agent job in a fresh VM.
-	Sandbox Sandbox
+	Sandbox sandbox.Sandbox
 	// Agent is the harness that runs the task, from Snapshot, with Model.
-	Agent    Harness
+	Agent    sandbox.Harness
 	Snapshot string
 	Model    string
-	Secrets  []Secret
+	Secrets  []sandbox.Secret
 	// Judge scores the agent's work.
 	Judge       Completer
 	Concurrency int
@@ -100,36 +103,36 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 // agentJob builds the job for one scenario. The prompt is task.md alone.
 // The skill goes where the harness finds skills, and inputs/ becomes the
 // workspace. It also returns the workspace before the run.
-func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
+func (r *Runner) agentJob(s Scenario) (sandbox.Job, map[string]string, error) {
 	task, err := os.ReadFile(filepath.Join(s.Dir, "task.md"))
 	if err != nil {
-		return Job{}, nil, fmt.Errorf("reading task.md: %w", err)
+		return sandbox.Job{}, nil, fmt.Errorf("reading task.md: %w", err)
 	}
-	files := map[string]sandbox.File{jobPromptFile: sandbox.Text(task)}
+	files := map[string]sandbox.File{sandbox.PromptFile: sandbox.Text(task)}
 
-	skillDir := r.Agent.SkillDir(skillName(r.SkillPath))
+	skillDir := r.Agent.SkillDir(SkillName(r.SkillPath))
 	err = walkFiles(r.SkillPath, func(rel string, data []byte) {
 		if !exclude.FromInstall(rel) {
 			files[skillDir+"/"+rel] = sandbox.Text(data)
 		}
 	})
 	if err != nil {
-		return Job{}, nil, fmt.Errorf("reading skill: %w", err)
+		return sandbox.Job{}, nil, fmt.Errorf("reading skill: %w", err)
 	}
 
 	before := map[string]string{}
 	inputs := filepath.Join(s.Dir, "inputs")
 	if _, err := os.Stat(inputs); err == nil {
 		err = walkFiles(inputs, func(rel string, data []byte) {
-			files[workDir+"/"+rel] = sandbox.Text(data)
+			files[sandbox.WorkDir+"/"+rel] = sandbox.Text(data)
 			before[rel] = string(data)
 		})
 		if err != nil {
-			return Job{}, nil, fmt.Errorf("reading inputs: %w", err)
+			return sandbox.Job{}, nil, fmt.Errorf("reading inputs: %w", err)
 		}
 	}
 
-	return Job{
+	return sandbox.Job{
 		Snapshot:      r.Snapshot,
 		User:          r.Agent.User(),
 		Home:          r.Agent.Home(),
@@ -163,7 +166,7 @@ func walkFiles(root string, fn func(rel string, data []byte)) error {
 
 // agentText returns the agent's final message from what it printed, or
 // all it printed when that holds no result the harness can read.
-func agentText(h Harness, stdout string) string {
+func agentText(h sandbox.Harness, stdout string) string {
 	if r, err := h.ParseResult(stdout); err == nil {
 		return r.Text
 	}
@@ -172,14 +175,14 @@ func agentText(h Harness, stdout string) string {
 
 // runAgent runs the agent's job, and runs it again in a fresh VM when the
 // harness was rate limited. A command that fails is an error.
-func (r *Runner) runAgent(job Job) (Result, error) {
+func (r *Runner) runAgent(job sandbox.Job) (sandbox.Result, error) {
 	const attempts = 3
 	var err error
 	for attempt := 0; attempt < attempts; attempt++ {
 		if attempt > 0 {
 			time.Sleep(retryDelay << (attempt - 1))
 		}
-		var res Result
+		var res sandbox.Result
 		res, err = r.Sandbox.Run(context.Background(), job)
 		if err == nil && res.ExitCode != 0 {
 			err = fmt.Errorf("%s exited with %d: %s", r.Agent.Name(), res.ExitCode, tail(res.Stderr+"\n"+res.Stdout, 500))
@@ -188,7 +191,7 @@ func (r *Runner) runAgent(job Job) (Result, error) {
 			return res, err
 		}
 	}
-	return Result{}, fmt.Errorf("throttled after %d attempts: %w", attempts, err)
+	return sandbox.Result{}, fmt.Errorf("throttled after %d attempts: %w", attempts, err)
 }
 
 // retryDelay is the wait before the second attempt; it doubles after.

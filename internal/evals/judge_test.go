@@ -1,4 +1,4 @@
-package main
+package evals
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 // mockCompleter returns preset responses for testing.
@@ -346,20 +348,20 @@ func TestCleanOutput(t *testing.T) {
 
 // fakeSandbox returns a fixed result and records the job.
 type fakeSandbox struct {
-	job Job
-	res Result
+	job sandbox.Job
+	res sandbox.Result
 	err error
 }
 
-func (f *fakeSandbox) Run(_ context.Context, job Job) (Result, error) {
+func (f *fakeSandbox) Run(_ context.Context, job sandbox.Job) (sandbox.Result, error) {
 	f.job = job
 	return f.res, f.err
 }
 
 func TestHarnessCompleter(t *testing.T) {
-	sb := &fakeSandbox{res: Result{Stdout: `[{"name": "a", "pass": true, "reason": "ok"}]`}}
-	h := newClaudeCode()
-	secrets := []Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}}
+	sb := &fakeSandbox{res: sandbox.Result{Stdout: `[{"name": "a", "pass": true, "reason": "ok"}]`}}
+	h := sandbox.NewClaudeCode()
+	secrets := []sandbox.Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}}
 	c := &harnessCompleter{sandbox: sb, harness: h, snapshot: "snap", model: "claude-opus-5-5", secrets: secrets}
 
 	criteria := &CriteriaFile{Checklist: []Criterion{{Name: "a", MaxScore: 10}}}
@@ -372,11 +374,11 @@ func TestHarnessCompleter(t *testing.T) {
 	}
 
 	j := sb.job
-	if string(j.Files[jobSystemFile].Data) != judgeSystemPrompt {
-		t.Errorf("job system file = %q, want the judge system prompt", j.Files[jobSystemFile].Data)
+	if string(j.Files[sandbox.SystemFile].Data) != judgeSystemPrompt {
+		t.Errorf("job system file = %q, want the judge system prompt", j.Files[sandbox.SystemFile].Data)
 	}
-	if !strings.Contains(string(j.Files[jobUserFile].Data), "a long enough agent response") {
-		t.Errorf("job user file = %q, want the agent response", j.Files[jobUserFile].Data)
+	if !strings.Contains(string(j.Files[sandbox.UserFile].Data), "a long enough agent response") {
+		t.Errorf("job user file = %q, want the agent response", j.Files[sandbox.UserFile].Data)
 	}
 	if !slices.Equal(j.Command, h.CompleteCommand("claude-opus-5-5")) {
 		t.Errorf("job command = %v, want the harness's CompleteCommand", j.Command)
@@ -389,17 +391,17 @@ func TestHarnessCompleter(t *testing.T) {
 func TestHarnessCompleterFailures(t *testing.T) {
 	tests := []struct {
 		name     string
-		res      Result
+		res      sandbox.Result
 		err      error
 		throttle bool
 	}{
-		{"sandbox error", Result{}, errTimeout, false},
-		{"non-zero exit", Result{ExitCode: 1, Stderr: "API Error: 429 rate limit"}, nil, true},
-		{"empty output", Result{Stdout: " \n"}, nil, false},
+		{"sandbox error", sandbox.Result{}, sandbox.ErrTimeout, false},
+		{"non-zero exit", sandbox.Result{ExitCode: 1, Stderr: "API Error: 429 rate limit"}, nil, true},
+		{"empty output", sandbox.Result{Stdout: " \n"}, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := &harnessCompleter{sandbox: &fakeSandbox{res: tt.res, err: tt.err}, harness: newClaudeCode()}
+			c := &harnessCompleter{sandbox: &fakeSandbox{res: tt.res, err: tt.err}, harness: sandbox.NewClaudeCode()}
 			_, err := c.Complete("s", "u")
 			if err == nil {
 				t.Fatal("Complete() error = nil, want an error")
