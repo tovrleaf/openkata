@@ -1,0 +1,196 @@
+// Package settings reads openkata.yaml, the settings of the factory and
+// of evals, from the root of the repository. A missing key gets its
+// default, and a flag can override any value for one run.
+package settings
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// File is the name of the settings file at the root of the repository.
+const File = "openkata.yaml"
+
+// Settings holds both sections of openkata.yaml.
+type Settings struct {
+	Factory Factory `yaml:"factory"`
+	Evals   Evals   `yaml:"evals"`
+}
+
+// Factory holds the settings of kobo run.
+type Factory struct {
+	// Concurrency is how many jobs that call a model run at once.
+	Concurrency int `yaml:"concurrency"`
+	// TaskTries is how many times a task may fail before the run stops.
+	TaskTries int `yaml:"task_tries"`
+	// VerificationRounds is how many times verification may fail.
+	VerificationRounds int       `yaml:"verification_rounds"`
+	JobTimeout         Duration  `yaml:"job_timeout"`
+	Roles              Roles     `yaml:"roles"`
+	Toolchain          Toolchain `yaml:"toolchain"`
+}
+
+// Roles names the harness and model of each agent the factory runs.
+type Roles struct {
+	Planner  Role `yaml:"planner"`
+	Builder  Role `yaml:"builder"`
+	Verifier Role `yaml:"verifier"`
+	Reviewer Role `yaml:"reviewer"`
+	PRWriter Role `yaml:"pr_writer"`
+}
+
+// Role is one agent: the harness that runs it and its model.
+type Role struct {
+	Harness string `yaml:"harness"`
+	Model   string `yaml:"model"`
+	// Enabled turns a role off when false. Only the reviewer reads it.
+	Enabled *bool `yaml:"enabled"`
+}
+
+// On reports whether the role runs. A role runs unless turned off.
+func (r Role) On() bool { return r.Enabled == nil || *r.Enabled }
+
+// Toolchain is what this repository's builds need in a VM.
+type Toolchain struct {
+	Install []string `yaml:"install"`
+	Domains []string `yaml:"domains"`
+	Memory  string   `yaml:"memory"`
+	CPUs    int      `yaml:"cpus"`
+}
+
+// Evals holds the settings of kobo eval.
+type Evals struct {
+	Harness string `yaml:"harness"`
+	Judge   Role   `yaml:"judge"`
+	// Model is the agent model kobo run and make ci use. kobo eval run by
+	// hand takes it from --model.
+	Model       string   `yaml:"model"`
+	Threshold   int      `yaml:"threshold"`
+	Timeout     Duration `yaml:"timeout"`
+	Concurrency int      `yaml:"concurrency"`
+}
+
+// Duration is a time.Duration written as "30m" or "5m".
+type Duration time.Duration
+
+func (d *Duration) UnmarshalYAML(n *yaml.Node) error {
+	v, err := time.ParseDuration(n.Value)
+	if err != nil {
+		return fmt.Errorf("line %d: %q is not a duration such as 5m or 30m", n.Line, n.Value)
+	}
+	*d = Duration(v)
+	return nil
+}
+
+// Defaults returns the settings used for any key the file leaves out.
+func Defaults() Settings {
+	opus := Role{Harness: "claude-code", Model: "claude-opus-5-5"}
+	sonnet := Role{Harness: "claude-code", Model: "claude-sonnet-5-5"}
+	return Settings{
+		Factory: Factory{
+			Concurrency:        2,
+			TaskTries:          3,
+			VerificationRounds: 3,
+			JobTimeout:         Duration(30 * time.Minute),
+			Roles:              Roles{Planner: opus, Builder: sonnet, Verifier: opus, Reviewer: opus, PRWriter: sonnet},
+			Toolchain:          Toolchain{Memory: "4G", CPUs: 4},
+		},
+		Evals: Evals{
+			Harness:     "claude-code",
+			Judge:       opus,
+			Model:       "claude-sonnet-5-5",
+			Threshold:   95,
+			Timeout:     Duration(5 * time.Minute),
+			Concurrency: 2,
+		},
+	}
+}
+
+// oldEnv maps each variable of the old eval runner to what replaces it,
+// or to "" when nothing does.
+var oldEnv = map[string]string{
+	"OPENKATA_EVAL_HARNESS":        "evals.harness in " + File,
+	"OPENKATA_EVAL_JUDGE":          "evals.judge.harness in " + File,
+	"OPENKATA_EVAL_MODEL":          "the --model flag of kobo eval, or evals.model in " + File,
+	"OPENKATA_EVAL_JUDGE_MODEL":    "evals.judge.model in " + File,
+	"OPENKATA_EVAL_THRESHOLD":      "evals.threshold in " + File,
+	"OPENKATA_EVAL_TIMEOUT":        "evals.timeout in " + File,
+	"OPENKATA_EVAL_BACKEND":        "",
+	"OPENKATA_EVAL_DIRECT_TIMEOUT": "",
+	"OPENKATA_EVAL_HTTP_BASE_URL":  "",
+	"OPENKATA_EVAL_HTTP_API_KEY":   "",
+}
+
+// oldFile is the old eval runner's settings file.
+const oldFile = ".openkata-eval.yaml"
+
+// Load reads openkata.yaml from root over the defaults. A missing file
+// gives the defaults. It checks every harness name with known, and
+// returns warnings for old settings that are no longer read.
+func Load(root string, known func(string) bool) (Settings, []string, error) {
+	s := Defaults()
+	var warnings []string
+
+	data, err := os.ReadFile(filepath.Join(root, File))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return s, nil, err
+	default:
+		dec := yaml.NewDecoder(strings.NewReader(string(data)))
+		dec.KnownFields(true)
+		// An empty file holds no settings, and decoding it gives io.EOF.
+		if err := dec.Decode(&s); err != nil && !errors.Is(err, io.EOF) {
+			return s, nil, fmt.Errorf("%s: %w", File, err)
+		}
+	}
+
+	if _, err := os.Stat(filepath.Join(root, oldFile)); err == nil {
+		warnings = append(warnings, fmt.Sprintf("%s is no longer read. Move its settings to the evals section of %s", oldFile, File))
+	}
+	names := make([]string, 0, len(oldEnv))
+	for name := range oldEnv {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		switch {
+		case os.Getenv(name) == "":
+		case oldEnv[name] == "":
+			warnings = append(warnings, fmt.Sprintf("%s is no longer read and has no effect", name))
+		default:
+			warnings = append(warnings, fmt.Sprintf("%s is no longer read. Use %s", name, oldEnv[name]))
+		}
+	}
+
+	for _, h := range s.harnesses() {
+		if !known(h.name) {
+			return s, warnings, fmt.Errorf("%s: %s names the unknown harness %q", File, h.key, h.name)
+		}
+	}
+	return s, warnings, nil
+}
+
+type namedHarness struct{ key, name string }
+
+// harnesses lists every harness name the settings give, with its key.
+func (s Settings) harnesses() []namedHarness {
+	r := s.Factory.Roles
+	return []namedHarness{
+		{"factory.roles.planner.harness", r.Planner.Harness},
+		{"factory.roles.builder.harness", r.Builder.Harness},
+		{"factory.roles.verifier.harness", r.Verifier.Harness},
+		{"factory.roles.reviewer.harness", r.Reviewer.Harness},
+		{"factory.roles.pr_writer.harness", r.PRWriter.Harness},
+		{"evals.harness", s.Evals.Harness},
+		{"evals.judge.harness", s.Evals.Judge.Harness},
+	}
+}

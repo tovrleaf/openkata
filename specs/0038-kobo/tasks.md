@@ -80,7 +80,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/sandbox/... -run 'Usage|Tokens'`
 
 ### 5. Settings in `openkata.yaml`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One settings file for the factory and evals, with flags
   on top
 - **Boundary**: `internal/settings/` (new), `openkata.yaml` (new),
@@ -448,3 +448,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   a built limit result are in `internal/sandbox/testdata/`. Beyond
   the boundary, the eval runner now takes the agent's text from the
   JSON, so the judge sees what it saw before
+
+- 2026-12-16, task 5: `internal/settings` reads `openkata.yaml` over
+  the defaults, rejects unknown keys and harnesses, and warns about
+  the old eval settings. `openkata.yaml` holds the toolchain from the
+  risk test, with `templ` at the version `go.mod` names. The token
+  moves to `~/.config/openkata/`, and the old file still works with a
+  hint. The integration switch is now `OPENKATA_INTEGRATION`

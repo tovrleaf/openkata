@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -204,4 +205,55 @@ func TestClaudeCodeSecrets(t *testing.T) {
 	if _, err := h.Secrets(); !errors.Is(err, ErrNoToken) {
 		t.Errorf("Secrets() error = %v, want %v", err, ErrNoToken)
 	}
+}
+
+func TestClaudeToken(t *testing.T) {
+	t.Setenv(claudeTokenEnv, "")
+	put := func(t *testing.T, home, dir, value string) {
+		t.Helper()
+		p := filepath.Join(home, ".config", dir, "claude-token")
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("new file", func(t *testing.T) {
+		home := t.TempDir()
+		put(t, home, "openkata", "new-tok\n")
+		put(t, home, "openkata-eval", "old-tok")
+		var out strings.Builder
+		if got, err := claudeToken(home, &out); err != nil || got != "new-tok" || out.Len() != 0 {
+			t.Errorf("claudeToken() = %q, %v, printed %q; want new-tok, no hint", got, err, out.String())
+		}
+	})
+	t.Run("only the old file", func(t *testing.T) {
+		home := t.TempDir()
+		put(t, home, "openkata-eval", "old-tok")
+		var out strings.Builder
+		got, err := claudeToken(home, &out)
+		if err != nil || got != "old-tok" {
+			t.Fatalf("claudeToken() = %q, %v, want old-tok", got, err)
+		}
+		if !strings.Contains(out.String(), "mv "+filepath.Join(home, ".config", "openkata-eval", "claude-token")) ||
+			!strings.Contains(out.String(), filepath.Join(home, ".config", "openkata", "claude-token")) {
+			t.Errorf("claudeToken() printed %q, want how to move the file", out.String())
+		}
+	})
+	t.Run("variable first", func(t *testing.T) {
+		home := t.TempDir()
+		put(t, home, "openkata-eval", "old-tok")
+		t.Setenv(claudeTokenEnv, "env-tok")
+		if got, err := claudeToken(home, io.Discard); err != nil || got != "env-tok" {
+			t.Errorf("claudeToken() = %q, %v, want env-tok", got, err)
+		}
+	})
+	t.Run("none", func(t *testing.T) {
+		_, err := claudeToken(t.TempDir(), io.Discard)
+		if !errors.Is(err, ErrNoToken) || !strings.Contains(err.Error(), filepath.Join(".config", "openkata", "claude-token")) {
+			t.Errorf("claudeToken() error = %v, want ErrNoToken naming the new file", err)
+		}
+	})
 }

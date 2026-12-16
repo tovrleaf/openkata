@@ -43,8 +43,8 @@ if wget -T 5 -q -O /dev/null http://example.com; then echo NET_OK; else echo NET
 
 func requireIntegration(t *testing.T) {
 	t.Helper()
-	if os.Getenv("OPENKATA_EVAL_INTEGRATION") != "1" {
-		t.Skip("set OPENKATA_EVAL_INTEGRATION=1 to run against real microsandbox VMs")
+	if os.Getenv("OPENKATA_INTEGRATION") != "1" {
+		t.Skip("set OPENKATA_INTEGRATION=1 to run against real microsandbox VMs")
 	}
 	if err := CheckMsb(); err != nil {
 		t.Fatal(err)

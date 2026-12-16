@@ -2,7 +2,9 @@ package sandbox
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,14 +31,34 @@ type ClaudeCode struct {
 
 func NewClaudeCode() *ClaudeCode {
 	return &ClaudeCode{token: func() (string, error) {
-		return ReadToken(claudeTokenEnv, defaultClaudeTokenFile())
+		home, _ := os.UserHomeDir()
+		return claudeToken(home, os.Stderr)
 	}}
 }
 
-// defaultClaudeTokenFile is ~/.config/openkata-eval/claude-token.
-func defaultClaudeTokenFile() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "openkata-eval", "claude-token")
+// claudeToken reads the token from CLAUDE_CODE_OAUTH_TOKEN, or else from
+// ~/.config/openkata/claude-token. While only the eval runner's old file,
+// ~/.config/openkata-eval/claude-token, exists, it reads that one and
+// tells w how to move it.
+func claudeToken(home string, w io.Writer) (string, error) {
+	file := filepath.Join(home, ".config", "openkata", "claude-token")
+	v, err := ReadToken(claudeTokenEnv, file)
+	if !errors.Is(err, ErrNoToken) {
+		return v, err
+	}
+	old := filepath.Join(home, ".config", "openkata-eval", "claude-token")
+	if _, statErr := os.Stat(old); statErr != nil {
+		return v, err
+	}
+	if _, statErr := os.Stat(file); statErr == nil {
+		return v, err // the new file exists but is empty
+	}
+	v, oldErr := ReadToken(claudeTokenEnv, old)
+	if oldErr == nil {
+		fmt.Fprintf(w, "Read the token from %s, which is no longer the place for it. Move it:\n  mkdir -p %s && mv %s %s\n",
+			old, filepath.Dir(file), old, file)
+	}
+	return v, oldErr
 }
 
 func (c *ClaudeCode) Name() string  { return "claude-code" }
