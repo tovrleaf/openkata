@@ -13,9 +13,10 @@ import (
 // commands maps each subcommand to its function. Each gets its own
 // arguments and returns the exit code.
 var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
-	"eval":   runEval,
-	"new":    runNew,
-	"number": runNumber,
+	"eval":    runEval,
+	"new":     runNew,
+	"number":  runNumber,
+	"approve": runApprove,
 }
 
 func usage(w io.Writer) {
@@ -26,6 +27,8 @@ Commands:
         start a work item: a branch and a worktree from main
   number
         reserve the next spec number by pushing the renamed branch
+  approve
+        check the approved plan, mark the spec Implementing and commit it
   eval <skill-path>[/evals/scenario-N] --model <model>
         run a skill's eval scenarios in microsandbox VMs
 

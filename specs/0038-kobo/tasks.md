@@ -251,7 +251,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Number`
 
 ### 17. `tasks.md` and `kobo approve`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The runner can read a plan and refuse a bad one
 - **Boundary**: `internal/factory/tasks.go` (new) and its test,
   `cmd/kobo/approve.go` (new)
@@ -537,3 +537,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   of two new work items at `main`. So `kobo number` also asks origin
   with `ls-remote` before it pushes. AGENTS.md now allows the push,
   ahead of task 27
+
+- 2026-12-16, task 17: `ParseTasks` reads both task formats in
+  `specs/`, and all 26 files write back unchanged. `SetStatus` and
+  `AddProgress` change only their lines. `kobo approve` finds the spec
+  from the number in the branch name. It refuses a plan that fails
+  `Check`, a Deep spec without `design.md`, and a missing Risks
+  section. Each risk must name its note in backticks, and the note
+  must exist. Starting `kobo run` after approval comes with task 20

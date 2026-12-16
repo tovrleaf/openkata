@@ -1,0 +1,160 @@
+package factory
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const specMD = `---
+status: Draft
+depth: Standard
+---
+
+# Demo
+
+## Requirements
+
+- It works
+
+## Risks
+
+- **The VM** (` + "`vm.md`" + `). It may not start.
+  Passed.
+
+## Out of Scope
+
+- Nothing
+`
+
+// workItem makes a repository on feature/0007-demo with a spec folder
+// holding the files given, relative to specs/0007-demo.
+func workItem(t *testing.T, files map[string]string) string {
+	t.Helper()
+	t.Setenv("GIT_AUTHOR_NAME", "t")
+	t.Setenv("GIT_AUTHOR_EMAIL", "t@t")
+	t.Setenv("GIT_COMMITTER_NAME", "t")
+	t.Setenv("GIT_COMMITTER_EMAIL", "t@t")
+	dir := mainRepo(t)
+	git(t, dir, "checkout", "-q", "-b", "feature/0007-demo")
+	for rel, data := range files {
+		p := filepath.Join(dir, "specs", "0007-demo", rel)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func goodPlan() map[string]string {
+	return map[string]string{"spec.md": specMD, "tasks.md": plan, "notes/vm.md": "# The VM\n\nIt started.\n"}
+}
+
+func TestApprove(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	var out strings.Builder
+	s, err := Approve(dir, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Status != "Implementing" || s.Dir != filepath.Join("specs", "0007-demo") {
+		t.Errorf("Approve() = %+v", s)
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "specs", "0007-demo", "spec.md"))
+	if !strings.HasPrefix(string(data), "---\nstatus: Implementing\ndepth: Standard\n") {
+		t.Errorf("spec.md starts %q", string(data)[:40])
+	}
+	if got := git(t, dir, "log", "-1", "--format=%s"); got != "docs(specs): approve the plan of spec 0007" {
+		t.Errorf("commit subject = %q", got)
+	}
+	if got := git(t, dir, "status", "--porcelain"); got != "" {
+		t.Errorf("not everything was committed:\n%s", got)
+	}
+	if _, err := Approve(dir, &out); err == nil || !strings.Contains(err.Error(), "approved already") {
+		t.Errorf("Approve() twice = %v", err)
+	}
+}
+
+func TestApproveRefuses(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(files map[string]string)
+		want string
+	}{
+		{"no Depends", func(f map[string]string) { f["tasks.md"] = strings.Replace(plan, "- **Depends**: 1\n", "", 1) },
+			"task 2 has no Depends line"},
+		{"loop", func(f map[string]string) {
+			f["tasks.md"] = strings.Replace(plan, "- **Depends**: None", "- **Depends**: 2", 1)
+		},
+			"loop"},
+		{"no tasks.md", func(f map[string]string) { delete(f, "tasks.md") }, "no tasks.md"},
+		{"no Risks section", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, "## Risks", "## Notes", 1)
+		}, `no "## Risks" section`},
+		{"risk without its note", func(f map[string]string) { delete(f, "notes/vm.md") }, "notes/vm.md is missing"},
+		{"risk that names no note", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, " (`vm.md`)", "", 1)
+		}, "risk 1 (The VM) names no note"},
+		{"empty Risks section", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, "- **The VM** (`vm.md`). It may not start.\n  Passed.\n", "", 1)
+		}, "lists no risk"},
+		{"Deep without design.md", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, "depth: Standard", "depth: Deep", 1)
+		}, "a Deep spec needs design.md"},
+		{"not a draft", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, "status: Draft", "status: Done", 1)
+		}, "approved already"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files := goodPlan()
+			tt.edit(files)
+			dir := workItem(t, files)
+			_, err := Approve(dir, &strings.Builder{})
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("Approve() = %v, want %q", err, tt.want)
+			}
+			data, _ := os.ReadFile(filepath.Join(dir, "specs", "0007-demo", "spec.md"))
+			if strings.Contains(string(data), "Implementing") {
+				t.Error("a refused plan was marked Implementing")
+			}
+		})
+	}
+}
+
+func TestApproveAcceptsNoneAndQuick(t *testing.T) {
+	for name, spec := range map[string]string{
+		"None": strings.Replace(specMD, "- **The VM** (`vm.md`). It may not start.\n  Passed.\n", "None.\n", 1),
+		"Quick has no Risks": strings.Replace(strings.Replace(specMD, "depth: Standard", "depth: Quick", 1),
+			"## Risks", "## Notes", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := goodPlan()
+			files["spec.md"] = spec
+			if _, err := Approve(workItem(t, files), &strings.Builder{}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+func TestApproveNeedsNumber(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	git(t, dir, "branch", "-m", "feature/demo")
+	if _, err := Approve(dir, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), "run kobo number") {
+		t.Errorf("Approve() = %v", err)
+	}
+}
+
+// Spec 0038's own Risks section passes the check its tasks added.
+func TestCheckRisksOnSpec0038(t *testing.T) {
+	data, err := os.ReadFile("../../specs/0038-kobo/spec.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := checkRisks(string(data), "../../specs/0038-kobo/notes"); p != nil {
+		t.Errorf("checkRisks() = %q", p)
+	}
+}
