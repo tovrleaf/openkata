@@ -18,9 +18,9 @@ import (
 const (
 	StageBuilding  = "building"
 	StageVerifying = "verifying"
-	StageFailed    = "failed" // stopped on a limit or a failed task
-	StageBuilt     = "built"  // every task is done; verification is next
-	StageDone      = "done"   // the pull request is open
+	StageFailed    = "failed"   // stopped on a limit or a failed task
+	StageVerified  = "verified" // a verification round passed; the pull request is next
+	StageDone      = "done"     // the pull request is open
 )
 
 // Run is the state of a work item's run, in run.json in its state

@@ -110,38 +110,10 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 // /work, the repository's skills where the harness finds skills, and
 // the prompt.
 func (b *Builder) Job(sent map[string]sandbox.File, a Attempt) sandbox.Job {
-	files := make(map[string]sandbox.File, len(sent)+64)
-	for p, f := range sent {
-		files[sandbox.WorkDir+"/"+p] = f
-	}
-	for name, skill := range Skills(sent) {
-		for rel, f := range skill {
-			files[b.Harness.SkillDir(name)+"/"+rel] = f
-		}
-	}
-	files[sandbox.PromptFile] = sandbox.Text([]byte(Prompt(b.TasksFile, a)))
-
-	// The agent's exit status is kept; /job/out goes to the workspace.
-	agent := b.Harness.AgentCommand(b.Model)
-	quoted := make([]string, len(agent))
-	for i, s := range agent {
-		quoted[i] = shQuote(s)
-	}
-	cmd := "mkdir -p /job/out; " + strings.Join(quoted, " ") + "; status=$?; " +
-		"mkdir -p " + sandbox.WorkDir + "/" + outDir + " && cp -a /job/out/. " + sandbox.WorkDir + "/" + outDir + "; " +
-		"exit $status"
-	return sandbox.Job{
-		Snapshot:      b.Snapshot,
-		User:          b.Harness.User(),
-		Home:          b.Harness.Home(),
-		Files:         files,
-		CopyWorkspace: true,
-		Command:       []string{"sh", "-c", cmd},
-		Domains:       append(append([]string{}, b.Harness.Domains()...), b.Domains...),
-		Secrets:       b.Secrets,
-		Memory:        b.Memory,
-		CPUs:          b.CPUs,
-	}
+	job := agentJob(b.Harness, b.Model, b.Snapshot, sent, Prompt(b.TasksFile, a))
+	job.Domains = append(job.Domains, b.Domains...)
+	job.Secrets, job.Memory, job.CPUs = b.Secrets, b.Memory, b.CPUs
+	return job
 }
 
 // Skills returns the repository's local skills from the files of a

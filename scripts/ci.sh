@@ -49,9 +49,12 @@ tool() {
 
 # Text files changed since the merge base, committed or not. Eval
 # fixtures are left out: they may hold hard-to-read text on purpose.
+# So are the verifier's and reviewer's reports, which kobo run commits
+# as the agents wrote them.
 changed_text() {
   git diff --name-only --diff-filter=ACMR "${merge_base}" -- \
-    '*.md' '*.markdown' '*.mdx' '*.txt' '*.templ' ':!*/evals/*'
+    '*.md' '*.markdown' '*.mdx' '*.txt' '*.templ' ':!*/evals/*' \
+    ':!specs/*/validation-report.md' ':!specs/*/review-report.md'
 }
 
 check_subjects() { tool changelog check-commits "${range}"; }

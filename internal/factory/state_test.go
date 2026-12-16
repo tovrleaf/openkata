@@ -104,7 +104,7 @@ func TestStatus(t *testing.T) {
 	t.Setenv("GIT_COMMITTER_NAME", "t")
 	t.Setenv("GIT_COMMITTER_EMAIL", "t@t")
 	items := map[string]WorkItem{}
-	for _, slug := range []string{"plan", "approved", "build", "failed", "built", "open", "merged", "broken"} {
+	for _, slug := range []string{"plan", "approved", "build", "failed", "verified", "open", "merged", "broken"} {
 		w, err := New(root, "idea "+slug, slug)
 		if err != nil {
 			t.Fatal(err)
@@ -125,7 +125,7 @@ func TestStatus(t *testing.T) {
 	}
 	run("build", StageBuilding, os.Getppid())
 	run("failed", StageFailed, deadPID(t))
-	run("built", StageBuilt, deadPID(t))
+	run("verified", StageVerified, deadPID(t))
 	state, _ := StateDir(items["build"].Dir)
 	AddJob(state, Job{Role: "builder", Seconds: 60, Tokens: sandbox.Tokens{Input: 1000, CacheRead: 500, Output: 200}})
 	AddJob(state, Job{Role: "builder", Seconds: 30, Tokens: sandbox.Tokens{Input: 1000, Output: 300}})
@@ -143,7 +143,7 @@ func TestStatus(t *testing.T) {
 	want := map[string]string{
 		"feature/plan": PhasePlanning, "feature/0003-approved": PhaseApproved, "feature/build": PhaseBuilding,
 		"feature/failed": PhaseFailed, "feature/open": PhasePROpen, "feature/merged": PhaseMerged,
-		"feature/broken": PhasePlanning, "feature/built": PhaseBuilt,
+		"feature/broken": PhasePlanning, "feature/verified": PhaseVerified,
 	}
 	if len(got) != len(want) {
 		t.Fatalf("Status() found %d work items, want %d: %+v", len(got), len(want), got)

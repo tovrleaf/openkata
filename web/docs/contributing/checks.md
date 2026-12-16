@@ -179,7 +179,9 @@ needs neither.
 **Checks** the changed lines of text files since the base with the
 clear-writing script. It flags long sentences and other hard reading.
 The files are Markdown, text and `.templ` files. Eval fixtures under
-`evals/` are left out, since some hold hard text on purpose.
+`evals/` are left out, since some hold hard text on purpose. So are
+`validation-report.md` and `review-report.md` in a spec folder, which
+`kobo run` commits as its agents wrote them.
 
 **Runs** `python3 .agents/skills/clear-writing/scripts/check.py
 --changed <base> <files>`.

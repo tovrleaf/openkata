@@ -191,6 +191,58 @@ func (p *Plan) AddProgress(entry string) {
 	p.lines = append(p.lines, strings.Split(strings.TrimRight(entry, "\n"), "\n")...)
 }
 
+// Field is one "- **Name**: text" line of a task. Text may hold several
+// lines. The lines after the first are indented under it.
+type Field struct{ Name, Text string }
+
+// AddTask adds a task after the last one, before the progress log, and
+// returns its ID: one more than the highest numbered task.
+func (p *Plan) AddTask(title string, fields ...Field) (string, error) {
+	next := 1
+	for _, t := range p.Tasks {
+		var n int
+		if _, err := fmt.Sscanf(t.ID, "%d", &n); err == nil && n >= next {
+			next = n + 1
+		}
+	}
+	id := fmt.Sprint(next)
+	block := []string{"### " + id + ". " + title}
+	for _, f := range fields {
+		lines := strings.Split(strings.TrimRight(f.Text, "\n"), "\n")
+		block = append(block, "- **"+f.Name+"**: "+lines[0])
+		// An empty line would end the field, so it stays indented.
+		for _, l := range lines[1:] {
+			if strings.TrimSpace(l) == "" {
+				l = ""
+			}
+			block = append(block, "  "+l)
+		}
+	}
+	at := len(p.lines)
+	for i, l := range p.lines {
+		if progressLog.MatchString(l) {
+			at = i
+			break
+		}
+	}
+	// Blank lines before and after the block; none doubled.
+	head := append([]string{}, p.lines[:at]...)
+	for len(head) > 0 && head[len(head)-1] == "" {
+		head = head[:len(head)-1]
+	}
+	lines := append(head, "")
+	lines = append(lines, block...)
+	if at < len(p.lines) {
+		lines = append(append(lines, ""), p.lines[at:]...)
+	}
+	np, err := ParseTasks([]byte(strings.Join(lines, "\n") + "\n"))
+	if err != nil {
+		return "", err
+	}
+	*p = *np
+	return id, nil
+}
+
 // Bytes returns the file, with the changes made.
 func (p *Plan) Bytes() []byte { return []byte(strings.Join(p.lines, "\n") + "\n") }
 

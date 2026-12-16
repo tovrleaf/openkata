@@ -32,7 +32,7 @@ Commands:
   approve
         check the approved plan, mark the spec Implementing and commit it
   run
-        build the approved plan: each task in a VM, committed here
+        build and verify the approved plan, each task in a VM
   status
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>

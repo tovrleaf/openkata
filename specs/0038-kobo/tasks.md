@@ -356,7 +356,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: Run `/verify-spec` and `/review-code` on this branch
 
 ### 24. `kobo run` verifies
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Checks, evals, verification and review, with fix rounds
 - **Boundary**: `internal/factory/verify.go` (new) and its test,
   `cmd/kobo/run.go`
@@ -595,3 +595,12 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   ran on this branch with fresh agents. The verifier passed 64 of 91
   requirements. The failed ones are mostly stages 5 to 7, which are
   not built yet. The reviewer found four problems. Fix tasks follow
+
+- 2026-12-17, task 24: `Verifier.Verify` runs one round. It runs
+  `make ci` in a VM from a bundle, with no secrets, and the stale
+  evals beside it. The eval reports are committed. Then the verifier
+  and the reviewer run side by side, and their reports are committed
+  with a fix task for each failed source. A fix task has Boundary
+  `*`, and the `make ci` one holds the failed checks' output.
+  `Rounds` stops after the last round. The writing check now leaves
+  out the agents' reports, so a report cannot fail the next round

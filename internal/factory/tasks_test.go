@@ -231,3 +231,28 @@ const kobo = `### 1. Move the sandbox to ` + "`" + `internal/sandbox` + "`" + `
 - **Verify**: ` + "`" + `make ci BASE=main` + "`" + `
 
 `
+
+func TestAddTask(t *testing.T) {
+	p, err := ParseTasks([]byte(plan + "\n## Progress Log\n\n- 2026-12-16, task 1: done\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := p.AddTask("Fix the review findings of round 1",
+		Field{"Status", "Pending"}, Field{"Boundary", "`*`"}, Field{"Depends", "None"},
+		Field{"Details", "First line\n```text\nbuild failed\n\nnext\n```"})
+	if err != nil || id != "3" {
+		t.Fatalf("AddTask() = %q, %v", id, err)
+	}
+	got := p.Task("3")
+	if got == nil || got.Status != "Pending" || !got.HasDepends || len(got.Depends) != 0 ||
+		strings.Join(got.Boundary, ",") != "*" || !strings.Contains(got.Fields["Details"], "build failed") {
+		t.Fatalf("task 3 = %+v", got)
+	}
+	out := string(p.Bytes())
+	if !strings.Contains(out, "- **Depends**: None\n- **Details**: First line\n  ```text\n  build failed\n  \n  next\n  ```\n\n## Progress Log\n\n- 2026-12-16") {
+		t.Errorf("tasks.md =\n%s", out)
+	}
+	if problems := p.Check(); len(problems) != 0 {
+		t.Errorf("Check() = %q", problems)
+	}
+}

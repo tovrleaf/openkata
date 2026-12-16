@@ -18,7 +18,7 @@ const (
 	PhasePlanning  = "planning"
 	PhaseApproved  = "approved"
 	PhaseBuilding  = "building"
-	PhaseBuilt     = "built"
+	PhaseVerified  = "verified"
 	PhaseVerifying = "verifying"
 	PhaseFailed    = "failed"
 	PhasePROpen    = "pull request open"
@@ -150,8 +150,8 @@ func phase(dir string, run *Run, pr *PR) string {
 	if run != nil && run.Stage == StageFailed {
 		return PhaseFailed
 	}
-	if run != nil && run.Stage == StageBuilt {
-		return PhaseBuilt
+	if run != nil && run.Stage == StageVerified {
+		return PhaseVerified
 	}
 	if spec, err := FindSpec(dir); err == nil && (spec.Status == "Implementing" || spec.Status == "Done") {
 		return PhaseApproved
