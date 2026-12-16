@@ -14,12 +14,15 @@ import (
 // arguments and returns the exit code.
 var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
 	"eval": runEval,
+	"new":  runNew,
 }
 
 func usage(w io.Writer) {
 	fmt.Fprint(w, `Usage: kobo <command> [arguments]
 
 Commands:
+  new "<idea>"
+        start a work item: a branch and a worktree from main
   eval <skill-path>[/evals/scenario-N] --model <model>
         run a skill's eval scenarios in microsandbox VMs
 

@@ -223,7 +223,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 15. `kobo new`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A work item starts with one command, with or without
   Herdr
 - **Boundary**: `internal/factory/workitem.go` (new) and its test,
@@ -521,3 +521,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   add a check. Its diagram is an SVG. The examples come from runs on
   throwaway repositories. `conventions.md`, the contributing index and
   AGENTS.md link to it
+
+- 2026-12-16, task 15: `kobo new "<idea>"` makes `feature/<slug>` and
+  `.worktrees/<slug>` from `main`. It writes the brief to
+  `kobo/brief.md` in the worktree's git folder, so git never sees it.
+  The brief names the `kobo-plan` skill by its path, since Claude Code
+  has no `.claude/skills` link here. With Herdr it runs the new
+  `scripts/worktree.sh open`, and `new` now calls it too. Without Herdr
+  it prints the command that starts planning

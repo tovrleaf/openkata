@@ -7,6 +7,10 @@
 #     a shell on the left for the user, a Claude session on the right
 #     started with the brief.
 #
+#   scripts/worktree.sh open <worktree-dir> <brief-file>
+#     For a worktree that exists, such as one kobo new made: links in
+#     the local files and opens its Herdr space, as new does.
+#
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
 #     space. Stops before anything is removed if the worktree has
@@ -63,9 +67,9 @@ s = [x for x in json.load(sys.stdin).get("spaces", [])
 if s: print(s[0]["id"])' "$1" || true
 }
 
-# Makes the worktree and its space: a shell left, Claude right
+# Makes the worktree from main, then opens it
 new() {
-  local branch="$1" brief="$2" name dir f out pane split
+  local branch="$1" brief="$2" name dir
   [[ "${branch}" =~ ^[a-z]+/[a-z0-9][a-z0-9-]*$ ]] \
     || die "branch '${branch}' must be type/kebab-name"
   [[ -f "${brief}" ]] || die "no brief file ${brief}"
@@ -77,6 +81,20 @@ new() {
   [[ ! -e "${dir}" ]] || die "${dir} exists"
 
   git -C "${root}" worktree add -b "${branch}" "${dir}" main
+  open_space "${dir}" "${brief}"
+}
+
+# Links in the local files and opens the worktree's space: a shell
+# left, Claude right, started with the brief
+open_space() {
+  local dir="$1" brief="$2" branch name f out pane split
+  [[ -f "${brief}" ]] || die "no brief file ${brief}"
+  [[ "${dir}" == "${root}/.worktrees/"* && -d "${dir}" ]] \
+    || die "${dir} isn't a worktree under ${root}/.worktrees/"
+  command -v herdr-app >/dev/null || die "herdr-app isn't on PATH"
+  branch="$(git -C "${dir}" branch --show-current)"
+  name="${dir#"${root}/.worktrees/"}"
+
   for f in "${LINKS[@]}"; do
     if [[ -e "${root}/${f}" ]]; then
       mkdir -p "$(dirname "${dir}/${f}")"
@@ -154,9 +172,11 @@ remove() {
 }
 
 main() {
-  local usage="usage: new <type/name> <brief-file> | remove <type/name>"
+  local usage="usage: new <type/name> <brief-file>"
+  usage+=" | open <worktree-dir> <brief-file> | remove <type/name>"
   case "${1:-}" in
     new) [[ $# == 3 ]] || die "${usage}"; new "$2" "$3" ;;
+    open) [[ $# == 3 ]] || die "${usage}"; open_space "$2" "$3" ;;
     remove) [[ $# == 2 ]] || die "${usage}"; remove "$2" ;;
     *) die "${usage}" ;;
   esac
