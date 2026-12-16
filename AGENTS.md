@@ -115,6 +115,10 @@ commit workflow.
   agent opens a new pull request: the user has authorized the
   agent to run `make push YES=1` then, before creating the
   PR. Never push at any other time without confirmation
+- `kobo number` renames the work item's branch to
+  `<type>/NNNN-<slug>` and pushes it, which reserves the spec
+  number. The user has authorized the agent to run it once, when
+  planning makes the spec folder. It pushes only that branch
 
 ## Skills and rules
 

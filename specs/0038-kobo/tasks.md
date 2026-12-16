@@ -238,7 +238,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run New`
 
 ### 16. `kobo number`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A spec number no other branch holds, reserved by a push
 - **Boundary**: `internal/factory/number.go` (new) and its test,
   `cmd/kobo/number.go` (new)
@@ -529,3 +529,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   has no `.claude/skills` link here. With Herdr it runs the new
   `scripts/worktree.sh open`, and `new` now calls it too. Without Herdr
   it prints the command that starts planning
+
+- 2026-12-16, task 16: `kobo number` fetches and takes one more than
+  every `specs/NNNN-*` folder and `<type>/NNNN-*` name on all branches.
+  It renames the branch and pushes it with an empty lease. Git skips
+  the lease when origin's branch is at the same commit, which is true
+  of two new work items at `main`. So `kobo number` also asks origin
+  with `ls-remote` before it pushes. AGENTS.md now allows the push,
+  ahead of task 27
