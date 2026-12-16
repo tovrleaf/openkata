@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/exclude"
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 // Runner orchestrates scenario execution.
@@ -87,7 +88,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 		return ScenarioResult{}, fmt.Errorf("agent: %w", err)
 	}
 
-	agentResponse := formatDiffForJudge(res.Stdout, computeDiff(before, res.Workspace))
+	agentResponse := formatDiffForJudge(res.Stdout, computeDiff(before, sandbox.Contents(res.Workspace)))
 	verdicts, err := judgeEval(r.Judge, agentResponse, criteria)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("judge: %w", err)
@@ -104,12 +105,12 @@ func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
 	if err != nil {
 		return Job{}, nil, fmt.Errorf("reading task.md: %w", err)
 	}
-	files := map[string][]byte{jobPromptFile: task}
+	files := map[string]sandbox.File{jobPromptFile: sandbox.Text(task)}
 
 	skillDir := r.Agent.SkillDir(skillName(r.SkillPath))
 	err = walkFiles(r.SkillPath, func(rel string, data []byte) {
 		if !exclude.FromInstall(rel) {
-			files[skillDir+"/"+rel] = data
+			files[skillDir+"/"+rel] = sandbox.Text(data)
 		}
 	})
 	if err != nil {
@@ -120,7 +121,7 @@ func (r *Runner) agentJob(s Scenario) (Job, map[string]string, error) {
 	inputs := filepath.Join(s.Dir, "inputs")
 	if _, err := os.Stat(inputs); err == nil {
 		err = walkFiles(inputs, func(rel string, data []byte) {
-			files[workDir+"/"+rel] = data
+			files[workDir+"/"+rel] = sandbox.Text(data)
 			before[rel] = string(data)
 		})
 		if err != nil {

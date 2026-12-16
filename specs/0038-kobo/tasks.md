@@ -34,7 +34,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   go test ./internal/sandbox/... ./cmd/openkata-eval/...`
 
 ### 2. Files with modes and links
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A job's files keep their mode and can be links, both ways
 - **Boundary**: `internal/sandbox/tarball.go`,
   `internal/sandbox/microsandbox.go` (`Job.Files`, `Result.Workspace`)
@@ -429,3 +429,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `internal/sandbox`, with the names other packages use exported.
   `cmd/openkata-eval/sandbox.go` holds type aliases until task 6. The
   unit tests and both integration tests against real VMs pass
+
+- 2026-12-16, task 2: job and workspace files are `sandbox.File`, with
+  a mode or a link target. Tar keeps both ways, and a link is never
+  followed. The eval code keeps today's behavior through
+  `sandbox.Text`. The integration test sends a script and a link
+  through a real VM

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 const testSkill = "testdata/test-skill"
@@ -96,8 +98,8 @@ func TestAgentJob(t *testing.T) {
 	}
 
 	task, _ := os.ReadFile(filepath.Join(testSkill, "evals/scenario-0/task.md"))
-	if string(job.Files[jobPromptFile]) != string(task) {
-		t.Errorf("prompt = %q, want task.md alone %q", job.Files[jobPromptFile], task)
+	if string(job.Files[jobPromptFile].Data) != string(task) {
+		t.Errorf("prompt = %q, want task.md alone %q", job.Files[jobPromptFile].Data, task)
 	}
 
 	skillDir := "/home/node/.claude/skills/test-skill/"
@@ -135,14 +137,14 @@ func TestAgentJob(t *testing.T) {
 func TestRunnerJudgeSeesDiff(t *testing.T) {
 	scenarios, _ := discoverScenarios(testSkill)
 	sb := &agentSandbox{res: func(job Job) (Result, error) {
-		ws := map[string]string{}
-		for p, data := range job.Files {
+		ws := map[string]sandbox.File{}
+		for p, f := range job.Files {
 			if rel, ok := strings.CutPrefix(p, "/work/"); ok {
-				ws[rel] = string(data)
+				ws[rel] = f
 			}
 		}
-		ws["src/main.js"] += "console.log('added');\n"
-		ws["NOTES.md"] = "new file\n"
+		ws["src/main.js"] = sandbox.Text(append(ws["src/main.js"].Data, "console.log('added');\n"...))
+		ws["NOTES.md"] = sandbox.Text([]byte("new file\n"))
 		return Result{Stdout: "done with the edits", Workspace: ws}, nil
 	}}
 	judge := &recordingJudge{response: `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`}
@@ -313,7 +315,7 @@ func TestRunnerUnchangedCriterion(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sb := &agentSandbox{res: func(Job) (Result, error) {
-				return Result{Stdout: "I edited doc.md as asked.", Workspace: map[string]string{"doc.md": tt.after}}, nil
+				return Result{Stdout: "I edited doc.md as asked.", Workspace: map[string]sandbox.File{"doc.md": sandbox.Text([]byte(tt.after))}}, nil
 			}}
 			r := testRunner(sb, unchangedJudge{})
 			r.SkillPath = skill

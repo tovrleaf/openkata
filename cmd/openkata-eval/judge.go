@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
 // Criterion represents a single eval criterion from criteria.json.
@@ -193,9 +195,9 @@ func (c *harnessCompleter) Complete(system, user string) (string, error) {
 		Snapshot: c.snapshot,
 		User:     h.User(),
 		Home:     h.Home(),
-		Files: map[string][]byte{
-			jobSystemFile: []byte(system),
-			jobUserFile:   []byte(user),
+		Files: map[string]sandbox.File{
+			jobSystemFile: sandbox.Text([]byte(system)),
+			jobUserFile:   sandbox.Text([]byte(user)),
 		},
 		Command: h.CompleteCommand(c.model),
 		Domains: h.Domains(),

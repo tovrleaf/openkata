@@ -372,11 +372,11 @@ func TestHarnessCompleter(t *testing.T) {
 	}
 
 	j := sb.job
-	if string(j.Files[jobSystemFile]) != judgeSystemPrompt {
-		t.Errorf("job system file = %q, want the judge system prompt", j.Files[jobSystemFile])
+	if string(j.Files[jobSystemFile].Data) != judgeSystemPrompt {
+		t.Errorf("job system file = %q, want the judge system prompt", j.Files[jobSystemFile].Data)
 	}
-	if !strings.Contains(string(j.Files[jobUserFile]), "a long enough agent response") {
-		t.Errorf("job user file = %q, want the agent response", j.Files[jobUserFile])
+	if !strings.Contains(string(j.Files[jobUserFile].Data), "a long enough agent response") {
+		t.Errorf("job user file = %q, want the agent response", j.Files[jobUserFile].Data)
 	}
 	if !slices.Equal(j.Command, h.CompleteCommand("claude-opus-5-5")) {
 		t.Errorf("job command = %v, want the harness's CompleteCommand", j.Command)

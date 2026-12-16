@@ -28,8 +28,8 @@ type Job struct {
 	User string
 	// Home is the user's home folder, given to the user after unpacking.
 	Home string
-	// Files maps guest paths to contents. They are packed into one tar.
-	Files map[string][]byte
+	// Files maps guest paths to files. They are packed into one tar.
+	Files map[string]File
 	// CopyWorkspace copies /work out after the run.
 	CopyWorkspace bool
 	Command       []string
@@ -42,8 +42,9 @@ type Job struct {
 type Result struct {
 	Stdout, Stderr string
 	ExitCode       int
-	// Workspace maps paths relative to /work to contents.
-	Workspace map[string]string
+	// Workspace maps paths relative to /work to files, with their modes
+	// and links.
+	Workspace map[string]File
 }
 
 // Executor runs a host command. Tests replace it to record calls.

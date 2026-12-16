@@ -30,10 +30,10 @@ func tarEntries(t *testing.T, data []byte) (modes map[string]int64, contents map
 }
 
 func TestPackFiles(t *testing.T) {
-	data, err := packFiles(map[string][]byte{
-		"/job/prompt.md":                     []byte("do it"),
-		"/work/notes.md":                     []byte("hello"),
-		"/home/node/.claude/skills/s/run.sh": []byte("#!/bin/sh\necho hi\n"),
+	data, err := packFiles(map[string]File{
+		"/job/prompt.md":                     Text([]byte("do it")),
+		"/work/notes.md":                     Text([]byte("hello")),
+		"/home/node/.claude/skills/s/run.sh": Text([]byte("#!/bin/sh\necho hi\n")),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestPackFiles(t *testing.T) {
 
 func TestPackFilesRejectsBadPaths(t *testing.T) {
 	for _, p := range []string{"work/a", "/work/../etc/passwd", "/work//a"} {
-		if _, err := packFiles(map[string][]byte{p: nil}); err == nil {
+		if _, err := packFiles(map[string]File{p: {}}); err == nil {
 			t.Errorf("packFiles(%q) error = nil, want an error", p)
 		}
 	}
@@ -106,8 +106,12 @@ func TestUnpackWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{"notes.md": "hello", "sub/a.txt": "a"}
-	if !maps.Equal(got, want) {
-		t.Errorf("unpackWorkspace() = %v, want %v", got, want)
+	if !maps.Equal(Contents(got), want) {
+		t.Errorf("unpackWorkspace() = %v, want %v", Contents(got), want)
+	}
+	// A link that leaves the workspace comes back as a link, unfollowed.
+	if got["link"].Link != "/etc/passwd" || got["link"].Data != nil {
+		t.Errorf("link = %+v, want a link to /etc/passwd with no data", got["link"])
 	}
 }
 
@@ -121,7 +125,15 @@ func TestUnpackWorkspaceRejectsEscape(t *testing.T) {
 }
 
 func TestPackUnpackRoundTrip(t *testing.T) {
-	data, err := packFiles(map[string][]byte{"/w/a.md": []byte("x"), "/w/b/c.md": []byte("y")})
+	in := map[string]File{
+		"/w/a.md":      {Data: []byte("x"), Mode: 0o644},
+		"/w/b/c.md":    {Data: []byte("y"), Mode: 0o600},
+		"/w/run.sh":    {Data: []byte("echo hi\n"), Mode: 0o755},
+		"/w/link":      {Link: "b/c.md"},
+		"/w/outside":   {Link: "../../etc/passwd"},
+		"/w/plain.txt": {Data: []byte("no mode")},
+	}
+	data, err := packFiles(in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,8 +141,30 @@ func TestPackUnpackRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"w/a.md": "x", "w/b/c.md": "y"}
-	if !maps.Equal(got, want) {
-		t.Errorf("round trip = %v, want %v", got, want)
+	want := map[string]File{
+		"w/a.md":      {Data: []byte("x"), Mode: 0o644},
+		"w/b/c.md":    {Data: []byte("y"), Mode: 0o600},
+		"w/run.sh":    {Data: []byte("echo hi\n"), Mode: 0o755},
+		"w/link":      {Link: "b/c.md"},
+		"w/outside":   {Link: "../../etc/passwd"},
+		"w/plain.txt": {Data: []byte("no mode"), Mode: 0o644},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("round trip = %v, want %v", got, want)
+	}
+	for p, w := range want {
+		g := got[p]
+		if !bytes.Equal(g.Data, w.Data) || g.Mode != w.Mode || g.Link != w.Link {
+			t.Errorf("round trip %s = %+v, want %+v", p, g, w)
+		}
+	}
+}
+
+func TestText(t *testing.T) {
+	if got := Text([]byte("#!/bin/sh\n")).Mode; got != 0o755 {
+		t.Errorf("Text(script).Mode = %o, want 755", got)
+	}
+	if got := Text([]byte("hello")).Mode; got != 0o644 {
+		t.Errorf("Text(text).Mode = %o, want 644", got)
 	}
 }

@@ -89,9 +89,9 @@ func testJob() Job {
 		Snapshot: "okeval-test-abc",
 		User:     "node",
 		Home:     "/home/node",
-		Files: map[string][]byte{
-			"/job/prompt.md": []byte("SECRET PROMPT TEXT"),
-			"/work/in.md":    []byte("input"),
+		Files: map[string]File{
+			"/job/prompt.md": Text([]byte("SECRET PROMPT TEXT")),
+			"/work/in.md":    Text([]byte("input")),
 		},
 		CopyWorkspace: true,
 		Command:       []string{"sh", "-c", "agent < /job/prompt.md"},
@@ -105,7 +105,7 @@ func newTestSandbox(f *fakeMsb, timeout time.Duration) *Msb {
 }
 
 func TestMsbRunSequence(t *testing.T) {
-	ws, err := packFiles(map[string][]byte{"/x/in.md": []byte("changed")})
+	ws, err := packFiles(map[string]File{"/x/in.md": Text([]byte("changed"))})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestMsbRunSequence(t *testing.T) {
 	if res.Stdout != "done" || res.Stderr != "warn" || res.ExitCode != 0 {
 		t.Errorf("Run() = %+v, want stdout done, stderr warn, exit 0", res)
 	}
-	if want := map[string]string{"x/in.md": "changed"}; !maps.Equal(res.Workspace, want) {
+	if want := map[string]string{"x/in.md": "changed"}; !maps.Equal(Contents(res.Workspace), want) {
 		t.Errorf("Run().Workspace = %v, want %v", res.Workspace, want)
 	}
 
@@ -289,7 +289,7 @@ func TestCheckMsb(t *testing.T) {
 func TestMsbSetupMakesFoldersItChowns(t *testing.T) {
 	f := &fakeMsb{}
 	job := testJob()
-	job.Files = map[string][]byte{"/work/x": []byte("x")} // nothing under /job
+	job.Files = map[string]File{"/work/x": Text([]byte("x"))} // nothing under /job
 	if _, err := newTestSandbox(f, time.Minute).Run(context.Background(), job); err != nil {
 		t.Fatal(err)
 	}

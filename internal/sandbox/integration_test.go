@@ -81,10 +81,12 @@ func TestIntegrationSandbox(t *testing.T) {
 		Snapshot: snap,
 		User:     h.User(),
 		Home:     h.Home(),
-		Files: map[string][]byte{
-			PromptFile:      []byte("appended\n"),
-			"/work/in.md":   []byte("original\n"),
-			"/work/sub/a.t": []byte("a"),
+		Files: map[string]File{
+			PromptFile:      Text([]byte("appended\n")),
+			"/work/in.md":   Text([]byte("original\n")),
+			"/work/sub/a.t": Text([]byte("a")),
+			"/work/run.sh":  {Data: []byte("echo hi\n"), Mode: 0o755},
+			"/work/link":    {Link: "sub/a.t"},
 		},
 		CopyWorkspace: true,
 		Command:       h.AgentCommand(""),
@@ -93,11 +95,18 @@ func TestIntegrationSandbox(t *testing.T) {
 		t.Fatalf("Run() error = %v\nstderr: %s", err, res.Stderr)
 	}
 
-	if got := res.Workspace["in.md"]; got != "original\nappended\n" {
+	ws := Contents(res.Workspace)
+	if got := ws["in.md"]; got != "original\nappended\n" {
 		t.Errorf("in.md = %q, want the prompt appended", got)
 	}
-	if res.Workspace["sub/a.t"] != "a" {
-		t.Errorf("workspace = %v, want sub/a.t kept", res.Workspace)
+	if ws["sub/a.t"] != "a" {
+		t.Errorf("workspace = %v, want sub/a.t kept", ws)
+	}
+	if got := res.Workspace["run.sh"].Mode; got != 0o755 {
+		t.Errorf("run.sh mode = %o, want 755 kept", got)
+	}
+	if got := res.Workspace["link"].Link; got != "sub/a.t" {
+		t.Errorf("link = %+v, want a link to sub/a.t kept", res.Workspace["link"])
 	}
 	for p := range res.Workspace {
 		if strings.Contains(p, "._") {
@@ -139,7 +148,7 @@ func TestIntegrationSandboxTimeout(t *testing.T) {
 	_, err = sb.Run(context.Background(), Job{
 		Snapshot:      snap,
 		User:          h.User(),
-		Files:         map[string][]byte{"/work/x": []byte("x")},
+		Files:         map[string]File{"/work/x": Text([]byte("x"))},
 		CopyWorkspace: true,
 		Command:       []string{"sleep", "300"},
 	})
