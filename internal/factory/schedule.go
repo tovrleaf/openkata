@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -234,9 +233,11 @@ func untilText(t time.Time) string {
 	return " until " + t.Local().Format("15:04 Mon")
 }
 
-// Overlaps reports whether two boundaries share a file. "*" overlaps
-// everything, a name ending in / covers what is under it, and a glob
-// matches a path.
+// Overlaps reports whether two boundaries may share a file. "*"
+// overlaps everything. A name covers the files under it, with or
+// without a trailing /. A glob is taken as the folder before its first
+// wildcard, so it may overlap more than it matches: two tasks that wait
+// for each other cost time, but two that change one file clash.
 func Overlaps(a, b []string) bool {
 	for _, x := range a {
 		for _, y := range b {
@@ -249,18 +250,35 @@ func Overlaps(a, b []string) bool {
 }
 
 func pathsOverlap(a, b string) bool {
-	if a == "*" || b == "*" || a == b {
+	if a == "*" || b == "*" {
 		return true
 	}
-	under := func(dir, p string) bool { return strings.HasSuffix(dir, "/") && strings.HasPrefix(p, dir) }
-	if under(a, b) || under(b, a) {
+	ga, gb := strings.ContainsAny(a, "*?["), strings.ContainsAny(b, "*?[")
+	a, b = staticPart(a), staticPart(b)
+	if a == "" || b == "" {
+		return true // a glob at the root, such as *.go
+	}
+	if a == b {
 		return true
 	}
-	if m, _ := path.Match(a, b); m {
-		return true
+	// One covers the other, as a folder or as a glob's folder.
+	covers := func(x, y string, glob bool) bool {
+		if glob {
+			return strings.HasPrefix(y, x)
+		}
+		return strings.HasPrefix(y, strings.TrimSuffix(x, "/")+"/")
 	}
-	m, _ := path.Match(b, a)
-	return m
+	return covers(a, b, ga) || covers(b, a, gb)
+}
+
+// staticPart is a boundary name up to its first wildcard. For a glob
+// it ends at the last / before the wildcard, as cmd/** gives cmd/.
+func staticPart(p string) string {
+	i := strings.IndexAny(p, "*?[")
+	if i < 0 {
+		return p
+	}
+	return p[:strings.LastIndex(p[:i], "/")+1]
 }
 
 // taskLess orders task IDs by number, then as text.

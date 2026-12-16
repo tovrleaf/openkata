@@ -255,6 +255,14 @@ func TestOverlaps(t *testing.T) {
 		{[]string{"cmd/*.go"}, []string{"cmd/main.go"}, true},
 		{[]string{"*"}, []string{"anything"}, true},
 		{nil, []string{"a.go"}, false},
+		{[]string{"internal/factory"}, []string{"internal/factory/build.go"}, true},
+		{[]string{"internal/factory"}, []string{"internal/factoryx/a.go"}, false},
+		{[]string{"cmd/**"}, []string{"cmd/kobo/run.go"}, true},
+		{[]string{"cmd/**"}, []string{"cmd"}, true},
+		{[]string{"cmd/*.go"}, []string{"cmd/kobo/"}, true},
+		{[]string{"cmd/*.go"}, []string{"web/a.go"}, false},
+		{[]string{"*.md"}, []string{"docs/a.md"}, true},
+		{[]string{"skills/x/SKILL.md"}, []string{"skills/x/SKILL.md.bak"}, false},
 	} {
 		if got := Overlaps(tt.a, tt.b); got != tt.want {
 			t.Errorf("Overlaps(%q, %q) = %v, want %v", tt.a, tt.b, got, tt.want)
