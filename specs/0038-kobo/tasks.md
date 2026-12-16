@@ -338,7 +338,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/...`, then one real run
 
 ### 23. The verifier and the reviewer
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Two fresh agents with their own instructions
 - **Boundary**: `.agents/profiles/code-reviewer.md` (new),
   `.agents/skills/kobo-verify/` (new),
@@ -587,3 +587,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   second run skipped the Done tasks. The test branch is deleted.
   `kobo approve` now starts `kobo run` in the background, and `kobo
   status` shows a finished build as built
+
+- 2026-12-17, task 23: the verifier and the reviewer write their
+  reports to `/job/out/`, and the runner reads the result from them.
+  An unchecked requirement fails the verifier, and a `###` heading
+  under Findings fails the reviewer. `/verify-spec` and `/review-code`
+  ran on this branch with fresh agents. The verifier passed 64 of 91
+  requirements. The failed ones are mostly stages 5 to 7, which are
+  not built yet. The reviewer found four problems. Fix tasks follow
