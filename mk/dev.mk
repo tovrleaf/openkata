@@ -38,8 +38,8 @@ stats: ## Fetch analytics data to .local/stats/
 	@open http://localhost:8080/stats/
 
 .PHONY: eval-local
-eval-local: bin/openkata-eval ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
-	@./bin/openkata-eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
+eval-local: bin/kobo ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
+	@./bin/kobo eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
 
 .PHONY: quality
 quality: ## Record a review score: make quality skills/<name> SCORE=<n> [AT=<tag>]
@@ -53,3 +53,7 @@ tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<t
 .PHONY: bin/openkata-eval
 bin/openkata-eval:
 	@go build -o bin/openkata-eval ./cmd/openkata-eval/
+
+.PHONY: bin/kobo
+bin/kobo:
+	@go build -o bin/kobo ./cmd/kobo/

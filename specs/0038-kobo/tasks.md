@@ -129,7 +129,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/measurements/... ./internal/evals/...`
 
 ### 8. `kobo eval`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo eval` replaces `openkata-eval`
 - **Boundary**: `cmd/kobo/` (new): `main.go`, `eval.go`. `mk/dev.mk`
   (`eval-local` builds and calls `bin/kobo eval`)
@@ -467,3 +467,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   task, settings, criteria and inputs. New reports store it as
   `content_sha256`. `EvalCurrent` checks the newest report for a
   model against the files now
+
+- 2026-12-16, task 8: `kobo eval` takes the flags of `openkata-eval`
+  and reads `openkata.yaml`. `--timeout` takes seconds or a duration,
+  and `--if-stale` skips a current report. `make eval-local` builds
+  and calls `bin/kobo`. A real run on `github-create-pr` with Haiku
+  scored and wrote a report with `content_sha256`
