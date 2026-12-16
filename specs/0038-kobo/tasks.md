@@ -282,7 +282,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run 'State|Status'`
 
 ### 19. Skills to start and plan
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The method of the first two stages lives in skills
 - **Boundary**: `.agents/skills/kobo-start/` (new),
   `.agents/skills/kobo-plan/` (new)
@@ -553,3 +553,12 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `AddJob` starts a new line first. `kobo status` reads the worktrees,
   the spec status, the run state and `gh`, and changes nothing. On
   this repository it shows `feature/0038-kobo` as approved
+
+- 2026-12-16, task 19: `kobo-start` checks it is in the main checkout
+  and runs `kobo new`. `kobo-plan` reads the brief from the state
+  folder and follows spec-workflow phases 1–3. It runs `kobo number`
+  when it makes the spec folder. For Standard and Deep specs it asks
+  the risk question and runs a risk test with the user for each risk.
+  The Risks section names each note in backticks, as `kobo approve`
+  checks. It ends with `kobo approve` once the user approves. Starting
+  `kobo run` from `approve` waits for task 20

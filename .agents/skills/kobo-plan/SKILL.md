@@ -1,0 +1,129 @@
+---
+name: kobo-plan
+description: >
+  Plans a kobo work item with the user, from its brief to an approved
+  spec, design and tasks.md. Reserves the spec number with kobo number,
+  runs a risk test for each untested assumption, and ends with kobo
+  approve. Use in a work item's worktree when a session starts on its
+  brief, or when the user says "plan this work item".
+---
+
+# Plan a Work Item
+
+Turn the work item's brief into a plan the factory can build: `spec.md`,
+`design.md` for a Deep spec, and `tasks.md`. The user approves the plan,
+and `kobo approve` records it. After that, `kobo run` builds it without
+the user.
+
+Follow the `spec-workflow` skill, phases 1–3, within the limits of the
+`spec-planner` profile. Write only under `specs/`, never change other
+code, and stop when the plan is approved. The steps below say where
+this skill differs.
+
+## 1. Read the brief
+
+- Check that you are in the work item's worktree: `git branch
+  --show-current` gives `feature/<slug>`, or
+  `feature/NNNN-<slug>` once it has a number
+- Read the brief at `$(git rev-parse --git-dir)/kobo/brief.md`. It holds
+  the idea in the user's words
+- If the branch has a number already, a planning session ran before.
+  Read `specs/NNNN-*/` and go on from where it stopped
+
+## 2. Specify
+
+Follow spec-workflow phase 1, with these changes:
+
+- **The number.** Do not pick the next number yourself, and do not
+  make a branch. When you are ready to make the spec folder, run
+  `kobo number` (or `bin/kobo number`). It renames the branch to
+  `feature/NNNN-<slug>`, pushes it to reserve the number, and prints
+  the number on its last line. AGENTS.md allows this push. Then make
+  `specs/NNNN-<slug>/` and write the folder's path to `specs/_current`
+- **The depth.** Agree on Quick, Standard or Deep with the user, as
+  spec-workflow says, and write it in the frontmatter
+- **The status** stays `Draft` until `kobo approve` changes it
+
+## 3. Find the risks (Standard and Deep)
+
+Ask the user: **"What does this plan assume that nobody has seen
+work?"** Give the assumptions you found too: a tool's behaviour you
+only read about, a limit nobody measured, a format nobody parsed.
+
+Each answer is a risk. List them in a `## Risks` section of `spec.md`,
+one list item each, naming its note in backticks:
+
+```markdown
+## Risks
+
+- **The toolchain in a VM** (`toolchain.md`). Go and templ install in
+  a snapshot, and the tests pass in a VM that reaches only the Go
+  proxy. **Passed** after two changes: ...
+```
+
+If the user and you find none, the section says `None.` A Quick spec
+has no Risks section.
+
+## 4. Run a risk test for each risk
+
+A risk test is a small experiment on the host that shows whether the
+assumption holds. Run each one with the user, before the plan is
+approved:
+
+1. Say what you will run and what result would prove the assumption
+   wrong. Ask before anything that costs money, pushes, or changes
+   files outside `specs/` and the scratchpad
+2. Run it. Keep it small: minutes, not hours
+3. Write what happened to `specs/NNNN-slug/notes/<note>.md`: what you
+   ran, what came back, and what it means for the plan. Put the
+   result in the risk's list item too
+4. If the risk test failed, change the plan before going on. A risk
+   test is not a task, and `tasks.md` holds only the build work
+
+`kobo approve` refuses a risk whose note is missing.
+
+## 5. Design (Deep)
+
+Follow spec-workflow phase 2. Use what the risk tests showed.
+
+## 6. Write tasks.md
+
+Follow spec-workflow phase 3. The factory builds tasks in parallel, so
+every task needs these fields:
+
+```markdown
+### 3. Parse the settings file
+- **Status**: Pending
+- **Goal**: One sentence on what the task achieves
+- **Boundary**: `internal/settings/settings.go` and its test,
+  `openkata.yaml` (new)
+- **Key files**: `cmd/kobo/eval.go`
+- **Depends**: 1, 2
+- **Done when**: What must be true, specific enough to check
+- **Verify**: `go test ./internal/settings/...`
+```
+
+- **Boundary** names, in backticks, every file or folder the task may
+  change. A name in parentheses after a file says which part, such as
+  `` `mk/dev.mk` (`ci`) ``. Two tasks whose boundaries overlap never
+  run at the same time
+- **Depends** names the tasks that must be Done first, or `None`
+- Number tasks from 1, in the order they should run
+
+## 7. Approve
+
+Show the user the plan: the spec, the design and the tasks, with the
+risk test results. When the user approves it, and only then, run
+`kobo approve`. It checks the plan, sets the spec's status to
+`Implementing` and commits the spec folder.
+
+If `kobo approve` refuses the plan, fix what it lists, and ask the user
+again when the fix changes the plan.
+
+## Boundaries
+
+- Write only under `specs/`, and `specs/_current`
+- Run `kobo number` once, when the spec folder is made. Push nothing
+  else
+- Never run `kobo approve` without the user's approval in this
+  session
