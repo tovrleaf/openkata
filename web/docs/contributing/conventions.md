@@ -49,10 +49,10 @@ Footer references.
   trade-off, or behavior that is not obvious. If someone would ask
   "why?", write the body.
 
-The `commit-msg` hook rejects a subject that does not follow the format
-or uses an unknown type, and says what is wrong. Turn the hooks on with
-`make hooks`. The pull request build checks every commit in the pull
-request the same way, except merge commits. The types also choose the
+`make commit-check MSG=<file>` rejects a subject that does not follow
+the format or uses an unknown type, and says what is wrong. `make ci`
+checks every commit since `main` the same way, except merge commits,
+and so does the pull request build. See [checks](checks.md). The types also choose the
 site's next release number, as described in
 [releasing a new version of the site](release-site.md#when-a-merge-makes-a-release).
 

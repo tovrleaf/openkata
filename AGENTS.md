@@ -32,7 +32,9 @@ make ci
 Run it before every push. It runs every check the pull request
 build runs, against `main`, and lists each one that failed.
 `BASE=<ref>` sets another base, and `ONLY=templates,tests` runs
-some of the checks. It fails when the committed `_templ.go` files
+some of the checks. Each check, and how to fix it, is on
+[`web/docs/contributing/checks.md`](web/docs/contributing/checks.md).
+It fails when the committed `_templ.go` files
 differ from what `templ generate` writes, with the version
 `go.mod` names. It also fails when the README badge counts are
 stale: run `make badges` after adding or removing a skill, rule or

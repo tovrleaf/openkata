@@ -209,7 +209,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make help` lists `ci` and `commit-check`, not `hooks`
 
 ### 14. The checks page
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every check is explained in one place
 - **Boundary**: `web/docs/contributing/checks.md` (new),
   `web/docs/contributing/conventions.md`,
@@ -514,3 +514,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `make commit-check` before committing. `grep githook` still finds
   `skills/clear-writing/references/git-hooks.md`. That page offers
   hooks to people who install the skill, so it stays
+
+- 2026-12-16, task 14: `web/docs/contributing/checks.md` explains
+  each of the nine checks with its command, a real failure and the
+  fix. It shows how to set `BASE`, run one check, check a message and
+  add a check. Its diagram is an SVG. The examples come from runs on
+  throwaway repositories. `conventions.md`, the contributing index and
+  AGENTS.md link to it
