@@ -112,7 +112,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/evals/...`
 
 ### 7. Hash what an eval tested
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A report says which files it tested, and a report can be
   found to be current
 - **Boundary**: `internal/measurements/` (`EvalContentHash`,
@@ -461,3 +461,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   data. They use `internal/sandbox` directly, so the aliases are gone.
   `cmd/openkata-eval` keeps only its flags and its old settings file
   until task 9 removes it
+
+- 2026-12-16, task 7: `EvalContentHash` hashes the files the runner
+  copies, as `exclude.FromInstall` picks them, plus each scenario's
+  task, settings, criteria and inputs. New reports store it as
+  `content_sha256`. `EvalCurrent` checks the newest report for a
+  model against the files now

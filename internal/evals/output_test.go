@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tovrleaf/openkata/internal/measurements"
 )
 
 func TestWriteJSONOutput(t *testing.T) {
@@ -41,7 +43,7 @@ func TestWriteJSONOutput(t *testing.T) {
 		Pass:              false,
 	}
 
-	err := WriteJSONOutput(outPath, "commit-conventions", "", cfg, result, false)
+	err := WriteJSONOutput(outPath, "commit-conventions", testSkill, cfg, result, false)
 	if err != nil {
 		t.Fatalf("WriteJSONOutput() error: %v", err)
 	}
@@ -87,6 +89,13 @@ func TestWriteJSONOutput(t *testing.T) {
 	if out.Pass {
 		t.Error("Pass = true, want false")
 	}
+	wantHash, err := measurements.EvalContentHash(testSkill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.ContentSHA256 != wantHash {
+		t.Errorf("content_sha256 = %q, want %q", out.ContentSHA256, wantHash)
+	}
 }
 
 func TestWriteJSONOutputDirectory(t *testing.T) {
@@ -95,7 +104,7 @@ func TestWriteJSONOutputDirectory(t *testing.T) {
 	cfg := Config{Harness: "claude-code", Model: "test", JudgeModel: "test"}
 	result := EvalResult{Threshold: 95}
 
-	err := WriteJSONOutput(dir, "test-skill", "", cfg, result, false)
+	err := WriteJSONOutput(dir, "test-skill", testSkill, cfg, result, false)
 	if err != nil {
 		t.Fatalf("WriteJSONOutput() error: %v", err)
 	}

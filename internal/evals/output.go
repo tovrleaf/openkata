@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/tovrleaf/openkata/internal/measurements"
 )
 
 // ANSI color codes.
@@ -48,8 +50,11 @@ func PrintOverall(result EvalResult) {
 
 // JSONOutput is the JSON report structure.
 type JSONOutput struct {
-	Skill             string           `json:"skill"`
-	SkillVersion      string           `json:"skill_version"`
+	Skill        string `json:"skill"`
+	SkillVersion string `json:"skill_version"`
+	// ContentSHA256 hashes the files this eval tested, so a later run can
+	// tell whether the report is still current.
+	ContentSHA256     string           `json:"content_sha256,omitempty"`
 	Timestamp         string           `json:"timestamp"`
 	Config            JSONOutputConfig `json:"config"`
 	Threshold         int              `json:"threshold"`
@@ -116,8 +121,7 @@ func parseSkillVersion(skillPath string) string {
 func AutoResolvePath(skillPath, model string, now time.Time) string {
 	ts := now.UTC().Format("2006-01-02T150405")
 	// One folder per model: the site reads reports from results/<model>/.
-	folder := strings.NewReplacer("/", "_", "\\", "_", "..", "_").Replace(model)
-	return filepath.Join(skillPath, "evals", "results", folder, ts+".json")
+	return filepath.Join(skillPath, "evals", "results", measurements.ResultsFolder(model), ts+".json")
 }
 
 // WriteJSONOutput writes the eval result to a JSON file.
@@ -125,10 +129,15 @@ func AutoResolvePath(skillPath, model string, now time.Time) string {
 func WriteJSONOutput(outputPath string, skill string, skillPath string, cfg Config, result EvalResult, direct bool) error {
 	now := time.Now().UTC()
 
+	hash, err := measurements.EvalContentHash(skillPath)
+	if err != nil {
+		return fmt.Errorf("hashing %s: %w", skillPath, err)
+	}
 	out := JSONOutput{
-		Skill:        skill,
-		SkillVersion: parseSkillVersion(skillPath),
-		Timestamp:    now.Format(time.RFC3339),
+		Skill:         skill,
+		SkillVersion:  parseSkillVersion(skillPath),
+		ContentSHA256: hash,
+		Timestamp:     now.Format(time.RFC3339),
 		Config: JSONOutputConfig{
 			Harness:      cfg.Harness,
 			AgentModel:   cfg.Model,
