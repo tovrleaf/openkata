@@ -267,7 +267,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run 'Tasks|Approve'`
 
 ### 18. Run state and `kobo status`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every work item's phase and totals at a glance
 - **Boundary**: `internal/factory/state.go`,
   `internal/factory/status.go` (new) and their tests,
@@ -545,3 +545,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `Check`, a Deep spec without `design.md`, and a missing Risks
   section. Each risk must name its note in backticks, and the note
   must exist. Starting `kobo run` after approval comes with task 20
+
+- 2026-12-16, task 18: `run.json` and `jobs.jsonl` live in `kobo/` in
+  the worktree's git folder. `Start` refuses while another live
+  process owns the run, and takes over a stopped run with its tries.
+  A job line cut off by a crash no longer swallows the next one:
+  `AddJob` starts a new line first. `kobo status` reads the worktrees,
+  the spec status, the run state and `gh`, and changes nothing. On
+  this repository it shows `feature/0038-kobo` as approved

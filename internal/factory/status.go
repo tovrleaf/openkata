@@ -1,0 +1,195 @@
+package factory
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/tovrleaf/openkata/internal/sandbox"
+)
+
+// The phases of a work item.
+const (
+	PhasePlanning  = "planning"
+	PhaseApproved  = "approved"
+	PhaseBuilding  = "building"
+	PhaseVerifying = "verifying"
+	PhaseFailed    = "failed"
+	PhasePROpen    = "pull request open"
+	PhaseMerged    = "merged"
+)
+
+// PR is a branch's pull request.
+type PR struct {
+	Number int    `json:"number"`
+	State  string `json:"state"` // OPEN, MERGED, CLOSED
+	URL    string `json:"url"`
+}
+
+// GitHub finds a branch's pull request.
+type GitHub interface {
+	// PRFor returns the newest pull request from branch, or nil.
+	PRFor(branch string) (*PR, error)
+}
+
+// GH asks the gh CLI in Dir.
+type GH struct{ Dir string }
+
+// PRFor runs gh pr list for the branch.
+func (g GH) PRFor(branch string) (*PR, error) {
+	cmd := exec.Command("gh", "pr", "list", "--head", branch, "--state", "all",
+		"--json", "number,state,url", "--limit", "1")
+	cmd.Dir = g.Dir
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("gh pr list: %w", err)
+	}
+	var prs []PR
+	if err := json.Unmarshal(out, &prs); err != nil {
+		return nil, err
+	}
+	if len(prs) == 0 {
+		return nil, nil
+	}
+	return &prs[0], nil
+}
+
+// ItemStatus is what kobo status shows for one work item.
+type ItemStatus struct {
+	Branch     string
+	Dir        string
+	Phase      string
+	LastCommit string // short hash and subject
+	PR         *PR
+	Jobs       int
+	Time       time.Duration
+	Tokens     sandbox.Tokens
+	// Problem says what could not be read, such as gh failing.
+	Problem string
+}
+
+// Status reads every work item of the repository that holds dir: each
+// linked worktree with a branch. It changes nothing. A gh failure is
+// noted on the item and does not stop the others.
+func Status(dir string, gh GitHub) ([]ItemStatus, error) {
+	list, err := Git{dir}.Run("worktree", "list", "--porcelain")
+	if err != nil {
+		return nil, err
+	}
+	var items []ItemStatus
+	first := true
+	for _, block := range strings.Split(list, "\n\n") {
+		var path, branch string
+		for _, line := range strings.Split(block, "\n") {
+			switch {
+			case strings.HasPrefix(line, "worktree "):
+				path = strings.TrimPrefix(line, "worktree ")
+			case strings.HasPrefix(line, "branch refs/heads/"):
+				branch = strings.TrimPrefix(line, "branch refs/heads/")
+			}
+		}
+		// The first entry is the main checkout, not a work item.
+		if first || path == "" || branch == "" {
+			first = false
+			continue
+		}
+		items = append(items, itemStatus(path, branch, gh))
+	}
+	return items, nil
+}
+
+func itemStatus(dir, branch string, gh GitHub) ItemStatus {
+	s := ItemStatus{Branch: branch, Dir: dir, Phase: PhasePlanning}
+	s.LastCommit, _ = Git{dir}.Run("log", "-1", "--format=%h %s")
+	var notes []string
+	if state, err := StateDir(dir); err == nil {
+		run, err := LoadRun(state)
+		if err != nil {
+			notes = append(notes, err.Error())
+		}
+		jobs, _ := Jobs(state)
+		for _, j := range jobs {
+			s.Jobs++
+			s.Time += time.Duration(j.Seconds * float64(time.Second))
+			s.Tokens.Input += j.Tokens.Input
+			s.Tokens.Output += j.Tokens.Output
+			s.Tokens.CacheWrite += j.Tokens.CacheWrite
+			s.Tokens.CacheRead += j.Tokens.CacheRead
+		}
+		pr, err := gh.PRFor(branch)
+		if err != nil {
+			notes = append(notes, err.Error())
+		}
+		s.PR = pr
+		s.Phase = phase(dir, run, pr)
+	}
+	s.Problem = strings.Join(notes, "; ")
+	return s
+}
+
+// phase picks the work item's phase. A live run comes first, then the
+// pull request, then a run that stopped, then the spec's status.
+func phase(dir string, run *Run, pr *PR) string {
+	if run.Alive() && (run.Stage == StageBuilding || run.Stage == StageVerifying) {
+		return run.Stage
+	}
+	if pr != nil {
+		switch pr.State {
+		case "MERGED":
+			return PhaseMerged
+		case "OPEN":
+			return PhasePROpen
+		}
+	}
+	if run != nil && run.Stage == StageFailed {
+		return PhaseFailed
+	}
+	if spec, err := FindSpec(dir); err == nil && (spec.Status == "Implementing" || spec.Status == "Done") {
+		return PhaseApproved
+	}
+	return PhasePlanning
+}
+
+// PrintStatus writes items as a table.
+func PrintStatus(w io.Writer, items []ItemStatus) {
+	if len(items) == 0 {
+		fmt.Fprintln(w, "No work items. Start one with kobo new \"<idea>\".")
+		return
+	}
+	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
+	fmt.Fprintln(tw, "BRANCH\tPHASE\tPULL REQUEST\tJOBS\tTIME\tTOKENS IN/OUT\tLAST COMMIT")
+	for _, s := range items {
+		pr := "-"
+		if s.PR != nil {
+			pr = fmt.Sprintf("#%d %s", s.PR.Number, strings.ToLower(s.PR.State))
+		}
+		tokens := "-"
+		if s.Jobs > 0 {
+			tokens = count(s.Tokens.Input+s.Tokens.CacheWrite+s.Tokens.CacheRead) + "/" + count(s.Tokens.Output)
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\t%s\t%s\n", s.Branch, s.Phase, pr, s.Jobs,
+			s.Time.Round(time.Second), tokens, s.LastCommit)
+	}
+	tw.Flush()
+	for _, s := range items {
+		if s.Problem != "" {
+			fmt.Fprintf(w, "%s: %s\n", filepath.Base(s.Dir), s.Problem)
+		}
+	}
+}
+
+// count writes n as 950, 12.3k or 4.5M.
+func count(n int) string {
+	switch {
+	case n >= 1_000_000:
+		return fmt.Sprintf("%.1fM", float64(n)/1e6)
+	case n >= 1000:
+		return fmt.Sprintf("%.1fk", float64(n)/1e3)
+	}
+	return fmt.Sprint(n)
+}
