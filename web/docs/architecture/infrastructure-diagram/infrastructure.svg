@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="infra" viewBox="0 0 480 530" width="549" role="img" aria-labelledby="infra-title">
+  <title id="infra-title">Users reach CloudFront from a browser or an MCP client. CloudFront sends /mcp to the openkata-mcp Lambda and the rest to the openkata-web Lambda. Both read the S3 bucket and write the DynamoDB tables.</title>
+  <style>
+    #infra { font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    #infra .box { fill: var(--color-surface-raised, #fff); stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
+    #infra .end { fill: var(--color-surface, #fcfcfc); stroke: var(--color-ink, #0a0a0a); stroke-width: 1.25; }
+    #infra .store { fill: var(--color-surface-raised, #fff); stroke: var(--color-accent-muted, #4a7fa5); stroke-width: 1.5; }
+    #infra .edge { fill: none; stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
+    #infra .head { fill: var(--color-ink-muted, #6b6b6b); }
+    #infra text { fill: var(--color-ink, #0a0a0a); text-anchor: middle; }
+    #infra .note { fill: var(--color-ink-muted, #6b6b6b); font-size: 12px; }
+    #infra .strong { font-weight: 600; }
+    #infra .start { text-anchor: start; }
+    @media (prefers-color-scheme: dark) {
+    #infra .box { fill: var(--color-surface-raised, #2a2a3e); stroke: var(--color-ink-muted, #a0a0a0); stroke-width: 1.25; }
+    #infra .end { fill: var(--color-surface, #1a1a2e); stroke: var(--color-ink, #f0eeeb); stroke-width: 1.25; }
+    #infra .store { fill: var(--color-surface-raised, #2a2a3e); stroke: var(--color-accent-muted, #5a9fd4); stroke-width: 1.5; }
+    #infra .edge { fill: none; stroke: var(--color-ink-muted, #a0a0a0); stroke-width: 1.25; }
+    #infra .head { fill: var(--color-ink-muted, #a0a0a0); }
+    #infra text { fill: var(--color-ink, #f0eeeb); text-anchor: middle; }
+    #infra .note { fill: var(--color-ink-muted, #a0a0a0); font-size: 12px; }
+    }
+  </style>
+  <defs>
+    <marker id="infra-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+  <rect class="end" x="140" y="10" width="200" height="40" rx="20"/>
+  <text x="240" y="35">Users</text>
+  <path class="edge" d="M125,50 V110" marker-end="url(#infra-arrow)"/>
+  <path class="edge" d="M355,50 V110" marker-end="url(#infra-arrow)"/>
+  <text class="note start" x="133" y="74">browser</text>
+  <text class="note start" x="133" y="92">openkata.dev</text>
+  <text class="note start" x="363" y="74">MCP client</text>
+  <text class="note start" x="363" y="92">openkata.dev/mcp</text>
+  <rect class="box" x="10" y="110" width="460" height="84" rx="3"/>
+  <text class="strong" x="240" y="134">CloudFront</text>
+  <text class="note" x="240" y="154">CDN and HTTPS. Adds the viewer’s country header.</text>
+  <text class="note" x="240" y="176">/mcp* → openkata-mcp · everything else → openkata-web</text>
+  <path class="edge" d="M125,194 V244" marker-end="url(#infra-arrow)"/>
+  <path class="edge" d="M355,194 V244" marker-end="url(#infra-arrow)"/>
+  <text class="note start" x="133" y="224">HTTPS</text>
+  <text class="note start" x="363" y="224">HTTPS</text>
+  <rect class="box" x="20" y="244" width="210" height="124" rx="3"/>
+  <text class="strong" x="125" y="266">Lambda: openkata-web</text>
+  <text class="note" x="125" y="284">Function URL</text>
+  <text x="125" y="312">HTML pages</text>
+  <text x="125" y="332">/X/archive</text>
+  <text x="125" y="352">static assets</text>
+  <rect class="box" x="250" y="244" width="210" height="124" rx="3"/>
+  <text class="strong" x="355" y="266">Lambda: openkata-mcp</text>
+  <text class="note" x="355" y="284">Function URL</text>
+  <text x="355" y="312">list_skills/rules/profiles</text>
+  <text x="355" y="332">install_skill/rule/profile</text>
+  <text x="355" y="352">skill/rule/profile_versions</text>
+  <path class="edge" d="M125,368 V428" marker-end="url(#infra-arrow)"/>
+  <path class="edge" d="M355,368 V428" marker-end="url(#infra-arrow)"/>
+  <path class="edge" d="M185,368 L295,428" marker-end="url(#infra-arrow)"/>
+  <path class="edge" d="M295,368 L185,428" marker-end="url(#infra-arrow)"/>
+  <rect class="store" x="20" y="428" width="210" height="92" rx="3"/>
+  <text class="strong" x="125" y="450">S3</text>
+  <text class="note" x="125" y="470">openkata-artifacts</text>
+  <text x="125" y="500">read by both</text>
+  <rect class="store" x="250" y="428" width="210" height="92" rx="3"/>
+  <text class="strong" x="355" y="450">DynamoDB</text>
+  <text class="note" x="355" y="470">openkata-downloads (counters)</text>
+  <text class="note" x="355" y="488">openkata-download-events</text>
+  <text class="note" x="355" y="506">(analytics), written by both</text>
+</svg>

@@ -396,7 +396,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   decisions, the settings, the concurrency table and Herdr being
   optional. Its VM section shows each role's files in and out, the
   bundle with its measured size, and links and modes. Its risk test
-  section uses this spec's risks as the example
+  section uses this spec's risks as the example. Every diagram on
+  the new pages is an SVG file that follows the diagram conventions
+  in `web/docs/contributing/conventions.md`, not ASCII
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 27. AGENTS.md
