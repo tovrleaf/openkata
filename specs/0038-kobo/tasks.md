@@ -197,7 +197,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: The pull request's own build passes
 
 ### 13. Remove the git hooks
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Nothing depends on hooks
 - **Boundary**: `scripts/githook/` (deleted), `mk/dev.mk` (`hooks`),
   `Makefile`, `AGENTS.md` (Writing section)
@@ -508,3 +508,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   build needs no templ install step, since `make ci` runs it at the go.mod
   version. `make ci BASE=HEAD^1` passed on a merge of this branch into
   `main` in a throwaway worktree
+
+- 2026-12-16, task 13: `scripts/githook/`, `make hooks` and its help
+  line are gone. AGENTS.md says to run `make ci` before pushing and
+  `make commit-check` before committing. `grep githook` still finds
+  `skills/clear-writing/references/git-hooks.md`. That page offers
+  hooks to people who install the skill, so it stays

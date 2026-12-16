@@ -21,11 +21,6 @@ commit-check: ## Check one commit message: make commit-check MSG=<file>
 	@go run ./cmd/changelog check-message "$(MSG)"
 	@python3 -B .agents/skills/clear-writing/scripts/check.py "$(MSG)"
 
-.PHONY: hooks
-hooks: ## Turn on the git hooks in scripts/githook
-	@git config core.hooksPath scripts/githook
-	@echo "Git hooks on: scripts/githook"
-
 .PHONY: versions
 versions:
 	@go run ./cmd/generate-versions/ --local

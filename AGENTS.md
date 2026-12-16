@@ -26,17 +26,17 @@ project root indicate a build error.
 ## Before pushing
 
 ```bash
-templ generate ./cmd/openkata-web/templates/
-go build -o bin/openkata-web ./cmd/openkata-web/
-go test ./cmd/openkata-web/...
+make ci
 ```
 
-Run these before every push so the committed `_templ.go`
-files match the `.templ` sources. CI and the deploy
-regenerate them, but neither compares them with what is
-committed. The pull request build does fail when the README
-badge counts are stale: run `make badges` after adding or
-removing a skill, rule or profile.
+Run it before every push. It runs every check the pull request
+build runs, against `main`, and lists each one that failed.
+`BASE=<ref>` sets another base, and `ONLY=templates,tests` runs
+some of the checks. It fails when the committed `_templ.go` files
+differ from what `templ generate` writes, with the version
+`go.mod` names. It also fails when the README badge counts are
+stale: run `make badges` after adding or removing a skill, rule or
+profile.
 
 Before opening a pull request for a spec'd feature, run
 `/validate-spec`. It has a fresh agent check the diff against
@@ -79,13 +79,10 @@ before you commit it. This covers docs, READMEs, site pages
 `RATIONALE.md`, `SKILL.md`, `RULE.md`, commit messages and pull
 request descriptions.
 
-Turn on the git hooks once per clone with `make hooks`. They run
-the skill's check script on every commit. `pre-commit` checks the
-changed lines of staged text files, and `commit-msg` checks the
-message. Either one stops the commit when a sentence is flagged.
-To keep a flagged sentence, commit with `--no-verify`.
-
-Without the hooks, run the checks by hand:
+`make ci` runs the skill's check script on the changed lines of
+text files and on each commit message since `main`. Check a message
+before you commit it with `make commit-check MSG=<file>`, which also
+checks the subject format. To check files by hand:
 
 ```bash
 python3 .agents/skills/clear-writing/scripts/check.py \
