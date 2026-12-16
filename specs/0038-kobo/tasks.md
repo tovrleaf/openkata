@@ -64,7 +64,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/sandbox/... -run 'Snapshot|Bundle'`
 
 ### 4. Usage limit and tokens in the harness
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The runner can tell a usage limit from a failure, and
   read the tokens a job used
 - **Boundary**: `internal/sandbox/harness.go`,
@@ -441,3 +441,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   runs with `--tls-intercept`, and a job can set memory, CPUs and a
   git bundle to clone. A new integration test builds a toolchain
   snapshot and clones a bundle in a real VM
+
+- 2026-12-16, task 4: `AgentCommand` asks for JSON. `ParseResult`
+  reads the final text, the error fields and the tokens, and
+  `UsageLimit` finds a limit and its reset time. The real result and
+  a built limit result are in `internal/sandbox/testdata/`. Beyond
+  the boundary, the eval runner now takes the agent's text from the
+  JSON, so the judge sees what it saw before

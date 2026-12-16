@@ -130,3 +130,13 @@ func TestRetryNoSleepAfterLastAttempt(t *testing.T) {
 		t.Errorf("err %v, calls %d, took %v; want error, 3 calls, under 300ms", err, c.calls, took)
 	}
 }
+
+func TestAgentText(t *testing.T) {
+	h := newClaudeCode()
+	if got := agentText(h, `{"type":"result","result":"done with the edits","usage":{"input_tokens":3}}`); got != "done with the edits" {
+		t.Errorf("agentText(JSON result) = %q, want the result text", got)
+	}
+	if got := agentText(h, "plain output"); got != "plain output" {
+		t.Errorf("agentText(plain) = %q, want it unchanged", got)
+	}
+}

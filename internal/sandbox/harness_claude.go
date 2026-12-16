@@ -1,8 +1,14 @@
 package sandbox
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
 )
 
 // The pinned versions. The snapshot name hashes them, so changing one
@@ -55,8 +61,105 @@ func (c *ClaudeCode) SkillDir(skill string) string {
 func (c *ClaudeCode) AgentCommand(model string) []string {
 	return []string{"sh", "-c",
 		`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 exec claude -p --model "$1" ` +
-			`--dangerously-skip-permissions < ` + PromptFile,
+			`--output-format json --dangerously-skip-permissions < ` + PromptFile,
 		"sh", model}
+}
+
+// claudeResult is the part of claude -p's JSON result that ParseResult reads.
+type claudeResult struct {
+	Type           string `json:"type"`
+	Result         string `json:"result"`
+	IsError        bool   `json:"is_error"`
+	APIErrorStatus *int   `json:"api_error_status"`
+	NumTurns       int    `json:"num_turns"`
+	Usage          struct {
+		Input      int `json:"input_tokens"`
+		Output     int `json:"output_tokens"`
+		CacheWrite int `json:"cache_creation_input_tokens"`
+		CacheRead  int `json:"cache_read_input_tokens"`
+	} `json:"usage"`
+}
+
+// ParseResult reads the JSON object that claude -p --output-format json
+// prints last.
+func (c *ClaudeCode) ParseResult(stdout string) (AgentResult, error) {
+	out := strings.TrimSpace(stdout)
+	if i := strings.LastIndex(out, "\n{"); i >= 0 {
+		out = out[i+1:]
+	}
+	var r claudeResult
+	if err := json.Unmarshal([]byte(out), &r); err != nil || r.Type != "result" {
+		return AgentResult{}, fmt.Errorf("claude printed no JSON result: %s", tailOf(stdout, 200))
+	}
+	res := AgentResult{
+		Text:    r.Result,
+		IsError: r.IsError,
+		Turns:   r.NumTurns,
+		Tokens:  Tokens{Input: r.Usage.Input, Output: r.Usage.Output, CacheWrite: r.Usage.CacheWrite, CacheRead: r.Usage.CacheRead},
+	}
+	if r.APIErrorStatus != nil {
+		res.Status = *r.APIErrorStatus
+	}
+	return res, nil
+}
+
+// claudeLimit is the CLI's own pattern for a usage limit message, found in
+// Claude Code 2.1.337. See specs/0038-kobo/notes/claude-p.md.
+var claudeLimit = regexp.MustCompile(`(?i)usage limit reached|credit balance is too low|requires usage credits`)
+
+// claudeReset finds a reset time such as "resets at 3pm", "resets at
+// 15:30" or "resets at 3:30pm (Europe/Helsinki)".
+var claudeReset = regexp.MustCompile(`(?i)resets at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*\(([^)]+)\))?`)
+
+func (c *ClaudeCode) UsageLimit(r AgentResult, now time.Time) (time.Time, bool) {
+	if !r.IsError || (r.Status != 429 && !claudeLimit.MatchString(r.Text)) {
+		return time.Time{}, false
+	}
+	return resetTime(r.Text, now), true
+}
+
+// resetTime returns the next time after now that text's "resets at" names,
+// in the zone it names or else now's. It is zero when there is none.
+func resetTime(text string, now time.Time) time.Time {
+	m := claudeReset.FindStringSubmatch(text)
+	if m == nil {
+		return time.Time{}
+	}
+	hour, _ := strconv.Atoi(m[1])
+	minute, _ := strconv.Atoi(m[2])
+	switch strings.ToLower(m[3]) {
+	case "pm":
+		if hour < 12 {
+			hour += 12
+		}
+	case "am":
+		if hour == 12 {
+			hour = 0
+		}
+	}
+	if hour > 23 || minute > 59 {
+		return time.Time{}
+	}
+	loc := now.Location()
+	if m[4] != "" {
+		if l, err := time.LoadLocation(m[4]); err == nil {
+			loc = l
+		}
+	}
+	local := now.In(loc)
+	t := time.Date(local.Year(), local.Month(), local.Day(), hour, minute, 0, 0, loc)
+	if !t.After(now) {
+		t = t.AddDate(0, 0, 1)
+	}
+	return t
+}
+
+// tailOf returns the last n bytes of s.
+func tailOf(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[len(s)-n:]
 }
 
 func (c *ClaudeCode) CompleteCommand(model string) []string {

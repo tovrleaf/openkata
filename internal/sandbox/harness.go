@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Harness is one agent CLI that can run in a sandbox.
@@ -26,7 +27,14 @@ type Harness interface {
 	// SkillDir is where the harness finds the named skill.
 	SkillDir(skill string) string
 	// AgentCommand runs /job/prompt.md headless with all tools allowed.
+	// It prints a result that ParseResult reads.
 	AgentCommand(model string) []string
+	// ParseResult reads what AgentCommand printed.
+	ParseResult(stdout string) (AgentResult, error)
+	// UsageLimit reports whether r stopped at the subscription's usage
+	// limit, and when the limit resets if r says so. The time is zero when
+	// it does not. now is the current time.
+	UsageLimit(r AgentResult, now time.Time) (resets time.Time, limited bool)
 	// CompleteCommand answers /job/user.md under /job/system.md, with no tools.
 	CompleteCommand(model string) []string
 	// Domains lists the hosts the harness must reach.
@@ -35,6 +43,25 @@ type Harness interface {
 	Secrets() ([]Secret, error)
 	// DefaultJudgeModel is the model used to judge when none is given.
 	DefaultJudgeModel() string
+}
+
+// AgentResult is what an agent's run reports.
+type AgentResult struct {
+	// Text is the agent's final message.
+	Text string
+	// IsError is true when the run failed. Status is the HTTP status of
+	// the failed API call, or zero.
+	IsError bool
+	Status  int
+	Tokens  Tokens
+	// Turns is the number of turns the agent took.
+	Turns int
+}
+
+// Tokens counts what a run used. Cached reads cost far less than new
+// input, so they are kept apart.
+type Tokens struct {
+	Input, Output, CacheWrite, CacheRead int
 }
 
 // The prompt files every harness command reads, so no prompt is an argument.

@@ -88,7 +88,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 		return ScenarioResult{}, fmt.Errorf("agent: %w", err)
 	}
 
-	agentResponse := formatDiffForJudge(res.Stdout, computeDiff(before, sandbox.Contents(res.Workspace)))
+	agentResponse := formatDiffForJudge(agentText(r.Agent, res.Stdout), computeDiff(before, sandbox.Contents(res.Workspace)))
 	verdicts, err := judgeEval(r.Judge, agentResponse, criteria)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("judge: %w", err)
@@ -159,6 +159,15 @@ func walkFiles(root string, fn func(rel string, data []byte)) error {
 		fn(filepath.ToSlash(rel), data)
 		return nil
 	})
+}
+
+// agentText returns the agent's final message from what it printed, or
+// all it printed when that holds no result the harness can read.
+func agentText(h Harness, stdout string) string {
+	if r, err := h.ParseResult(stdout); err == nil {
+		return r.Text
+	}
+	return stdout
 }
 
 // runAgent runs the agent's job, and runs it again in a fresh VM when the
