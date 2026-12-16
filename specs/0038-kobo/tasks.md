@@ -174,7 +174,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make ci BASE=main` passes on this branch
 
 ### 11. Eval reports in `measure check`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A skill released in a branch needs a current eval report
 - **Boundary**: `cmd/measure/check.go` and its test
 - **Key files**: `internal/measurements/`
@@ -491,3 +491,14 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   go.sum entries. The committed templates were from v0.3.1001, so
   they are regenerated with v0.3.1020. The only change is where
   `EscapeString` is called
+
+- 2026-12-16, task 11: `measure check` reads `evals.model` from
+  `openkata.yaml`. A pending release of a skill with evals needs a
+  current report for that model, and the error gives the
+  `make eval-local` command. A skill released in base that changed
+  since base gets a note when its report is not current. The report
+  is compared with the working tree, also for a release tagged on the
+  branch. Released means the version differs from the base's. The tag
+  `skills/commit-conventions/v1.4.0` sits on `ace2483`, a commit no
+  branch holds. So a tag alone would have asked every pull request
+  for an eval of that skill
