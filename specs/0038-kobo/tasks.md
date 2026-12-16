@@ -311,7 +311,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Schedule`
 
 ### 21. Apply and commit a builder's work
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A builder's changes land as one checked commit
 - **Boundary**: `internal/factory/apply.go` (new) and its test
 - **Key files**: `specs/0038-kobo/design.md` (Applying a builder's
@@ -569,3 +569,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   its files, and `*` overlaps everything. A failed check is a try. A
   conflict and the usage limit are not. On a limit the scheduler lets
   running jobs end, then waits or stops. The tests pass under `-race`
+
+- 2026-12-16, task 21: `Apply` builds the task's tree in a temporary
+  index and merges a moved `HEAD` with `merge-tree`. It sets the task
+  Done in that tree, then moves the worktree with `read-tree -m -u`.
+  It commits with `commit-tree` and `update-ref`, so a change the user
+  staged by hand stays staged and out of the commit. `FilesAt` reads a
+  commit's files with one `cat-file --batch`. Dropping `-m` from
+  `read-tree` makes the hand-edit test fail, so it guards that case
