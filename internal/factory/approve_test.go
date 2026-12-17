@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -74,6 +75,43 @@ func TestApprove(t *testing.T) {
 	}
 	if _, err := Approve(dir, &out); err == nil || !strings.Contains(err.Error(), "approved already") {
 		t.Errorf("Approve() twice = %v", err)
+	}
+}
+
+// A spec changed after approval is not approved until the user approves
+// it again, which adds an empty approval commit.
+func TestApproveAgainAfterChange(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	var out strings.Builder
+	s, err := Approve(dir, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckApproved(Git{dir}, s); err != nil {
+		t.Fatalf("CheckApproved() after approval = %v", err)
+	}
+	specFile := filepath.Join(dir, "specs", "0007-demo", "spec.md")
+	data, _ := os.ReadFile(specFile)
+	os.WriteFile(specFile, append(data, "- One more thing\n"...), 0o644)
+	git(t, dir, "commit", "-q", "-am", "docs(specs): change the spec")
+	if err := CheckApproved(Git{dir}, s); !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("CheckApproved() after a change = %v, want ErrNotApproved", err)
+	}
+	head := git(t, dir, "rev-parse", "HEAD")
+	if _, err := Approve(dir, &out); err != nil {
+		t.Fatalf("Approve() again = %v", err)
+	}
+	if got := git(t, dir, "log", "-1", "--format=%s"); got != "docs(specs): approve the plan of spec 0007" {
+		t.Errorf("commit subject = %q", got)
+	}
+	if got := git(t, dir, "diff", "--name-only", head, "HEAD"); got != "" {
+		t.Errorf("approving again changed files: %s", got)
+	}
+	if err := CheckApproved(Git{dir}, s); err != nil {
+		t.Errorf("CheckApproved() after approving again = %v", err)
+	}
+	if _, err := Approve(dir, &out); err == nil || !strings.Contains(err.Error(), "approved already") {
+		t.Errorf("Approve() a third time = %v", err)
 	}
 }
 

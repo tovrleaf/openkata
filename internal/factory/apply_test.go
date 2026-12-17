@@ -164,6 +164,24 @@ func TestApplyLinkStops(t *testing.T) {
 	}
 }
 
+// The builder may not change the spec folder: the verifier checks its
+// work against the spec. Its change to the plan alone is dropped.
+func TestApplyRefusesSpecChange(t *testing.T) {
+	dir, base := applyRepo(t)
+	w := work(t, dir, base, func(got map[string]sandbox.File) {
+		got["docs/b.md"] = sandbox.Text([]byte("b\n"))
+		got["specs/0007-demo/spec.md"] = sandbox.Text([]byte("# Easier\n"))
+	})
+	res := applier(dir).Apply(w)
+	if res.Outcome != Failed || !strings.Contains(res.Feedback, "specs/0007-demo/spec.md") {
+		t.Fatalf("Apply() = %+v", res)
+	}
+	if git(t, dir, "rev-parse", "HEAD") != base {
+		t.Error("HEAD moved")
+	}
+	clean(t, dir)
+}
+
 func TestApplyMovedHead(t *testing.T) {
 	t.Run("merges", func(t *testing.T) {
 		dir, base := applyRepo(t)

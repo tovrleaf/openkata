@@ -33,6 +33,8 @@ files, runs the checks, and commits.
   builder may be changing other files at the same time
 - Do not change `tasks.md`. The factory marks the task done and writes
   its progress log line
+- Do not change anything else in the spec folder either. The factory
+  fails the try when a task does
 - Do not add, change or remove symbolic links. The factory stops the
   run when a task does
 - Do not install tools, change the toolchain or reach other sites. Use

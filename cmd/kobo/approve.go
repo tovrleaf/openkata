@@ -21,7 +21,8 @@ func runApprove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "Usage: kobo approve [--no-run]\n\n"+
 			"Records that you approved the work item's plan: checks it, sets\n"+
 			"the spec's status to Implementing and commits the spec folder.\n"+
-			"Then it starts kobo run in the background.")
+			"Then it starts kobo run in the background. Run it again after\n"+
+			"you change an approved spec.md, to approve the change.")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {

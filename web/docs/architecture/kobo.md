@@ -47,7 +47,10 @@ tasks. You merge.](kobo/path.svg)
    then renames the branch to `feature/NNNN-<slug>` and pushes it.
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,
-   commits the folder and starts `kobo run` in the background.
+   commits the folder and starts `kobo run` in the background. From
+   then on the host refuses a builder's change to the spec folder.
+   If you change `spec.md` yourself, `kobo run` stops until you run
+   `kobo approve` again, because kumite checks the code against it.
 4. **Build.** Each task of `tasks.md` runs in a fresh VM, where an
    uchi-deshi builds it with `kobo-build`. A task starts when the tasks
    it depends on are done and its files are not being changed by a

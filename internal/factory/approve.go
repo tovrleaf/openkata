@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -64,22 +65,34 @@ func FindSpec(dir string) (Spec, error) {
 // It refuses a plan that tasks.md's Check refuses, a Deep spec without
 // design.md, and a Standard or Deep spec without a Risks section or
 // with a risk whose note is missing. Then it sets the spec's status to
-// Implementing and commits the spec folder.
+// Implementing and commits the spec folder. An Implementing spec whose
+// spec.md changed since its approval is approved again, with an empty
+// commit.
 func Approve(dir string, out io.Writer) (Spec, error) {
 	s, err := FindSpec(dir)
 	if err != nil {
 		return s, err
 	}
-	switch s.Status {
-	case "Draft":
-	case "Implementing", "Done":
-		return s, fmt.Errorf("%s is %s: its plan is approved already", s.Dir, s.Status)
-	default:
-		return s, fmt.Errorf("%s has status %q: want Draft", s.Dir, s.Status)
-	}
 	root, err := Git{dir}.Run("rev-parse", "--show-toplevel")
 	if err != nil {
 		return s, err
+	}
+	again := false
+	switch s.Status {
+	case "Draft":
+	case "Implementing":
+		err := CheckApproved(Git{root}, s)
+		if err == nil {
+			return s, fmt.Errorf("%s is %s: its plan is approved already", s.Dir, s.Status)
+		}
+		if !errors.Is(err, ErrNotApproved) {
+			return s, err
+		}
+		again = true
+	case "Done":
+		return s, fmt.Errorf("%s is %s: its plan is approved already", s.Dir, s.Status)
+	default:
+		return s, fmt.Errorf("%s has status %q: want Draft", s.Dir, s.Status)
 	}
 	folder := filepath.Join(root, s.Dir)
 	var problems []string
@@ -111,6 +124,22 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 		return s, errors.New("the plan is not ready:\n  " + strings.Join(problems, "\n  "))
 	}
 
+	g := Git{root}
+	msg := approvalSubject(s.Number)
+	if again {
+		// The spec folder is committed already. The empty commit records
+		// that the user approved spec.md as it is now.
+		commit, err := g.Run("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", msg)
+		if err == nil {
+			_, err = g.Run("update-ref", "HEAD", commit)
+		}
+		if err != nil {
+			return s, err
+		}
+		fmt.Fprintf(out, "Approved %s again, as spec.md is now.\n", s.Dir)
+		return s, nil
+	}
+
 	specFile := filepath.Join(folder, "spec.md")
 	spec, err := os.ReadFile(specFile)
 	if err != nil {
@@ -128,8 +157,6 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	if err := os.WriteFile(specFile, []byte(updated), 0o644); err != nil {
 		return s, err
 	}
-	g := Git{root}
-	msg := fmt.Sprintf("docs(specs): approve the plan of spec %s", s.Number)
 	_, err = g.Run("add", "--", s.Dir)
 	if err == nil {
 		_, err = g.Run("commit", "-q", "-m", msg, "--", s.Dir)
@@ -142,6 +169,48 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	s.Status = "Implementing"
 	fmt.Fprintf(out, "Approved %s: its status is Implementing, and the plan is committed.\n", s.Dir)
 	return s, nil
+}
+
+// ErrNotApproved is wrapped when spec.md has no approval that matches
+// it: no approval commit, or a change since the last one.
+var ErrNotApproved = errors.New("the spec is not approved as it is")
+
+// approvalSubject is the subject of the commit that approves the plan of
+// spec number.
+func approvalSubject(number string) string {
+	return "docs(specs): approve the plan of spec " + number
+}
+
+// CheckApproved checks that spec.md at HEAD is the one the user approved
+// last: that it has not changed since the newest commit whose subject is
+// the approval's. The verifier checks the code against spec.md, so a
+// spec changed after approval would change what passes.
+func CheckApproved(g Git, s Spec) error {
+	subject := approvalSubject(s.Number)
+	commits, err := g.Run("log", "--format=%H %s", "--fixed-strings", "--grep", subject, "HEAD")
+	if err != nil {
+		return err
+	}
+	approval := ""
+	for _, line := range strings.Split(commits, "\n") {
+		if hash, subj, _ := strings.Cut(line, " "); subj == subject {
+			approval = hash
+			break
+		}
+	}
+	if approval == "" {
+		return fmt.Errorf("%w: %s has no approval commit. Approve the plan with kobo approve", ErrNotApproved, s.Dir)
+	}
+	file := path.Join(filepath.ToSlash(s.Dir), "spec.md")
+	changed, err := g.Run("diff", "--name-only", approval, "HEAD", "--", file)
+	if err != nil {
+		return err
+	}
+	if changed != "" {
+		return fmt.Errorf("%w: %s changed after its approval in %.7s. Check the change, then run kobo approve to approve it again",
+			ErrNotApproved, file, approval)
+	}
+	return nil
 }
 
 var (

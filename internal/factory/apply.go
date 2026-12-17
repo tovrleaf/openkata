@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -189,7 +190,8 @@ var ErrHandEdit = errors.New("the worktree has uncommitted changes in files the 
 // Apply commits a builder's work on top of HEAD:
 //
 //  1. Compare the files sent with the workspace. A changed link stops
-//     the run, and a change to the plan is dropped.
+//     the run, and a change to the plan is dropped. A change to the
+//     rest of the spec folder fails the try.
 //  2. Build a tree from Base and the changes in a temporary index.
 //  3. If HEAD moved past Base, merge with git merge-tree. A conflict
 //     sends the task back to run on the new HEAD.
@@ -217,16 +219,28 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	if len(links) > 0 {
 		return AttemptResult{Outcome: Stopped, Err: fmt.Errorf("the task added, removed or changed links, which kobo never commits: %s", strings.Join(links, ", "))}
 	}
+	// The runner writes the plan, and the user writes the rest of the
+	// spec folder. The verifier checks the code against the spec, so
+	// the work it checks must not change the spec.
+	specDir := path.Dir(a.TasksFile) + "/"
 	kept := changes[:0]
-	var text []string
+	var text, spec []string
 	for _, c := range changes {
 		if c.Path == a.TasksFile {
-			continue // the runner, not the builder, writes the plan
+			continue // dropped: the runner marks the task Done
+		}
+		if strings.HasPrefix(c.Path, specDir) {
+			spec = append(spec, c.Path)
+			continue
 		}
 		kept = append(kept, c)
 		if !c.Removed && isText(c.Path) {
 			text = append(text, c.Path)
 		}
+	}
+	if len(spec) > 0 {
+		return AttemptResult{Outcome: Failed, Feedback: "The task changed the spec folder, which only the user changes: " +
+			strings.Join(spec, ", ") + ". Leave those files as they are."}
 	}
 	if len(kept) == 0 {
 		return AttemptResult{Outcome: Failed, Feedback: "The task changed no file. Make the change the task asks for."}

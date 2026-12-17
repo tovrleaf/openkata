@@ -23,6 +23,7 @@ works:
 - Task 47 folds the reviewer's profile into the `kobo-review` skill
 - Task 48 gives a run that passed its rounds again after the branch
   changes
+- Task 49 keeps the approved spec as it was approved
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -696,6 +697,23 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   failed still stops before it builds
 - **Verify**: `go test ./internal/factory/... -run Rounds`
 
+### 49. The approved spec stays as it was approved
+- **Status**: Done
+- **Goal**: The verifier checks the code against the spec the user
+  approved, not one changed after approval
+- **Boundary**: `internal/factory/apply.go`,
+  `internal/factory/approve.go`, `internal/factory/verify.go`, their
+  tests, `cmd/kobo/run.go`, `cmd/kobo/approve.go`,
+  `.agents/skills/kobo-build/SKILL.md`, `web/docs/architecture/kobo.md`
+  and `specs/0038-kobo/spec.md`
+- **Key files**: `internal/factory/state.go`
+- **Depends**: 43
+- **Done when**: The host fails a try that changes the spec folder,
+  apart from `tasks.md`. `kobo run` and each round stop when `spec.md`
+  changed after its approval commit. `kobo approve` approves the
+  changed spec again with an empty commit
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1000,3 +1018,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   changed starts again from round 1. Before, a pass in the last round
   made the next run stop with "verification failed". The new test
   failed before the fix. Both reviewers in task 47 raised it
+
+- 2026-12-17, task 49: the host fails a try that changes the spec
+  folder, apart from `tasks.md`. `kobo run` and each round stop when
+  `spec.md` changed after the newest approval commit, and `kobo
+  approve` approves a changed spec again with an empty commit. The
+  Apply and Verify tests failed with the guards turned off. This
+  branch changed `spec.md` after its approval, so a `kobo run` on it
+  would now ask for `kobo approve` first

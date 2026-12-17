@@ -80,6 +80,8 @@ func verifyRepo(t *testing.T) string {
 	git(t, dir, "checkout", "-q", "-b", "feature/0007-demo")
 	write("specs/0007-demo/spec.md", "---\nstatus: Implementing\n---\n# Demo\n")
 	write("specs/0007-demo/design.md", "# Design\n")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "docs(specs): approve the plan of spec 0007")
 	write("internal/greet.go", "package greet\n")
 	write("skills/demo/SKILL.md", "---\nname: demo\n---\nChanged.\n")
 	write("skills/plain/SKILL.md", "---\nname: plain\n---\nChanged.\n")
@@ -300,6 +302,23 @@ func TestVerifyRounds(t *testing.T) {
 		func(context.Context, int) ([]Failure, error) { t.Error("a fourth round ran"); return nil, nil })
 	if err == nil || builds != 0 || !strings.Contains(err.Error(), "--verification-rounds") {
 		t.Errorf("Rounds() = %v after %d builds", err, builds)
+	}
+}
+
+// A spec changed after its approval stops the round before any check
+// runs: the checks would judge the code against a spec nobody approved.
+func TestVerifyChangedSpec(t *testing.T) {
+	dir := verifyRepo(t)
+	os.WriteFile(filepath.Join(dir, "specs/0007-demo/spec.md"), []byte("---\nstatus: Implementing\n---\n# Easier\n"), 0o644)
+	git(t, dir, "commit", "-q", "-am", "docs(specs): ask for less")
+	vm := &fakeVerifyVM{}
+	v, evals := verifier(t, dir, vm)
+	_, err := v.Verify(context.Background(), 1)
+	if !errors.Is(err, ErrNotApproved) || !strings.Contains(err.Error(), "kobo approve") {
+		t.Fatalf("Verify() = %v, want ErrNotApproved", err)
+	}
+	if len(*evals) != 0 {
+		t.Errorf("evals ran: %v", *evals)
 	}
 }
 

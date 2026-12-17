@@ -190,6 +190,11 @@ the host.
   the pull request
 - `kobo approve` records the approval: it sets the spec's status to
   `Implementing`, commits the plan and starts `kobo run`
+- The approved `spec.md` stays as it is. The host refuses a builder's
+  change to the spec folder, except to `tasks.md`, which the host
+  writes. `kobo run` and each verification round stop when `spec.md`
+  changed after its approval commit. Running `kobo approve` again
+  approves the changed spec with an empty commit
 
 ### Building
 
