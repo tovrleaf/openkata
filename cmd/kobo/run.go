@@ -57,7 +57,7 @@ func build(dir string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	s, warnings, err := settings.Load(root, knownHarness)
+	s, warnings, err := loadSettings(root)
 	for _, w := range warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}
