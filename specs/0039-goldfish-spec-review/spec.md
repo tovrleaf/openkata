@@ -47,7 +47,7 @@ Checked in the repository on 2026-12-14:
 - These files name `validate-spec`, `spec-validator` or
   `validation-report`: `AGENTS.md`,
   `docs/adr/0009-feature-development-workflow.md`,
-  `web/docs/architecture/agent-workflow.md`,
+  `web/docs/architecture/kobo.md`,
   `cmd/openkata-web/handlers.go`, the create-rule evals
   `scenario-2` and `scenario-3`, and `specs/0037-profile-evals`.
   Earlier specs keep their `validation-report.md` files as records

@@ -453,7 +453,8 @@ the host.
 - `web/docs/architecture/kobo.md` explains kōbō in the kata words.
   It covers the path of a keiko, the two decisions the user makes,
   the sandbox and the vocabulary. It also has the concurrency table
-  and how it was measured. `agent-workflow.md` links to it
+  and how it was measured. It replaces the agent workflow page and
+  lists the agents' profiles. The old URL redirects to it
 - `web/docs/reference/evals.md` describes `kobo eval` and
   `openkata.yaml`
 - The README's vocabulary table gets a row for kōbō only

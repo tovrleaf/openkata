@@ -188,6 +188,30 @@ The image has the harness. The toolchain from `openkata.yaml` adds Go
 and `templ` in a snapshot, whose name is a hash of the image and both
 lists of steps.
 
+## The profiles
+
+Three agents follow a profile, which sets what each may read and
+change. Each profile names the skills and rules its agent works with.
+A skill or rule that no profile names is still open to any agent.
+
+- **spec-planner** plans the keiko with `kobo-plan`. It writes only
+  under `specs/` and builds nothing.
+  - Skills: `spec-workflow` (phases 1–3), and optionally `grill-me`,
+    `grill-with-docs` and `critical-thinking`
+  - Rules: markdown-style, git-naming
+- **spec-validator** runs kumite with `kobo-verify`. It reads the spec
+  and the code, never the task plan, and writes
+  `validation-report.md`.
+  - Skills: `spec-workflow` (phase 5)
+  - Rules: markdown-style
+- **code-reviewer** runs the review with `kobo-review`. It reads the
+  diff, the code, `AGENTS.md` and `rules/`, never the spec folder.
+  This profile is local, in `.agents/profiles/`.
+
+The published profiles are in `profiles/`, linked into
+`.agents/profiles/`. `/validate-spec`, `/verify-spec` and
+`/review-code` run the same checks by hand, as `AGENTS.md` describes.
+
 ## Herdr is optional
 
 `kobo` works without Herdr. Inside the Herdr app,

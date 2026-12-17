@@ -181,12 +181,12 @@ image syntax on a line of its own. The alt text says what the diagram
 shows:
 
 ```markdown
-![Plan, implement and validate a feature. A failed validation
-goes back to implement.](agent-workflow/feature-development.svg)
+![A keiko starts as an idea and ends as a pull request. A failed
+check goes back to the build as fix tasks.](kobo/path.svg)
 ```
 
-That link lives in `architecture/agent-workflow.md`, and the file is
-`architecture/agent-workflow/feature-development.svg`. The build
+That link lives in `architecture/kobo.md`, and the file is
+`architecture/kobo/path.svg`. The build
 fails when the file is missing, lies outside `web/docs`, does not
 start with `<svg`, or shares its paragraph with text.
 
@@ -245,11 +245,11 @@ point:
 </svg>
 ```
 
-The diagrams on the [agent workflow](../architecture/agent-workflow.md)
-page add pills, diamonds and edge labels. They were made with
-[a script](https://github.com/tovrleaf/openkata/blob/main/specs/0025-static-assets-and-diagrams/generate_diagrams.py)
-that can start a new diagram too. Once a file is edited by hand,
-edit the file, not the script.
+The diagrams on the [kobo](../architecture/kobo.md) page add pills,
+choices and notes.
+[A script](https://github.com/tovrleaf/openkata/blob/main/specs/0025-static-assets-and-diagrams/generate_diagrams.py)
+can start a new diagram. Once a file is edited by hand, edit the
+file, not the script.
 
 ## Changelogs
 

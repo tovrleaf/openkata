@@ -548,7 +548,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Verify`
 
 ### 38. Fold the agent workflow page into the kobo page
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One page explains how agents build a feature
 - **Boundary**: `web/docs/architecture/agent-workflow.md` and
   `web/docs/architecture/agent-workflow/` (removed),
@@ -814,3 +814,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   reports, then runs `make ci` on a bundle that holds them. The test
   reads the branch head in the bundle, and it failed before the fix.
   The kobo page and its path diagram give the new order
+
+- 2026-12-17, task 38: the agent workflow page and its diagram are
+  removed. The kobo page lists the three profiles, and the conventions
+  use its path diagram as the example. `/docs/architecture/agent-workflow/`
+  redirects to the kobo page, and the test failed while the page was
+  there. The spec's docs line, spec 0039 and the fragment say so
