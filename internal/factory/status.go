@@ -78,11 +78,25 @@ type ItemStatus struct {
 // linked worktree with a branch. It changes nothing. A gh failure is
 // noted on the item and does not stop the others.
 func Status(dir string, gh GitHub) ([]ItemStatus, error) {
-	list, err := Git{dir}.Run("worktree", "list", "--porcelain")
+	trees, err := workTrees(dir)
 	if err != nil {
 		return nil, err
 	}
 	var items []ItemStatus
+	for _, w := range trees {
+		items = append(items, itemStatus(w[0], w[1], gh))
+	}
+	return items, nil
+}
+
+// workTrees returns the folder and branch of each work item: each
+// worktree on a branch, apart from the main checkout.
+func workTrees(dir string) ([][2]string, error) {
+	list, err := Git{dir}.Run("worktree", "list", "--porcelain")
+	if err != nil {
+		return nil, err
+	}
+	var trees [][2]string
 	first := true
 	for _, block := range strings.Split(list, "\n\n") {
 		var path, branch string
@@ -99,9 +113,25 @@ func Status(dir string, gh GitHub) ([]ItemStatus, error) {
 			first = false
 			continue
 		}
-		items = append(items, itemStatus(path, branch, gh))
+		trees = append(trees, [2]string{path, branch})
 	}
-	return items, nil
+	return trees, nil
+}
+
+// RunningItems returns the folders of the work items whose kobo run is
+// running now.
+func RunningItems(dir string) ([]string, error) {
+	trees, err := workTrees(dir)
+	if err != nil {
+		return nil, err
+	}
+	var running []string
+	for _, w := range trees {
+		if state, err := StateDir(w[0]); err == nil && Running(state) {
+			running = append(running, w[0])
+		}
+	}
+	return running, nil
 }
 
 func itemStatus(dir, branch string, gh GitHub) ItemStatus {

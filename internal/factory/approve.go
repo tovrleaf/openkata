@@ -77,6 +77,11 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	if err != nil {
 		return s, err
 	}
+	// A running build commits on this branch too, and the run that
+	// approve starts would quit at once.
+	if state, err := StateDir(dir); err == nil && Running(state) {
+		return s, fmt.Errorf("kobo run is building %s now. Approve once it stops; kobo status shows it", s.Dir)
+	}
 	again := false
 	switch s.Status {
 	case "Draft":

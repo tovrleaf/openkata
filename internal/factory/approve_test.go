@@ -2,6 +2,7 @@ package factory
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,6 +113,23 @@ func TestApproveAgainAfterChange(t *testing.T) {
 	}
 	if _, err := Approve(dir, &out); err == nil || !strings.Contains(err.Error(), "approved already") {
 		t.Errorf("Approve() a third time = %v", err)
+	}
+}
+
+// Approving while kobo run builds the work item would commit beside it,
+// and the run it starts would quit at once.
+func TestApproveRefusesDuringRun(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	state, err := StateDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holdLock(t, state)()
+	if _, err := Approve(dir, io.Discard); err == nil || !strings.Contains(err.Error(), "kobo run is building") {
+		t.Fatalf("Approve() during a run = %v", err)
+	}
+	if got := git(t, dir, "log", "--format=%s"); strings.Contains(got, "approve") {
+		t.Errorf("Approve() committed during a run:\n%s", got)
 	}
 }
 

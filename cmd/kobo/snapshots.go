@@ -8,8 +8,10 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strings"
 	"syscall"
 
+	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
@@ -47,6 +49,21 @@ func runSnapshots(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
+	}
+	if *prune {
+		// A build uses its snapshot for each new VM, so a snapshot no VM
+		// uses at this moment may still be needed by a running build.
+		// shortcut: a kobo eval run by hand holds no run lock and is not
+		// seen; give it a lock if pruning during evals becomes common.
+		running, err := factory.RunningItems(cwd)
+		if err != nil {
+			fmt.Fprintf(stderr, "error: %v\n", err)
+			return 1
+		}
+		if len(running) > 0 {
+			fmt.Fprintf(stderr, "error: kobo run is running in %s. Prune once it stops.\n", strings.Join(running, ", "))
+			return 1
+		}
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()

@@ -841,6 +841,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   program now has blocks nothing
 - **Verify**: `go test ./internal/factory/...`
 
+### 59. Prune and approve wait for a running build
+- **Status**: Done
+- **Goal**: Neither command breaks a build that is running
+- **Boundary**: `internal/factory/status.go`,
+  `internal/factory/approve.go`, their tests, `cmd/kobo/snapshots.go`,
+  `web/docs/architecture/kobo.md` and `specs/0038-kobo/spec.md`
+- **Key files**: `internal/factory/state.go`
+- **Depends**: 58
+- **Done when**: `kobo snapshots --prune` refuses while `kobo run` runs
+  in any worktree, and names them. `kobo approve` refuses while it runs
+  in the work item
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1201,3 +1214,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   process ID check took any live process with that ID for the run, so
   a reused ID blocked `kobo run`. The test holds the lock on a file of
   its own, as another kobo would
+
+- 2026-12-18, task 59: `kobo snapshots --prune` refuses while a run
+  holds its lock in any worktree. Between two VM jobs, a build uses no
+  snapshot, and msb let it go. `kobo approve` refuses while the work
+  item's run holds its lock. A hand-run `kobo eval` holds no lock, as
+  a shortcut comment says

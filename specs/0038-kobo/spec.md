@@ -242,7 +242,9 @@ the host.
 - One process builds a snapshot at a time. Another that needs it
   waits, then uses it. `kobo snapshots` lists the snapshots, and says
   which ones the settings use. `kobo snapshots --prune` removes the
-  others, which a pin change leaves behind
+  others, which a pin change leaves behind. It refuses while `kobo run`
+  runs in any worktree. `kobo approve` also refuses while the work
+  item's run is going
 - The runner packs symlinks into the VM as links, as they are at
   `HEAD`. If a task adds, removes or changes a link, the runner
   commits nothing for that task, and the run stops and says why. A

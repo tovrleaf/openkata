@@ -192,7 +192,8 @@ copies `/work` and `/job/out` back as a tar when the job ends.
 The image has the harness. The toolchain from `openkata.yaml` adds Go
 and `templ` in a snapshot, whose name is a hash of the image and both
 lists of steps. A change to a pin builds a new snapshot and leaves the
-old one on disk. `kobo snapshots --prune` removes the old ones.
+old one on disk. `kobo snapshots --prune` removes the old ones. It
+waits for no build: while `kobo run` runs in any worktree, it refuses.
 
 ## The profiles
 

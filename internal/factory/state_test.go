@@ -145,6 +145,9 @@ func TestStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if running, err := RunningItems(root); err != nil || len(running) != 1 || running[0] != items["build"].Dir {
+		t.Errorf("RunningItems() = %v, %v, want only %s", running, err, items["build"].Dir)
+	}
 	want := map[string]string{
 		"feature/plan": PhasePlanning, "feature/0003-approved": PhaseApproved, "feature/build": PhaseBuilding,
 		"feature/failed": PhaseFailed, "feature/open": PhasePROpen, "feature/merged": PhaseMerged,
