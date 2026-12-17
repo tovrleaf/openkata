@@ -293,12 +293,12 @@ func TestVerifyRounds(t *testing.T) {
 		})
 	}
 	// A resumed run keeps its rounds: one that used all three stops
-	// after building what is left.
+	// before it builds, and says how to allow more.
 	run, builds := &Run{Round: 3}, 0
 	err := Rounds(context.Background(), run, t.TempDir(), 3,
 		func(context.Context) error { builds++; return nil },
 		func(context.Context, int) ([]Failure, error) { t.Error("a fourth round ran"); return nil, nil })
-	if err == nil || builds != 1 {
+	if err == nil || builds != 0 || !strings.Contains(err.Error(), "--verification-rounds") {
 		t.Errorf("Rounds() = %v after %d builds", err, builds)
 	}
 }

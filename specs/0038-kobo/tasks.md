@@ -589,7 +589,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/kobo/... ./scripts/...`
 
 ### 41. A resumed run checks the round limit first
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A run that used its last round builds nothing more
 - **Boundary**: `internal/factory/verify.go` (`Rounds`) and its test
 - **Key files**: `cmd/kobo/run.go` (`--verification-rounds`)
@@ -888,3 +888,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   planning with the planner's model, both in the command it prints and
   in the Herdr space. `worktree.sh open` takes the model as an optional
   third argument. The test failed before the fix
+
+- 2026-12-17, task 41: `Rounds` checks the round limit before it
+  builds. A resumed run that used its rounds stops at once and names
+  `--verification-rounds`. The changed test failed before the fix

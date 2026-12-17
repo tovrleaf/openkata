@@ -481,15 +481,19 @@ func specNumber(specDir string) string {
 func Rounds(ctx context.Context, run *Run, state string, rounds int,
 	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
 	for {
+		// A resumed run that used its rounds builds nothing more: no
+		// round would check it.
+		if run.Round >= rounds {
+			return fmt.Errorf("verification failed %d rounds, the most openkata.yaml allows. "+
+				"See the reports in the spec folder, or run kobo run --verification-rounds %d to allow one more",
+				run.Round, run.Round+1)
+		}
 		run.Stage = StageBuilding
 		if err := run.Save(state); err != nil {
 			return err
 		}
 		if err := build(ctx); err != nil {
 			return err
-		}
-		if run.Round >= rounds {
-			return fmt.Errorf("verification failed %d rounds, the most openkata.yaml allows. See the reports in the spec folder", run.Round)
 		}
 		run.Round++
 		run.Stage = StageVerifying
