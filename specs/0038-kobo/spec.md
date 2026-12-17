@@ -244,11 +244,12 @@ the host.
 
 ### Verification and review
 
-- When every task is Done, the runner first runs `make ci` in a VM
-  with the toolchain (see Checks). Beside it, it checks each skill
-  that the work item changed and that has evals. If its eval report
-  is not current, the runner runs `kobo eval` for it and commits the
-  report on the host. If it is current, nothing runs (see Evals)
+- When every task is Done, the runner first checks each skill that
+  the work item changed and that has evals. If its eval report is not
+  current, the runner runs `kobo eval` for it and commits the report
+  on the host. If it is current, nothing runs (see Evals). Then it
+  runs `make ci` in a VM with the toolchain (see Checks), so `make
+  ci` checks the new reports
 - Then `kobo run` starts the verifier in a fresh
   VM. The verifier uses the published `spec-validator` profile. It
   gets `spec.md`, the diff against `main`, the code, the summary of

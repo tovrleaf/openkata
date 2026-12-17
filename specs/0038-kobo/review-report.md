@@ -2,95 +2,93 @@
 
 ## Findings
 
-### Bug: Ctrl-C or SIGTERM uses up every task's tries
+### Bug: kobo run cannot stop during the eval stage
 
-- **Where**: `internal/factory/build.go:72`, `internal/factory/schedule.go:103`
-- **What**: `kobo run` cancels its context on SIGINT or SIGTERM
-  (`cmd/kobo/run.go:151`). After that, every `Msb.Run` returns
-  `ErrTimeout`, because `timedOut` and the check at
-  `internal/sandbox/microsandbox.go:203` look only at `ctx.Err()`.
-  `Builder.Attempt` treats `ErrTimeout` as `Failed` ("The job ran out of
-  time"), so the scheduler adds a try and requeues the task. The
-  scheduler never checks `ctx.Done()`, so it starts new attempts at
-  once with the cancelled context. Each one fails right away until a
-  task reaches `task_tries`. The run then stops with "task N failed 3
-  tries … ran out of time". `run.json` keeps the used-up tries, and
-  `Start` carries them over. So after one Ctrl-C, each task that was
-  running or queued gets only one try ("try 4 of 3") when the run
-  resumes. No test covers a cancelled context.
-- **Fix**: Return `stopped(ctx.Err())` from `Attempt` when the parent
-  context is done, before the `ErrTimeout` branch. Have `Schedule` start
-  no new attempts once `ctx.Err() != nil`. Add a test that cancels the
-  context during a run.
+- **Where**: `internal/factory/verify.go:280` (`v.Eval(ctx, …)`),
+  `cmd/kobo/run.go:278` (`evalSkill(...)`),
+  `internal/evals/runner.go:205` and `internal/evals/judge.go:205`
+  (`context.Background()`), `cmd/kobo/eval.go:250`
+  (`sandbox.NewMsb`)
+- **What**: `kobo run` catches SIGINT and SIGTERM with
+  `signal.NotifyContext`, so the process no longer exits on Ctrl-C
+  and relies on `ctx` to stop. The `Eval` hook drops that `ctx`:
+  `evalSkill` takes no context, and the eval runner and judge call
+  `Sandbox.Run(context.Background(), …)`. When a round reaches the
+  stale-eval step and the user presses Ctrl-C, or `kill` sends
+  SIGTERM, every scenario still runs its agent and judge VMs to the
+  end, and retries a throttled one. That can take up to
+  `evals.timeout` per VM, and the eval report is then committed.
+  The eval VMs also come from `sandbox.NewMsb`, not
+  `NewNamedMsb(…, prefix)`. If the process is then killed with
+  SIGKILL, the next `kobo run` does not remove them with
+  `RemoveNamed`, which it does for every other VM it starts. The
+  builder, verifier, reviewer and PR writer all stop on `ctx`, and
+  `TestBuilderCancelled` covers the builder, but no test covers
+  stopping during an eval.
+- **Fix**: Pass `ctx` through `evalSkill` into `Runner.Run`,
+  `runAgent` and the judge. In `kobo run`, give the eval sandbox the
+  run's VM name prefix. Add a test that cancels during an eval.
 
-### Bug: A failed push after the fragment commit makes the resumed run verify again, or fail
+### Regression: a zero in the evals settings hangs or breaks kobo eval
 
-- **Where**: `cmd/kobo/run.go:214`, `internal/factory/verify.go:497`,
-  `internal/factory/pr.go:219`
-- **What**: `run.Verified` is set to HEAD before the PR writer runs.
-  The PR writer then commits a changelog fragment, which moves HEAD.
-  Suppose `make push YES=1` or `gh pr create` then fails, for example
-  because of the network or gh auth. The run is marked failed. On
-  `kobo run` again, `run.Verified != head`, so `Rounds` runs. Two
-  cases follow:
-  - Verification passed in the last allowed round
-    (`Round == verification_rounds`). The check at `verify.go:497`
-    returns "verification failed 3 rounds". The work item passed, but
-    it is stuck until someone raises `--verification-rounds`.
-  - Otherwise, a whole new round of make ci, verifier and reviewer runs
-    on a commit that only added kobo's own fragment.
-- **Fix**: After a fragment commit, update `run.Verified` to the new
-  HEAD and save it, or treat a HEAD whose only change since `Verified`
-  is the fragment as verified.
+- **Where**: `internal/settings/settings.go:135` (`Load`),
+  `cmd/kobo/eval.go:287` (`evalConfig`),
+  `internal/evals/runner.go:48`
+- **What**: The old runner's `setInt` kept the default when a
+  `.openkata-eval.yaml` value was 0. `settings.Load` now takes every
+  value as written and checks none of them. With
+  `evals: { concurrency: 0 }` in `openkata.yaml`, `Runner.Run`
+  creates an unbuffered semaphore, `make(chan struct{}, 0)`. Every
+  scenario goroutine then blocks on `sem <- struct{}{}`, and
+  `kobo eval`, or the eval step of `kobo run`, hangs. A negative
+  value panics in `make`. `evals.threshold: 0` lets every eval pass,
+  and `evals.timeout: 0s` gives `context.WithTimeout(ctx, 0)`, so
+  every VM times out at once. The factory has the same gaps:
+  `factory.job_timeout: 0s` fails every job, and
+  `verification_rounds: 0` stops after the first build without
+  verifying it.
+- **Fix**: Have `settings.Load` reject a count or duration below 1,
+  naming the key, as `kobo run` already does for its flags. Or keep
+  the default for 0, as the old runner did. Add a settings test for
+  it.
 
-### Bug: An eval that errors becomes a failed eval and a fix task
+### Regression: eval-start.sh can no longer run an eval
 
-- **Where**: `cmd/kobo/run.go:306`, `internal/factory/verify.go:312`
-- **What**: The `Eval` closure returns `runEval(...) == 0, nil`, so an
-  error is never returned. Exit 1 covers both "score below threshold"
-  and errors such as a snapshot build failure, a missing secret or a
-  failed report write, as the closure's own comment says. A scenario
-  that hits the usage limit or a VM error gets no verdicts, so it
-  scores 0 (`scoreScenario`), and the skill fails. `evals()` then
-  commits that report as the current one, adds a "Fix what the eval of
-  skills/x found" task for a skill that may be fine, and does not wait
-  for the limit to reset, unlike the builder, verifier and reviewer.
-  Sometimes no report is written, for example when the snapshot fails.
-  Then `commitPaths` runs `git add` on a results folder that may not
-  exist, and fails with a pathspec error that hides the cause.
-- **Fix**: Call the eval runner as a function that returns
-  `(passed, err)`, and pass errors and usage limits back as errors (or
-  `ErrLimit`), not as a failed eval.
+- **Where**: `.agents/skills/openkata-eval-runner/scripts/eval-start.sh:8`
+- **What**: The script runs `make eval-local "skills/${name}"` with no
+  `MODEL`. Before this branch, `bin/openkata-eval` got the model from
+  `OPENKATA_EVAL_MODEL` or `.openkata-eval.yaml`. `kobo eval` now
+  ignores both and only warns about them. `evalConfig` also does not
+  read `evals.model`. So the script always stops with "error: no
+  model: pass --model". The branch updated the skill's `SKILL.md`
+  to pass `MODEL=<model>`, but not this script.
+- **Fix**: Have the script take the model as an argument and pass
+  `MODEL=…`, or default it to `evals.model`, or remove the script if
+  nothing uses it.
 
 ## Suggestions
 
-- `internal/factory/approve.go:119`: `strings.Replace` needs exactly
-  `status: Draft\n`, but `FindSpec` accepts `status:Draft`,
-  `status: Draft ` or CRLF line endings. With any of those, Approve
-  prints "its status is Implementing" and commits a spec that is still
-  Draft, or fails with "nothing to commit". Rewrite the parsed line
-  instead.
-- `internal/factory/approve.go:172`: a Risks section with no list items
-  passes when its prose has the word "none" anywhere, such as "None of
-  these were tested". Consider requiring a section whose only text is
-  "None".
-- `internal/factory/schedule.go:111`: tries carried over from a stopped
-  run print "try 4 of 3". Either reset the tries of a task that used
-  them all when a run resumes, or say in the output that a resume gives
-  one more try.
-- `internal/factory/verify.go:90`: `make ci` bundles the repository
-  while `evals()` may be committing reports in the same repository, so
-  the commit that make ci checks depends on timing. Bundle before the
-  evals start, or run make ci after them.
-- `internal/factory/build.go:69`: the job-log error goes to
-  `fmt.Printf`, not to the run's output writer like the rest of the
-  package.
-- `internal/factory/apply.go:257` and `apply.go:321`: matching
-  `"exit status 1"` in the error text is fragile. `errors.As` with
-  `*exec.ExitError` and `ExitCode() == 1` says the same thing more
-  safely.
+- `internal/factory/schedule.go`: a task that used up its tries gets
+  one more try each time the run resumes, and the log prints "try 4
+  of 3". Say that this is intended, or reset the tries on resume and
+  print it.
+- `internal/factory/state.go`: `Run.Alive` checks only that the PID
+  exists. After a reboot, a reused PID makes `kobo run` refuse with
+  "a run is in progress" and makes `kobo status` show the item as
+  building. Recording the process start time, or a lock file, would
+  avoid this.
+- `internal/factory/approve.go`: `strings.Replace(spec, "status:
+  Draft\n", …)` does nothing when the status line has trailing spaces
+  or CRLF, which `FindSpec` accepts because it trims. `Approve` then
+  commits and reports Implementing while the file still says Draft,
+  and `kobo run` refuses. Check that the replace changed the file.
+- `internal/factory/build.go`: `Attempt` reports job-log errors with
+  `fmt.Printf` to the process stdout, while the other roles write to
+  their `Out`. Give `Builder` an `Out` writer too.
+- `internal/factory/verify.go`: `fixTask` puts the `make ci` output
+  in a fenced `text` block. Output that holds a ``` line ends the
+  fence early in the rendered `tasks.md`. Use a longer fence.
 
-Summary: three bugs in `kobo run`. A Ctrl-C uses up every task's
-tries. A push that fails after the fragment commit forces a new
-verification, which can fail on the last round. An eval error is
-reported as a failed skill.
+Three findings: an eval in `kobo run` ignores cancellation, zero
+values in the settings are accepted unchecked, and `eval-start.sh`
+can no longer pass a model.

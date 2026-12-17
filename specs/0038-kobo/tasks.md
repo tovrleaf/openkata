@@ -1,7 +1,7 @@
 # Tasks: kobo, the Factory
 
 The risk tests ran before approval, and their notes are in `notes/`.
-The tasks come in seven stages, and each stage leaves something that
+The tasks come in eight stages, and each stage leaves something that
 works:
 
 - Tasks 1–9 move the sandbox and evals to `internal/` and add
@@ -13,6 +13,8 @@ works:
 - Tasks 23–24 verify and review it
 - Tasks 25–28 open the pull request and write the docs
 - Tasks 29–33 fix what the verifier and the reviewer found
+- Tasks 34–38 fix what the second review found, and fold the agent
+  workflow page into the kobo page
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -497,6 +499,69 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   as `brief.md` when it is not there, and commits it with the plan.
   The `kobo-plan` skill and the kobo page say where the brief ends up
 - **Verify**: `go test ./internal/factory/... -run Approve`
+
+### 34. Ctrl-C stops the evals of a run
+- **Status**: Pending
+- **Goal**: The eval stage of `kobo run` stops with the run, and a
+  killed run's eval VMs are removed by the next one
+- **Boundary**: `cmd/kobo/eval.go`, `cmd/kobo/run.go` and their tests
+- **Key files**: `internal/evals/runner.go`, `internal/evals/judge.go`,
+  `internal/sandbox/microsandbox.go` (`NewNamedMsb`)
+- **Depends**: 31
+- **Done when**: The agent and judge VMs of an eval that `kobo run`
+  starts get the run's context and its VM name prefix. A cancel ends
+  them, and the eval writes no report
+- **Verify**: `go test ./cmd/kobo/...`
+
+### 35. `openkata.yaml` refuses numbers that break a run
+- **Status**: Pending
+- **Goal**: A zero or negative number in the settings is an error,
+  not a hang, a panic or an eval that always passes
+- **Boundary**: `internal/settings/settings.go` and its test
+- **Key files**: `internal/evals/runner.go` (`Run`)
+- **Depends**: None
+- **Done when**: `settings.Load` refuses a concurrency, try count,
+  round count, timeout, CPU count or evals concurrency below 1. It
+  also refuses a threshold outside 1–100, naming the key. The
+  comment on `factory.concurrency` says it limits builder tasks
+- **Verify**: `go test ./internal/settings/...`
+
+### 36. `eval-start.sh` passes a model
+- **Status**: Pending
+- **Goal**: The `openkata-eval-runner` script runs an eval again
+- **Boundary**: `.agents/skills/openkata-eval-runner/`
+- **Key files**: `mk/dev.mk` (`eval-local`)
+- **Depends**: None
+- **Done when**: The script takes the model as its second argument,
+  passes it to `make eval-local`, and its usage says so
+- **Verify**: `bash .agents/skills/openkata-eval-runner/scripts/eval-start.sh`
+  without a model prints the usage
+
+### 37. `make ci` runs after the eval reports
+- **Status**: Pending
+- **Goal**: `make ci` checks the eval reports the round just wrote
+- **Boundary**: `internal/factory/verify.go` and its test
+- **Key files**: `specs/0038-kobo/validation-report.md`
+- **Depends**: 31
+- **Done when**: A round runs the stale evals and commits their
+  reports first. Then it runs `make ci`, on a bundle that holds them
+- **Verify**: `go test ./internal/factory/... -run Verify`
+
+### 38. Fold the agent workflow page into the kobo page
+- **Status**: Pending
+- **Goal**: One page explains how agents build a feature
+- **Boundary**: `web/docs/architecture/agent-workflow.md` and
+  `web/docs/architecture/agent-workflow/` (removed),
+  `web/docs/architecture/kobo.md`, `web/docs/architecture/index.md`,
+  `web/docs/contributing/conventions.md`, `cmd/openkata-web/` (a
+  redirect and tests), `specs/0039-goldfish-spec-review/spec.md`
+- **Key files**: `cmd/openkata-web/docs_handler.go`
+- **Depends**: 26
+- **Done when**: The kobo page lists the skills and rules of the
+  `spec-planner` and `spec-validator` profiles. The diagram example in
+  the conventions uses a kobo diagram. The old URL redirects to the
+  kobo page, and nothing links to the removed page
+- **Verify**: `go test ./cmd/openkata-web/...`
 
 ## Progress Log
 
