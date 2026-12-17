@@ -58,8 +58,11 @@ Found on 2026-12-17:
   - **toolchain**: Go and templ, in every file that pins them
   - **actions**: the GitHub Actions
   - **modules**: the other Go modules
-- A Node major version is not updated by Renovate. The user moves to
-  a new major by hand
+- A major version, such as Node 22 to 24, gets no monthly pull
+  request. Renovate lists it in its Dependency Dashboard: one issue it
+  keeps current, with a box to tick that opens the major's pull
+  request. Node 22 is supported until April 2027, so the dashboard is
+  the reminder to move on
 - Renovate never merges. The user merges, as with every pull request
 
 ### Fitting the repository's checks
@@ -81,6 +84,11 @@ Found on 2026-12-17:
   move to the templ version of `go.mod`. `release-site.md` also stops
   saying that CI does not compare the generated `_templ.go` files: the
   templates check of `make ci` does
+- The example output on `web/docs/contributing/checks.md` names templ
+  v0.3.1020. It changes to "the templ version `go.mod` names", so the
+  page holds no version to update
+- The plan confirms Renovate's setting names, and whether its Go
+  module updates also change the `go` line of `go.mod`
 
 ## Out of Scope
 
