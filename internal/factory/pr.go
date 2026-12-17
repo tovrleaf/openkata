@@ -52,6 +52,10 @@ type PullRequest struct {
 	// check returns its output and an error.
 	CheckText func(dir, file string) (string, error)
 	GitHub    Publisher
+	// Committed, when set, gets the new HEAD after the fragment is
+	// committed and before the push. kobo run records it as verified,
+	// since the fragment changes nothing that was checked.
+	Committed func(head string) error
 	Tries     int
 	State     string // the run state folder
 	Out       io.Writer
@@ -230,6 +234,16 @@ func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, 
 			return "", "", "", fmt.Errorf("HEAD moved while the PR writer ran")
 		}
 		p.printf("Committed the changelog fragment.\n")
+		if p.Committed != nil {
+			head, err := g.Run("rev-parse", "HEAD")
+			if err == nil {
+				err = p.Committed(head)
+			}
+			if err != nil {
+				record("stopped")
+				return "", "", "", err
+			}
+		}
 	}
 	record("written")
 	return title, body, "", nil

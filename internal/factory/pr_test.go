@@ -332,3 +332,24 @@ func TestFragmentPath(t *testing.T) {
 		}
 	}
 }
+
+// The fragment commit is reported before the push, so a run that
+// fails to push resumes at the pull request.
+func TestPRReportsFragmentCommit(t *testing.T) {
+	dir := prRepo(t)
+	vm := &fakePRVM{tries: []map[string]sandbox.File{out(map[string]string{
+		outDir + "pr.md":        goodPR,
+		outDir + "commit-msg":   "docs(changes): add the fragment of the demo\n\nIt notes the greeter.",
+		".changes/0007-demo.md": "### Added\n- Greets by name\n",
+	})}}
+	gh := &fakeGitHub{dir: dir, pushErr: errors.New("rejected")}
+	p := pullRequest(t, dir, vm, gh)
+	var got []string
+	p.Committed = func(head string) error { got = append(got, head); return nil }
+	if _, err := p.Open(context.Background()); err == nil {
+		t.Fatal("Open() = nil after a failed push")
+	}
+	if head := git(t, dir, "rev-parse", "HEAD"); len(got) != 1 || got[0] != head {
+		t.Errorf("Committed got %q, want [%s]", got, head)
+	}
+}

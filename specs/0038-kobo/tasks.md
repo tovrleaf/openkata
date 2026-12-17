@@ -443,7 +443,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run 'Cancel|Rounds'`
 
 ### 30. The fragment commit keeps the run verified
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A failed push or `gh pr create` after the PR writer
   commits the changelog fragment resumes at the pull request
 - **Boundary**: `internal/factory/pr.go` and its test,
@@ -707,3 +707,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   stopped and logged as stopped. The scheduler starts no attempt after
   a cancel, and a round whose checks end in an error no longer counts.
   Each new test failed before the fix
+
+- 2026-12-17, task 30: the PR writer's `Committed` hook gets the new
+  HEAD after the fragment commit and before the push. `kobo run`
+  saves it as the verified commit, so a failed push resumes at the
+  pull request. The test fails without the hook's call

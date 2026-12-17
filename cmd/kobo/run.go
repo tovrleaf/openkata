@@ -237,6 +237,10 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fail(err)
 	}
+	pr.Committed = func(head string) error {
+		run.Verified = head
+		return run.Save(state)
+	}
 	if _, err := pr.Open(ctx); err != nil {
 		return limited(err)
 	}
