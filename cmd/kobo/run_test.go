@@ -44,9 +44,9 @@ func TestUnknownHarnessListsKnown(t *testing.T) {
 		[]byte("factory:\n  roles:\n    builder: { harness: nope, model: m }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := loadSettings(root)
+	_, _, err := settings.Load(root, sandbox.Names())
 	if err == nil || !strings.Contains(err.Error(), `"nope"`) || !strings.Contains(err.Error(), "known harnesses are: claude-code") {
-		t.Errorf("loadSettings() = %v", err)
+		t.Errorf("settings.Load() = %v", err)
 	}
 }
 

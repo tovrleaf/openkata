@@ -40,7 +40,7 @@ func runSnapshots(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	s, _, err := loadSettings(settingsRoot(cwd))
+	s, _, err := settings.Load(settingsRoot(cwd), sandbox.Names())
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1

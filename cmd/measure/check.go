@@ -32,7 +32,7 @@ import (
 // current. check calls no model and needs no credentials.
 func check(root, base string, out io.Writer) error {
 	// No harness runs here, so any harness name is accepted.
-	s, _, err := settings.Load(root, func(string) bool { return true })
+	s, _, err := settings.Load(root, nil)
 	if err != nil {
 		return err
 	}

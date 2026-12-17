@@ -105,7 +105,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := factory.CheckApproved(factory.Git{Dir: root}, spec); err != nil {
 		return err
 	}
-	s, warnings, err := loadSettings(root)
+	s, warnings, err := settings.Load(root, sandbox.Names())
 	for _, w := range warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}

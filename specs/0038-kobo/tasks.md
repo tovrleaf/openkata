@@ -922,6 +922,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `bindContext` are gone. `kobo eval` by hand stops its VMs on Ctrl-C
 - **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
 
+### 65. Settings list the known harnesses themselves
+- **Status**: Done
+- **Goal**: One call loads the settings and names a bad harness
+- **Boundary**: `internal/settings/settings.go` and its test,
+  `cmd/kobo/` and `cmd/measure/check.go`
+- **Key files**: `internal/sandbox/harness.go`
+- **Depends**: 62
+- **Done when**: `settings.Load` takes the known harness names, or nil
+  for any, and its error lists them. `knownHarness`,
+  `ErrUnknownHarness` and `loadSettings` are gone
+- **Verify**: `go test ./internal/settings/... ./cmd/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1316,3 +1328,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   the context. `cmd/kobo` wrapped the sandbox to put the run's context
   in. By hand, `kobo eval` had no context to cancel. The new tests
   cancel first and see one job end with the cancel
+
+- 2026-12-18, task 65: `settings.Load` takes the list of harness names
+  and puts it in its error. A function, an exported error and a wrapper
+  in `cmd/kobo` did that before. `cmd/measure` passes nil, since it
+  runs no harness

@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/tovrleaf/openkata/internal/factory"
+	"github.com/tovrleaf/openkata/internal/sandbox"
+	"github.com/tovrleaf/openkata/internal/settings"
 )
 
 // herdr reports whether kobo runs inside the Herdr app with herdr-app
@@ -40,7 +42,7 @@ func runNew(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	s, warnings, err := loadSettings(settingsRoot(cwd))
+	s, warnings, err := settings.Load(settingsRoot(cwd), sandbox.Names())
 	for _, w := range warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}

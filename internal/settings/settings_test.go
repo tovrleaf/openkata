@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func known(name string) bool { return name == "claude-code" }
+var known = []string{"claude-code"}
 
 func write(t *testing.T, files map[string]string) string {
 	t.Helper()

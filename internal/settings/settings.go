@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -145,14 +146,11 @@ var oldEnv = map[string]string{
 // oldFile is the old eval runner's settings file.
 const oldFile = ".openkata-eval.yaml"
 
-// ErrUnknownHarness is wrapped when the settings name a harness that
-// known does not accept.
-var ErrUnknownHarness = errors.New("unknown harness")
-
 // Load reads openkata.yaml from root over the defaults. A missing file
-// gives the defaults. It checks every harness name with known, and
-// returns warnings for old settings that are no longer read.
-func Load(root string, known func(string) bool) (Settings, []string, error) {
+// gives the defaults. Every harness it names must be one of known, unless
+// known is nil. It returns warnings for old settings that are no longer
+// read.
+func Load(root string, known []string) (Settings, []string, error) {
 	s := Defaults()
 	var warnings []string
 
@@ -189,8 +187,9 @@ func Load(root string, known func(string) bool) (Settings, []string, error) {
 	}
 
 	for _, h := range s.harnesses() {
-		if !known(h.name) {
-			return s, warnings, fmt.Errorf("%s: %s names the %w %q", File, h.key, ErrUnknownHarness, h.name)
+		if known != nil && !slices.Contains(known, h.name) {
+			return s, warnings, fmt.Errorf("%s: %s names the unknown harness %q. The known harnesses are: %s",
+				File, h.key, h.name, strings.Join(known, ", "))
 		}
 	}
 	if err := s.checkNumbers(); err != nil {

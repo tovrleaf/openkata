@@ -68,17 +68,6 @@ func settingsRoot(dir string) string {
 	}
 }
 
-func knownHarness(name string) bool { return slices.Contains(sandbox.Names(), name) }
-
-// loadSettings reads openkata.yaml from root. An unknown harness's
-// error lists the known ones.
-func loadSettings(root string) (settings.Settings, []string, error) {
-	s, warnings, err := settings.Load(root, knownHarness)
-	if errors.Is(err, settings.ErrUnknownHarness) {
-		err = fmt.Errorf("%w. The known harnesses are: %s", err, strings.Join(sandbox.Names(), ", "))
-	}
-	return s, warnings, err
-}
 
 // runEval runs kobo eval with args. Ctrl-C ends its VMs.
 func runEval(args []string, stdout, stderr io.Writer) int {
@@ -160,7 +149,7 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	s, warnings, err := loadSettings(settingsRoot(cwd))
+	s, warnings, err := settings.Load(settingsRoot(cwd), sandbox.Names())
 	for _, w := range warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", w)
 	}
