@@ -54,7 +54,7 @@
 
   <rect class="box" x="90" y="404" width="200" height="52" rx="3"/>
   <text class="strong" x="190" y="426">Verify</text>
-  <text class="note" x="190" y="444">make ci, evals, kumite, review</text>
+  <text class="note" x="190" y="444">evals, make ci, kumite, review</text>
 
   <rect class="box" x="90" y="486" width="200" height="52" rx="3"/>
   <text class="strong" x="190" y="508">Pull request</text>

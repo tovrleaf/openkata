@@ -538,7 +538,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   without a model prints the usage
 
 ### 37. `make ci` runs after the eval reports
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `make ci` checks the eval reports the round just wrote
 - **Boundary**: `internal/factory/verify.go` and its test
 - **Key files**: `specs/0038-kobo/validation-report.md`
@@ -809,3 +809,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 36: `eval-start.sh` takes the model as its second
   argument and passes it to `make eval-local`. Without one it prints
   the usage, and `make -n` shows the model reaching `kobo eval`
+
+- 2026-12-17, task 37: a round runs the stale evals and commits their
+  reports, then runs `make ci` on a bundle that holds them. The test
+  reads the branch head in the bundle, and it failed before the fix.
+  The kobo page and its path diagram give the new order

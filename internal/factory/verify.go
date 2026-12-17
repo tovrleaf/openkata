@@ -70,7 +70,7 @@ func (v *Verifier) log(j Job) {
 	}
 }
 
-// Verify runs round: make ci and the stale evals first, then the
+// Verify runs round: the stale evals first, then make ci, then the
 // verifier and the reviewer side by side. It commits the eval reports,
 // then the verifier's and reviewer's reports with a fix task for each
 // failed source. It returns the failed sources; none means the round
@@ -82,24 +82,16 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 		return nil, fmt.Errorf("finding the merge base with main: %w", err)
 	}
 
-	// make ci and the evals, side by side.
+	// The evals first, then make ci on a bundle that holds their
+	// reports, since make ci checks that they are current.
 	var failures []Failure
-	var ciSummary string
-	var ciErr error
-	var ciFail *Failure
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		ciSummary, ciFail, ciErr = v.ci(ctx, round)
-	}()
-	evalFailures, evalErr := v.evals(ctx, g, base, round)
-	wg.Wait()
-	if ciErr != nil {
-		return nil, ciErr
+	evalFailures, err := v.evals(ctx, g, base, round)
+	if err != nil {
+		return nil, err
 	}
-	if evalErr != nil {
-		return nil, evalErr
+	ciSummary, ciFail, err := v.ci(ctx, round)
+	if err != nil {
+		return nil, err
 	}
 	if ciFail != nil {
 		failures = append(failures, *ciFail)
@@ -127,6 +119,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	}
 	results := map[string]*outcome{}
 	var mu sync.Mutex
+	var wg sync.WaitGroup
 	run := func(name string, job sandbox.Job, reportName string) {
 		defer wg.Done()
 		data, err := v.agent(ctx, name, job, reportName)

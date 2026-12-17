@@ -52,10 +52,10 @@ tasks. You merge.](kobo/path.svg)
    uchi-deshi builds it with `kobo-build`. A task starts when the tasks
    it depends on are done and its files are not being changed by a
    running task. The host checks and commits each task's work.
-5. **Verify.** When every task is done, `make ci` runs in a VM, and
-   the evals of changed skills run beside it when their reports are
-   stale. Then kumite and the review run side by side, each in its own
-   VM. Each source that fails adds a fix task to `tasks.md`, and the
+5. **Verify.** When every task is done, the evals of changed skills
+   run when their reports are stale. Then `make ci` runs in a VM and
+   checks those reports. Then kumite and the review run side by side,
+   each in its own VM. Each source that fails adds a fix task to `tasks.md`, and the
    build runs again. A keiko gets at most 3 rounds.
 6. **Pull request.** A PR writer VM writes the description with
    `kobo-pr`. It lists the reviewer's suggestions under "Review notes",

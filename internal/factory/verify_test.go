@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -315,5 +316,35 @@ func TestRoundsErrorDoesNotCount(t *testing.T) {
 	saved, _ := LoadRun(state)
 	if run.Round != 1 || saved == nil || saved.Round != 1 {
 		t.Errorf("round %d, saved %+v, want 1", run.Round, saved)
+	}
+}
+
+// bundleVM records the branch head in make ci's bundle.
+type bundleVM struct {
+	*fakeVerifyVM
+	head string
+}
+
+func (b *bundleVM) Run(ctx context.Context, job sandbox.Job) (sandbox.Result, error) {
+	if job.Bundle != "" {
+		out, err := exec.Command("git", "bundle", "list-heads", job.Bundle, "refs/heads/feature/0007-demo").Output()
+		if err == nil {
+			b.head = strings.Fields(string(out) + " ")[0]
+		}
+	}
+	return b.fakeVerifyVM.Run(ctx, job)
+}
+
+// make ci checks the eval reports the round committed.
+func TestVerifyRunsCIAfterEvals(t *testing.T) {
+	dir := verifyRepo(t)
+	vm := &bundleVM{fakeVerifyVM: &fakeVerifyVM{verifier: passReport, reviewer: cleanReview}}
+	v, _ := verifier(t, dir, vm)
+	if _, err := v.Verify(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	evalCommit := git(t, dir, "log", "-1", "--format=%H", "--grep", "eval report")
+	if evalCommit == "" || vm.head != evalCommit {
+		t.Errorf("make ci checked %q, want the eval report commit %q", vm.head, evalCommit)
 	}
 }
