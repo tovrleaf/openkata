@@ -97,7 +97,9 @@ open_space() {
   name="${dir#"${root}/.worktrees/"}"
 
   for f in "${LINKS[@]}"; do
-    if [[ -e "${root}/${f}" ]]; then
+    # A second open finds the links there. ln -s onto a link to a folder
+    # would make a link inside that folder.
+    if [[ -e "${root}/${f}" && ! -e "${dir}/${f}" && ! -L "${dir}/${f}" ]]; then
       mkdir -p "$(dirname "${dir}/${f}")"
       ln -s "${root}/${f}" "${dir}/${f}"
     fi

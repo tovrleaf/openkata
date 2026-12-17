@@ -356,3 +356,36 @@ func TestCIFailedCommandFailsCheck(t *testing.T) {
 		}
 	}
 }
+
+// Opening a worktree twice, as after Herdr failed, keeps the links as
+// they are, and adds none inside the main checkout's .local.
+func TestWorktreeOpenTwice(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir()) // git names /private/var on macOS
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+	os.WriteFile(filepath.Join(root, "TODO.md"), []byte("todo\n"), 0o644)
+	os.MkdirAll(filepath.Join(root, ".local"), 0o755)
+	wt := filepath.Join(root, ".worktrees", "x")
+	git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+	brief := filepath.Join(t.TempDir(), "brief.md")
+	os.WriteFile(brief, []byte("Plan it.\n"), 0o644)
+
+	for i := 1; i <= 2; i++ {
+		// The fake herdr-app fails, so open stops after the links.
+		out, _ := runIsolated(t, root, "worktree.sh", "open", wt, brief)
+		if strings.Contains(out, "File exists") {
+			t.Errorf("open %d: %s", i, out)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, ".local", ".local")); err == nil {
+		t.Error("a link was made inside the main checkout's .local")
+	}
+	for _, f := range []string{"TODO.md", ".local"} {
+		if target, err := os.Readlink(filepath.Join(wt, f)); err != nil || target != filepath.Join(root, f) {
+			t.Errorf("%s links to %q (%v)", f, target, err)
+		}
+	}
+}

@@ -814,6 +814,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   current
 - **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
 
+### 57. A second `worktree.sh open` works, and `eval-start.sh` goes
+- **Status**: Done
+- **Goal**: Opening a worktree again after Herdr failed works, and no
+  script stays that nothing runs
+- **Boundary**: `scripts/worktree.sh`, `scripts/scripts_test.go`,
+  `.agents/skills/openkata-eval-runner/scripts/eval-start.sh` (removed)
+  and `.agents/skills/openkata-eval-runner/CHANGELOG.md`
+- **Key files**: `cmd/kobo/new.go`
+- **Depends**: 40
+- **Done when**: `open` skips a link that is there already. The
+  eval runner's `eval-start.sh` is removed, and its changelog says so
+- **Verify**: `go test ./scripts/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1163,3 +1176,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   scenario finished. By hand, a scenario that hit the usage limit
   scored 0, and its report still counted as current for `--if-stale`,
   `make ci` and the site
+
+- 2026-12-17, task 57: `worktree.sh open` skips the links a first open
+  made. A second open failed on `ln`, or made a link inside the main
+  checkout's `.local`. The new test failed on the old script.
+  `eval-start.sh` is removed, since the skill runs `make eval-local`
