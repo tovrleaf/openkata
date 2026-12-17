@@ -34,6 +34,9 @@ type Run struct {
 	Started time.Time      `json:"started"`
 	// Stopped says why a failed run stopped.
 	Stopped string `json:"stopped,omitempty"`
+	// Verified is the commit that passed verification. A run that
+	// resumes on it goes straight to the pull request.
+	Verified string `json:"verified,omitempty"`
 }
 
 // Job is one VM job, a line of jobs.jsonl.
@@ -109,7 +112,7 @@ func Start(state string, now time.Time) (*Run, error) {
 	}
 	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid(), Started: now}
 	if old != nil {
-		r.Round = old.Round
+		r.Round, r.Verified = old.Round, old.Verified
 		for id, n := range old.Tries {
 			r.Tries[id] = n
 		}

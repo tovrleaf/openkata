@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -24,13 +26,38 @@ const maxWait = 6 * time.Hour
 // runRun runs kobo run: it builds the approved plan of the work item
 // in the current worktree.
 func runRun(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 0 {
-		fmt.Fprintln(stderr, "Usage: kobo run\n\n"+
+	fs := flag.NewFlagSet("run", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var o runFlags
+	fs.IntVar(&o.concurrency, "concurrency", 0, "tasks that build at once (default: factory.concurrency)")
+	fs.IntVar(&o.taskTries, "task-tries", 0, "tries each task gets (default: factory.task_tries)")
+	fs.IntVar(&o.rounds, "verification-rounds", 0, "verification rounds the work item gets (default: factory.verification_rounds)")
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: kobo run [flags]\n\n"+
 			"Builds the approved plan of the work item in this worktree: each\n"+
 			"task in a fresh VM, applied and committed here. Then it verifies\n"+
 			"the work: make ci, stale evals, the verifier and the reviewer.\n"+
 			"Each source that fails adds a fix task, and the build runs again.\n"+
-			"Run it again to resume a stopped run.")
+			"Once a round passes, a PR writer VM writes the description, and\n"+
+			"kobo pushes the branch and opens the pull request. It never merges.\n"+
+			"Run it again to resume a stopped run. A flag overrides\n"+
+			"openkata.yaml for this run.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		if err == nil {
+			fs.Usage()
+		}
+		return 2
+	}
+	bad := ""
+	fs.Visit(func(f *flag.Flag) {
+		if n, _ := strconv.Atoi(f.Value.String()); n < 1 && bad == "" {
+			bad = f.Name
+		}
+	})
+	if bad != "" {
+		fmt.Fprintf(stderr, "error: --%s must be 1 or more\n", bad)
 		return 2
 	}
 	cwd, err := os.Getwd()
@@ -38,14 +65,30 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	if err := build(cwd, stdout, stderr); err != nil {
+	if err := build(cwd, o, stdout, stderr); err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
 	return 0
 }
 
-func build(dir string, stdout, stderr io.Writer) error {
+// runFlags are kobo run's flags. Zero keeps the setting.
+type runFlags struct{ concurrency, taskTries, rounds int }
+
+// apply sets the flags that were given over the settings.
+func (o runFlags) apply(f *settings.Factory) {
+	if o.concurrency > 0 {
+		f.Concurrency = o.concurrency
+	}
+	if o.taskTries > 0 {
+		f.TaskTries = o.taskTries
+	}
+	if o.rounds > 0 {
+		f.VerificationRounds = o.rounds
+	}
+}
+
+func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	spec, err := factory.FindSpec(dir)
 	if err != nil {
 		return err
@@ -64,6 +107,7 @@ func build(dir string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	o.apply(&s.Factory)
 	role := s.Factory.Roles.Builder
 	h, err := sandbox.Lookup(role.Harness)
 	if err != nil {
@@ -161,16 +205,73 @@ func build(dir string, stdout, stderr io.Writer) error {
 			spec.Dir, len(sched.Plan.Tasks), s.Factory.Concurrency, h.Name(), role.Model)
 		return sched.Schedule(ctx)
 	}
-	err = factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
-	run.Running = nil
-	if err != nil {
+	limited := func(err error) error {
 		if errors.Is(err, factory.ErrLimit) {
 			err = fmt.Errorf("%w. Run kobo run again once it resets", err)
 		}
 		return fail(err)
 	}
-	fmt.Fprintf(stdout, "%s is built and verified, in round %d.\n", spec.Dir, run.Round)
-	return nil
+	head, err := factory.Git{Dir: root}.Run("rev-parse", "HEAD")
+	if err != nil {
+		return fail(err)
+	}
+	if run.Verified != "" && run.Verified == head {
+		fmt.Fprintf(stdout, "%s passed verification at this commit, so the pull request is next.\n", spec.Dir)
+	} else {
+		err = factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
+		run.Running = nil
+		if err != nil {
+			return limited(err)
+		}
+		fmt.Fprintf(stdout, "%s is built and verified, in round %d.\n", spec.Dir, run.Round)
+		if run.Verified, err = (factory.Git{Dir: root}).Run("rev-parse", "HEAD"); err != nil {
+			return fail(err)
+		}
+	}
+	run.Stage = factory.StageVerified
+	if err := run.Save(state); err != nil {
+		return err
+	}
+
+	pr, err := newPullRequest(ctx, s, root, spec.Dir, state, prefix, tc, snaps, stdout)
+	if err != nil {
+		return fail(err)
+	}
+	if _, err := pr.Open(ctx); err != nil {
+		return limited(err)
+	}
+	run.Stage = factory.StageDone
+	return run.Save(state)
+}
+
+// newPullRequest sets up the PR writer, with the toolchain so that it
+// can check a changelog fragment.
+func newPullRequest(ctx context.Context, s settings.Settings, root, specDir, state, prefix string,
+	tc sandbox.Toolchain, snaps *sandbox.Snapshots, stdout io.Writer) (*factory.PullRequest, error) {
+	role := s.Factory.Roles.PRWriter
+	h, err := sandbox.Lookup(role.Harness)
+	if err != nil {
+		return nil, err
+	}
+	snap, err := snaps.Ensure(ctx, h, tc)
+	if err != nil {
+		return nil, fmt.Errorf("snapshot: %w", err)
+	}
+	secrets, err := h.Secrets()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", h.Name(), err)
+	}
+	tasksFile := filepath.Join(specDir, "tasks.md")
+	return &factory.PullRequest{
+		Dir: root, SpecDir: specDir, Harness: h, Model: role.Model, Snapshot: snap,
+		Sandbox: sandbox.NewNamedMsb(time.Duration(s.Factory.JobTimeout), prefix), Secrets: secrets,
+		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs,
+		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
+			Trailer: "Assisted-by: " + agentName(h.Name()) + ":" + role.Model},
+		CheckText: factory.ClearWriting,
+		GitHub:    factory.GHPublisher{GH: factory.GH{Dir: root}, Out: stdout},
+		Tries:     s.Factory.TaskTries, State: state, Out: stdout,
+	}, nil
 }
 
 // newVerifier sets up the verification of the work item. The verifier

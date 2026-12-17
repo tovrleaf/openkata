@@ -175,7 +175,7 @@ type Applier struct {
 
 // Work is what a builder's VM returned for one task.
 type Work struct {
-	Task    *Task
+	Task    *Task  // nil for work that is not a task, such as a changelog fragment
 	Base    string // the commit whose files the VM got
 	Sent    map[string]sandbox.File
 	Got     map[string]sandbox.File
@@ -193,7 +193,8 @@ var ErrHandEdit = errors.New("the worktree has uncommitted changes in files the 
 //  2. Build a tree from Base and the changes in a temporary index.
 //  3. If HEAD moved past Base, merge with git merge-tree. A conflict
 //     sends the task back to run on the new HEAD.
-//  4. Set the task Done and add a progress line to the plan.
+//  4. Set the task Done and add a progress line to the plan, when
+//     the work is a task.
 //  5. Move the worktree to the tree with git read-tree -m -u, which
 //     refuses to overwrite a change made by hand.
 //  6. Check the message and the changed text. On a failure, move the
@@ -203,6 +204,10 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	g := Git{a.Dir}
+	label := "kobo: pull request"
+	if w.Task != nil {
+		label = "kobo: task " + w.Task.ID
+	}
 
 	got, err := dropIgnored(g, w.Sent, w.Got)
 	if err != nil {
@@ -242,7 +247,7 @@ func (a *Applier) Apply(w Work) AttemptResult {
 		return stopped(err)
 	}
 	if head != w.Base {
-		side, err := g.Run("commit-tree", tree, "-p", w.Base, "-m", "kobo: task "+w.Task.ID)
+		side, err := g.Run("commit-tree", tree, "-p", w.Base, "-m", label)
 		if err != nil {
 			return stopped(err)
 		}
@@ -264,9 +269,11 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	if a.Trailer != "" && !strings.Contains(msg, "\nAssisted-by:") {
 		msg += "\n\n" + a.Trailer
 	}
-	tree, err = a.markDone(g, filepath.Join(tmp, "index2"), tree, w.Task, strings.SplitN(msg, "\n", 2)[0])
-	if err != nil {
-		return stopped(err)
+	if w.Task != nil {
+		tree, err = a.markDone(g, filepath.Join(tmp, "index2"), tree, w.Task, strings.SplitN(msg, "\n", 2)[0])
+		if err != nil {
+			return stopped(err)
+		}
 	}
 
 	// Fresh file stats, so an untouched file is not taken for an edit.
@@ -290,7 +297,7 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	if err != nil {
 		return a.undo(g, tree, head, err)
 	}
-	if _, err := g.Run("update-ref", "-m", "kobo: task "+w.Task.ID, "HEAD", commit, head); err != nil {
+	if _, err := g.Run("update-ref", "-m", label, "HEAD", commit, head); err != nil {
 		return a.undo(g, tree, head, err)
 	}
 	return AttemptResult{Outcome: Committed}

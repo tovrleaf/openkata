@@ -370,7 +370,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Verify`
 
 ### 25. `kobo run` opens the pull request
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A verified work item ends as a pull request
 - **Boundary**: `internal/factory/pr.go` (new) and its test,
   `.agents/skills/kobo-pr/` (new), `cmd/kobo/run.go`
@@ -604,3 +604,11 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `*`, and the `make ci` one holds the failed checks' output.
   `Rounds` stops after the last round. The writing check now leaves
   out the agents' reports, so a report cannot fail the next round
+
+- 2026-12-17, task 25: `internal/factory/pr.go` runs the PR writer
+  with the new `kobo-pr` skill. The host checks the title, the body and
+  any fragment, commits the fragment, pushes with `make push YES=1` and
+  opens the pull request with `gh`. An open pull request is left alone.
+  The tests use a fake VM and a fake GitHub. `kobo run` takes the flags
+  the spec names. Beyond the boundary, `Apply` commits work with no
+  task, and `run.json` keeps the verified commit

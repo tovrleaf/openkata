@@ -41,6 +41,7 @@ func TestStartRun(t *testing.T) {
 	r.PID = os.Getppid()
 	r.Tries["3"] = 2
 	r.Round = 1
+	r.Verified = "abc123"
 	if err := r.Save(state); err != nil {
 		t.Fatal(err)
 	}
@@ -55,8 +56,8 @@ func TestStartRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r2.Tries["3"] != 2 || r2.Round != 1 || r2.PID != os.Getpid() {
-		t.Errorf("Start() after a stopped run = %+v, want its tries and round", r2)
+	if r2.Tries["3"] != 2 || r2.Round != 1 || r2.Verified != "abc123" || r2.PID != os.Getpid() {
+		t.Errorf("Start() after a stopped run = %+v, want its tries, round and verified commit", r2)
 	}
 	back, _ := LoadRun(state)
 	if back.PID != os.Getpid() {
