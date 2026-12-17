@@ -115,7 +115,8 @@ every task needs these fields:
 Show the user the plan: the spec, the design and the tasks, with the
 risk test results. When the user approves it, and only then, run
 `kobo approve`. It checks the plan, sets the spec's status to
-`Implementing` and commits the spec folder.
+`Implementing` and commits the spec folder. It also copies the brief
+into the folder as `brief.md`, so the branch holds it.
 
 If `kobo approve` refuses the plan, fix what it lists, and ask the user
 again when the fix changes the plan.

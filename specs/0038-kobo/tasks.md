@@ -485,7 +485,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
 
 ### 33. The brief goes on the branch
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The work item's branch holds its brief, as the spec says
 - **Boundary**: `internal/factory/approve.go` and its test,
   `.agents/skills/kobo-plan/SKILL.md`,
@@ -724,3 +724,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   and judge VM job. Each line holds its scenario, time, tokens and
   result. `kobo run` adds them to the run log as `<skill>/<scenario>`,
   one line at a time. The judge's plain output holds no tokens
+
+- 2026-12-17, task 33: `kobo approve` copies the brief from the
+  worktree's state folder into the spec folder as `brief.md`. It
+  commits the brief with the plan, unless the folder holds one already.
+  The `kobo-plan` skill and the kobo page say so. The test failed
+  before the fix

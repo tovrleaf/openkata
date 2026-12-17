@@ -158,3 +158,24 @@ func TestCheckRisksOnSpec0038(t *testing.T) {
 		t.Errorf("checkRisks() = %q", p)
 	}
 }
+
+// The brief kobo new wrote goes on the branch with the plan.
+func TestApproveCommitsBrief(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	state, err := StateDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(state, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(state, "brief.md"), []byte("Greet people by name\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Approve(dir, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := git(t, dir, "show", "HEAD:specs/0007-demo/brief.md"); got != "Greet people by name" {
+		t.Errorf("brief.md on the branch = %q", got)
+	}
+}

@@ -121,6 +121,9 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 		return s, err
 	}
 	s.Status = "Implementing"
+	if err := copyBrief(dir, folder); err != nil {
+		return s, err
+	}
 	g := Git{root}
 	if _, err := g.Run("add", "--", s.Dir); err != nil {
 		return s, err
@@ -207,4 +210,25 @@ func riskName(item string) string {
 		words = words[:6]
 	}
 	return strings.Join(words, " ")
+}
+
+// copyBrief copies the brief kobo new wrote to the spec folder, so the
+// branch holds it. A brief there already, or none to copy, is left.
+func copyBrief(dir, folder string) error {
+	dest := filepath.Join(folder, "brief.md")
+	if _, err := os.Stat(dest); err == nil {
+		return nil
+	}
+	state, err := StateDir(dir)
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(filepath.Join(state, "brief.md"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dest, data, 0o644)
 }
