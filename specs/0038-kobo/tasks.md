@@ -18,6 +18,8 @@ works:
 - Tasks 39–43 fix what the third review found
 - Task 44 gives the kobo-only prompts and profile the `kobo-` prefix
 - Task 45 brings the site release steps in `RELEASING.md` up to date
+- Task 46 lets the PR writer find the fragment and commit rules through
+  `AGENTS.md`
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -652,6 +654,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   section links to the release page of the docs
 - **Verify**: `make ci BASE=main`
 
+### 46. The PR writer finds its rules through `AGENTS.md`
+- **Status**: Done
+- **Goal**: The `kobo-pr` skill names no file that only this
+  repository has
+- **Boundary**: Step 4 of `.agents/skills/kobo-pr/SKILL.md`
+- **Key files**: `AGENTS.md`
+- **Depends**: 25
+- **Done when**: Step 4 follows the fragment rules that `AGENTS.md`
+  links to, and the commit rules that it names. It names neither
+  `conventions.md` nor `rules/git-naming/RULE.md`
+- **Verify**: `make ci BASE=main`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -941,3 +955,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 45: the site release section of `RELEASING.md`
   said to tag each release by hand. It now says the deploy workflow
   tags it and writes its notes, and it links to the docs page
+
+- 2026-12-17, task 46: step 4 of `kobo-pr` follows the fragment rules
+  that `AGENTS.md` links to, and the commit rules that it names. The
+  skill no longer names `conventions.md` or the git-naming rule

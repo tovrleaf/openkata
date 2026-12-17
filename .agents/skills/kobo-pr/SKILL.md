@@ -38,10 +38,10 @@ change no code.
    one's file and say what the reviewer suggests
 4. Read the Releasing section of `AGENTS.md`. When it asks for a
    changelog fragment and the branch has none, write it at the path the
-   prompt gives. Follow the fragment rules in
-   `web/docs/contributing/conventions.md`. Then write its commit
-   message to `/job/out/commit-msg`, as `rules/git-naming/RULE.md`
-   says, without an `Assisted-by` line
+   prompt gives. Follow the fragment rules that `AGENTS.md` links to.
+   Then write its commit message to `/job/out/commit-msg`, as the
+   commit rules that `AGENTS.md` names say, without an `Assisted-by`
+   line
 5. Change nothing else in `/work`. The factory refuses any other change
 
 ## The description
