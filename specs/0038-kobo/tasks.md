@@ -1,7 +1,7 @@
 # Tasks: kobo, the Factory
 
 The risk tests ran before approval, and their notes are in `notes/`.
-The tasks come in eight stages, and each stage leaves something that
+The tasks come in nine stages, and each stage leaves something that
 works:
 
 - Tasks 1–9 move the sandbox and evals to `internal/` and add
@@ -15,6 +15,7 @@ works:
 - Tasks 29–33 fix what the verifier and the reviewer found
 - Tasks 34–38 fix what the second review found, and fold the agent
   workflow page into the kobo page
+- Tasks 39–43 fix what the third review found
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -562,6 +563,64 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   the conventions uses a kobo diagram. The old URL redirects to the
   kobo page, and nothing links to the removed page
 - **Verify**: `go test ./cmd/openkata-web/...`
+
+### 39. The plan check requires a known status
+- **Status**: Pending
+- **Goal**: `kobo approve` refuses a task the run cannot build
+- **Boundary**: `internal/factory/tasks.go` and its test
+- **Key files**: `internal/factory/schedule.go` (which statuses run)
+- **Depends**: None
+- **Done when**: `Plan.Check` reports a task with no Status line, and
+  one whose status is not Pending, Done, Deferred or Dropped
+- **Verify**: `go test ./internal/factory/... -run Check`
+
+### 40. Planning uses the planner's model
+- **Status**: Pending
+- **Goal**: `factory.roles.planner` sets the model of the planning
+  session
+- **Boundary**: `cmd/kobo/new.go` and its test, `scripts/worktree.sh`,
+  `scripts/scripts_test.go`
+- **Key files**: `internal/settings/settings.go`
+- **Depends**: None
+- **Done when**: `kobo new` reads `openkata.yaml` and passes the
+  planner's model to `claude` with `--model`. It does so both in the
+  command it prints and in the Herdr space, where `worktree.sh open`
+  takes the model as an optional third argument
+- **Verify**: `go test ./cmd/kobo/... ./scripts/...`
+
+### 41. A resumed run checks the round limit first
+- **Status**: Pending
+- **Goal**: A run that used its last round builds nothing more
+- **Boundary**: `internal/factory/verify.go` (`Rounds`) and its test
+- **Key files**: `cmd/kobo/run.go` (`--verification-rounds`)
+- **Depends**: 29
+- **Done when**: A resumed run whose rounds are used up stops before
+  it builds, and says how to allow more rounds
+- **Verify**: `go test ./internal/factory/... -run Rounds`
+
+### 42. A new run gives a failed task fresh tries
+- **Status**: Pending
+- **Goal**: No "try 4 of 3", and job-log errors go to the run's output
+- **Boundary**: `internal/factory/schedule.go`,
+  `internal/factory/build.go` and their tests, `cmd/kobo/run.go`
+- **Key files**: `internal/factory/state.go` (`Run.Tries`)
+- **Depends**: 29
+- **Done when**: When `kobo run` starts again after a task used all
+  its tries, that task's tries start from 0 and the run says so. Tries
+  of other tasks carry over as before. The builder writes job-log
+  errors to its `Out` writer
+- **Verify**: `go test ./internal/factory/... -run 'Schedule|Builder'`
+
+### 43. `kobo approve` finds the Draft status line
+- **Status**: Pending
+- **Goal**: The approval changes the status, or fails
+- **Boundary**: `internal/factory/approve.go` and its test
+- **Key files**: `internal/factory/workitem.go` (`FindSpec`)
+- **Depends**: 33
+- **Done when**: The status line changes to Implementing with
+  trailing spaces or CRLF line endings too. When no line changes,
+  `kobo approve` fails and commits nothing
+- **Verify**: `go test ./internal/factory/... -run Approve`
 
 ## Progress Log
 

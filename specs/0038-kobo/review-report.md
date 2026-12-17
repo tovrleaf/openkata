@@ -2,93 +2,85 @@
 
 ## Findings
 
-### Bug: kobo run cannot stop during the eval stage
+### Bug: the plan check accepts tasks that the run cannot finish
 
-- **Where**: `internal/factory/verify.go:280` (`v.Eval(ctx, …)`),
-  `cmd/kobo/run.go:278` (`evalSkill(...)`),
-  `internal/evals/runner.go:205` and `internal/evals/judge.go:205`
-  (`context.Background()`), `cmd/kobo/eval.go:250`
-  (`sandbox.NewMsb`)
-- **What**: `kobo run` catches SIGINT and SIGTERM with
-  `signal.NotifyContext`, so the process no longer exits on Ctrl-C
-  and relies on `ctx` to stop. The `Eval` hook drops that `ctx`:
-  `evalSkill` takes no context, and the eval runner and judge call
-  `Sandbox.Run(context.Background(), …)`. When a round reaches the
-  stale-eval step and the user presses Ctrl-C, or `kill` sends
-  SIGTERM, every scenario still runs its agent and judge VMs to the
-  end, and retries a throttled one. That can take up to
-  `evals.timeout` per VM, and the eval report is then committed.
-  The eval VMs also come from `sandbox.NewMsb`, not
-  `NewNamedMsb(…, prefix)`. If the process is then killed with
-  SIGKILL, the next `kobo run` does not remove them with
-  `RemoveNamed`, which it does for every other VM it starts. The
-  builder, verifier, reviewer and PR writer all stop on `ctx`, and
-  `TestBuilderCancelled` covers the builder, but no test covers
-  stopping during an eval.
-- **Fix**: Pass `ctx` through `evalSkill` into `Runner.Run`,
-  `runAgent` and the judge. In `kobo run`, give the eval sandbox the
-  run's VM name prefix. Add a test that cancels during an eval.
+- **Where**: `internal/factory/tasks.go:261` (`Plan.Check`), with
+  `internal/factory/schedule.go:93` and `internal/factory/apply.go:347`
+- **What**: `Check` asks each task for a Depends line and a Boundary,
+  but not for a Status line or a known status. Take this plan:
 
-### Regression: a zero in the evals settings hangs or breaks kobo eval
+  ```markdown
+  ### 1. Do it
+  - **Depends**: None
+  - **Boundary**: `a.go`
 
-- **Where**: `internal/settings/settings.go:135` (`Load`),
-  `cmd/kobo/eval.go:287` (`evalConfig`),
-  `internal/evals/runner.go:48`
-- **What**: The old runner's `setInt` kept the default when a
-  `.openkata-eval.yaml` value was 0. `settings.Load` now takes every
-  value as written and checks none of them. With
-  `evals: { concurrency: 0 }` in `openkata.yaml`, `Runner.Run`
-  creates an unbuffered semaphore, `make(chan struct{}, 0)`. Every
-  scenario goroutine then blocks on `sem <- struct{}{}`, and
-  `kobo eval`, or the eval step of `kobo run`, hangs. A negative
-  value panics in `make`. `evals.threshold: 0` lets every eval pass,
-  and `evals.timeout: 0s` gives `context.WithTimeout(ctx, 0)`, so
-  every VM times out at once. The factory has the same gaps:
-  `factory.job_timeout: 0s` fails every job, and
-  `verification_rounds: 0` stops after the first build without
-  verifying it.
-- **Fix**: Have `settings.Load` reject a count or duration below 1,
-  naming the key, as `kobo run` already does for its flags. Or keep
-  the default for 0, as the old runner did. Add a settings test for
-  it.
+  ### 2. Other
+  - **Status**: pending
+  - **Depends**: None
+  - **Boundary**: `b.go`
+  ```
 
-### Regression: eval-start.sh can no longer run an eval
+  `Check()` returns no problems, so `kobo approve` and `kobo run`
+  accept the plan (I ran this against a scratch copy of the package).
+  Task 1 has status `""`. The scheduler queues it and a builder VM
+  runs. Then `markDone` calls `SetStatus`, which fails with "task 1 has
+  no Status line". The attempt ends as Stopped, and the whole run stops
+  after the paid VM job. Task 2's `pending` (lowercase) is not
+  `Pending`, so `Schedule` puts it in `done`. It is never built, and the
+  tasks that depend on it start without it. Nothing reports this.
+- **Fix**: Have `Check` report any task that has no Status line or a
+  status other than Pending, Done, Deferred or Dropped. `kobo approve`
+  and `kobo run` both call `Check`, so they would both refuse such a
+  plan.
 
-- **Where**: `.agents/skills/openkata-eval-runner/scripts/eval-start.sh:8`
-- **What**: The script runs `make eval-local "skills/${name}"` with no
-  `MODEL`. Before this branch, `bin/openkata-eval` got the model from
-  `OPENKATA_EVAL_MODEL` or `.openkata-eval.yaml`. `kobo eval` now
-  ignores both and only warns about them. `evalConfig` also does not
-  read `evals.model`. So the script always stops with "error: no
-  model: pass --model". The branch updated the skill's `SKILL.md`
-  to pass `MODEL=<model>`, but not this script.
-- **Fix**: Have the script take the model as an argument and pass
-  `MODEL=…`, or default it to `evals.model`, or remove the script if
-  nothing uses it.
+### Bug: `factory.roles.planner` has no effect
+
+- **Where**: `internal/settings/settings.go:44`, `openkata.yaml:12`,
+  `web/docs/architecture/kobo.md:106`, `cmd/kobo/new.go:67`
+- **What**: The settings, the committed `openkata.yaml` and the Kōbō
+  page all list a planner role with a harness and a model. No code
+  reads `Roles.Planner` except to check that its harness name is
+  known. `kobo new` prints `claude "$(cat <brief>)"`, and
+  `scripts/worktree.sh open` runs `claude <brief>`. Neither passes a
+  model. Set `planner.model` to `claude-sonnet-5-5` and the planning
+  session still starts on the user's default model.
+- **Fix**: Pass the planner's model to the session that `kobo new`
+  prints and that `worktree.sh open` starts, for example with
+  `--model`. If the setting is not meant to do anything, remove it from
+  the settings, `openkata.yaml` and the docs.
 
 ## Suggestions
 
-- `internal/factory/schedule.go`: a task that used up its tries gets
-  one more try each time the run resumes, and the log prints "try 4
-  of 3". Say that this is intended, or reset the tries on resume and
-  print it.
-- `internal/factory/state.go`: `Run.Alive` checks only that the PID
-  exists. After a reboot, a reused PID makes `kobo run` refuse with
-  "a run is in progress" and makes `kobo status` show the item as
-  building. Recording the process start time, or a lock file, would
-  avoid this.
-- `internal/factory/approve.go`: `strings.Replace(spec, "status:
-  Draft\n", …)` does nothing when the status line has trailing spaces
-  or CRLF, which `FindSpec` accepts because it trims. `Approve` then
-  commits and reports Implementing while the file still says Draft,
-  and `kobo run` refuses. Check that the replace changed the file.
-- `internal/factory/build.go`: `Attempt` reports job-log errors with
-  `fmt.Printf` to the process stdout, while the other roles write to
-  their `Out`. Give `Builder` an `Out` writer too.
-- `internal/factory/verify.go`: `fixTask` puts the `make ci` output
-  in a fenced `text` block. Output that holds a ``` line ends the
-  fence early in the rendered `tasks.md`. Use a longer fence.
+- `internal/factory/verify.go` (`Rounds`): a resumed run that already
+  used its last round builds the pending fix tasks, commits them, and
+  only then stops with "verification failed N rounds". The test treats
+  this as intended. Still, check the round limit before you build, or
+  name `--verification-rounds` in the error. Either way, nobody pays
+  for builds that no round will verify.
+- `internal/factory/schedule.go`: a task that failed its last try gets
+  exactly one more try on resume and prints "try 4 of 3". Say in the
+  output or the docs that a resume gives one more try, or reset that
+  task's count on resume.
+- `internal/factory/status.go` (`phase`): a run that was killed while
+  `building` or `verifying` shows as `approved`, because its process is
+  dead and its stage is neither failed nor verified. Show such a run as
+  `stopped` or `failed`.
+- `internal/factory/approve.go`: `Approve` changes the status by
+  replacing the exact text `status: Draft\n`. `FindSpec` trims spaces,
+  so with a trailing space or CRLF line endings the spec is read as
+  Draft but not rewritten. The commit then holds a Draft spec, and
+  `kobo run` refuses it. Rewrite the line that `FindSpec` matched.
+- `internal/factory/pr.go`: the PR writer may change any file under
+  `.changes/`, not just `FragmentPath(branch)`. Allow only the branch's
+  own fragment.
+- `internal/factory/pr.go` (`CheckDescription`): when the reviewer is
+  turned off, an old `review-report.md` from an earlier run still makes
+  the description require `## Review notes`.
+- `internal/factory/build.go:93`: job-log errors go to `fmt.Printf`,
+  not to an `Out` writer as in the verifier and the PR writer.
+- `internal/evals/scenario.go:101`: the `ParsePath` doc comment now sits
+  above `SkillName`, so godoc attaches it to the wrong function.
 
-Three findings: an eval in `kobo run` ignores cancellation, zero
-values in the settings are accepted unchecked, and `eval-start.sh`
-can no longer pass a model.
+Two bugs in the plan and settings handling: the plan check accepts tasks
+that the run then cannot build, and the planner role setting does
+nothing.
