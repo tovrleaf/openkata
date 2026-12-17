@@ -200,3 +200,24 @@ func TestApproveStatusLine(t *testing.T) {
 		})
 	}
 }
+
+// A failed commit leaves spec.md as it was, so approving again works.
+func TestApproveFailedCommitKeepsDraft(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	hook := filepath.Join(dir, ".git", "hooks", "pre-commit")
+	os.MkdirAll(filepath.Dir(hook), 0o755)
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Approve(dir, &strings.Builder{}); err == nil {
+		t.Fatal("Approve() = nil with a failing commit")
+	}
+	data, _ := os.ReadFile(filepath.Join(dir, "specs", "0007-demo", "spec.md"))
+	if string(data) != specMD {
+		t.Errorf("spec.md after a failed commit:\n%s", data)
+	}
+	os.Remove(hook)
+	if _, err := Approve(dir, &strings.Builder{}); err != nil {
+		t.Errorf("Approve() again = %v", err)
+	}
+}

@@ -120,23 +120,26 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	if loc == nil {
 		return s, fmt.Errorf("%s: no line reads status: Draft, so its status cannot change", specFile)
 	}
+	if err := copyBrief(dir, folder); err != nil {
+		return s, err
+	}
 	// Keep the line's own ending, \r\n or \n.
 	updated := string(spec[:loc[0]]) + "status: Implementing" + string(spec[loc[2]:])
 	if err := os.WriteFile(specFile, []byte(updated), 0o644); err != nil {
 		return s, err
 	}
-	s.Status = "Implementing"
-	if err := copyBrief(dir, folder); err != nil {
-		return s, err
-	}
 	g := Git{root}
-	if _, err := g.Run("add", "--", s.Dir); err != nil {
-		return s, err
-	}
 	msg := fmt.Sprintf("docs(specs): approve the plan of spec %s", s.Number)
-	if _, err := g.Run("commit", "-q", "-m", msg, "--", s.Dir); err != nil {
-		return s, err
+	_, err = g.Run("add", "--", s.Dir)
+	if err == nil {
+		_, err = g.Run("commit", "-q", "-m", msg, "--", s.Dir)
 	}
+	if err != nil {
+		// Leave the spec Draft, so kobo approve can run again.
+		_, _ = g.Run("reset", "-q", "--", s.Dir)
+		return s, errors.Join(err, os.WriteFile(specFile, spec, 0o644))
+	}
+	s.Status = "Implementing"
 	fmt.Fprintf(out, "Approved %s: its status is Implementing, and the plan is committed.\n", s.Dir)
 	return s, nil
 }
