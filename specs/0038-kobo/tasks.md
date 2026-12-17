@@ -1,7 +1,7 @@
 # Tasks: kobo, the Factory
 
 The risk tests ran before approval, and their notes are in `notes/`.
-The tasks come in six stages, and each stage leaves something that
+The tasks come in seven stages, and each stage leaves something that
 works:
 
 - Tasks 1–9 move the sandbox and evals to `internal/` and add
@@ -12,6 +12,7 @@ works:
 - Tasks 20–22 build a work item
 - Tasks 23–24 verify and review it
 - Tasks 25–28 open the pull request and write the docs
+- Tasks 29–33 fix what the verifier and the reviewer found
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -424,6 +425,78 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   and `openkata.yaml`. The fragment lists the changes, and `make
   badges` leaves `README.md` unchanged
 - **Verify**: `make ci BASE=main`
+
+### 29. Stopping a run uses up no tries
+- **Status**: Pending
+- **Goal**: Ctrl-C or SIGTERM stops `kobo run` without counting a
+  failed try or a verification round
+- **Boundary**: `internal/factory/build.go`,
+  `internal/factory/schedule.go`, `internal/factory/verify.go`
+  (`Rounds`) and their tests
+- **Key files**: `internal/sandbox/microsandbox.go` (a cancelled job
+  returns `ErrTimeout`), `specs/0038-kobo/review-report.md`
+- **Depends**: None
+- **Done when**: A builder job ended by a cancelled context is
+  stopped, not failed, and its try is not counted. The scheduler
+  starts no attempt once the context is done. A round whose checks
+  end in an error does not count, so a resumed run runs it again
+- **Verify**: `go test ./internal/factory/... -run 'Cancel|Rounds'`
+
+### 30. The fragment commit keeps the run verified
+- **Status**: Pending
+- **Goal**: A failed push or `gh pr create` after the PR writer
+  commits the changelog fragment resumes at the pull request
+- **Boundary**: `internal/factory/pr.go` and its test,
+  `cmd/kobo/run.go`
+- **Key files**: `specs/0038-kobo/review-report.md`
+- **Depends**: 25
+- **Done when**: Once the fragment is committed, the run records the
+  new HEAD as the verified commit before it pushes. A resumed run on
+  that HEAD skips the rounds
+- **Verify**: `go test ./internal/factory/... -run PR`
+
+### 31. An eval that errors stops the run
+- **Status**: Pending
+- **Goal**: A usage limit or VM error in an eval is not a failed eval
+- **Boundary**: `internal/evals/runner.go`, `internal/evals/judge.go`,
+  `internal/evals/scoring.go` and their tests, `cmd/kobo/eval.go`,
+  `cmd/kobo/run.go`, `internal/factory/verify.go`
+- **Key files**: `specs/0038-kobo/validation-report.md`,
+  `specs/0038-kobo/review-report.md`
+- **Depends**: 24
+- **Done when**: The eval runner detects the usage limit in the
+  agent's and the judge's results. When `kobo run` evaluates a skill
+  and a scenario ends in an error, no report is written or committed
+  and the run stops with that error. A usage limit stops it with
+  `ErrLimit` and the reset time, as the verifier's jobs do. `kobo
+  eval` by hand keeps writing its report
+- **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
+
+### 32. Eval jobs go in the run log
+- **Status**: Pending
+- **Goal**: `kobo status` totals include the time and tokens of evals
+- **Boundary**: `internal/evals/runner.go`, `internal/evals/judge.go`
+  and their tests, `cmd/kobo/eval.go`, `cmd/kobo/run.go`
+- **Key files**: `internal/factory/state.go` (`AddJob`)
+- **Depends**: 31
+- **Done when**: Each agent and judge job of an eval that `kobo run`
+  starts adds a line to the run log. The line holds its role,
+  scenario, time, tokens and result
+- **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
+
+### 33. The brief goes on the branch
+- **Status**: Pending
+- **Goal**: The work item's branch holds its brief, as the spec says
+- **Boundary**: `internal/factory/approve.go` and its test,
+  `.agents/skills/kobo-plan/SKILL.md`,
+  `web/docs/architecture/kobo.md`
+- **Key files**: `internal/factory/workitem.go`,
+  `specs/0038-kobo/validation-report.md`
+- **Depends**: None
+- **Done when**: `kobo approve` copies the brief into the spec folder
+  as `brief.md` when it is not there, and commits it with the plan.
+  The `kobo-plan` skill and the kobo page say where the brief ends up
+- **Verify**: `go test ./internal/factory/... -run Approve`
 
 ## Progress Log
 
