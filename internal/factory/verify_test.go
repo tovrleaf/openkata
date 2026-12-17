@@ -301,3 +301,19 @@ func TestVerifyRounds(t *testing.T) {
 		t.Errorf("Rounds() = %v after %d builds", err, builds)
 	}
 }
+
+// A round whose checks end in an error does not count, so a resumed
+// run runs it again.
+func TestRoundsErrorDoesNotCount(t *testing.T) {
+	run, state := &Run{Round: 1}, t.TempDir()
+	err := Rounds(context.Background(), run, state, 3,
+		func(context.Context) error { return nil },
+		func(context.Context, int) ([]Failure, error) { return nil, ErrLimit })
+	if !errors.Is(err, ErrLimit) {
+		t.Fatalf("Rounds() = %v", err)
+	}
+	saved, _ := LoadRun(state)
+	if run.Round != 1 || saved == nil || saved.Round != 1 {
+		t.Errorf("round %d, saved %+v, want 1", run.Round, saved)
+	}
+}

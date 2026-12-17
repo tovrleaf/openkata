@@ -69,6 +69,12 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 			fmt.Printf("writing the job log: %v\n", lerr)
 		}
 	}
+	if ctx.Err() != nil {
+		// Ctrl-C or SIGTERM: the VM reports a timeout, but the task
+		// did not fail.
+		record("stopped")
+		return stopped(fmt.Errorf("the run was stopped: %w", ctx.Err()))
+	}
 	if errors.Is(err, sandbox.ErrTimeout) {
 		record("timed out")
 		return AttemptResult{Outcome: Failed, Feedback: "The job ran out of time. Do less, or work faster: " + err.Error()}

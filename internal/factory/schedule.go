@@ -101,6 +101,9 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 	var limit *time.Time
 
 	for {
+		if stop == nil && ctx.Err() != nil {
+			stop = fmt.Errorf("the run was stopped: %w", ctx.Err())
+		}
 		if stop == nil && limit == nil {
 			for _, t := range s.ready(queue, done, running) {
 				if len(running) >= s.Concurrency {

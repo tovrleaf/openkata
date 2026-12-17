@@ -269,3 +269,22 @@ func TestOverlaps(t *testing.T) {
 		}
 	}
 }
+
+// Once the run is cancelled, no attempt starts.
+func TestScheduleCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	r := newRecorder()
+	s := scheduler(planOf(t, "1:None:a.go", "2:1:b.go"), r)
+	s.Work = func(c context.Context, a Attempt) AttemptResult {
+		cancel()
+		return r.work(c, a)
+	}
+	err := s.Schedule(ctx)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("Schedule() = %v, want context.Canceled", err)
+	}
+	if len(r.attempts) != 1 {
+		t.Errorf("%d attempts after a cancel, want 1", len(r.attempts))
+	}
+}

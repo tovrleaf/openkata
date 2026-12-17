@@ -427,7 +427,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make ci BASE=main`
 
 ### 29. Stopping a run uses up no tries
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Ctrl-C or SIGTERM stops `kobo run` without counting a
   failed try or a verification round
 - **Boundary**: `internal/factory/build.go`,
@@ -702,3 +702,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `--if-stale` and `openkata.yaml`, and no other docs page names
   `openkata-eval`. `.changes/0038-kobo.md` lists the site changes, and
   `make badges` leaves `README.md` unchanged
+
+- 2026-12-17, task 29: a builder job ended by a cancelled context is
+  stopped and logged as stopped. The scheduler starts no attempt after
+  a cancel, and a round whose checks end in an error no longer counts.
+  Each new test failed before the fix

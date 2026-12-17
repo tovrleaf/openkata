@@ -2,6 +2,7 @@ package factory
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -504,6 +505,11 @@ func Rounds(ctx context.Context, run *Run, state string, rounds int,
 		}
 		failures, err := verify(ctx, run.Round)
 		if err != nil {
+			// The checks did not finish, so the round does not count.
+			run.Round--
+			if serr := run.Save(state); serr != nil {
+				return errors.Join(err, serr)
+			}
 			return err
 		}
 		if len(failures) == 0 {

@@ -2,6 +2,8 @@ package factory
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -160,5 +162,20 @@ func TestBuilderUsageLimitAndTimeout(t *testing.T) {
 	}
 	if git(t, dir, "rev-parse", "HEAD") != base {
 		t.Error("HEAD moved")
+	}
+}
+
+// A job ended by Ctrl-C is stopped, not a failed try.
+func TestBuilderCancelled(t *testing.T) {
+	dir, _ := applyRepo(t)
+	b := builder(t, dir, &fakeVM{err: fmt.Errorf("%w after 30m0s", sandbox.ErrTimeout)})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if res := b.Attempt(ctx, task1(t)); res.Outcome != Stopped || !errors.Is(res.Err, context.Canceled) {
+		t.Errorf("Attempt() after a cancel = %+v", res)
+	}
+	jobs, _ := Jobs(b.State)
+	if len(jobs) != 1 || jobs[0].Result != "stopped" {
+		t.Errorf("job log = %+v", jobs)
 	}
 }
