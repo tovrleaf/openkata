@@ -120,6 +120,7 @@ func TestRunEvalErrors(t *testing.T) {
 		{"unknown harness", []string{"skills/s", "--model", "m", "--harness", "codex"}, `unknown harness "codex"`},
 		{"if-stale on a scenario", []string{"skills/s/evals/scenario-1", "--model", "m", "--if-stale"}, "runs a whole skill"},
 		{"two paths", []string{"skills/s", "skills/t", "--model", "m"}, "Usage: kobo eval"},
+		{"no such scenario", []string{"skills/s/evals/scenario-9", "--model", "m"}, "scenario scenario-9 not found"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -145,29 +146,28 @@ func TestRunEvalWarnsAboutOldSettings(t *testing.T) {
 	}
 }
 
-func TestEvalOutcome(t *testing.T) {
+func TestEvalPassed(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
-		code   int
-		hooks  evalHooks
+		result evals.EvalResult
+		err    error
 		passed bool
-		err    string
+		want   string
 		limit  bool
 	}{
-		{"passed", 0, evalHooks{Report: "r.json"}, true, "", false},
-		{"low score", 1, evalHooks{Report: "r.json"}, false, "", false},
-		{"no report", 1, evalHooks{}, false, "stopped before it wrote a report", false},
-		{"scenario error", 1, evalHooks{Err: errors.New("scenario-1: agent: VM failed")}, false, "VM failed", false},
-		{"usage limit", 1, evalHooks{Err: fmt.Errorf("scenario-1: %w", &evals.LimitError{})}, false, "usage limit", true},
+		{"passed", evals.EvalResult{Pass: true}, nil, true, "", false},
+		{"low score", evals.EvalResult{}, nil, false, "", false},
+		{"scenario error", evals.EvalResult{}, errors.New("scenario-1: agent: VM failed"), false, "VM failed", false},
+		{"usage limit", evals.EvalResult{}, fmt.Errorf("scenario-1: %w", &evals.LimitError{}), false, "usage limit", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			passed, err := evalOutcome(tt.code, &tt.hooks)
-			if passed != tt.passed || (err == nil) != (tt.err == "") ||
-				(err != nil && !strings.Contains(err.Error(), tt.err)) {
-				t.Errorf("evalOutcome() = %v, %v, want %v, %q", passed, err, tt.passed, tt.err)
+			passed, err := evalPassed(tt.result, tt.err)
+			if passed != tt.passed || (err == nil) != (tt.want == "") ||
+				(err != nil && !strings.Contains(err.Error(), tt.want)) {
+				t.Errorf("evalPassed() = %v, %v, want %v, %q", passed, err, tt.passed, tt.want)
 			}
 			if errors.Is(err, factory.ErrLimit) != tt.limit {
-				t.Errorf("evalOutcome() = %v, ErrLimit %v", err, tt.limit)
+				t.Errorf("evalPassed() = %v, ErrLimit %v", err, tt.limit)
 			}
 		})
 	}

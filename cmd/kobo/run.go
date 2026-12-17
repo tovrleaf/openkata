@@ -304,12 +304,16 @@ func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state,
 		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs,
 		VerifierModel: roles.Verifier.Model, ReviewerModel: roles.Reviewer.Model, Review: roles.Reviewer.On(),
 		EvalModel: s.Evals.Model, State: state, Out: stdout,
-		// kobo eval, in this process. It writes the report, unless a
-		// scenario did not finish: that stops the run.
+		// The eval of kobo eval, with the settings loaded here. It writes
+		// the report, unless a scenario did not finish: that stops the
+		// run. The verifier runs it only when the report is not current.
 		Eval: func(ctx context.Context, skillDir string) (bool, error) {
-			h := &evalHooks{Strict: true, Log: evalLog(state, filepath.Base(skillDir), stdout), Ctx: ctx, Prefix: prefix}
-			code := evalSkill([]string{"--if-stale", "--model", s.Evals.Model, skillDir}, stdout, stdout, h)
-			return evalOutcome(code, h)
+			e, err := newSkillEval(evalConfig(s.Evals, evalFlags{model: s.Evals.Model}), skillDir)
+			if err != nil {
+				return false, err
+			}
+			e.strict, e.log, e.prefix = true, evalLog(state, filepath.Base(skillDir), stdout), prefix
+			return evalPassed(e.run(ctx, stdout, stdout))
 		},
 	}, nil
 }

@@ -68,49 +68,8 @@ func settingsRoot(dir string) string {
 	}
 }
 
-
 // runEval runs kobo eval with args. Ctrl-C ends its VMs.
 func runEval(args []string, stdout, stderr io.Writer) int {
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
-	return evalSkill(args, stdout, stderr, &evalHooks{Ctx: ctx})
-}
-
-// evalHooks change kobo eval when kobo run starts it.
-type evalHooks struct {
-	// Strict writes no report when a scenario does not finish, and sets
-	// Err to why. By hand, such a scenario scores 0 in the report.
-	Strict bool
-	Err    error
-	// Report is the report written, if any.
-	Report string
-	// Log, when set, gets each VM job of the eval.
-	Log func(evals.JobLog)
-	// Ctx is the context of the eval: a cancel ends its VMs.
-	Ctx context.Context
-	// Prefix, when set, names the eval's VMs, so the next kobo run
-	// removes the ones a killed run left.
-	Prefix string
-}
-
-// evalOutcome reads what an eval that kobo run started ended with: a
-// pass, a low score, or an error that stops the run. A usage limit
-// wraps factory.ErrLimit.
-func evalOutcome(code int, h *evalHooks) (bool, error) {
-	var limit *evals.LimitError
-	switch {
-	case errors.As(h.Err, &limit):
-		return false, fmt.Errorf("%w: %v", factory.ErrLimit, h.Err)
-	case h.Err != nil:
-		return false, h.Err
-	case code != 0 && h.Report == "":
-		return false, errors.New("kobo eval stopped before it wrote a report. Its output is above")
-	}
-	return code == 0, nil
-}
-
-// evalSkill runs kobo eval with args and hooks.
-func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 	fs := flag.NewFlagSet("kobo eval", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var f evalFlags
@@ -162,21 +121,13 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 		fmt.Fprintln(stderr, "error: no model: pass --model. Reports are filed by model")
 		return 2
 	}
-	agentH, err := sandbox.Lookup(cfg.Harness)
-	if err != nil {
-		fmt.Fprintf(stderr, "error: --harness: %v\n", err)
-		return 2
-	}
-	judgeH, err := sandbox.Lookup(cfg.Judge)
-	if err != nil {
-		fmt.Fprintf(stderr, "error: --judge: %v\n", err)
-		return 2
-	}
-	if cfg.JudgeModel == "" {
-		cfg.JudgeModel = judgeH.DefaultJudgeModel()
-	}
-
 	skillPath, mode, scenarioName := evals.ParsePath(paths[0])
+	e, err := newSkillEval(cfg, skillPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 2
+	}
+	e.mode, e.scenario = mode, scenarioName
 	if _, err := os.Stat(filepath.Join(skillPath, "SKILL.md")); err != nil {
 		fmt.Fprintf(stderr, "error: SKILL.md not found in %s\n", skillPath)
 		return 1
@@ -202,16 +153,63 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 		}
 	}
 
-	scenarios, err := evals.DiscoverScenarios(skillPath)
-	if err != nil || len(scenarios) == 0 {
-		fmt.Fprintf(stderr, "error: no eval scenarios found in %s/evals/\n", skillPath)
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	result, err := e.run(ctx, stdout, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	if mode == evals.ModeScenario {
-		scenarios = slices.DeleteFunc(scenarios, func(s evals.Scenario) bool { return s.Name != scenarioName })
+	return evals.ShouldExit(mode, result)
+}
+
+// skillEval is one eval of a skill. kobo eval sets it up from its flags,
+// and kobo run from the settings.
+type skillEval struct {
+	cfg          evals.Config
+	agent, judge sandbox.Harness
+	path         string     // the skill's folder
+	mode         evals.Mode // a whole skill, unless set
+	scenario     string     // the one scenario to run, in ModeScenario
+	// strict writes no report when a scenario does not finish, and
+	// returns why. By hand, such a scenario scores 0 in the report.
+	strict bool
+	// log, when set, gets each VM job of the eval.
+	log func(evals.JobLog)
+	// prefix, when set, names the eval's VMs, so the next kobo run
+	// removes the ones a killed run left.
+	prefix string
+}
+
+// newSkillEval sets up the eval of the skill in path with cfg's
+// harnesses. The judge's model defaults to its harness's.
+func newSkillEval(cfg evals.Config, path string) (skillEval, error) {
+	agent, err := sandbox.Lookup(cfg.Harness)
+	if err != nil {
+		return skillEval{}, fmt.Errorf("the agent's harness: %w", err)
+	}
+	judge, err := sandbox.Lookup(cfg.Judge)
+	if err != nil {
+		return skillEval{}, fmt.Errorf("the judge's harness: %w", err)
+	}
+	if cfg.JudgeModel == "" {
+		cfg.JudgeModel = judge.DefaultJudgeModel()
+	}
+	return skillEval{cfg: cfg, agent: agent, judge: judge, path: path, mode: evals.ModeSkill}, nil
+}
+
+// run runs the eval's scenarios and writes the report. It returns the
+// overall result, or why the eval stopped. A cancel of ctx ends its VMs.
+func (e skillEval) run(ctx context.Context, stdout, stderr io.Writer) (evals.EvalResult, error) {
+	cfg := e.cfg
+	scenarios, err := evals.DiscoverScenarios(e.path)
+	if err != nil || len(scenarios) == 0 {
+		return evals.EvalResult{}, fmt.Errorf("no eval scenarios found in %s/evals/", e.path)
+	}
+	if e.mode == evals.ModeScenario {
+		scenarios = slices.DeleteFunc(scenarios, func(s evals.Scenario) bool { return s.Name != e.scenario })
 		if len(scenarios) == 0 {
-			fmt.Fprintf(stderr, "error: scenario %s not found\n", scenarioName)
-			return 1
+			return evals.EvalResult{}, fmt.Errorf("scenario %s not found", e.scenario)
 		}
 	}
 	for _, sc := range scenarios {
@@ -219,87 +217,92 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 			fmt.Fprintf(stderr, "warning: %s: %s\n", sc.Name, w)
 		}
 	}
-	if files, err := measurements.Uncommitted(skillPath); err != nil {
+	if files, err := measurements.Uncommitted(e.path); err != nil {
 		fmt.Fprintf(stderr, "warning: %v\n", err)
 	} else if len(files) > 0 {
 		fmt.Fprintf(stderr, "warning: the eval reads files that are not committed: %s. Commit them with the report, or the PR build finds the report stale.\n", strings.Join(files, ", "))
 	}
 
 	if err := sandbox.CheckMsb(); err != nil {
-		fmt.Fprintf(stderr, "error: %v\n", err)
-		return 1
+		return evals.EvalResult{}, err
 	}
-	agentSecrets, err := agentH.Secrets()
+	agentSecrets, err := e.agent.Secrets()
 	if err != nil {
-		fmt.Fprintf(stderr, "error: %s: %v\n", agentH.Name(), err)
-		return 1
+		return evals.EvalResult{}, fmt.Errorf("%s: %w", e.agent.Name(), err)
 	}
 	judgeSecrets := agentSecrets
-	if judgeH.Name() != agentH.Name() {
-		if judgeSecrets, err = judgeH.Secrets(); err != nil {
-			fmt.Fprintf(stderr, "error: %s: %v\n", judgeH.Name(), err)
-			return 1
+	if e.judge.Name() != e.agent.Name() {
+		if judgeSecrets, err = e.judge.Secrets(); err != nil {
+			return evals.EvalResult{}, fmt.Errorf("%s: %w", e.judge.Name(), err)
 		}
 	}
 
 	// Build snapshots before scenarios run in parallel. Evals need no
-	// toolchain, so their snapshots keep their names. A Ctrl-C stops a
+	// toolchain, so their snapshots keep their names. A cancel stops a
 	// snapshot build too.
-	ctx := h.Ctx
 	snaps := &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: stderr}
-	agentSnap, err := snaps.Ensure(ctx, agentH, sandbox.Toolchain{})
+	agentSnap, err := snaps.Ensure(ctx, e.agent, sandbox.Toolchain{})
 	if err != nil {
-		fmt.Fprintf(stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)
-		return 1
+		return evals.EvalResult{}, fmt.Errorf("snapshot for %s: %w", e.agent.Name(), err)
 	}
-	judgeSnap, err := snaps.Ensure(ctx, judgeH, sandbox.Toolchain{})
+	judgeSnap, err := snaps.Ensure(ctx, e.judge, sandbox.Toolchain{})
 	if err != nil {
-		fmt.Fprintf(stderr, "error: snapshot for %s: %v\n", judgeH.Name(), err)
-		return 1
+		return evals.EvalResult{}, fmt.Errorf("snapshot for %s: %w", e.judge.Name(), err)
 	}
 
 	var sb sandbox.Sandbox = sandbox.NewMsb(time.Duration(cfg.Timeout) * time.Second)
-	if h.Prefix != "" {
-		sb = sandbox.NewNamedMsb(time.Duration(cfg.Timeout)*time.Second, h.Prefix)
+	if e.prefix != "" {
+		sb = sandbox.NewNamedMsb(time.Duration(cfg.Timeout)*time.Second, e.prefix)
 	}
 	runner := &evals.Runner{
 		Sandbox:     sb,
-		Agent:       agentH,
+		Agent:       e.agent,
 		Snapshot:    agentSnap,
 		Model:       cfg.Model,
 		Secrets:     agentSecrets,
-		Judge:       evals.NewJudge(sb, judgeH, judgeSnap, cfg.JudgeModel, judgeSecrets),
+		Judge:       evals.NewJudge(sb, e.judge, judgeSnap, cfg.JudgeModel, judgeSecrets),
 		Concurrency: cfg.Concurrency,
-		SkillPath:   skillPath,
-		Log:         h.Log,
+		SkillPath:   e.path,
+		Log:         e.log,
 	}
 
-	fmt.Fprintf(stdout, "%s (%s %s, judged by %s %s)\n", skillPath, agentH.Name(), cfg.Model, judgeH.Name(), cfg.JudgeModel)
+	fmt.Fprintf(stdout, "%s (%s %s, judged by %s %s)\n", e.path, e.agent.Name(), cfg.Model, e.judge.Name(), cfg.JudgeModel)
 	results := runner.Run(ctx, scenarios)
-	if err := evals.Errors(results); err != nil && h.Strict {
-		h.Err = err
-		fmt.Fprintf(stderr, "error: some scenarios did not finish, so no report is written:\n%v\n", err)
-		return 1
+	unfinished := evals.Errors(results)
+	if unfinished != nil && e.strict {
+		return evals.EvalResult{}, fmt.Errorf("some scenarios did not finish, so no report is written:\n%w", unfinished)
 	}
 	result := evals.ComputeOverall(results, cfg.Threshold)
 	evals.PrintOverall(result)
 
 	direct := false
-	if cfg.Output == "" && mode == evals.ModeSkill {
-		cfg.Output = evals.AutoResolvePath(skillPath, cfg.Model, time.Now())
+	if cfg.Output == "" && e.mode == evals.ModeSkill {
+		cfg.Output = evals.AutoResolvePath(e.path, cfg.Model, time.Now())
 		direct = true
 	}
 	if cfg.Output != "" {
-		if err := evals.WriteJSONOutput(cfg.Output, evals.SkillName(skillPath), skillPath, cfg, result, direct); err != nil {
-			fmt.Fprintf(stderr, "error writing the report: %v\n", err)
-			return 1
+		if err := evals.WriteJSONOutput(cfg.Output, evals.SkillName(e.path), e.path, cfg, result, direct); err != nil {
+			return result, fmt.Errorf("writing the report: %w", err)
 		}
-		h.Report = cfg.Output
-		if evals.Errors(results) != nil {
+		if unfinished != nil {
 			fmt.Fprintln(stderr, "Some scenarios did not finish, so the report does not count as current. Run the eval again.")
 		}
 	}
-	return evals.ShouldExit(mode, result)
+	return result, nil
+}
+
+// evalPassed reads what an eval that kobo run started ended with: a
+// pass, a low score, or an error that stops the run. A usage limit
+// wraps factory.ErrLimit.
+func evalPassed(result evals.EvalResult, err error) (bool, error) {
+	var limit *evals.LimitError
+	switch {
+	case errors.As(err, &limit):
+		return false, fmt.Errorf("%w: %v", factory.ErrLimit, err)
+	case err != nil:
+		return false, err
+	}
+	return result.Pass, nil
 }
 
 // evalConfig puts the flags over the evals settings.

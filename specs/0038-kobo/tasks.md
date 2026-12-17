@@ -934,6 +934,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `ErrUnknownHarness` and `loadSettings` are gone
 - **Verify**: `go test ./internal/settings/... ./cmd/...`
 
+### 66. kobo run calls the eval, not the command line
+- **Status**: Done
+- **Goal**: The run passes its settings to the eval in place of flags
+- **Boundary**: `cmd/kobo/eval.go`, `cmd/kobo/run.go` and
+  `cmd/kobo/eval_test.go`
+- **Key files**: `internal/factory/verify.go`
+- **Depends**: 64, 65
+- **Done when**: `runEval` reads the flags and settings into a
+  `skillEval`, whose `run` runs the eval and returns its result or
+  why it stopped. `kobo run` builds a `skillEval` from the settings it
+  loaded. `evalHooks` and `evalOutcome` are gone
+- **Verify**: `go test ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1333,3 +1346,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   and puts it in its error. A function, an exported error and a wrapper
   in `cmd/kobo` did that before. `cmd/measure` passes nil, since it
   runs no harness
+
+- 2026-12-18, task 66: `kobo run` builds a `skillEval` from its own
+  settings and calls `run`. It went through `kobo eval` with made-up
+  flags, so it loaded the settings again and checked the report again.
+  Errors such as a failed snapshot came back as a bare exit code
