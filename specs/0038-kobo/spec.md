@@ -279,14 +279,13 @@ the host.
   gets the reports
 - `/kobo-review-code` runs the reviewer by hand on the current branch, as
   `/kobo-verify-spec` runs the verifier. It gives a fresh agent the
-  `kobo-code-reviewer` profile and the inputs above, and writes the
-  review report
+  `kobo-review` skill and the inputs above, and writes the review
+  report
 - `/kobo-verify-spec` is a new local prompt that runs the verifier by hand,
   as `/validate-spec` does today. Both stay until spec 0039. Neither
   is published
-- The `kobo-code-reviewer` profile is a local profile in
-  `.agents/profiles/kobo-code-reviewer.md`. It is the reviewer's
-  instructions, as `spec-validator` is the verifier's
+- The reviewer has no profile. The local `kobo-review` skill holds
+  all of its instructions. Only the factory uses them
 
 ### Checks
 
@@ -561,8 +560,10 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   harnesses do not have it, and its checks are not kept in this
   repository
 - **Every review finding as a task.** Rounds would be spent on taste
-- **A distributable `kobo-code-reviewer` profile.** It will change while
-  the factory takes shape
+- **A `kobo-code-reviewer` profile beside the `kobo-review` skill.**
+  Only the skill would use it, so the two files would repeat each
+  other. A distributable profile would also change while the factory
+  takes shape
 - **Distributable skills in `skills/`.** Versions, changelogs and
   evals would slow down a design that is still changing
 - **A separate spec for merging the evals.** Both changes move the

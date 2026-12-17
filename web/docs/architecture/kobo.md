@@ -190,7 +190,7 @@ lists of steps.
 
 ## The profiles
 
-Three agents follow a profile, which sets what each may read and
+Two agents follow a profile, which sets what each may read and
 change. Each profile names the skills and rules its agent works with.
 A skill or rule that no profile names is still open to any agent.
 
@@ -204,13 +204,14 @@ A skill or rule that no profile names is still open to any agent.
   `validation-report.md`.
   - Skills: `spec-workflow` (phase 5)
   - Rules: markdown-style
-- **kobo-code-reviewer** runs the review with `kobo-review`. It reads the
-  diff, the code, `AGENTS.md` and `rules/`, never the spec folder.
-  This profile is local, in `.agents/profiles/`.
 
-The published profiles are in `profiles/`, linked into
-`.agents/profiles/`. `/validate-spec`, `/kobo-verify-spec` and
-`/kobo-review-code` run the same checks by hand, as `AGENTS.md` describes.
+The reviewer has no profile. Its instructions are all in the
+`kobo-review` skill: it reads the diff, the code, `AGENTS.md` and
+`rules/`, never the spec folder. Both profiles are published in
+`profiles/`, linked into `.agents/profiles/`.
+
+`/validate-spec`, `/kobo-verify-spec` and `/kobo-review-code` run the
+same checks by hand, as `AGENTS.md` describes.
 
 ## Herdr is optional
 

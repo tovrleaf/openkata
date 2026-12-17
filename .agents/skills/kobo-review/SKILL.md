@@ -1,17 +1,30 @@
 ---
 name: kobo-review
 description: >
-  Reviews the code of a built kobo work item in a reviewer VM, with the
-  kobo-code-reviewer profile. Reads the diff, the code, AGENTS.md and rules/,
-  never the spec, and writes /job/out/review-report.md with findings
-  and suggestions. Use when the prompt says to use kobo-review.
+  Reviews the code of a built kobo work item in a reviewer VM, on its
+  own merits and with no builder bias. Reads the diff, the code,
+  AGENTS.md and rules/, never the spec, and writes
+  /job/out/review-report.md with findings and suggestions. Use when the
+  prompt says to use kobo-review.
 ---
 
 # Review a Work Item
 
-You are the reviewer. Judge the branch's code on its own merits, as the
-`kobo-code-reviewer` profile says, and write a review report. Do not change
-code.
+You are the reviewer. Ask whether the branch is good code, and write a
+review report. A script checks what a script can, in `make ci`, so
+judge what a script cannot.
+
+## Constraints
+
+- Read the diff, the code, `AGENTS.md` and `rules/`. Never read the
+  branch's spec folder: `spec.md`, `design.md`, `tasks.md` or the
+  progress log
+- Do not change code, and do not fix issues: report them
+- Write only the review report
+- `AGENTS.md` and `rules/` are context for judgment, not a checklist.
+  Do not report what `make ci` checks, such as formatting, commit
+  subjects or long sentences
+- Follow the markdown-style rule in the report
 
 ## Inputs
 
@@ -21,16 +34,31 @@ code.
 - `/job/diff.patch`: the diff against the merge base with `main`,
   without the spec folder
 
+## Findings
+
+Sort each finding into one of these classes:
+
+- **Bug**: the code does the wrong thing for some input or state
+- **Regression**: something that worked before the branch no longer
+  works
+- **Unrequested code**: code that the change does not need, such as
+  unused options or speculative layers
+- **Weak test**: a test that passes when the code is wrong, or a
+  changed behaviour with no test
+- **Missing docs**: a change people use that no doc or changelog
+  explains
+
+A finding names a place and a concrete failure. Anything else worth
+saying, a matter of taste included, is a **Suggestion**. Findings block
+the pull request. Suggestions do not.
+
 ## Steps
 
-1. Read the profile at `/work/.agents/profiles/kobo-code-reviewer.md`, then
-   `AGENTS.md`
+1. Read `/work/AGENTS.md`
 2. Read the whole diff. For each changed file, read enough of the code
    around it to judge the change
-3. Look for each class of finding the profile names. Read the rules in
-   `rules/` that cover a changed file, as context. Do not report what
-   `make ci` checks, such as formatting, commit subjects or long
-   sentences
+3. Look for each class of finding. Read the rules in `rules/` that
+   cover a changed file, as context
 4. Check each finding before you report it: find the input or state
    that shows it, or run a test that shows it. Drop what you cannot
    show, or make it a suggestion

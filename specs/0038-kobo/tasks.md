@@ -20,6 +20,7 @@ works:
 - Task 45 brings the site release steps in `RELEASING.md` up to date
 - Task 46 lets the PR writer find the fragment and commit rules through
   `AGENTS.md`
+- Task 47 folds the reviewer's profile into the `kobo-review` skill
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -665,6 +666,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   links to, and the commit rules that it names. It names neither
   `conventions.md` nor `rules/git-naming/RULE.md`
 - **Verify**: `make ci BASE=main`
+
+### 47. The reviewer's instructions live in one file
+- **Status**: Pending
+- **Goal**: The reviewer's instructions are not split between a
+  profile and a skill that repeat each other
+- **Boundary**: `.agents/profiles/kobo-code-reviewer.md` is removed,
+  and its rules move into `.agents/skills/kobo-review/SKILL.md`. The
+  text that names the profile changes with it
+- **Key files**: `web/docs/architecture/kobo.md`, `AGENTS.md`, specs
+  0038 and 0040
+- **Depends**: 44
+- **Done when**: Each rule of the profile is in the skill once, and no
+  file outside the reports and the progress log names the profile
+- **Verify**: `make ci BASE=main`, and `/kobo-review-code` still finds
+  what the old reviewer found
 
 ## Progress Log
 

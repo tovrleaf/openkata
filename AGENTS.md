@@ -51,7 +51,7 @@ Before opening a pull request for a spec'd feature, run
 reviewer by hand on the current branch, each with a fresh agent.
 `/kobo-verify-spec` checks the branch against `spec.md` and writes
 `validation-report.md`, as `/validate-spec` does. `/kobo-review-code`
-judges the code with the `kobo-code-reviewer` profile, without the spec,
+judges the code with the `kobo-review` skill, without the spec,
 and writes `specs/NNNN-slug/review-report.md`. See
 [`.agents/prompts/`](.agents/prompts/).
 
