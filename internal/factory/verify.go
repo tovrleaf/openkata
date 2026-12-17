@@ -79,8 +79,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	g := Git{v.Dir}
 	// The checks judge the code against spec.md, so it must be the one
 	// the user approved. A change stops the run; it is not a fix task.
-	number, _, _ := strings.Cut(path.Base(v.SpecDir), "-")
-	if err := CheckApproved(g, Spec{Dir: v.SpecDir, Number: number}); err != nil {
+	if err := CheckApproved(g, Spec{Dir: v.SpecDir, Number: specNumber(v.SpecDir)}); err != nil {
 		return nil, err
 	}
 	base, err := g.Run("merge-base", "main", "HEAD")

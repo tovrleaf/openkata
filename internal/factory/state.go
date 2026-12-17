@@ -39,6 +39,10 @@ type Run struct {
 	Verified string `json:"verified,omitempty"`
 }
 
+// ErrLimit is returned when the usage limit stops the run: a build, a
+// verification round or the pull request step.
+var ErrLimit = errors.New("usage limit reached")
+
 // Job is one VM job, a line of jobs.jsonl.
 type Job struct {
 	Role    string         `json:"role"`

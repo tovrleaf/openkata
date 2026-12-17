@@ -24,6 +24,8 @@ works:
 - Task 48 gives a run that passed its rounds again after the branch
   changes
 - Task 49 keeps the approved spec as it was approved
+- Task 50 moves three pieces of `internal/factory` to the files they
+  belong in
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -714,6 +716,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   changed spec again with an empty commit
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
+### 50. Each piece of the factory sits in the file it belongs to
+- **Status**: Done
+- **Goal**: `schedule.go` holds the scheduler, and the code it does not
+  own sits where it is used
+- **Boundary**: `internal/factory/schedule.go`,
+  `internal/factory/state.go`, `internal/factory/tasks.go`,
+  `internal/factory/verify.go` and the tests of the scheduler and the
+  plan
+- **Key files**: none
+- **Depends**: 49
+- **Done when**: `ErrLimit` is in `state.go`, and `Overlaps` and its
+  helpers are in `tasks.go` with their test. `Verify` uses
+  `specNumber`. No behaviour changes
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1026,3 +1043,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   Apply and Verify tests failed with the guards turned off. This
   branch changed `spec.md` after its approval, so a `kobo run` on it
   would now ask for `kobo approve` first
+
+- 2026-12-17, task 50: `ErrLimit` moved to `state.go`, and the
+  Boundary overlap rules moved to `tasks.go` with their test. `Verify`
+  uses `specNumber` again, not a copy of it. The tests pass unchanged

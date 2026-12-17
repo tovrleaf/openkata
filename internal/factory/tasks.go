@@ -329,3 +329,51 @@ func (p *Plan) loop() []string {
 	}
 	return nil
 }
+
+// Overlaps reports whether two boundaries may share a file. "*"
+// overlaps everything. A name covers the files under it, with or
+// without a trailing /. A glob is taken as the folder before its first
+// wildcard, so it may overlap more than it matches: two tasks that wait
+// for each other cost time, but two that change one file clash.
+func Overlaps(a, b []string) bool {
+	for _, x := range a {
+		for _, y := range b {
+			if pathsOverlap(x, y) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func pathsOverlap(a, b string) bool {
+	if a == "*" || b == "*" {
+		return true
+	}
+	ga, gb := strings.ContainsAny(a, "*?["), strings.ContainsAny(b, "*?[")
+	a, b = staticPart(a), staticPart(b)
+	if a == "" || b == "" {
+		return true // a glob at the root, such as *.go
+	}
+	if a == b {
+		return true
+	}
+	// One covers the other, as a folder or as a glob's folder.
+	covers := func(x, y string, glob bool) bool {
+		if glob {
+			return strings.HasPrefix(y, x)
+		}
+		return strings.HasPrefix(y, strings.TrimSuffix(x, "/")+"/")
+	}
+	return covers(a, b, ga) || covers(b, a, gb)
+}
+
+// staticPart is a boundary name up to its first wildcard. For a glob
+// it ends at the last / before the wildcard, as cmd/** gives cmd/.
+func staticPart(p string) string {
+	i := strings.IndexAny(p, "*?[")
+	if i < 0 {
+		return p
+	}
+	return p[:strings.LastIndex(p[:i], "/")+1]
+}
