@@ -155,6 +155,10 @@ func TestCheck(t *testing.T) {
 			[]string{"loop: 1 → 2 → 1"}},
 		{"itself", func(s string) string { return strings.Replace(s, "- **Depends**: None", "- **Depends**: 1", 1) },
 			[]string{"task 1 depends on itself"}},
+		{"no Status", func(s string) string { return strings.Replace(s, "- **Status**: Pending\n", "", 1) },
+			[]string{"task 1 has no Status line"}},
+		{"unknown status", func(s string) string { return strings.Replace(s, "- **Status**: Pending", "- **Status**: pending", 1) },
+			[]string{`task 1 has the status "pending"`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

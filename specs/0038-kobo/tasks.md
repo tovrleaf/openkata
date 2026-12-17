@@ -565,7 +565,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 39. The plan check requires a known status
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo approve` refuses a task the run cannot build
 - **Boundary**: `internal/factory/tasks.go` and its test
 - **Key files**: `internal/factory/schedule.go` (which statuses run)
@@ -879,3 +879,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   use its path diagram as the example. `/docs/architecture/agent-workflow/`
   redirects to the kobo page, and the test failed while the page was
   there. The spec's docs line, spec 0039 and the fragment say so
+
+- 2026-12-17, task 39: `Plan.Check` reports a task with no Status
+  line, and one whose status is not Pending, Done, Deferred or
+  Dropped. Both new cases failed before the fix

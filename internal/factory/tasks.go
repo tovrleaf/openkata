@@ -3,6 +3,7 @@ package factory
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -255,6 +256,11 @@ func (p *Plan) Check() []string {
 		return []string{"tasks.md has no tasks"}
 	}
 	for _, t := range p.Tasks {
+		if _, ok := t.Fields["Status"]; !ok {
+			problems = append(problems, fmt.Sprintf("task %s has no Status line. Write Pending", t.ID))
+		} else if !slices.Contains([]string{"Pending", "Done", "Deferred", "Dropped"}, t.Status) {
+			problems = append(problems, fmt.Sprintf("task %s has the status %q: want Pending, Done, Deferred or Dropped", t.ID, t.Status))
+		}
 		if !t.HasDepends {
 			problems = append(problems, fmt.Sprintf("task %s has no Depends line. Write None when it depends on no task", t.ID))
 		}
