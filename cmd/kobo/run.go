@@ -310,7 +310,7 @@ func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state,
 		// kobo eval, in this process. It writes the report, unless a
 		// scenario did not finish: that stops the run.
 		Eval: func(ctx context.Context, skillDir string) (bool, error) {
-			h := &evalHooks{Strict: true, Log: evalLog(state, filepath.Base(skillDir), stdout)}
+			h := &evalHooks{Strict: true, Log: evalLog(state, filepath.Base(skillDir), stdout), Ctx: ctx, Prefix: prefix}
 			code := evalSkill([]string{"--if-stale", "--model", s.Evals.Model, skillDir}, stdout, stdout, h)
 			return evalOutcome(code, h)
 		},

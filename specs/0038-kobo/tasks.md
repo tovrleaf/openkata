@@ -501,7 +501,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Approve`
 
 ### 34. Ctrl-C stops the evals of a run
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The eval stage of `kobo run` stops with the run, and a
   killed run's eval VMs are removed by the next one
 - **Boundary**: `cmd/kobo/eval.go`, `cmd/kobo/run.go` and their tests
@@ -795,3 +795,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   commits the brief with the plan, unless the folder holds one already.
   The `kobo-plan` skill and the kobo page say so. The test failed
   before the fix
+
+- 2026-12-17, task 34: an eval that `kobo run` starts runs its VMs
+  with the run's context and its VM name prefix. A cancel ends them,
+  so the eval writes no report and the run stops. The next run
+  removes eval VMs that a killed run left

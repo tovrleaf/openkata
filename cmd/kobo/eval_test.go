@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/measurements"
+	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
 
@@ -170,5 +172,29 @@ func TestEvalOutcome(t *testing.T) {
 				t.Errorf("evalOutcome() = %v, ErrLimit %v", err, tt.limit)
 			}
 		})
+	}
+}
+
+// ctxVM records the context each job gets.
+type ctxVM struct{ got []context.Context }
+
+func (v *ctxVM) Run(ctx context.Context, _ sandbox.Job) (sandbox.Result, error) {
+	v.got = append(v.got, ctx)
+	return sandbox.Result{}, ctx.Err()
+}
+
+// The VMs of an eval that kobo run starts end with the run.
+func TestEvalSandboxUsesRunContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	vm := &ctxVM{}
+	sb := bindContext(vm, &evalHooks{Ctx: ctx})
+	if _, err := sb.Run(context.Background(), sandbox.Job{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("Run() = %v, want the run's cancel", err)
+	}
+	// By hand, the job's own context is kept.
+	sb = bindContext(vm, &evalHooks{})
+	if _, err := sb.Run(context.Background(), sandbox.Job{}); err != nil {
+		t.Errorf("Run() by hand = %v", err)
 	}
 }

@@ -93,6 +93,30 @@ type evalHooks struct {
 	Report string
 	// Log, when set, gets each VM job of the eval.
 	Log func(evals.JobLog)
+	// Ctx, when set, is the run's context: a cancel ends the eval's VMs.
+	Ctx context.Context
+	// Prefix, when set, names the eval's VMs, so the next kobo run
+	// removes the ones a killed run left.
+	Prefix string
+}
+
+// boundSandbox runs each job with the run's context. The eval runner
+// and the judge start their jobs without one.
+type boundSandbox struct {
+	sandbox.Sandbox
+	ctx context.Context
+}
+
+func (b boundSandbox) Run(_ context.Context, job sandbox.Job) (sandbox.Result, error) {
+	return b.Sandbox.Run(b.ctx, job)
+}
+
+// bindContext gives sb the run's context, when kobo run set one.
+func bindContext(sb sandbox.Sandbox, h *evalHooks) sandbox.Sandbox {
+	if h.Ctx == nil {
+		return sb
+	}
+	return boundSandbox{Sandbox: sb, ctx: h.Ctx}
 }
 
 // evalOutcome reads what an eval that kobo run started ended with: a
@@ -253,7 +277,11 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 		return 1
 	}
 
-	sb := sandbox.NewMsb(time.Duration(cfg.Timeout) * time.Second)
+	var sb sandbox.Sandbox = sandbox.NewMsb(time.Duration(cfg.Timeout) * time.Second)
+	if h.Prefix != "" {
+		sb = sandbox.NewNamedMsb(time.Duration(cfg.Timeout)*time.Second, h.Prefix)
+	}
+	sb = bindContext(sb, h)
 	runner := &evals.Runner{
 		Sandbox:     sb,
 		Agent:       agentH,
