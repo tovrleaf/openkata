@@ -320,6 +320,9 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 			return 1
 		}
 		h.Report = cfg.Output
+		if evals.Errors(results) != nil {
+			fmt.Fprintln(stderr, "Some scenarios did not finish, so the report does not count as current. Run the eval again.")
+		}
 	}
 	return evals.ShouldExit(mode, result)
 }

@@ -126,12 +126,17 @@ func AutoResolvePath(skillPath, model string, now time.Time) string {
 
 // WriteJSONOutput writes the eval result to a JSON file.
 // If direct is true, outputPath is used as-is (no timestamp appended).
+// A result with a scenario that did not finish gets no content hash, so
+// the report never counts as current.
 func WriteJSONOutput(outputPath string, skill string, skillPath string, cfg Config, result EvalResult, direct bool) error {
 	now := time.Now().UTC()
 
-	hash, err := measurements.EvalContentHash(skillPath)
-	if err != nil {
-		return fmt.Errorf("hashing %s: %w", skillPath, err)
+	hash := ""
+	if Errors(result.Scenarios) == nil {
+		var err error
+		if hash, err = measurements.EvalContentHash(skillPath); err != nil {
+			return fmt.Errorf("hashing %s: %w", skillPath, err)
+		}
 	}
 	out := JSONOutput{
 		Skill:         skill,

@@ -148,6 +148,8 @@ matches the files now. That hash covers what the eval tested:
 `SKILL.md`, `references/`, `scripts/`, `assets/`, and each scenario's
 `task.md`, `inputs/`, `scenario.json` and `criteria.json`. Results and
 changelogs are not in it. A report without the hash is never current.
+A scenario that did not finish, such as one stopped by the usage
+limit, scores 0. Its report gets no hash, so the next run tries again.
 
 `kobo run` uses this rule for each skill a work item changed, and
 runs only the evals that are stale. `make ci` uses it too: a skill

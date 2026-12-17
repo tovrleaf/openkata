@@ -801,6 +801,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   merge conflict, or no ignored file. Any other status stops the run
 - **Verify**: `go test ./internal/factory/...`
 
+### 56. An eval that did not finish is never current
+- **Status**: Done
+- **Goal**: A report with a scenario that never ran does not count as
+  up to date
+- **Boundary**: `internal/evals/output.go` and its test,
+  `cmd/kobo/eval.go`, `web/docs/reference/evals.md`
+- **Key files**: `internal/measurements/evals.go`
+- **Depends**: 31
+- **Done when**: A report gets its content hash only when every
+  scenario finished. `kobo eval` says when a report does not count as
+  current
+- **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1145,3 +1158,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   The old check looked for the text "exit status 1", which "exit
   status 128" also holds. A git failure was then a merge conflict,
   which reruns the task without using a try
+
+- 2026-12-17, task 56: a report gets its content hash only when every
+  scenario finished. By hand, a scenario that hit the usage limit
+  scored 0, and its report still counted as current for `--if-stale`,
+  `make ci` and the site

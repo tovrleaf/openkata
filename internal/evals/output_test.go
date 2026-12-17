@@ -218,3 +218,30 @@ func TestAutoResolvePath(t *testing.T) {
 		}
 	}
 }
+
+// A report with a scenario that did not finish has no content hash, so
+// it never counts as current.
+func TestWriteJSONOutputUnfinished(t *testing.T) {
+	skill := t.TempDir()
+	os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("---\nname: s\n---\n"), 0o644)
+	out := filepath.Join(t.TempDir(), "r.json")
+	result := EvalResult{Scenarios: []ScenarioResult{{Name: "scenario-0", Err: &LimitError{}}}}
+	if err := WriteJSONOutput(out, "s", skill, Config{}, result, true); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(out)
+	var got JSONOutput
+	json.Unmarshal(data, &got)
+	if got.ContentSHA256 != "" {
+		t.Errorf("an unfinished report has the hash %q", got.ContentSHA256)
+	}
+	result.Scenarios[0].Err = nil
+	if err := WriteJSONOutput(out, "s", skill, Config{}, result, true); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(out)
+	json.Unmarshal(data, &got)
+	if got.ContentSHA256 == "" {
+		t.Error("a finished report has no hash")
+	}
+}
