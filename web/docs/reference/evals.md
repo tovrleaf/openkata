@@ -148,6 +148,10 @@ matches the files now. That hash covers what the eval tested:
 `SKILL.md`, `references/`, `scripts/`, `assets/`, and each scenario's
 `task.md`, `inputs/`, `scenario.json` and `criteria.json`. Results and
 changelogs are not in it. A report without the hash is never current.
+In a git repository, the eval reads and hashes only the files git would
+commit, so a file git ignores changes nothing. A file not committed
+yet counts. `kobo eval` names those files, because the PR build's
+checkout lacks them and finds the report stale.
 A scenario that did not finish, such as one stopped by the usage
 limit, scores 0. Its report gets no hash, so the next run tries again.
 

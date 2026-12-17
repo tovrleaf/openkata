@@ -854,6 +854,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   in the work item
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
+### 60. An eval hashes what git would commit
+- **Status**: Done
+- **Goal**: A report made on the host is current in the PR build too
+- **Boundary**: `internal/measurements/evals.go`,
+  `internal/evals/runner.go`, their tests, `cmd/kobo/eval.go`,
+  `.gitignore` and `web/docs/reference/evals.md`
+- **Key files**: `cmd/measure/check.go`
+- **Depends**: 31
+- **Done when**: In a git repository, the eval sends and hashes only
+  files git would commit. A file git ignores changes nothing. `kobo
+  eval` names the files it reads that are not committed yet
+- **Verify**: `go test ./internal/measurements/... ./internal/evals/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1220,3 +1233,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   snapshot, and msb let it go. `kobo approve` refuses while the work
   item's run holds its lock. A hand-run `kobo eval` holds no lock, as
   a shortcut comment says
+
+- 2026-12-18, task 60: `EvalFiles` keeps the files `git ls-files
+  --cached --others --exclude-standard` lists, and both the hash and
+  the VM use it. A `.DS_Store` gave the host another hash than the PR
+  build. The new test failed with the filter off. `kobo eval` warns
+  about files not committed yet

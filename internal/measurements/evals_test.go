@@ -2,7 +2,9 @@ package measurements
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -167,5 +169,52 @@ func TestEvalCurrent(t *testing.T) {
 				t.Errorf("EvalCurrent() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// In a repository, an eval reads and hashes the files git would commit:
+// a file git ignores changes nothing, so the PR build's checkout gets
+// the same hash. A file not yet committed counts, and Uncommitted names
+// it.
+func TestEvalFilesInRepository(t *testing.T) {
+	root := writeSkill(t, map[string]string{".gitignore": ".DS_Store\n"})
+	skill := filepath.Join(root, "skills", "s")
+	for rel, data := range skillFiles {
+		p := filepath.Join(skill, filepath.FromSlash(rel))
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(data), 0o644)
+	}
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-q", "-m", "skill")
+
+	committed := hashOf(t, skill)
+	if got, err := Uncommitted(skill); err != nil || len(got) != 0 {
+		t.Errorf("Uncommitted() after a commit = %v, %v", got, err)
+	}
+
+	os.WriteFile(filepath.Join(skill, "references", ".DS_Store"), []byte("finder"), 0o644)
+	if hashOf(t, skill) != committed {
+		t.Error("a file git ignores changed the hash")
+	}
+	files, err := EvalFiles(skill)
+	if err != nil || slices.Contains(files, "references/.DS_Store") {
+		t.Errorf("EvalFiles() = %v, %v, want no .DS_Store", files, err)
+	}
+
+	os.WriteFile(filepath.Join(skill, "references", "draft.md"), []byte("draft"), 0o644)
+	os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("changed"), 0o644)
+	if hashOf(t, skill) == committed {
+		t.Error("a new reference left the hash as it was")
+	}
+	if got, err := Uncommitted(skill); err != nil || !slices.Equal(got, []string{"SKILL.md", "references/draft.md"}) {
+		t.Errorf("Uncommitted() = %v, %v, want SKILL.md and references/draft.md", got, err)
 	}
 }

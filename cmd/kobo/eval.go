@@ -245,6 +245,11 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 			fmt.Fprintf(stderr, "warning: %s: %s\n", sc.Name, w)
 		}
 	}
+	if files, err := measurements.Uncommitted(skillPath); err != nil {
+		fmt.Fprintf(stderr, "warning: %v\n", err)
+	} else if len(files) > 0 {
+		fmt.Fprintf(stderr, "warning: the eval reads files that are not committed: %s. Commit them with the report, or the PR build finds the report stale.\n", strings.Join(files, ", "))
+	}
 
 	if err := sandbox.CheckMsb(); err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)

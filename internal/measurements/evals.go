@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -20,13 +22,26 @@ import (
 // tests. Its results and anything else in its folder do not.
 var scenarioFiles = map[string]bool{"task.md": true, "scenario.json": true, "criteria.json": true}
 
-// EvalContentHash returns one SHA-256 over what an eval of the skill in
-// dir tests: the skill files the runner copies into the VM, and each
-// scenario's task.md, scenario.json, criteria.json and inputs/. Like the
-// runner, it reads regular files only and skips ._* files.
-func EvalContentHash(dir string) (string, error) {
+// EvalFiles returns the slash-separated paths, relative to dir, of the
+// files an eval reads from dir: the regular files, apart from ._* files.
+// In a git repository it keeps only the files git would commit, tracked
+// or not yet added, so a file git ignores, such as .DS_Store, is left
+// out. The eval runner sends these files into the VM, and
+// EvalContentHash hashes them.
+func EvalFiles(dir string) ([]string, error) {
+	var keep map[string]bool
+	out, err := gitFiles(dir, "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
+	}
+	if out != nil {
+		keep = map[string]bool{}
+		for _, p := range out {
+			keep[p] = true
+		}
+	}
 	var paths []string
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -38,15 +53,82 @@ func EvalContentHash(dir string) (string, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if !exclude.FromInstall(rel) || isScenarioFile(rel) {
+		if keep == nil || keep[rel] {
 			paths = append(paths, rel)
 		}
 		return nil
 	})
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	sort.Strings(paths)
+	return paths, nil
+}
+
+// Uncommitted returns the files an eval of the skill in dir reads that
+// differ from the last commit, relative to dir: new, changed or staged.
+// A report made with them is stale in a checkout without them, such as
+// the PR build.
+func Uncommitted(dir string) ([]string, error) {
+	added, err := gitFiles(dir, "--others", "--exclude-standard")
+	if err != nil || added == nil {
+		return nil, err
+	}
+	changed, err := gitOut(dir, "diff", "HEAD", "--name-only", "-z", "--relative", "--", ".")
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, rel := range append(added, changed...) {
+		if (!exclude.FromInstall(rel) || isScenarioFile(rel)) && !slices.Contains(paths, rel) {
+			paths = append(paths, rel)
+		}
+	}
+	sort.Strings(paths)
+	return paths, nil
+}
+
+// gitFiles runs git ls-files with args in dir, and returns the paths it
+// lists, relative to dir. It returns nil when dir is not in a git
+// repository.
+func gitFiles(dir string, args ...string) ([]string, error) {
+	return gitOut(dir, append(append([]string{"ls-files", "-z"}, args...), "--", ".")...)
+}
+
+// gitOut runs git with args in dir and splits its output on NUL. It
+// returns nil when dir is not in a git repository.
+func gitOut(dir string, args ...string) ([]string, error) {
+	if err := exec.Command("git", "-C", dir, "rev-parse", "--is-inside-work-tree").Run(); err != nil {
+		return nil, nil
+	}
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
+	if err != nil {
+		return nil, fmt.Errorf("git %s in %s: %w", strings.Join(args, " "), dir, err)
+	}
+	paths := []string{}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			paths = append(paths, p)
+		}
+	}
+	return paths, nil
+}
+
+// EvalContentHash returns one SHA-256 over what an eval of the skill in
+// dir tests: the skill files the runner copies into the VM, and each
+// scenario's task.md, scenario.json, criteria.json and inputs/. It
+// reads the files EvalFiles returns, as the runner does.
+func EvalContentHash(dir string) (string, error) {
+	all, err := EvalFiles(dir)
+	if err != nil {
+		return "", err
+	}
+	var paths []string
+	for _, rel := range all {
+		if !exclude.FromInstall(rel) || isScenarioFile(rel) {
+			paths = append(paths, rel)
+		}
+	}
 
 	sum := sha256.New()
 	for _, rel := range paths {

@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/exclude"
+	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
@@ -153,23 +153,21 @@ func (r *Runner) agentJob(s Scenario) (sandbox.Job, map[string]string, error) {
 }
 
 // walkFiles calls fn with the slash-separated path and contents of each
-// file under root, skipping ._* files.
+// file under root that measurements.EvalFiles returns, the files the
+// eval's content hash covers.
 func walkFiles(root string, fn func(rel string, data []byte)) error {
-	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	paths, err := measurements.EvalFiles(root)
+	if err != nil {
+		return err
+	}
+	for _, rel := range paths {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !d.Type().IsRegular() || strings.HasPrefix(d.Name(), "._") {
-			return nil
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(root, path)
-		fn(filepath.ToSlash(rel), data)
-		return nil
-	})
+		fn(rel, data)
+	}
+	return nil
 }
 
 // agentText returns the agent's final message from what it printed, or
