@@ -127,7 +127,7 @@ func itemStatus(dir, branch string, gh GitHub) ItemStatus {
 			notes = append(notes, err.Error())
 		}
 		s.PR = pr
-		s.Phase = phase(dir, run, pr)
+		s.Phase = phase(dir, run, Running(state), pr)
 	}
 	s.Problem = strings.Join(notes, "; ")
 	return s
@@ -135,8 +135,8 @@ func itemStatus(dir, branch string, gh GitHub) ItemStatus {
 
 // phase picks the work item's phase. A live run comes first, then the
 // pull request, then a run that stopped, then the spec's status.
-func phase(dir string, run *Run, pr *PR) string {
-	if run.Alive() && (run.Stage == StageBuilding || run.Stage == StageVerifying) {
+func phase(dir string, run *Run, running bool, pr *PR) string {
+	if running && run != nil && (run.Stage == StageBuilding || run.Stage == StageVerifying) {
 		return run.Stage
 	}
 	if pr != nil {

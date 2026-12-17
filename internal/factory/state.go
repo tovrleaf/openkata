@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -91,28 +92,77 @@ func (r *Run) Save(state string) error {
 	return os.Rename(tmp, filepath.Join(state, runFile))
 }
 
-// Alive reports whether the process that owns the run still lives.
-func (r *Run) Alive() bool {
-	if r == nil || r.PID <= 0 {
-		return false
+// lockFile is held, with flock, by the process that runs the work item.
+// The system frees it when that process ends, however it ends, so a run
+// that died never blocks the next one. A process ID could: the system
+// may give it to another program.
+const lockFile = "run.lock"
+
+// held keeps the run locks of this process open, by state folder.
+var (
+	heldMu sync.Mutex
+	held   = map[string]*os.File{}
+)
+
+// lockRun takes the run lock of state for this process, and keeps it
+// until the process ends. It returns false when another process has it.
+func lockRun(state string) (bool, error) {
+	heldMu.Lock()
+	defer heldMu.Unlock()
+	if held[state] != nil {
+		return true, nil
 	}
-	if r.PID == os.Getpid() {
+	if err := os.MkdirAll(state, 0o755); err != nil {
+		return false, err
+	}
+	f, err := os.OpenFile(filepath.Join(state, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return false, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return false, nil
+		}
+		return false, err
+	}
+	held[state] = f
+	return true, nil
+}
+
+// Running reports whether a process runs the work item of state now.
+func Running(state string) bool {
+	heldMu.Lock()
+	defer heldMu.Unlock()
+	if held[state] != nil {
 		return true
 	}
-	err := syscall.Kill(r.PID, 0)
-	return err == nil || errors.Is(err, syscall.EPERM)
+	f, err := os.Open(filepath.Join(state, lockFile))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	return errors.Is(syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB), syscall.EWOULDBLOCK)
 }
 
 // Start begins a run in state for this process. It refuses while
-// another live process owns a run there. A run left by a process that
+// another process runs the work item. A run left by a process that
 // ended is taken over, with its tries kept, so a stopped run resumes.
 func Start(state string, now time.Time) (*Run, error) {
 	old, err := LoadRun(state)
 	if err != nil {
 		return nil, err
 	}
-	if old.Alive() && old.PID != os.Getpid() {
-		return nil, fmt.Errorf("a run is in progress for this work item (process %d)", old.PID)
+	ok, err := lockRun(state)
+	if err != nil {
+		return nil, fmt.Errorf("locking the run: %w", err)
+	}
+	if !ok {
+		pid := 0
+		if old != nil {
+			pid = old.PID
+		}
+		return nil, fmt.Errorf("a run is in progress for this work item (process %d)", pid)
 	}
 	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid(), Started: now}
 	if old != nil {

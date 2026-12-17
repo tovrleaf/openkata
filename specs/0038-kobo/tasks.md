@@ -827,6 +827,20 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   eval runner's `eval-start.sh` is removed, and its changelog says so
 - **Verify**: `go test ./scripts/...`
 
+### 58. A run is held by a lock, not a process ID
+- **Status**: Done
+- **Goal**: A dead run never blocks the next one
+- **Boundary**: `internal/factory/state.go`,
+  `internal/factory/status.go` and their test
+- **Key files**: `cmd/kobo/run.go`
+- **Depends**: 20
+- **Done when**: `Start` takes an flock on `run.lock` in the state
+  folder and keeps it while the process lives. A second run refuses
+  while the lock is held. `kobo status` shows a run as building only
+  while its lock is held. A process ID in `run.json` that another
+  program now has blocks nothing
+- **Verify**: `go test ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1181,3 +1195,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   made. A second open failed on `ln`, or made a link inside the main
   checkout's `.local`. The new test failed on the old script.
   `eval-start.sh` is removed, since the skill runs `make eval-local`
+
+- 2026-12-18, task 58: `Start` takes an flock on `run.lock` and keeps
+  it while the process lives. `kobo status` asks the lock too. The
+  process ID check took any live process with that ID for the run, so
+  a reused ID blocked `kobo run`. The test holds the lock on a file of
+  its own, as another kobo would

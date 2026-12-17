@@ -3,23 +3,28 @@ package factory
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
-// deadPID returns the process ID of a process that has ended.
-func deadPID(t *testing.T) int {
+// holdLock holds the run lock of state on a file of its own, as another
+// kobo process would. The returned function lets it go.
+func holdLock(t *testing.T, state string) func() {
 	t.Helper()
-	cmd := exec.Command("true")
-	if err := cmd.Run(); err != nil {
+	os.MkdirAll(state, 0o755)
+	f, err := os.OpenFile(filepath.Join(state, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return cmd.Process.Pid
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		t.Fatal(err)
+	}
+	return func() { f.Close() }
 }
 
 var at = time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
@@ -29,29 +34,24 @@ func TestStartRun(t *testing.T) {
 	if r, err := LoadRun(state); r != nil || err != nil {
 		t.Fatalf("LoadRun() with no file = %v, %v", r, err)
 	}
-	r, err := Start(state, at)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r.PID != os.Getpid() || r.Stage != StageBuilding {
-		t.Errorf("Start() = %+v", r)
-	}
-
-	// Another live process owns the run: the parent of this test.
-	r.PID = os.Getppid()
-	r.Tries["3"] = 2
-	r.Round = 1
-	r.Verified = "abc123"
-	if err := r.Save(state); err != nil {
-		t.Fatal(err)
-	}
+	// Another process holds the run, with tries and a round used. The
+	// process ID in run.json is that of a live process that is not kobo,
+	// as when the system gave a dead kobo's ID to another program.
+	(&Run{Stage: StageBuilding, PID: os.Getppid(), Tries: map[string]int{"3": 2}, Round: 1, Verified: "abc123"}).Save(state)
+	release := holdLock(t, state)
 	if _, err := Start(state, at); err == nil || !strings.Contains(err.Error(), "a run is in progress") {
-		t.Errorf("Start() while another run lives = %v", err)
+		t.Errorf("Start() while another run holds the lock = %v", err)
+	}
+	if !Running(state) {
+		t.Error("Running() = false while another run holds the lock")
 	}
 
-	// That process ended: the run is taken over, with its tries.
-	r.PID = deadPID(t)
-	r.Save(state)
+	// That process ended, whatever its ID names now: the run is taken
+	// over, with its tries.
+	release()
+	if Running(state) {
+		t.Error("Running() = true after the lock was let go")
+	}
 	r2, err := Start(state, at)
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestStatus(t *testing.T) {
 	t.Setenv("GIT_COMMITTER_NAME", "t")
 	t.Setenv("GIT_COMMITTER_EMAIL", "t@t")
 	items := map[string]WorkItem{}
-	for _, slug := range []string{"plan", "approved", "build", "failed", "verified", "open", "merged", "broken"} {
+	for _, slug := range []string{"plan", "approved", "build", "failed", "verified", "open", "merged", "broken", "stale"} {
 		w, err := New(root, "idea "+slug, slug)
 		if err != nil {
 			t.Fatal(err)
@@ -120,13 +120,17 @@ func TestStatus(t *testing.T) {
 	git(t, w.Dir, "add", "specs")
 	git(t, w.Dir, "commit", "-q", "-m", "docs(specs): approve the plan of spec 0003")
 
-	run := func(slug, stage string, pid int) {
+	run := func(slug, stage string) string {
 		state, _ := StateDir(items[slug].Dir)
-		(&Run{Stage: stage, PID: pid, Started: at}).Save(state)
+		(&Run{Stage: stage, PID: os.Getppid(), Started: at}).Save(state)
+		return state
 	}
-	run("build", StageBuilding, os.Getppid())
-	run("failed", StageFailed, deadPID(t))
-	run("verified", StageVerified, deadPID(t))
+	defer holdLock(t, run("build", StageBuilding))()
+	run("failed", StageFailed)
+	run("verified", StageVerified)
+	// A building run whose process ended does not show as building,
+	// even though its process ID is in use.
+	run("stale", StageBuilding)
 	state, _ := StateDir(items["build"].Dir)
 	AddJob(state, Job{Role: "builder", Seconds: 60, Tokens: sandbox.Tokens{Input: 1000, CacheRead: 500, Output: 200}})
 	AddJob(state, Job{Role: "builder", Seconds: 30, Tokens: sandbox.Tokens{Input: 1000, Output: 300}})
@@ -144,7 +148,7 @@ func TestStatus(t *testing.T) {
 	want := map[string]string{
 		"feature/plan": PhasePlanning, "feature/0003-approved": PhaseApproved, "feature/build": PhaseBuilding,
 		"feature/failed": PhaseFailed, "feature/open": PhasePROpen, "feature/merged": PhaseMerged,
-		"feature/broken": PhasePlanning, "feature/verified": PhaseVerified,
+		"feature/broken": PhasePlanning, "feature/verified": PhaseVerified, "feature/stale": PhasePlanning,
 	}
 	if len(got) != len(want) {
 		t.Fatalf("Status() found %d work items, want %d: %+v", len(got), len(want), got)
