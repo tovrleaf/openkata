@@ -477,9 +477,13 @@ func specNumber(specDir string) string {
 
 // Rounds builds and verifies a work item until a round passes or rounds
 // run out. build runs the pending tasks; verify runs one round. A run
-// that resumes keeps its round count.
+// that resumes keeps its round count, unless a round passed before: the
+// branch changed since, and none of its rounds failed.
 func Rounds(ctx context.Context, run *Run, state string, rounds int,
 	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
+	if run.Verified != "" {
+		run.Round = 0
+	}
 	for {
 		// A resumed run that used its rounds builds nothing more: no
 		// round would check it.

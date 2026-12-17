@@ -303,6 +303,23 @@ func TestVerifyRounds(t *testing.T) {
 	}
 }
 
+// A run that passed in its last round, and whose branch changed since,
+// gets its rounds again: none of them failed.
+func TestRoundsAfterPassStartAgain(t *testing.T) {
+	run, builds := &Run{Round: 3, Verified: "abc123"}, 0
+	err := Rounds(context.Background(), run, t.TempDir(), 3,
+		func(context.Context) error { builds++; return nil },
+		func(_ context.Context, round int) ([]Failure, error) {
+			if round != 1 {
+				t.Errorf("round %d, want 1", round)
+			}
+			return nil, nil
+		})
+	if err != nil || builds != 1 || run.Stage != StageVerified {
+		t.Errorf("Rounds() = %v after %d builds, stage %s", err, builds, run.Stage)
+	}
+}
+
 // A round whose checks end in an error does not count, so a resumed
 // run runs it again.
 func TestRoundsErrorDoesNotCount(t *testing.T) {

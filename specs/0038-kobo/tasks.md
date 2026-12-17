@@ -21,6 +21,8 @@ works:
 - Task 46 lets the PR writer find the fragment and commit rules through
   `AGENTS.md`
 - Task 47 folds the reviewer's profile into the `kobo-review` skill
+- Task 48 gives a run that passed its rounds again after the branch
+  changes
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -682,6 +684,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make ci BASE=main`, and `/kobo-review-code` still finds
   what the old reviewer found
 
+### 48. A run that passed gets its rounds again
+- **Status**: Done
+- **Goal**: A run that passed verification and then changed does not
+  stop as if its rounds failed
+- **Boundary**: `Rounds` in `internal/factory/verify.go` and its test
+- **Key files**: `cmd/kobo/run.go`, `internal/factory/state.go`
+- **Depends**: 41
+- **Done when**: A run with a passed commit on record starts again
+  from round 1 when the branch has changed since. A run whose rounds
+  failed still stops before it builds
+- **Verify**: `go test ./internal/factory/... -run Rounds`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -981,3 +995,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   profile is in the skill once. The old and the new reviewer each
   reviewed `3af2019` once. Both found the same approval bug, and both
   reports parse. Neither found the two bugs the third review found
+
+- 2026-12-17, task 48: a run that passed verification and then
+  changed starts again from round 1. Before, a pass in the last round
+  made the next run stop with "verification failed". The new test
+  failed before the fix. Both reviewers in task 47 raised it
