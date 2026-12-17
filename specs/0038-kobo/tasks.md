@@ -975,6 +975,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   map read
 - **Verify**: `go test ./...`
 
+### 69. One VM job runner for every role
+- **Status**: Done
+- **Goal**: The builder, the verifier and the PR writer run their VM
+  jobs the same way, Ctrl-C included
+- **Boundary**: `internal/factory/vm.go` (new), `build.go`, `verify.go`,
+  `pr.go`, `schedule.go`, `state.go` and their tests in
+  `internal/factory/`, `cmd/kobo/run.go` and `cmd/kobo/snapshots.go`
+- **Key files**: `internal/sandbox/microsandbox.go`
+- **Depends**: 63
+- **Done when**: A `VM` holds the harness, snapshot, sandbox and limits,
+  and its `run` logs each job. A cancel is "stopped" in every role,
+  not "timed out". A usage limit is a `LimitReached` that wraps
+  `ErrLimit`. `kobo run` makes each role's VM with one helper
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1389,3 +1404,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   tests set `TMPDIR` in place of `LockDir`. A standalone `kobo eval`
   names its VMs through `NewNamedMsb`, with the same `run-` prefix
   as before
+
+- 2026-12-18, task 69: `VM` and its `run` replace three copies of the
+  job code. Only the builder knew a Ctrl-C from a timeout. Now every
+  role logs it as stopped, as `TestVMRunStopped` checks for each role.
+  `state.go` gets the `gofmt` that task 63 missed

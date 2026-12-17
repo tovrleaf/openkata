@@ -235,7 +235,7 @@ func untilText(t time.Time) string {
 	return " until " + t.Local().Format("15:04 Mon")
 }
 
-// taskLess orders task IDs by number, then as text.
+// taskLess orders task IDs by number.
 func taskLess(a, b string) bool {
 	// IDs are numbers, as taskHeading reads them.
 	na, _ := strconv.Atoi(a)

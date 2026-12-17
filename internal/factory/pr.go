@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
@@ -36,16 +35,10 @@ type Publisher interface {
 // changelog fragment. The host checks both, commits the fragment,
 // pushes and opens the pull request. It never merges.
 type PullRequest struct {
-	Dir      string // the worktree
-	SpecDir  string // specs/NNNN-slug, relative to Dir
-	Harness  sandbox.Harness
-	Model    string
-	Snapshot string
-	Sandbox  sandbox.Sandbox
-	Secrets  []sandbox.Secret
-	Domains  []string // the toolchain's
-	Memory   string
-	CPUs     int
+	VM
+	Dir     string // the worktree
+	SpecDir string // specs/NNNN-slug, relative to Dir
+	Model   string
 	// Applier commits the fragment. Its Check also runs on it.
 	Applier *Applier
 	// CheckText checks the title and description in a file. A failed
@@ -57,22 +50,6 @@ type PullRequest struct {
 	// since the fragment changes nothing that was checked.
 	Committed func(head string) error
 	Tries     int
-	State     string // the run state folder
-	Out       io.Writer
-	Now       func() time.Time
-}
-
-func (p *PullRequest) now() time.Time {
-	if p.Now != nil {
-		return p.Now()
-	}
-	return time.Now()
-}
-
-func (p *PullRequest) printf(format string, args ...any) {
-	if p.Out != nil {
-		fmt.Fprintf(p.Out, format, args...)
-	}
 }
 
 // Open writes, checks and opens the pull request, and returns its URL.
@@ -152,33 +129,16 @@ func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, 
 	if err != nil {
 		return "", "", "", err
 	}
-	job := agentJob(p.Harness, p.Model, p.Snapshot, sent, p.Prompt(branch, try, feedback))
+	job := p.job(p.Model, sent, p.Prompt(branch, try, feedback))
 	job.Files["/job/diff.patch"] = sandbox.Text([]byte(diff + "\n"))
 	job.Files["/job/log.txt"] = sandbox.Text([]byte(logText + "\n"))
-	job.Domains = append(job.Domains, p.Domains...)
-	job.Secrets, job.Memory, job.CPUs = p.Secrets, p.Memory, p.CPUs
 
-	start := p.now()
 	p.printf("Writing the pull request description, try %d.\n", try)
-	res, err := p.Sandbox.Run(ctx, job)
-	logged := Job{Role: "pr writer", Start: start, Seconds: p.now().Sub(start).Seconds()}
-	record := func(result string) {
-		logged.Result = result
-		if lerr := AddJob(p.State, logged); lerr != nil {
-			p.printf("writing the job log: %v\n", lerr)
-		}
-	}
+	res, err := p.run(ctx, "pr writer", "", job)
 	if err != nil {
-		record("error")
-		return "", "", "", fmt.Errorf("the PR writer VM: %w", err)
+		return "", "", "", err
 	}
-	if r, perr := p.Harness.ParseResult(res.Stdout); perr == nil {
-		logged.Tokens = r.Tokens
-		if until, limited := p.Harness.UsageLimit(r, p.now()); limited {
-			record("usage limit")
-			return "", "", "", fmt.Errorf("the PR writer: %w%s", ErrLimit, untilText(until))
-		}
-	}
+	record := res.record
 
 	got := map[string]sandbox.File{}
 	var desc, msg string

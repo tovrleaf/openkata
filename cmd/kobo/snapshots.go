@@ -78,8 +78,7 @@ func runSnapshots(args []string, stdout, stderr io.Writer) int {
 // usedSnapshots returns the names of the snapshots the settings use: each
 // role's harness with the toolchain, and the evals' harnesses without it.
 func usedSnapshots(s settings.Settings) ([]string, error) {
-	t := s.Factory.Toolchain
-	tc := sandbox.Toolchain{Install: t.Install, Domains: t.Domains, Memory: t.Memory, CPUs: t.CPUs}
+	tc := toolchain(s.Factory.Toolchain)
 	r := s.Factory.Roles
 	var used []string
 	add := func(harness string, tc sandbox.Toolchain) error {

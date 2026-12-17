@@ -148,34 +148,27 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := sandbox.CheckMsb(); err != nil {
 		return fail(err)
 	}
-	secrets, err := h.Secrets()
-	if err != nil {
-		return fail(fmt.Errorf("%s: %w", h.Name(), err))
-	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	tc := sandbox.Toolchain{Install: s.Factory.Toolchain.Install, Domains: s.Factory.Toolchain.Domains,
-		Memory: s.Factory.Toolchain.Memory, CPUs: s.Factory.Toolchain.CPUs}
-	snaps := &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: stderr}
-	snap, err := snaps.Ensure(ctx, h, tc)
+	vms := vmSetup{ctx: ctx, timeout: time.Duration(s.Factory.JobTimeout),
+		prefix: "kobo-" + filepath.Base(spec.Dir) + "-", state: state, out: stdout,
+		tc: toolchain(s.Factory.Toolchain), snaps: &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: stderr}}
+	vm, err := vms.vm(role.Harness)
 	if err != nil {
-		return fail(fmt.Errorf("snapshot: %w", err))
+		return fail(err)
 	}
 
 	// A run killed before its VMs ended leaves them behind.
-	prefix := "kobo-" + filepath.Base(spec.Dir) + "-"
-	if n, err := sandbox.RemoveNamed(ctx, sandbox.OSExecutor{}, prefix); err != nil {
+	if n, err := sandbox.RemoveNamed(ctx, sandbox.OSExecutor{}, vms.prefix); err != nil {
 		fmt.Fprintf(stderr, "warning: removing old VMs: %v\n", err)
 	} else if n > 0 {
 		fmt.Fprintf(stdout, "Removed %d VMs a stopped run left.\n", n)
 	}
 
 	b := &factory.Builder{
-		Dir: root, TasksFile: tasksFile, Harness: h, Model: role.Model, Snapshot: snap,
-		Sandbox: sandbox.NewNamedMsb(time.Duration(s.Factory.JobTimeout), prefix), Secrets: secrets,
-		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs, State: state, Out: stdout,
+		VM: vm, Dir: root, TasksFile: tasksFile, Model: role.Model,
 		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.MakeChecker,
-			Trailer: "Assisted-by: " + agentName(h.Name()) + ":" + role.Model},
+			Trailer: "Assisted-by: " + agentName(vm.Harness.Name()) + ":" + role.Model},
 	}
 	sched := &factory.Scheduler{
 		Concurrency: s.Factory.Concurrency, Tries: s.Factory.TaskTries,
@@ -193,7 +186,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 			}
 		},
 	}
-	verifier, err := newVerifier(ctx, s, root, spec.Dir, state, prefix, tc, snaps, stdout)
+	verifier, err := newVerifier(vms, s, root, spec.Dir)
 	if err != nil {
 		return fail(err)
 	}
@@ -236,7 +229,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	pr, err := newPullRequest(ctx, s, root, spec.Dir, state, prefix, tc, snaps, stdout)
+	pr, err := newPullRequest(vms, s, root, spec.Dir)
 	if err != nil {
 		return fail(err)
 	}
@@ -253,57 +246,70 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 
 // newPullRequest sets up the PR writer, with the toolchain so that it
 // can check a changelog fragment.
-func newPullRequest(ctx context.Context, s settings.Settings, root, specDir, state, prefix string,
-	tc sandbox.Toolchain, snaps *sandbox.Snapshots, stdout io.Writer) (*factory.PullRequest, error) {
+func newPullRequest(vms vmSetup, s settings.Settings, root, specDir string) (*factory.PullRequest, error) {
 	role := s.Factory.Roles.PRWriter
-	h, err := sandbox.Lookup(role.Harness)
+	vm, err := vms.vm(role.Harness)
 	if err != nil {
 		return nil, err
 	}
-	snap, err := snaps.Ensure(ctx, h, tc)
+	tasksFile := filepath.Join(specDir, "tasks.md")
+	return &factory.PullRequest{
+		VM: vm, Dir: root, SpecDir: specDir, Model: role.Model,
+		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
+			Trailer: "Assisted-by: " + agentName(vm.Harness.Name()) + ":" + role.Model},
+		CheckText: factory.ClearWriting,
+		GitHub:    factory.GHPublisher{GH: factory.GH{Dir: root}, Out: vms.out},
+		Tries:     s.Factory.TaskTries,
+	}, nil
+}
+
+// toolchain is the settings' toolchain as the sandbox takes it.
+func toolchain(t settings.Toolchain) sandbox.Toolchain {
+	return sandbox.Toolchain{Install: t.Install, Domains: t.Domains, Memory: t.Memory, CPUs: t.CPUs}
+}
+
+// vmSetup makes the VM of each role of a run: its harness, with the
+// snapshot of that harness and the toolchain.
+type vmSetup struct {
+	ctx     context.Context
+	timeout time.Duration
+	prefix  string // names the run's VMs
+	state   string
+	out     io.Writer
+	tc      sandbox.Toolchain
+	snaps   *sandbox.Snapshots
+}
+
+func (v vmSetup) vm(harness string) (factory.VM, error) {
+	h, err := sandbox.Lookup(harness)
 	if err != nil {
-		return nil, fmt.Errorf("snapshot: %w", err)
+		return factory.VM{}, err
+	}
+	snap, err := v.snaps.Ensure(v.ctx, h, v.tc)
+	if err != nil {
+		return factory.VM{}, fmt.Errorf("snapshot: %w", err)
 	}
 	secrets, err := h.Secrets()
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", h.Name(), err)
+		return factory.VM{}, fmt.Errorf("%s: %w", h.Name(), err)
 	}
-	tasksFile := filepath.Join(specDir, "tasks.md")
-	return &factory.PullRequest{
-		Dir: root, SpecDir: specDir, Harness: h, Model: role.Model, Snapshot: snap,
-		Sandbox: sandbox.NewNamedMsb(time.Duration(s.Factory.JobTimeout), prefix), Secrets: secrets,
-		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs,
-		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
-			Trailer: "Assisted-by: " + agentName(h.Name()) + ":" + role.Model},
-		CheckText: factory.ClearWriting,
-		GitHub:    factory.GHPublisher{GH: factory.GH{Dir: root}, Out: stdout},
-		Tries:     s.Factory.TaskTries, State: state, Out: stdout,
-	}, nil
+	return factory.VM{Harness: h, Snapshot: snap, Sandbox: sandbox.NewNamedMsb(v.timeout, v.prefix), Secrets: secrets,
+		Domains: v.tc.Domains, Memory: v.tc.Memory, CPUs: v.tc.CPUs, State: v.state, Out: v.out}, nil
 }
 
 // newVerifier sets up the verification of the work item. The verifier
 // and the reviewer use one harness, with the toolchain.
-func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state, prefix string,
-	tc sandbox.Toolchain, snaps *sandbox.Snapshots, stdout io.Writer) (*factory.Verifier, error) {
+func newVerifier(vms vmSetup, s settings.Settings, root, specDir string) (*factory.Verifier, error) {
 	roles := s.Factory.Roles
-	h, err := sandbox.Lookup(roles.Verifier.Harness)
+	vm, err := vms.vm(roles.Verifier.Harness)
 	if err != nil {
 		return nil, err
 	}
-	snap, err := snaps.Ensure(ctx, h, tc)
-	if err != nil {
-		return nil, fmt.Errorf("snapshot: %w", err)
-	}
-	secrets, err := h.Secrets()
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", h.Name(), err)
-	}
+	state, stdout, prefix := vms.state, vms.out, vms.prefix
 	return &factory.Verifier{
-		Dir: root, SpecDir: specDir, Harness: h, Snapshot: snap,
-		Sandbox: sandbox.NewNamedMsb(time.Duration(s.Factory.JobTimeout), prefix), Secrets: secrets,
-		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs,
+		VM: vm, Dir: root, SpecDir: specDir,
 		VerifierModel: roles.Verifier.Model, ReviewerModel: roles.Reviewer.Model, Review: roles.Reviewer.On(),
-		EvalModel: s.Evals.Model, State: state, Out: stdout,
+		EvalModel: s.Evals.Model,
 		// The eval of kobo eval, with the settings loaded here. It writes
 		// the report, unless a scenario did not finish: that stops the
 		// run. The verifier runs it only when the report is not current.

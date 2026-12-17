@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"path"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/tovrleaf/openkata/internal/exclude"
 	"github.com/tovrleaf/openkata/internal/sandbox"
@@ -25,27 +23,11 @@ const skillsDir = ".agents/skills/"
 
 // Builder runs one try of a task in a fresh VM and applies its work.
 type Builder struct {
+	VM
 	Dir       string // the worktree
 	TasksFile string // the plan, relative to Dir
-	Harness   sandbox.Harness
 	Model     string
-	Snapshot  string
-	Sandbox   sandbox.Sandbox
-	Secrets   []sandbox.Secret
-	Domains   []string // the toolchain's, added to the harness's
-	Memory    string
-	CPUs      int
 	Applier   *Applier
-	State     string    // the run state folder, for the job log
-	Out       io.Writer // the run's output; nil prints nothing
-	Now       func() time.Time
-}
-
-func (b *Builder) now() time.Time {
-	if b.Now != nil {
-		return b.Now()
-	}
-	return time.Now()
 }
 
 // Attempt runs one try of a task: a builder VM with the files at HEAD,
@@ -60,43 +42,18 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 	if err != nil {
 		return stopped(err)
 	}
-	job := b.Job(sent, a)
-
-	start := b.now()
-	res, err := b.Sandbox.Run(ctx, job)
-	logged := Job{Role: "builder", Task: a.Task.ID, Start: start, Seconds: b.now().Sub(start).Seconds()}
-	record := func(result string) {
-		logged.Result = result
-		if lerr := AddJob(b.State, logged); lerr != nil {
-			if b.Out != nil {
-				fmt.Fprintf(b.Out, "writing the job log: %v\n", lerr)
-			}
-		}
-	}
-	if ctx.Err() != nil {
-		// Ctrl-C or SIGTERM: the VM reports a timeout, but the task
-		// did not fail.
-		record("stopped")
-		return stopped(fmt.Errorf("the run was stopped: %w", ctx.Err()))
-	}
-	if errors.Is(err, sandbox.ErrTimeout) {
-		record("timed out")
+	res, err := b.run(ctx, "builder", a.Task.ID, b.Job(sent, a))
+	var limit *LimitReached
+	switch {
+	case errors.As(err, &limit):
+		return AttemptResult{Outcome: Limited, Until: limit.Until}
+	case errors.Is(err, sandbox.ErrTimeout) && ctx.Err() == nil:
 		return AttemptResult{Outcome: Failed, Feedback: "The job ran out of time. Do less, or work faster: " + err.Error()}
+	case err != nil:
+		return stopped(err)
 	}
-	if err != nil {
-		record("error")
-		return stopped(fmt.Errorf("the builder VM: %w", err))
-	}
-	r, perr := b.Harness.ParseResult(res.Stdout)
-	if perr == nil {
-		logged.Tokens = r.Tokens
-		if until, limited := b.Harness.UsageLimit(r, b.now()); limited {
-			record("usage limit")
-			return AttemptResult{Outcome: Limited, Until: until}
-		}
-	}
-	if res.ExitCode != 0 || (perr == nil && r.IsError) {
-		record("failed")
+	if res.ExitCode != 0 || (res.Agent != nil && res.Agent.IsError) {
+		res.record("failed")
 		return AttemptResult{Outcome: Failed, Feedback: "The builder stopped with an error: " + tail(res.Stderr+"\n"+res.Stdout, 1500)}
 	}
 
@@ -112,7 +69,7 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 		}
 	}
 	out := b.Applier.Apply(Work{Task: a.Task, Base: base, Sent: sent, Got: got, Message: msg})
-	record(map[Outcome]string{Committed: "committed", Failed: "check failed", Conflict: "conflict", Stopped: "stopped"}[out.Outcome])
+	res.record(map[Outcome]string{Committed: "committed", Failed: "check failed", Conflict: "conflict", Stopped: "stopped"}[out.Outcome])
 	return out
 }
 
@@ -120,10 +77,7 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 // /work, the repository's skills where the harness finds skills, and
 // the prompt.
 func (b *Builder) Job(sent map[string]sandbox.File, a Attempt) sandbox.Job {
-	job := agentJob(b.Harness, b.Model, b.Snapshot, sent, Prompt(b.TasksFile, a))
-	job.Domains = append(job.Domains, b.Domains...)
-	job.Secrets, job.Memory, job.CPUs = b.Secrets, b.Memory, b.CPUs
-	return job
+	return b.job(b.Model, sent, Prompt(b.TasksFile, a))
 }
 
 // Skills returns the repository's local skills from the files of a

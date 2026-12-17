@@ -45,10 +45,10 @@ func builder(t *testing.T, dir string, vm sandbox.Sandbox) *Builder {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Builder{Dir: dir, TasksFile: tasksFile, Harness: h, Model: "claude-sonnet-5-5", Snapshot: "snap",
-		Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
-		Applier: applier(dir), State: filepath.Join(t.TempDir(), "kobo"),
-		Now: func() time.Time { return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC) }}
+	return &Builder{Dir: dir, TasksFile: tasksFile, Model: "claude-sonnet-5-5", Applier: applier(dir),
+		VM: VM{Harness: h, Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
+			State: filepath.Join(t.TempDir(), "kobo"),
+			Now:   func() time.Time { return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC) }}}
 }
 
 func task1(t *testing.T) Attempt {

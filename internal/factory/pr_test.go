@@ -90,10 +90,11 @@ func pullRequest(t *testing.T, dir string, vm sandbox.Sandbox, gh Publisher) *Pu
 		t.Fatal(err)
 	}
 	a := applier(dir)
-	return &PullRequest{Dir: dir, SpecDir: "specs/0007-demo", Harness: h, Model: "claude-sonnet-5-5",
-		Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
-		Applier: a, GitHub: gh, Tries: 3, State: t.TempDir(),
-		Now: func() time.Time { return time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC) }}
+	return &PullRequest{Dir: dir, SpecDir: "specs/0007-demo", Model: "claude-sonnet-5-5",
+		Applier: a, GitHub: gh, Tries: 3,
+		VM: VM{Harness: h, Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
+			State: t.TempDir(),
+			Now:   func() time.Time { return time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC) }}}
 }
 
 func out(files map[string]string) map[string]sandbox.File {

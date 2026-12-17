@@ -97,17 +97,17 @@ func verifier(t *testing.T, dir string, vm sandbox.Sandbox) (*Verifier, *[]strin
 		t.Fatal(err)
 	}
 	var evals []string
-	return &Verifier{Dir: dir, SpecDir: "specs/0007-demo", Harness: h, Snapshot: "snap", Sandbox: vm,
-		Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
+	return &Verifier{Dir: dir, SpecDir: "specs/0007-demo",
+		VM: VM{Harness: h, Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
+			State: t.TempDir(), Now: func() time.Time { return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC) }},
 		VerifierModel: "claude-opus-5-5", ReviewerModel: "claude-opus-5-5", Review: true,
-		EvalModel: "claude-sonnet-5-5", State: t.TempDir(),
+		EvalModel: "claude-sonnet-5-5",
 		Eval: func(ctx context.Context, skillDir string) (bool, error) {
 			evals = append(evals, filepath.Base(skillDir))
 			out := filepath.Join(skillDir, "evals", "results", "claude-sonnet-5-5", "2026-12-16.json")
 			os.MkdirAll(filepath.Dir(out), 0o755)
 			return false, os.WriteFile(out, []byte("{}\n"), 0o644)
-		},
-		Now: func() time.Time { return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC) }}, &evals
+		}}, &evals
 }
 
 func TestVerifyPasses(t *testing.T) {

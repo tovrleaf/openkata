@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -12,7 +11,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/sandbox"
@@ -29,45 +27,16 @@ type Failure struct {
 
 // Verifier runs one verification round of a built work item.
 type Verifier struct {
-	Dir     string // the worktree
-	SpecDir string // specs/NNNN-slug, relative to Dir
-	Harness sandbox.Harness
-	// Snapshot has the harness and the toolchain.
-	Snapshot      string
-	Sandbox       sandbox.Sandbox
-	Secrets       []sandbox.Secret
-	Domains       []string // the toolchain's
-	Memory        string
-	CPUs          int
+	VM
+	Dir           string // the worktree
+	SpecDir       string // specs/NNNN-slug, relative to Dir
 	VerifierModel string
 	ReviewerModel string
 	Review        bool // false skips the reviewer
 	EvalModel     string
 	// Eval runs kobo eval on a skill folder whose report is not current
 	// and writes its report. It returns whether the skill passed.
-	Eval  func(ctx context.Context, skillDir string) (passed bool, err error)
-	State string // the run state folder
-	Out   io.Writer
-	Now   func() time.Time
-}
-
-func (v *Verifier) now() time.Time {
-	if v.Now != nil {
-		return v.Now()
-	}
-	return time.Now()
-}
-
-func (v *Verifier) printf(format string, args ...any) {
-	if v.Out != nil {
-		fmt.Fprintf(v.Out, format, args...)
-	}
-}
-
-func (v *Verifier) log(j Job) {
-	if err := AddJob(v.State, j); err != nil {
-		v.printf("writing the job log: %v\n", err)
-	}
+	Eval func(ctx context.Context, skillDir string) (passed bool, err error)
 }
 
 // Verify runs round: the stale evals first, then make ci, then the
@@ -139,7 +108,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 		return nil, err
 	}
 	vFiles := without(files, func(p string) bool { return p == tasks || p == design })
-	vJob := v.job(vFiles, v.VerifierModel, verifierPrompt(v.SpecDir), map[string]string{
+	vJob := v.inputJob(vFiles, v.VerifierModel, verifierPrompt(v.SpecDir), map[string]string{
 		"/job/diff.patch": vDiff + "\n", "/job/ci.md": ciSummary, "/job/log.txt": logText + "\n"})
 	wg.Add(1)
 	go run("verifier", vJob, "validation-report.md")
@@ -150,7 +119,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 			return nil, err
 		}
 		rFiles := without(files, func(p string) bool { return strings.HasPrefix(p, v.SpecDir+"/") })
-		rJob := v.job(rFiles, v.ReviewerModel, reviewerPrompt, map[string]string{"/job/diff.patch": rDiff + "\n"})
+		rJob := v.inputJob(rFiles, v.ReviewerModel, reviewerPrompt, map[string]string{"/job/diff.patch": rDiff + "\n"})
 		wg.Add(1)
 		go run("reviewer", rJob, "review-report.md")
 	} else {
@@ -326,42 +295,26 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 
 // agent runs the verifier or the reviewer and returns its report.
 func (v *Verifier) agent(ctx context.Context, role string, job sandbox.Job, report string) ([]byte, error) {
-	start := v.now()
-	res, err := v.Sandbox.Run(ctx, job)
-	logged := Job{Role: role, Start: start, Seconds: v.now().Sub(start).Seconds()}
+	res, err := v.run(ctx, role, "", job)
 	if err != nil {
-		logged.Result = "error"
-		v.log(logged)
-		return nil, fmt.Errorf("the %s VM: %w", role, err)
-	}
-	if r, perr := v.Harness.ParseResult(res.Stdout); perr == nil {
-		logged.Tokens = r.Tokens
-		if until, limited := v.Harness.UsageLimit(r, v.now()); limited {
-			logged.Result = "usage limit"
-			v.log(logged)
-			return nil, fmt.Errorf("the %s: %w%s", role, ErrLimit, untilText(until))
-		}
+		return nil, err
 	}
 	f, ok := res.Workspace[outDir+report]
 	if !ok || len(strings.TrimSpace(string(f.Data))) == 0 {
-		logged.Result = "no report"
-		v.log(logged)
+		res.record("no report")
 		return nil, fmt.Errorf("the %s wrote no %s: %s", role, report, tail(res.Stderr+"\n"+res.Stdout, 800))
 	}
-	logged.Result = "report"
-	v.log(logged)
+	res.record("report")
 	return f.Data, nil
 }
 
-// job is an agent's VM job: the files in /work, the skills, the inputs
-// and the prompt. /job/out comes back in the workspace.
-func (v *Verifier) job(files map[string]sandbox.File, model, prompt string, inputs map[string]string) sandbox.Job {
-	job := agentJob(v.Harness, model, v.Snapshot, files, prompt)
+// inputJob is an agent's VM job, with inputs added under /job. /job/out
+// comes back in the workspace.
+func (v *Verifier) inputJob(files map[string]sandbox.File, model, prompt string, inputs map[string]string) sandbox.Job {
+	job := v.job(model, files, prompt)
 	for p, text := range inputs {
 		job.Files[p] = sandbox.Text([]byte(text))
 	}
-	job.Domains = append(job.Domains, v.Domains...)
-	job.Secrets, job.Memory, job.CPUs = v.Secrets, v.Memory, v.CPUs
 	return job
 }
 

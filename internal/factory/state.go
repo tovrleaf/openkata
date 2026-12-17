@@ -27,8 +27,8 @@ const (
 // Run is the state of a work item's run, in run.json in its state
 // folder.
 type Run struct {
-	Stage   string         `json:"stage"`
-	Round   int            `json:"round"`
+	Stage string         `json:"stage"`
+	Round int            `json:"round"`
 	Tries map[string]int `json:"tries,omitempty"` // by task ID
 	PID   int            `json:"pid"`
 	// Stopped says why a failed run stopped. kobo status shows it.
