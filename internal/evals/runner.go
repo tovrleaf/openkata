@@ -5,6 +5,7 @@ package evals
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -31,6 +32,8 @@ type Runner struct {
 	Judge       Completer
 	Concurrency int
 	SkillPath   string
+	// Log, when set, gets each VM job of the agent and the judge.
+	Log func(JobLog)
 }
 
 // scenarioOutcome holds one scenario's result.
@@ -87,13 +90,17 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	if err != nil {
 		return ScenarioResult{}, err
 	}
-	res, err := r.runAgent(job)
+	res, err := r.runAgent(s.Name, job)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("agent: %w", err)
 	}
 
 	agentResponse := formatDiffForJudge(agentText(r.Agent, res.Stdout), computeDiff(before, sandbox.Contents(res.Workspace)))
-	verdicts, err := judgeEval(r.Judge, agentResponse, criteria)
+	judge := r.Judge
+	if r.Log != nil {
+		judge = loggedJudge{Completer: judge, scenario: s.Name, log: r.Log}
+	}
+	verdicts, err := judgeEval(judge, agentResponse, criteria)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("judge: %w", err)
 	}
@@ -176,7 +183,7 @@ func agentText(h sandbox.Harness, stdout string) string {
 
 // runAgent runs the agent's job, and runs it again in a fresh VM when the
 // harness was rate limited. A command that fails is an error.
-func (r *Runner) runAgent(job sandbox.Job) (sandbox.Result, error) {
+func (r *Runner) runAgent(scenario string, job sandbox.Job) (sandbox.Result, error) {
 	const attempts = 3
 	var err error
 	for attempt := 0; attempt < attempts; attempt++ {
@@ -184,14 +191,25 @@ func (r *Runner) runAgent(job sandbox.Job) (sandbox.Result, error) {
 			time.Sleep(retryDelay << (attempt - 1))
 		}
 		var res sandbox.Result
+		start := time.Now()
 		res, err = r.Sandbox.Run(context.Background(), job)
 		if err == nil {
-			if lerr := limitIn(r.Agent, res); lerr != nil {
-				return res, lerr
-			}
+			err = limitIn(r.Agent, res)
 		}
 		if err == nil && res.ExitCode != 0 {
 			err = fmt.Errorf("%s exited with %d: %s", r.Agent.Name(), res.ExitCode, tail(res.Stderr+"\n"+res.Stdout, 500))
+		}
+		if r.Log != nil {
+			logged := JobLog{Role: "eval agent", Scenario: scenario, Start: start,
+				Seconds: time.Since(start).Seconds(), Result: jobResult(err)}
+			if parsed, perr := r.Agent.ParseResult(res.Stdout); perr == nil {
+				logged.Tokens = parsed.Tokens
+			}
+			r.Log(logged)
+		}
+		var limit *LimitError
+		if errors.As(err, &limit) {
+			return res, err
 		}
 		if err == nil || !isThrottleError(err) {
 			return res, err

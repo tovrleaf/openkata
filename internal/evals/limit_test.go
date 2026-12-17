@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/tovrleaf/openkata/internal/sandbox"
@@ -54,5 +55,37 @@ func TestErrors(t *testing.T) {
 	var le *LimitError
 	if err == nil || !errors.As(err, &le) {
 		t.Errorf("Errors() = %v, want one that holds the LimitError", err)
+	}
+}
+
+// Each agent and judge VM job is logged, with the scenario.
+func TestRunnerLog(t *testing.T) {
+	result, err := os.ReadFile("../sandbox/testdata/claude-p-result.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	skillDir := setupTestScenario(t, "scenario-0")
+	sb := &agentSandbox{res: func(job sandbox.Job) (sandbox.Result, error) {
+		if _, ok := job.Files[sandbox.UserFile]; ok {
+			return sandbox.Result{Stdout: `[{"name": "criterion-a", "pass": true, "reason": "ok"}]`}, nil
+		}
+		return sandbox.Result{Stdout: string(result)}, nil
+	}}
+	r := testRunner(sb, nil)
+	r.Judge = NewJudge(sb, sandbox.NewClaudeCode(), "snap", "m", nil)
+	r.SkillPath = skillDir
+	var logs []JobLog
+	var mu sync.Mutex
+	r.Log = func(j JobLog) { mu.Lock(); logs = append(logs, j); mu.Unlock() }
+	r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	if len(logs) != 2 {
+		t.Fatalf("logs = %+v, want an agent and a judge job", logs)
+	}
+	agent, judge := logs[0], logs[1]
+	if agent.Role != "eval agent" || agent.Scenario != "scenario-0" || agent.Result != "done" || agent.Tokens.Output == 0 {
+		t.Errorf("agent log = %+v", agent)
+	}
+	if judge.Role != "eval judge" || judge.Scenario != "scenario-0" || judge.Result != "done" {
+		t.Errorf("judge log = %+v", judge)
 	}
 }

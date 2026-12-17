@@ -2,11 +2,15 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/tovrleaf/openkata/internal/evals"
+	"github.com/tovrleaf/openkata/internal/factory"
+	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
 
@@ -43,5 +47,20 @@ func TestUnknownHarnessListsKnown(t *testing.T) {
 	_, _, err := loadSettings(root)
 	if err == nil || !strings.Contains(err.Error(), `"nope"`) || !strings.Contains(err.Error(), "known harnesses are: claude-code") {
 		t.Errorf("loadSettings() = %v", err)
+	}
+}
+
+func TestEvalLog(t *testing.T) {
+	state := t.TempDir()
+	log := evalLog(state, "create-rule", io.Discard)
+	log(evals.JobLog{Role: "eval agent", Scenario: "scenario-1", Seconds: 12, Tokens: sandbox.Tokens{Output: 40}, Result: "done"})
+	log(evals.JobLog{Role: "eval judge", Scenario: "scenario-1", Seconds: 3, Result: "usage limit"})
+	jobs, err := factory.Jobs(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(jobs) != 2 || jobs[0].Role != "eval agent" || jobs[0].Task != "create-rule/scenario-1" ||
+		jobs[0].Tokens.Output != 40 || jobs[1].Result != "usage limit" {
+		t.Errorf("jobs = %+v", jobs)
 	}
 }

@@ -11,9 +11,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
@@ -308,7 +310,7 @@ func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state,
 		// kobo eval, in this process. It writes the report, unless a
 		// scenario did not finish: that stops the run.
 		Eval: func(ctx context.Context, skillDir string) (bool, error) {
-			h := &evalHooks{Strict: true}
+			h := &evalHooks{Strict: true, Log: evalLog(state, filepath.Base(skillDir), stdout)}
 			code := evalSkill([]string{"--if-stale", "--model", s.Evals.Model, skillDir}, stdout, stdout, h)
 			return evalOutcome(code, h)
 		},
@@ -321,4 +323,19 @@ func agentName(harness string) string {
 		return "Claude Code"
 	}
 	return harness
+}
+
+// evalLog adds each VM job of a skill's eval to the run log. Scenarios
+// run side by side, so it writes one line at a time.
+func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
+	var mu sync.Mutex
+	return func(j evals.JobLog) {
+		mu.Lock()
+		defer mu.Unlock()
+		err := factory.AddJob(state, factory.Job{Role: j.Role, Task: skill + "/" + j.Scenario,
+			Start: j.Start, Seconds: j.Seconds, Tokens: j.Tokens, Result: j.Result})
+		if err != nil {
+			fmt.Fprintf(out, "writing the job log: %v\n", err)
+		}
+	}
 }

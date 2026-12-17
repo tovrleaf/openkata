@@ -473,7 +473,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
 
 ### 32. Eval jobs go in the run log
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo status` totals include the time and tokens of evals
 - **Boundary**: `internal/evals/runner.go`, `internal/evals/judge.go`
   and their tests, `cmd/kobo/eval.go`, `cmd/kobo/run.go`
@@ -719,3 +719,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   did not finish writes no report. The run then stops with its error,
   and a limit wraps `ErrLimit`. By hand, `kobo eval` writes the report
   as before
+
+- 2026-12-17, task 32: the eval runner's `Log` hook gets each agent
+  and judge VM job. Each line holds its scenario, time, tokens and
+  result. `kobo run` adds them to the run log as `<skill>/<scenario>`,
+  one line at a time. The judge's plain output holds no tokens

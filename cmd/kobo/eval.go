@@ -91,6 +91,8 @@ type evalHooks struct {
 	Err    error
 	// Report is the report written, if any.
 	Report string
+	// Log, when set, gets each VM job of the eval.
+	Log func(evals.JobLog)
 }
 
 // evalOutcome reads what an eval that kobo run started ended with: a
@@ -261,6 +263,7 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 		Judge:       evals.NewJudge(sb, judgeH, judgeSnap, cfg.JudgeModel, judgeSecrets),
 		Concurrency: cfg.Concurrency,
 		SkillPath:   skillPath,
+		Log:         h.Log,
 	}
 
 	fmt.Fprintf(stdout, "%s (%s %s, judged by %s %s)\n", skillPath, agentH.Name(), cfg.Model, judgeH.Name(), cfg.JudgeModel)
