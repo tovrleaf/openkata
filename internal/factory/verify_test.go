@@ -337,6 +337,18 @@ func TestRoundsAfterPassStartAgain(t *testing.T) {
 	if err != nil || builds != 1 || run.Stage != StageVerified {
 		t.Errorf("Rounds() = %v after %d builds, stage %s", err, builds, run.Stage)
 	}
+
+	// The fresh count is given once. Rounds that fail after it count,
+	// and a later run that used them stops before it builds.
+	run, builds = &Run{Round: 3, Verified: "abc123"}, 0
+	fail := func(context.Context, int) ([]Failure, error) { return []Failure{{Source: "the reviewer"}}, nil }
+	build := func(context.Context) error { builds++; return nil }
+	if err := Rounds(context.Background(), run, t.TempDir(), 3, build, fail); err == nil || builds != 3 {
+		t.Fatalf("Rounds() = %v after %d builds, want 3 failed rounds", err, builds)
+	}
+	if err := Rounds(context.Background(), run, t.TempDir(), 3, build, fail); err == nil || builds != 3 {
+		t.Errorf("Rounds() again = %v after %d builds, want a stop before building", err, builds)
+	}
 }
 
 // A round whose checks end in an error does not count, so a resumed

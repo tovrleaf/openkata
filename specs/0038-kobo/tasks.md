@@ -766,6 +766,17 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   defaults of `ci.sh`
 - **Verify**: `go test ./scripts/...`
 
+### 53. A passed commit resets the round count only once
+- **Status**: Done
+- **Goal**: The round limit holds after a work item once passed
+- **Boundary**: `Rounds` in `internal/factory/verify.go` and its test
+- **Key files**: `cmd/kobo/run.go`
+- **Depends**: 48
+- **Done when**: When `Rounds` starts the count again, it forgets the
+  passed commit. Rounds that fail after that count, and a later run
+  that used them stops before it builds
+- **Verify**: `go test ./internal/factory/... -run Rounds`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1096,3 +1107,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `set -e`, outside any `if`, so its first failed command fails it.
   Before, a failed `templ generate` printed ok. `ONLY` drops spaces.
   The new test passed the old script with exit 0
+
+- 2026-12-17, task 53: `Rounds` forgets the passed commit when it
+  starts the count again. Task 48 left it set, so every later run got
+  fresh rounds. The new case ran 6 builds before the fix, not 3
