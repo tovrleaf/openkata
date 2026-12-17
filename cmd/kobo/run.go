@@ -305,10 +305,12 @@ func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state,
 		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs,
 		VerifierModel: roles.Verifier.Model, ReviewerModel: roles.Reviewer.Model, Review: roles.Reviewer.On(),
 		EvalModel: s.Evals.Model, State: state, Out: stdout,
-		// kobo eval, in this process. It writes the report; a score
-		// below the threshold or an error exits 1.
+		// kobo eval, in this process. It writes the report, unless a
+		// scenario did not finish: that stops the run.
 		Eval: func(ctx context.Context, skillDir string) (bool, error) {
-			return runEval([]string{"--if-stale", "--model", s.Evals.Model, skillDir}, stdout, stdout) == 0, nil
+			h := &evalHooks{Strict: true}
+			code := evalSkill([]string{"--if-stale", "--model", s.Evals.Model, skillDir}, stdout, stdout, h)
+			return evalOutcome(code, h)
 		},
 	}, nil
 }

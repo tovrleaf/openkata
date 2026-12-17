@@ -9,6 +9,9 @@ type ScenarioResult struct {
 	MaxScore    int
 	Percentage  float64
 	Pass        bool
+	// Err is set when the scenario did not finish, such as at the usage
+	// limit. Its score is then 0.
+	Err error
 }
 
 // CriterionResult holds the result for a single criterion.

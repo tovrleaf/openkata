@@ -66,6 +66,7 @@ func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
 			results = append(results, ScenarioResult{
 				Name:        scenarios[i].Name,
 				Description: scenarios[i].Description + " (error: " + o.err.Error() + ")",
+				Err:         o.err,
 			})
 		} else {
 			results = append(results, o.result)
@@ -184,6 +185,11 @@ func (r *Runner) runAgent(job sandbox.Job) (sandbox.Result, error) {
 		}
 		var res sandbox.Result
 		res, err = r.Sandbox.Run(context.Background(), job)
+		if err == nil {
+			if lerr := limitIn(r.Agent, res); lerr != nil {
+				return res, lerr
+			}
+		}
 		if err == nil && res.ExitCode != 0 {
 			err = fmt.Errorf("%s exited with %d: %s", r.Agent.Name(), res.ExitCode, tail(res.Stderr+"\n"+res.Stdout, 500))
 		}

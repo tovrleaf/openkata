@@ -3,6 +3,7 @@ package evals
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -84,6 +85,10 @@ func judgeEval(completer Completer, agentResponse string, criteria *CriteriaFile
 	userMsg := buildJudgeUserMessage(agentResponse, criteria)
 
 	verdicts, err := callJudge(completer, userMsg)
+	var limit *LimitError
+	if errors.As(err, &limit) {
+		return nil, err
+	}
 	if err != nil {
 		// Retry once
 		verdicts, err = callJudge(completer, userMsg)
@@ -211,6 +216,9 @@ func (c *harnessCompleter) Complete(system, user string) (string, error) {
 	})
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", h.Name(), err)
+	}
+	if lerr := limitIn(h, res); lerr != nil {
+		return "", lerr
 	}
 	if res.ExitCode != 0 {
 		return "", fmt.Errorf("%s exited with %d: %s", h.Name(), res.ExitCode, tail(res.Stderr+"\n"+res.Stdout, 500))

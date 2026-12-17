@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/evals"
+	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
@@ -79,6 +80,37 @@ func loadSettings(root string) (settings.Settings, []string, error) {
 
 // runEval runs kobo eval with args.
 func runEval(args []string, stdout, stderr io.Writer) int {
+	return evalSkill(args, stdout, stderr, &evalHooks{})
+}
+
+// evalHooks change kobo eval when kobo run starts it.
+type evalHooks struct {
+	// Strict writes no report when a scenario does not finish, and sets
+	// Err to why. By hand, such a scenario scores 0 in the report.
+	Strict bool
+	Err    error
+	// Report is the report written, if any.
+	Report string
+}
+
+// evalOutcome reads what an eval that kobo run started ended with: a
+// pass, a low score, or an error that stops the run. A usage limit
+// wraps factory.ErrLimit.
+func evalOutcome(code int, h *evalHooks) (bool, error) {
+	var limit *evals.LimitError
+	switch {
+	case errors.As(h.Err, &limit):
+		return false, fmt.Errorf("%w: %v", factory.ErrLimit, h.Err)
+	case h.Err != nil:
+		return false, h.Err
+	case code != 0 && h.Report == "":
+		return false, errors.New("kobo eval stopped before it wrote a report. Its output is above")
+	}
+	return code == 0, nil
+}
+
+// evalSkill runs kobo eval with args and hooks.
+func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 	fs := flag.NewFlagSet("kobo eval", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var f evalFlags
@@ -232,7 +264,13 @@ func runEval(args []string, stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stdout, "%s (%s %s, judged by %s %s)\n", skillPath, agentH.Name(), cfg.Model, judgeH.Name(), cfg.JudgeModel)
-	result := evals.ComputeOverall(runner.Run(scenarios), cfg.Threshold)
+	results := runner.Run(scenarios)
+	if err := evals.Errors(results); err != nil && h.Strict {
+		h.Err = err
+		fmt.Fprintf(stderr, "error: some scenarios did not finish, so no report is written:\n%v\n", err)
+		return 1
+	}
+	result := evals.ComputeOverall(results, cfg.Threshold)
 	evals.PrintOverall(result)
 
 	direct := false
@@ -245,6 +283,7 @@ func runEval(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "error writing the report: %v\n", err)
 			return 1
 		}
+		h.Report = cfg.Output
 	}
 	return evals.ShouldExit(mode, result)
 }

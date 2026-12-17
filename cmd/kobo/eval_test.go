@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -10,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/evals"
+	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
@@ -139,5 +142,33 @@ func TestRunEvalWarnsAboutOldSettings(t *testing.T) {
 	runEval([]string{"skills/s"}, &out, &errOut)
 	if !strings.Contains(errOut.String(), "warning: OPENKATA_EVAL_MODEL is no longer read") {
 		t.Errorf("stderr = %q, want a warning about OPENKATA_EVAL_MODEL", errOut.String())
+	}
+}
+
+func TestEvalOutcome(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		code   int
+		hooks  evalHooks
+		passed bool
+		err    string
+		limit  bool
+	}{
+		{"passed", 0, evalHooks{Report: "r.json"}, true, "", false},
+		{"low score", 1, evalHooks{Report: "r.json"}, false, "", false},
+		{"no report", 1, evalHooks{}, false, "stopped before it wrote a report", false},
+		{"scenario error", 1, evalHooks{Err: errors.New("scenario-1: agent: VM failed")}, false, "VM failed", false},
+		{"usage limit", 1, evalHooks{Err: fmt.Errorf("scenario-1: %w", &evals.LimitError{})}, false, "usage limit", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			passed, err := evalOutcome(tt.code, &tt.hooks)
+			if passed != tt.passed || (err == nil) != (tt.err == "") ||
+				(err != nil && !strings.Contains(err.Error(), tt.err)) {
+				t.Errorf("evalOutcome() = %v, %v, want %v, %q", passed, err, tt.passed, tt.err)
+			}
+			if errors.Is(err, factory.ErrLimit) != tt.limit {
+				t.Errorf("evalOutcome() = %v, ErrLimit %v", err, tt.limit)
+			}
+		})
 	}
 }

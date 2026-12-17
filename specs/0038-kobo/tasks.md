@@ -456,7 +456,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run PR`
 
 ### 31. An eval that errors stops the run
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A usage limit or VM error in an eval is not a failed eval
 - **Boundary**: `internal/evals/runner.go`, `internal/evals/judge.go`,
   `internal/evals/scoring.go` and their tests, `cmd/kobo/eval.go`,
@@ -712,3 +712,10 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   HEAD after the fragment commit and before the push. `kobo run`
   saves it as the verified commit, so a failed push resumes at the
   pull request. The test fails without the hook's call
+
+- 2026-12-17, task 31: the eval runner returns a `LimitError` when
+  the agent's or the judge's output shows the usage limit. The judge
+  does not retry it. When `kobo run` starts an eval, a scenario that
+  did not finish writes no report. The run then stops with its error,
+  and a limit wraps `ErrLimit`. By hand, `kobo eval` writes the report
+  as before
