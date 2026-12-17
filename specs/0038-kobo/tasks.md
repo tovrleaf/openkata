@@ -790,6 +790,17 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   the spec folder stays refused
 - **Verify**: `go test ./internal/factory/... -run Apply`
 
+### 55. A git failure is not taken for a merge conflict
+- **Status**: Done
+- **Goal**: A broken repository stops the run, and starts no more VMs
+- **Boundary**: `internal/factory/apply.go`,
+  `internal/factory/workitem.go` and its test
+- **Key files**: none
+- **Depends**: 21
+- **Done when**: `Apply` reads git's exit status. Only status 1 is a
+  merge conflict, or no ignored file. Any other status stops the run
+- **Verify**: `go test ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1129,3 +1140,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   reports of the spec folder. A fix task is done when its report says
   why a finding is not a problem, and task 49 had made that impossible.
   The new test failed with the exception turned off
+
+- 2026-12-17, task 55: `Apply` reads git's exit status with `exitCode`.
+  The old check looked for the text "exit status 1", which "exit
+  status 128" also holds. A git failure was then a merge conflict,
+  which reruns the task without using a try

@@ -271,7 +271,8 @@ func (a *Applier) Apply(w Work) AttemptResult {
 		merged, err := g.Run("merge-tree", "--write-tree", "--no-messages", head, side)
 		if err != nil {
 			// Exit status 1 is a conflict; its first line is still a tree.
-			if strings.Contains(err.Error(), "exit status 1") {
+			// Any other status, such as 128, is git failing.
+			if exitCode(err) == 1 {
 				return AttemptResult{Outcome: Conflict}
 			}
 			return stopped(err)
@@ -335,7 +336,7 @@ func dropIgnored(g Git, sent, got map[string]sandbox.File) (map[string]sandbox.F
 	}
 	out, err := g.RunIn(nil, strings.NewReader(strings.Join(added, "\x00")+"\x00"),
 		"check-ignore", "--no-index", "--stdin", "-z")
-	if err != nil && !strings.Contains(err.Error(), "exit status 1") { // 1: nothing ignored
+	if err != nil && exitCode(err) != 1 { // 1: nothing ignored
 		return nil, err
 	}
 	if out == "" {

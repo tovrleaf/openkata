@@ -14,6 +14,16 @@ import (
 	"strings"
 )
 
+// exitCode is the exit status of a command that ran and failed, or -1
+// when it did not run.
+func exitCode(err error) int {
+	var e *exec.ExitError
+	if errors.As(err, &e) {
+		return e.ExitCode()
+	}
+	return -1
+}
+
 // Git runs git in Dir.
 type Git struct{ Dir string }
 

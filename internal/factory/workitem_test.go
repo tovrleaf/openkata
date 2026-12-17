@@ -129,3 +129,21 @@ func TestNewRefuses(t *testing.T) {
 		t.Errorf("New() with a taken branch = %v", err)
 	}
 }
+
+// A git failure is told apart from exit status 1: 128 contains the text
+// "exit status 1", and was taken for a merge conflict.
+func TestExitCode(t *testing.T) {
+	_, err := Git{t.TempDir()}.Run("rev-parse", "HEAD")
+	if got := exitCode(err); got != 128 {
+		t.Errorf("exitCode(git outside a repository) = %d, want 128: %v", got, err)
+	}
+	repo := t.TempDir()
+	git(t, repo, "init", "-q")
+	_, err = Git{repo}.Run("check-ignore", "--no-index", "nothing")
+	if got := exitCode(err); got != 1 {
+		t.Errorf("exitCode(check-ignore that matches nothing) = %d, want 1: %v", got, err)
+	}
+	if got := exitCode(errors.New("exit status 1")); got != -1 {
+		t.Errorf("exitCode(plain error) = %d, want -1", got)
+	}
+}
