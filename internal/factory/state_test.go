@@ -39,7 +39,7 @@ func TestStartRun(t *testing.T) {
 	// as when the system gave a dead kobo's ID to another program.
 	(&Run{Stage: StageBuilding, PID: os.Getppid(), Tries: map[string]int{"3": 2}, Round: 1, Verified: "abc123"}).Save(state)
 	release := holdLock(t, state)
-	if _, err := Start(state, at); err == nil || !strings.Contains(err.Error(), "a run is in progress") {
+	if _, err := Start(state); err == nil || !strings.Contains(err.Error(), "a run is in progress") {
 		t.Errorf("Start() while another run holds the lock = %v", err)
 	}
 	if !Running(state) {
@@ -52,7 +52,7 @@ func TestStartRun(t *testing.T) {
 	if Running(state) {
 		t.Error("Running() = true after the lock was let go")
 	}
-	r2, err := Start(state, at)
+	r2, err := Start(state)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestStatus(t *testing.T) {
 
 	run := func(slug, stage string) string {
 		state, _ := StateDir(items[slug].Dir)
-		(&Run{Stage: stage, PID: os.Getppid(), Started: at}).Save(state)
+		(&Run{Stage: stage, PID: os.Getppid(), Stopped: "task 2 failed 3 times"}).Save(state)
 		return state
 	}
 	defer holdLock(t, run("build", StageBuilding))()
@@ -173,10 +173,14 @@ func TestStatus(t *testing.T) {
 
 	var out strings.Builder
 	PrintStatus(&out, got)
-	for _, w := range []string{"feature/build", "building", "#12 open", "2.5k/500", "1m30s", "broken: gh: not logged in"} {
+	for _, w := range []string{"feature/build", "building", "#12 open", "2.5k/500", "1m30s", "broken: gh: not logged in", "failed stopped: task 2 failed 3 times"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("PrintStatus() lacks %q:\n%s", w, out.String())
 		}
+	}
+	// Only a failed run says why it stopped.
+	if strings.Count(out.String(), " stopped: ") != 1 {
+		t.Errorf("PrintStatus() shows more than the failed run's reason:\n%s", out.String())
 	}
 
 	// Status changes nothing.

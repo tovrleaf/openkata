@@ -238,8 +238,8 @@ func TestScheduleResume(t *testing.T) {
 		t.Errorf("attempts = %+v, want task 2 on its second try", r.attempts)
 	}
 	saved, _ := LoadRun(s.State)
-	if saved == nil || len(saved.Running) != 0 {
-		t.Errorf("saved run = %+v, want nothing running", saved)
+	if saved == nil || saved.Tries["2"] != 1 {
+		t.Errorf("saved run = %+v, want the failed try of task 2 kept", saved)
 	}
 }
 

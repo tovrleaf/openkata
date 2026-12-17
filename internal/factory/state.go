@@ -29,11 +29,9 @@ const (
 type Run struct {
 	Stage   string         `json:"stage"`
 	Round   int            `json:"round"`
-	Tries   map[string]int `json:"tries,omitempty"`   // by task ID
-	Running []string       `json:"running,omitempty"` // task IDs
-	PID     int            `json:"pid"`
-	Started time.Time      `json:"started"`
-	// Stopped says why a failed run stopped.
+	Tries map[string]int `json:"tries,omitempty"` // by task ID
+	PID   int            `json:"pid"`
+	// Stopped says why a failed run stopped. kobo status shows it.
 	Stopped string `json:"stopped,omitempty"`
 	// Verified is the commit that passed verification. A run that
 	// resumes on it goes straight to the pull request.
@@ -148,7 +146,7 @@ func Running(state string) bool {
 // Start begins a run in state for this process. It refuses while
 // another process runs the work item. A run left by a process that
 // ended is taken over, with its tries kept, so a stopped run resumes.
-func Start(state string, now time.Time) (*Run, error) {
+func Start(state string) (*Run, error) {
 	old, err := LoadRun(state)
 	if err != nil {
 		return nil, err
@@ -164,7 +162,7 @@ func Start(state string, now time.Time) (*Run, error) {
 		}
 		return nil, fmt.Errorf("a run is in progress for this work item (process %d)", pid)
 	}
-	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid(), Started: now}
+	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid()}
 	if old != nil {
 		r.Round, r.Verified = old.Round, old.Verified
 		for id, n := range old.Tries {

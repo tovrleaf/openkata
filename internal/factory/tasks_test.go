@@ -25,8 +25,12 @@ func TestParseTasksRepository(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if got, want := string(p.Bytes()), strings.TrimRight(string(data), "\n")+"\n"; got != want {
+				t.Error("Bytes() differs from the file")
+			}
 			if len(p.Tasks) == 0 {
-				t.Fatal("no tasks")
+				// Specs before kobo used other formats. kobo never builds them.
+				t.Skip("no ### N. tasks")
 			}
 			for _, task := range p.Tasks {
 				if task.Status == "" {
@@ -76,14 +80,18 @@ func TestParseTasksFields(t *testing.T) {
 	}
 }
 
-func TestParseTasksOldFormat(t *testing.T) {
-	p, err := ParseTasks([]byte("## Task 0018-01 — Add a flag\n\nStatus: Done\nFiles: a.go, b_test.go\n\nText.\n"))
+// A Boundary with no name in backticks names no file, so Check stops
+// the plan. Words such as "verification only" are not a path.
+func TestParseTasksBareBoundary(t *testing.T) {
+	p, err := ParseTasks([]byte("### 1. Check\n- **Status**: Pending\n- **Depends**: None\n- **Boundary**: verification only\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	task := p.Task("0018-01")
-	if task == nil || task.Status != "Done" || !reflect.DeepEqual(task.Boundary, []string{"a.go", "b_test.go"}) {
-		t.Errorf("task = %+v", task)
+	if b := p.Task("1").Boundary; len(b) != 0 {
+		t.Errorf("Boundary = %q, want none", b)
+	}
+	if problems := p.Check(); len(problems) != 1 || !strings.Contains(problems[0], "no Boundary") {
+		t.Errorf("Check() = %q, want the missing Boundary", problems)
 	}
 }
 

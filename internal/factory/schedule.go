@@ -217,11 +217,6 @@ func (s *Scheduler) save(running map[string]*Task) {
 	if s.State == "" {
 		return
 	}
-	s.Run.Running = s.Run.Running[:0]
-	for id := range running {
-		s.Run.Running = append(s.Run.Running, id)
-	}
-	sort.Slice(s.Run.Running, func(i, j int) bool { return taskLess(s.Run.Running[i], s.Run.Running[j]) })
 	if err := s.Run.Save(s.State); err != nil {
 		s.printf("saving the run state: %v\n", err)
 	}
@@ -242,12 +237,10 @@ func untilText(t time.Time) string {
 
 // taskLess orders task IDs by number, then as text.
 func taskLess(a, b string) bool {
-	na, errA := strconv.Atoi(a)
-	nb, errB := strconv.Atoi(b)
-	if errA == nil && errB == nil {
-		return na < nb
-	}
-	return a < b
+	// IDs are numbers, as taskHeading reads them.
+	na, _ := strconv.Atoi(a)
+	nb, _ := strconv.Atoi(b)
+	return na < nb
 }
 
 func remove(queue []*Task, t *Task) []*Task {

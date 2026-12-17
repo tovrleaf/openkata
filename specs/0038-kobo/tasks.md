@@ -895,6 +895,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   stops `kobo` as an unknown key
 - **Verify**: `go test ./internal/settings/... ./cmd/kobo/...`
 
+### 63. No code for formats and state nothing uses
+- **Status**: Done
+- **Goal**: The parser reads one format, and `run.json` holds only what
+  something reads
+- **Boundary**: `internal/factory/tasks.go`,
+  `internal/factory/schedule.go`, `internal/factory/state.go`,
+  `internal/factory/status.go`, their tests, `cmd/kobo/run.go` and
+  `web/docs/architecture/kobo.md`
+- **Key files**: `specs/0018-catalog-enhancements/tasks.md`
+- **Depends**: 13
+- **Done when**: `ParseTasks` reads only `### N.` tasks, and a Boundary
+  names only backticked paths. `run.json` has no `running` or `started`.
+  `kobo status` says why a failed run stopped
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1278,3 +1293,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   stopped `kobo new`. `enabled` did nothing on any role but the
   reviewer. `reviewer.harness` could only equal the verifier's. The new
   load error cases name each key
+
+- 2026-12-18, task 63: the oldest `## Task` format and bare Boundary
+  paths are gone. Only spec 0018 used that format, and kobo never
+  builds it. A bare Boundary such as "verification only" passed as a
+  path. `run.json` loses `running` and `started`, which nothing read.
+  `kobo status` shows `stopped`

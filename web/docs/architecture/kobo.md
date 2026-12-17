@@ -71,7 +71,8 @@ tasks. You merge.](kobo/path.svg)
 `kobo status` lists every keiko with its branch, its phase, its last
 commit, its pull request, and the jobs, time and tokens it used. The
 phases are planning, approved, building, verifying, verified, failed,
-pull request open and merged.
+pull request open and merged. Below the table, it says why each failed
+run stopped.
 
 ## Your two decisions
 

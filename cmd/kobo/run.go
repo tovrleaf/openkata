@@ -135,13 +135,12 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	run, err := factory.Start(state, time.Now())
+	run, err := factory.Start(state)
 	if err != nil {
 		return err
 	}
 	fail := func(why error) error {
 		run.Stage, run.Stopped = factory.StageFailed, why.Error()
-		run.Running = nil
 		run.Save(state)
 		return why
 	}
@@ -224,7 +223,6 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		fmt.Fprintf(stdout, "%s passed verification at this commit, so the pull request is next.\n", spec.Dir)
 	} else {
 		err = factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
-		run.Running = nil
 		if err != nil {
 			return limited(err)
 		}

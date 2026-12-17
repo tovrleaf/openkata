@@ -70,6 +70,8 @@ type ItemStatus struct {
 	Jobs       int
 	Time       time.Duration
 	Tokens     sandbox.Tokens
+	// Stopped says why a failed run stopped.
+	Stopped string
 	// Problem says what could not be read, such as gh failing.
 	Problem string
 }
@@ -158,6 +160,9 @@ func itemStatus(dir, branch string, gh GitHub) ItemStatus {
 		}
 		s.PR = pr
 		s.Phase = phase(dir, run, Running(state), pr)
+		if s.Phase == PhaseFailed {
+			s.Stopped = run.Stopped
+		}
 	}
 	s.Problem = strings.Join(notes, "; ")
 	return s
@@ -211,6 +216,9 @@ func PrintStatus(w io.Writer, items []ItemStatus) {
 	}
 	tw.Flush()
 	for _, s := range items {
+		if s.Stopped != "" {
+			fmt.Fprintf(w, "%s stopped: %s\n", filepath.Base(s.Dir), s.Stopped)
+		}
 		if s.Problem != "" {
 			fmt.Fprintf(w, "%s: %s\n", filepath.Base(s.Dir), s.Problem)
 		}

@@ -10,7 +10,7 @@ import (
 
 // Task is one task of a tasks.md.
 type Task struct {
-	ID     string // "3", or "0018-01" in the oldest format
+	ID     string // "3"
 	Title  string
 	Status string // Pending, Done, Deferred, Dropped
 	// Depends holds the IDs the task depends on. HasDepends is false
@@ -33,20 +33,17 @@ type Plan struct {
 }
 
 var (
-	taskHeading    = regexp.MustCompile(`^###\s+(\d+)\.\s+(.*)$`)
-	oldTaskHeading = regexp.MustCompile(`^##\s+Task\s+([\w-]+)\s+[—–-]+\s+(.*)$`)
-	fieldLine      = regexp.MustCompile(`^- \*\*([^*]+)\*\*:\s*(.*)$`)
-	oldFieldLine   = regexp.MustCompile(`^(Status|Files):\s*(.*)$`)
-	progressLog    = regexp.MustCompile(`(?i)^##\s+progress\s+log\s*$`)
-	backticked     = regexp.MustCompile("`([^`]+)`")
-	parenthesized  = regexp.MustCompile(`\([^)]*\)`)
-	dependsSplit   = regexp.MustCompile(`\s*(?:,|\band\b)\s*`)
+	taskHeading   = regexp.MustCompile(`^###\s+(\d+)\.\s+(.*)$`)
+	fieldLine     = regexp.MustCompile(`^- \*\*([^*]+)\*\*:\s*(.*)$`)
+	progressLog   = regexp.MustCompile(`(?i)^##\s+progress\s+log\s*$`)
+	backticked    = regexp.MustCompile("`([^`]+)`")
+	parenthesized = regexp.MustCompile(`\([^)]*\)`)
+	dependsSplit  = regexp.MustCompile(`\s*(?:,|\band\b)\s*`)
 )
 
 // ParseTasks parses a tasks.md. Tasks are "### N. Title" headings with
-// "- **Field**: text" lines, or the oldest "## Task ID — Title" headings
-// with "Status:" and "Files:" lines. A field's text goes on in the
-// indented lines below it. The progress log is not parsed.
+// "- **Field**: text" lines. A field's text goes on in the indented
+// lines below it. The progress log is not parsed.
 func ParseTasks(data []byte) (*Plan, error) {
 	p := &Plan{lines: strings.Split(strings.TrimRight(string(data), "\n"), "\n")}
 	var t *Task
@@ -61,12 +58,6 @@ func ParseTasks(data []byte) (*Plan, error) {
 			field = ""
 			continue
 		}
-		if m := oldTaskHeading.FindStringSubmatch(line); m != nil {
-			t = &Task{ID: m[1], Title: strings.TrimSpace(m[2]), Fields: map[string]string{}, statusLine: -1}
-			p.Tasks = append(p.Tasks, t)
-			field = ""
-			continue
-		}
 		if t == nil {
 			continue
 		}
@@ -76,15 +67,9 @@ func ParseTasks(data []byte) (*Plan, error) {
 			continue
 		}
 		m := fieldLine.FindStringSubmatch(line)
-		if m == nil {
-			m = oldFieldLine.FindStringSubmatch(line)
-		}
 		switch {
 		case m != nil:
 			field = m[1]
-			if field == "Files" {
-				field = "Boundary"
-			}
 			t.Fields[field] = m[2]
 			if field == "Status" {
 				t.statusLine = i
@@ -128,8 +113,7 @@ func parseDepends(s string) []string {
 }
 
 // parseBoundary takes the backticked names of a Boundary text. Names
-// in parentheses say which part of a file, so they are left out. The
-// oldest format lists bare paths separated by commas.
+// in parentheses say which part of a file, so they are left out.
 func parseBoundary(s string) []string {
 	flat := strings.Join(strings.Fields(s), " ")
 	if strings.TrimSpace(flat) == "*" || strings.TrimSpace(flat) == "`*`" {
@@ -139,13 +123,6 @@ func parseBoundary(s string) []string {
 	var paths []string
 	for _, m := range backticked.FindAllStringSubmatch(flat, -1) {
 		paths = append(paths, m[1])
-	}
-	if len(paths) == 0 {
-		for _, f := range strings.Split(flat, ",") {
-			if f = strings.TrimSpace(f); f != "" {
-				paths = append(paths, f)
-			}
-		}
 	}
 	return paths
 }
