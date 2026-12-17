@@ -8,6 +8,8 @@
   `tessl skill review --optimize`
 - Runs evals with `make eval-local` and `kobo eval`, which replace
   `bin/openkata-eval`
+- `scripts/eval-start.sh` takes the model as its second argument,
+  since `kobo eval` needs one
 
 ## 1.0.0 — 2026-05-25
 

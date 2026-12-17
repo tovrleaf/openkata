@@ -527,7 +527,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/settings/...`
 
 ### 36. `eval-start.sh` passes a model
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The `openkata-eval-runner` script runs an eval again
 - **Boundary**: `.agents/skills/openkata-eval-runner/`
 - **Key files**: `mk/dev.mk` (`eval-local`)
@@ -805,3 +805,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   timeout of 0 or less, and a threshold outside 1–100, naming the key.
   The comment on `factory.concurrency` says it limits builder tasks.
   The test failed before the fix
+
+- 2026-12-17, task 36: `eval-start.sh` takes the model as its second
+  argument and passes it to `make eval-local`. Without one it prints
+  the usage, and `make -n` shows the model reaching `kobo eval`
