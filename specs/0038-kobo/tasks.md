@@ -383,7 +383,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run PR`
 
 ### 26. ADR and the kobo page
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The factory is explained in the kata words
 - **Boundary**: `docs/adr/0013-*.md` (new),
   `web/docs/architecture/kobo.md` (new),
@@ -612,3 +612,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   The tests use a fake VM and a fake GitHub. `kobo run` takes the flags
   the spec names. Beyond the boundary, `Apply` commits work with no
   task, and `run.json` keeps the verified commit
+
+- 2026-12-17, task 26: ADR 0013 adds the four words. The new page
+  `web/docs/architecture/kobo.md` has two SVG diagrams, the path of a
+  keiko and what goes into a VM, checked in a browser. The bundle of
+  this repository measured 3.0 MB with 95 branches and tags. The README
+  has a kōbō row, and `agent-workflow.md` links to the page

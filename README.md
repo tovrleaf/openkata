@@ -26,6 +26,7 @@ See the [Manifesto](MANIFESTO.md) for why this exists.
 | ADRs | **dojo records** | Architecture decisions preserved for the school |
 | MCP server | **the dojo** | Where kata are served and practiced |
 | Framework | **the ryu** (school) | The complete system of practices |
+| Factory | **kōbō** (workshop) | Turns an idea into a pull request, with agents in sandboxes |
 
 ## Design philosophy
 

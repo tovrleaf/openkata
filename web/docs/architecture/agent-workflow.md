@@ -23,6 +23,10 @@ implement.](agent-workflow/feature-development.svg)
    `specs/NNNN-slug/validation-report.md`. If the report finds
    issues, the feature goes back to implement.
 
+[Kōbō](kobo.md) runs the same path on its own once you approve the
+plan. It builds each task in a sandbox, verifies the result, reviews
+the code and opens the pull request.
+
 ## Agents
 
 The scopes come from each agent's profile in `profiles/`, which is
