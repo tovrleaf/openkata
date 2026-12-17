@@ -402,7 +402,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 27. AGENTS.md
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Agents know about `kobo`
 - **Boundary**: `AGENTS.md`
 - **Key files**: spec 0038 (Docs)
@@ -618,3 +618,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   keiko and what goes into a VM, checked in a browser. The bundle of
   this repository measured 3.0 MB with 95 branches and tags. The README
   has a kōbō row, and `agent-workflow.md` links to the page
+
+- 2026-12-17, task 27: AGENTS.md has a section on the factory and
+  `openkata.yaml`, and the build line for `bin/kobo`. It names
+  `/verify-spec` and `/review-code` next to `/validate-spec`. Beside
+  the `kobo number` exception, it says that `kobo run` pushes once,
+  when it opens the pull request
