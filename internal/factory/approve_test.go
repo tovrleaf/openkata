@@ -179,3 +179,24 @@ func TestApproveCommitsBrief(t *testing.T) {
 		t.Errorf("brief.md on the branch = %q", got)
 	}
 }
+
+// The status line changes with trailing spaces or CRLF line endings.
+func TestApproveStatusLine(t *testing.T) {
+	for name, edit := range map[string]func(string) string{
+		"trailing spaces": func(s string) string { return strings.Replace(s, "status: Draft\n", "status: Draft  \n", 1) },
+		"CRLF":            func(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := goodPlan()
+			files["spec.md"] = edit(specMD)
+			dir := workItem(t, files)
+			if _, err := Approve(dir, &strings.Builder{}); err != nil {
+				t.Fatal(err)
+			}
+			data := git(t, dir, "show", "HEAD:specs/0007-demo/spec.md")
+			if !strings.Contains(data, "status: Implementing") || strings.Contains(data, "Draft") {
+				t.Errorf("committed spec.md:\n%s", data)
+			}
+		})
+	}
+}

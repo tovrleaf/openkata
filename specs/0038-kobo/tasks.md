@@ -612,7 +612,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run 'Schedule|Builder'`
 
 ### 43. `kobo approve` finds the Draft status line
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The approval changes the status, or fails
 - **Boundary**: `internal/factory/approve.go` and its test
 - **Key files**: `internal/factory/workitem.go` (`FindSpec`)
@@ -897,3 +897,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   run starts again from try 1, and the run says so. Other tries carry
   over. The builder writes job-log errors to its `Out`, which `kobo
   run` sets to its output
+
+- 2026-12-17, task 43: `kobo approve` finds the Draft status line
+  with trailing spaces or CRLF endings, and keeps the line's ending.
+  With no such line it fails and commits nothing. Both new cases
+  failed before the fix

@@ -116,7 +116,12 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	if err != nil {
 		return s, err
 	}
-	updated := strings.Replace(string(spec), "status: Draft\n", "status: Implementing\n", 1)
+	loc := draftLine.FindStringSubmatchIndex(string(spec))
+	if loc == nil {
+		return s, fmt.Errorf("%s: no line reads status: Draft, so its status cannot change", specFile)
+	}
+	// Keep the line's own ending, \r\n or \n.
+	updated := string(spec[:loc[0]]) + "status: Implementing" + string(spec[loc[2]:])
 	if err := os.WriteFile(specFile, []byte(updated), 0o644); err != nil {
 		return s, err
 	}
@@ -232,3 +237,7 @@ func copyBrief(dir, folder string) error {
 	}
 	return os.WriteFile(dest, data, 0o644)
 }
+
+// draftLine finds the status line of a Draft spec, with any spaces
+// after it. Its group is the line's end.
+var draftLine = regexp.MustCompile(`(?m)^status:[ \t]*Draft[ \t]*(\r?\n|$)`)
