@@ -7,8 +7,8 @@ order: 4
 # How we use evals
 
 An eval checks that an agent following a skill really does what the
-skill asks. We write a few scenarios for each skill, run them with a
-local runner called `openkata-eval`, and keep the score. That score
+skill asks. We write a few scenarios for each skill, run them with
+`kobo eval`, and keep the score. That score
 is the effectiveness shown on the skill's Benchmarks tab. Only skills
 in `skills/` have evals.
 
@@ -83,7 +83,7 @@ Each sandbox is a small virtual machine with its own Linux kernel,
 not a container. microsandbox is open source, under the Apache-2.0
 license.
 
-The runner was tested with microsandbox 0.8.4 on an Apple Silicon Mac
+The runner was tested with microsandbox 0.8.5 on an Apple Silicon Mac
 with macOS 14 or later. microsandbox is beta software.
 
 **A Claude token.** The Claude Code harness runs on a Claude
@@ -91,24 +91,28 @@ subscription, through a long-lived token. Create one and save it:
 
 ```bash
 claude setup-token
-mkdir -p ~/.config/openkata-eval
-pbpaste > ~/.config/openkata-eval/claude-token   # after copying the token
-chmod 600 ~/.config/openkata-eval/claude-token
+mkdir -p ~/.config/openkata
+pbpaste > ~/.config/openkata/claude-token   # after copying the token
+chmod 600 ~/.config/openkata/claude-token
 ```
 
 The runner reads `CLAUDE_CODE_OAUTH_TOKEN` first, and the file only
 when that variable is not set. It removes spaces and line breaks,
-which a token copied from a terminal can hold.
+which a token copied from a terminal can hold. The old file,
+`~/.config/openkata-eval/claude-token`, still works, and each run says
+how to move it.
 
 `~/.config` is a git repository on some machines. On each run, if
 the token file exists, the runner checks whether it is in a git
 repository that does not ignore it. It checks even when the token
 comes from the variable. If so, it adds the token's folder,
-such as `openkata-eval/`, to that repository's `.gitignore` and says
+such as `openkata/`, to that repository's `.gitignore` and says
 so. If it cannot, it stops and prints the command that adds the line.
 
-**A model.** `--model` has no default. Give it on the command line or
-in the settings.
+**A model.** Run by hand, `kobo eval` needs `--model`, because
+reports are filed by model. `evals.model` in `openkata.yaml` is the
+model that `kobo run` and `make ci` use, since nobody passes a flag
+there.
 
 ## Running the evals
 
@@ -117,9 +121,9 @@ make eval-local skills/<name> MODEL=claude-sonnet-5-5
 make eval-local skills/<name>/evals/scenario-<x> MODEL=claude-sonnet-5-5
 ```
 
-`make eval-local` builds `bin/openkata-eval` if it is missing, then
-runs it with the path you give and `MODEL` as `--model`. For other
-flags, run `bin/openkata-eval` itself. Running a whole skill is the
+`make eval-local` builds `bin/kobo` if it is missing, then runs `kobo
+eval` with the path you give and `MODEL` as `--model`. For other
+flags, run `bin/kobo eval` itself. Running a whole skill is the
 normal case. Running one scenario is for debugging a failure, and it
 always exits with status 0.
 
@@ -130,37 +134,57 @@ pins the versions it installs, so every machine runs the same
 versions. Changing a pinned version rebuilds the snapshot on the next
 run.
 
+### Only when the report is stale
+
+```bash
+bin/kobo eval --if-stale --model claude-sonnet-5-5 skills/<name>
+```
+
+With `--if-stale`, the eval runs only when the skill has no current
+report for the model. It says which case it found. A report is current
+when it is the newest report for that model and its `content_sha256`
+matches the files now. That hash covers what the eval tested:
+`SKILL.md`, `references/`, `scripts/`, `assets/`, and each scenario's
+`task.md`, `inputs/`, `scenario.json` and `criteria.json`. Results and
+changelogs are not in it. A report without the hash is never current.
+
+`kobo run` uses this rule for each skill a work item changed, and
+runs only the evals that are stale. `make ci` uses it too: a skill
+released since the base needs a current report for `evals.model`.
+[Checks](../contributing/checks.md) has the details.
+
 ### Settings
 
-Settings are resolved in this order, and a later one wins:
+The `evals` section of `openkata.yaml`, at the root of the
+repository, holds the settings. A flag overrides a value for one run.
 
-1. built-in defaults
-2. a `.openkata-eval.yaml` file in the working directory
-3. environment variables
-4. command-line flags
+```yaml
+evals:
+  harness: claude-code
+  judge: { harness: claude-code, model: claude-opus-5-5 }
+  model: claude-sonnet-5-5   # the agent model kobo run and make ci use
+  threshold: 95
+  timeout: 5m
+  concurrency: 2
+```
 
-The repository does not include a `.openkata-eval.yaml`, so the
-defaults apply unless you add one.
+| Flag | Key in `evals` | Meaning | Default |
+|------|----------------|---------|---------|
+| `--harness` | `harness` | Harness that runs the agent | `claude-code` |
+| `--model` | `model` | Model for the agent. Required by hand | `claude-sonnet-5-5` for `kobo run` and `make ci` |
+| `--judge` | `judge.harness` | Harness that runs the judge | `claude-code` |
+| `--judge-model` | `judge.model` | Model for the judge | `claude-opus-5-5` |
+| `--threshold` | `threshold` | Overall pass percentage | `95` |
+| `--timeout` | `timeout` | Time for each sandbox run, such as `5m` or `300` | `5m` |
+| | `concurrency` | Scenarios run at once | `2` |
+| `--output` | | File or folder for the JSON report | see Results |
+| `--model-label` | | Readable model name stored in the report | none |
+| `--if-stale` | | Run only when the report is not current | off |
 
-| Flag | File key | Variable | Meaning | Default |
-|------|----------|----------|---------|---------|
-| `--harness` | `harness` | `OPENKATA_EVAL_HARNESS` | Harness that runs the agent | `claude-code` |
-| `--model` | `model` | `OPENKATA_EVAL_MODEL` | Model for the agent | none, required |
-| `--judge` | `judge` | `OPENKATA_EVAL_JUDGE` | Harness that runs the judge | `claude-code` |
-| `--judge-model` | `judge_model` | `OPENKATA_EVAL_JUDGE_MODEL` | Model for the judge | the judge harness's default |
-| `--threshold` | `threshold` | `OPENKATA_EVAL_THRESHOLD` | Overall pass percentage | `95` |
-| `--timeout` | `timeout` | `OPENKATA_EVAL_TIMEOUT` | Seconds for each sandbox run | `300` |
-| | `concurrency` | | Scenarios run at once | `2` |
-| `--output` | | | File or folder for the JSON report | see Results |
-| `--model-label` | | | Readable model name stored in the report | none |
-
-The Claude Code harness judges with `claude-opus-5-5` unless you
-choose another model.
-
-The runner no longer reads `backend`, `direct_timeout`, `http` or
-`sandbox` in the file, or the variables `OPENKATA_EVAL_BACKEND`,
-`_DIRECT_TIMEOUT`, `_HTTP_BASE_URL` and `_HTTP_API_KEY`. It prints a
-warning for each one it finds.
+An unknown harness name stops `kobo` and lists the known ones. The
+file `.openkata-eval.yaml` and the `OPENKATA_EVAL_*` variables that
+held settings are no longer read. If one is present, `kobo` warns and
+names the setting that replaces it.
 
 ## What happens in a run
 
@@ -262,6 +286,7 @@ The report holds:
 - the time
 - the harness and the agent's model, and the judge's harness and model
 - the threshold
+- `content_sha256`, the hash of what the eval tested
 - every scenario, with its criteria and points
 - the overall percentage, and whether it passed
 
@@ -292,8 +317,9 @@ The `evals/` folder is not part of an installed skill.
 
 ## Adding a harness
 
-A harness is a Go type in `cmd/openkata-eval` that implements the
-`Harness` interface in `harness.go`. It gives:
+A harness is a Go type in `internal/sandbox` that implements the
+`Harness` interface in `harness.go`. `kobo eval` and the factory both
+use it. It gives:
 
 - the base image and the steps that install the harness in it. Pin
   both to full versions, such as `node:22.23.5` and
@@ -304,6 +330,8 @@ A harness is a Go type in `cmd/openkata-eval` that implements the
 - the command that runs `/job/prompt.md` headless with all tools
   allowed, and the command that answers `/job/user.md` under
   `/job/system.md` with no tools. Both take the model as an argument
+- how to read the agent's result, with its tokens, and how to tell
+  that it stopped at the subscription's usage limit
 - the domains it must reach
 - the secrets it needs, and the hosts each one is sent to
 - its default judge model

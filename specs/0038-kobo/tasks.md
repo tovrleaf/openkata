@@ -413,7 +413,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: Read it against the spec
 
 ### 28. The evals page, fragment and badges
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The rest of the docs and the release notes
 - **Boundary**: `web/docs/reference/evals.md`, other docs pages that
   name `openkata-eval`, `.changes/0038-kobo.md` (new), `README.md`
@@ -624,3 +624,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `/verify-spec` and `/review-code` next to `/validate-spec`. Beside
   the `kobo number` exception, it says that `kobo run` pushes once,
   when it opens the pull request
+
+- 2026-12-17, task 28: the evals page describes `kobo eval`,
+  `--if-stale` and `openkata.yaml`, and no other docs page names
+  `openkata-eval`. `.changes/0038-kobo.md` lists the site changes, and
+  `make badges` leaves `README.md` unchanged
