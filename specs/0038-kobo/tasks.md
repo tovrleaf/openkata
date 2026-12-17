@@ -17,6 +17,7 @@ works:
   workflow page into the kobo page
 - Tasks 39–43 fix what the third review found
 - Task 44 gives the kobo-only prompts and profile the `kobo-` prefix
+- Task 45 brings the site release steps in `RELEASING.md` up to date
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -638,6 +639,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   progress log names the old prompts or the old profile
 - **Verify**: `make ci BASE=main`
 
+### 45. `RELEASING.md` describes the automatic site release
+- **Status**: Done
+- **Goal**: `RELEASING.md` agrees with `AGENTS.md` and the deploy
+  workflow on how the site is released
+- **Boundary**: The "Releasing the site" section of `RELEASING.md`
+- **Key files**: `.github/workflows/deploy.yaml`,
+  `web/docs/contributing/release-site.md`
+- **Depends**: none
+- **Done when**: The section says the deploy workflow tags each
+  release and writes its notes. Only `v1.0.0` is tagged by hand. The
+  section links to the release page of the docs
+- **Verify**: `make ci BASE=main`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -923,3 +937,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `/kobo-verify-spec` and `/kobo-review-code`, and the reviewer's
   profile is `kobo-code-reviewer`. The docs, the specs and the
   `kobo-review` skill use the new names
+
+- 2026-12-17, task 45: the site release section of `RELEASING.md`
+  said to tag each release by hand. It now says the deploy workflow
+  tags it and writes its notes, and it links to the docs page
