@@ -7,9 +7,10 @@
 #     a shell on the left for the user, a Claude session on the right
 #     started with the brief.
 #
-#   scripts/worktree.sh open <worktree-dir> <brief-file>
+#   scripts/worktree.sh open <worktree-dir> <brief-file> [model]
 #     For a worktree that exists, such as one kobo new made: links in
-#     the local files and opens its Herdr space, as new does.
+#     the local files and opens its Herdr space, as new does. Claude
+#     starts with the model, when one is given.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
@@ -87,7 +88,7 @@ new() {
 # Links in the local files and opens the worktree's space: a shell
 # left, Claude right, started with the brief
 open_space() {
-  local dir="$1" brief="$2" branch name f out pane split
+  local dir="$1" brief="$2" model="${3:-}" branch name f out pane split
   [[ -f "${brief}" ]] || die "no brief file ${brief}"
   [[ "${dir}" == "${root}/.worktrees/"* && -d "${dir}" ]] \
     || die "${dir} isn't a worktree under ${root}/.worktrees/"
@@ -120,10 +121,11 @@ for s in json.load(sys.stdin)["spaces"]:
 sys.exit(1)' "${out}")" || die "no pane for the new space: ${out}"
   # Herdr starts programs without the user's shell profile, so pass on
   # CLAUDE_CONFIG_DIR or Claude uses another login and trust list
-  split="$(python3 - "${pane}" "${brief}" <<'EOF'
+  split="$(python3 - "${pane}" "${brief}" "${model}" <<'EOF'
 import json, os, sys
-pane, brief = sys.argv[1:]
-claude = ["claude", open(brief).read().rstrip()]
+pane, brief, model = sys.argv[1:]
+claude = ["claude", *(["--model", model] if model else []),
+          open(brief).read().rstrip()]
 cfg = os.environ.get("CLAUDE_CONFIG_DIR")
 argv = ["/usr/bin/env", f"CLAUDE_CONFIG_DIR={cfg}", *claude] if cfg \
     else claude
@@ -173,10 +175,12 @@ remove() {
 
 main() {
   local usage="usage: new <type/name> <brief-file>"
-  usage+=" | open <worktree-dir> <brief-file> | remove <type/name>"
+  usage+=" | open <worktree-dir> <brief-file> [model]"
+  usage+=" | remove <type/name>"
   case "${1:-}" in
     new) [[ $# == 3 ]] || die "${usage}"; new "$2" "$3" ;;
-    open) [[ $# == 3 ]] || die "${usage}"; open_space "$2" "$3" ;;
+    open) [[ $# == 3 || $# == 4 ]] || die "${usage}"
+      open_space "$2" "$3" "${4:-}" ;;
     remove) [[ $# == 2 ]] || die "${usage}"; remove "$2" ;;
     *) die "${usage}" ;;
   esac

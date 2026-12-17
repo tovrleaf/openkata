@@ -575,7 +575,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Check`
 
 ### 40. Planning uses the planner's model
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `factory.roles.planner` sets the model of the planning
   session
 - **Boundary**: `cmd/kobo/new.go` and its test, `scripts/worktree.sh`,
@@ -883,3 +883,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 39: `Plan.Check` reports a task with no Status
   line, and one whose status is not Pending, Done, Deferred or
   Dropped. Both new cases failed before the fix
+
+- 2026-12-17, task 40: `kobo new` reads `openkata.yaml` and starts
+  planning with the planner's model, both in the command it prints and
+  in the Herdr space. `worktree.sh open` takes the model as an optional
+  third argument. The test failed before the fix

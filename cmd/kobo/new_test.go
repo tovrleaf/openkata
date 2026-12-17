@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -13,8 +14,13 @@ func TestRunNewWithoutHerdr(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	settings := "factory:\n  roles:\n    planner: { harness: claude-code, model: claude-planner-1 }\n"
+	if err := os.WriteFile(filepath.Join(dir, "openkata.yaml"), []byte(settings), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
+		{"add", "openkata.yaml"},
 		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "chore: start"},
 	} {
 		cmd := exec.Command("git", args...)
@@ -30,7 +36,7 @@ func TestRunNewWithoutHerdr(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Work item feature/demo in " + filepath.Join(dir, ".worktrees", "demo"),
-		"Start planning with:\n  cd " + filepath.Join(dir, ".worktrees", "demo") + ` && claude "$(cat `,
+		"Start planning with:\n  cd " + filepath.Join(dir, ".worktrees", "demo") + ` && claude --model claude-planner-1 "$(cat `,
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("stdout = %q, want %q", out.String(), want)

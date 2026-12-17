@@ -40,6 +40,15 @@ func runNew(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
+	s, warnings, err := loadSettings(settingsRoot(cwd))
+	for _, w := range warnings {
+		fmt.Fprintf(stderr, "warning: %s\n", w)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 2
+	}
+	model := s.Factory.Roles.Planner.Model
 	w, err := factory.New(cwd, idea, *slug)
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
@@ -49,23 +58,28 @@ func runNew(args []string, stdout, stderr io.Writer) int {
 
 	if herdr() {
 		root := filepath.Dir(filepath.Dir(w.Dir))
-		cmd := exec.Command(filepath.Join(root, "scripts", "worktree.sh"), "open", w.Dir, w.Brief)
+		cmd := exec.Command(filepath.Join(root, "scripts", "worktree.sh"), "open", w.Dir, w.Brief, model)
 		cmd.Dir = root
 		cmd.Stdout, cmd.Stderr = stdout, stderr
 		if err := cmd.Run(); err != nil {
 			fmt.Fprintf(stderr, "error: opening the Herdr space: %v\n", err)
-			fmt.Fprintf(stderr, "Start planning by hand:\n  %s\n", planCommand(w))
+			fmt.Fprintf(stderr, "Start planning by hand:\n  %s\n", planCommand(w, model))
 			return 1
 		}
 		return 0
 	}
-	fmt.Fprintf(stdout, "Brief: %s\n\nStart planning with:\n  %s\n", w.Brief, planCommand(w))
+	fmt.Fprintf(stdout, "Brief: %s\n\nStart planning with:\n  %s\n", w.Brief, planCommand(w, model))
 	return 0
 }
 
-// planCommand is the shell command that starts planning on the brief.
-func planCommand(w factory.WorkItem) string {
-	return fmt.Sprintf("cd %s && claude \"$(cat %s)\"", shellQuote(w.Dir), shellQuote(w.Brief))
+// planCommand is the shell command that starts planning on the brief,
+// with the planner's model.
+func planCommand(w factory.WorkItem, model string) string {
+	flag := ""
+	if model != "" {
+		flag = "--model " + shellQuote(model) + " "
+	}
+	return fmt.Sprintf("cd %s && claude %s\"$(cat %s)\"", shellQuote(w.Dir), flag, shellQuote(w.Brief))
 }
 
 // shellQuote quotes s for a POSIX shell when it needs it.
