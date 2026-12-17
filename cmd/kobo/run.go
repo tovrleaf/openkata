@@ -292,10 +292,6 @@ func newVerifier(ctx context.Context, s settings.Settings, root, specDir, state,
 	if err != nil {
 		return nil, err
 	}
-	if roles.Reviewer.On() && roles.Reviewer.Harness != roles.Verifier.Harness {
-		return nil, fmt.Errorf("the reviewer uses harness %s and the verifier %s. Both must use one harness",
-			roles.Reviewer.Harness, roles.Verifier.Harness)
-	}
 	snap, err := snaps.Ensure(ctx, h, tc)
 	if err != nil {
 		return nil, fmt.Errorf("snapshot: %w", err)

@@ -880,6 +880,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   to the rate-limit retry
 - **Verify**: `go test ./internal/sandbox/... ./internal/evals/...`
 
+### 62. Each role takes only the settings it reads
+- **Status**: Done
+- **Goal**: No setting is accepted that does nothing
+- **Boundary**: `internal/settings/settings.go` and its test,
+  `cmd/kobo/run.go`, `cmd/kobo/snapshots.go`, `cmd/kobo/new_test.go`,
+  `openkata.yaml`, `web/docs/architecture/kobo.md` and
+  `specs/0038-kobo/spec.md`
+- **Key files**: `cmd/kobo/new.go`
+- **Depends**: 36
+- **Done when**: The planner takes a model only. The reviewer takes a
+  model and `enabled`, and runs on the verifier's harness. No other
+  role, nor the judge, takes `enabled`. A key a role does not take
+  stops `kobo` as an unknown key
+- **Verify**: `go test ./internal/settings/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1257,3 +1272,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   reset time. Before, any 429 did, so the rate-limit retry never ran
   and a short limit stopped `kobo run`. The new runner test failed on
   the old rule after one run
+
+- 2026-12-18, task 62: the planner and the reviewer have types of their
+  own. `planner.harness` was checked and never used, so `codex` there
+  stopped `kobo new`. `enabled` did nothing on any role but the
+  reviewer. `reviewer.harness` could only equal the verifier's. The new
+  load error cases name each key

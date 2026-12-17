@@ -108,10 +108,10 @@ factory:
   verification_rounds: 3  # rounds of verification
   job_timeout: 30m
   roles:
-    planner:   { harness: claude-code, model: claude-opus-5-5 }
+    planner:   { model: claude-opus-5-5 }
     builder:   { harness: claude-code, model: claude-sonnet-5-5 }
     verifier:  { harness: claude-code, model: claude-opus-5-5 }
-    reviewer:  { harness: claude-code, model: claude-opus-5-5, enabled: true }
+    reviewer:  { model: claude-opus-5-5, enabled: true }
     pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
   toolchain:
     install: [...]        # Go and templ, after the harness
@@ -122,7 +122,9 @@ factory:
 
 A flag overrides a value for one run: `kobo run --concurrency 1`, or
 `--task-tries` and `--verification-rounds`. Set `enabled: false` on the
-reviewer to skip the review. The `evals` section is on the [evals
+reviewer to skip the review. No other role takes `enabled`. The planner
+runs on the host, and the reviewer runs in the verifier's VM. So
+neither takes a harness. The `evals` section is on the [evals
 page](../reference/evals.md).
 
 The Claude token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from

@@ -90,10 +90,14 @@ evals:
 
 func TestLoadErrors(t *testing.T) {
 	tests := map[string]string{
-		"unknown harness": "evals:\n  judge: { harness: codex }\n",
-		"unknown key":     "factory:\n  concurency: 3\n",
-		"bad duration":    "factory:\n  job_timeout: half an hour\n",
-		"not YAML":        "factory: [",
+		"unknown harness":         "evals:\n  judge: { harness: codex }\n",
+		"unknown key":             "factory:\n  concurency: 3\n",
+		"planner harness":         "factory:\n  roles:\n    planner: { harness: codex }\n",
+		"reviewer harness":        "factory:\n  roles:\n    reviewer: { harness: claude-code }\n",
+		"enabled on the verifier": "factory:\n  roles:\n    verifier: { enabled: false }\n",
+		"enabled on the judge":    "evals:\n  judge: { enabled: false }\n",
+		"bad duration":            "factory:\n  job_timeout: half an hour\n",
+		"not YAML":                "factory: [",
 	}
 	wants := map[string]string{
 		"unknown harness": `evals.judge.harness names the unknown harness "codex"`,

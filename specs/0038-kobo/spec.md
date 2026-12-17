@@ -399,10 +399,10 @@ the host.
     verification_rounds: 3
     job_timeout: 30m
     roles:
-      planner:   { harness: claude-code, model: claude-opus-5-5 }
+      planner:   { model: claude-opus-5-5 }
       builder:   { harness: claude-code, model: claude-sonnet-5-5 }
       verifier:  { harness: claude-code, model: claude-opus-5-5 }
-      reviewer:  { harness: claude-code, model: claude-opus-5-5, enabled: true }
+      reviewer:  { model: claude-opus-5-5, enabled: true }
       pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
     toolchain:
       install: [...]
@@ -423,6 +423,9 @@ the host.
   use, since nobody passes a flag there
 - A flag overrides the file for one run, such as
   `kobo run --concurrency 1`
+- Only the reviewer takes `enabled`. The planner runs on the host and
+  the reviewer in the verifier's VM, so neither takes a harness. A key
+  that a role does not take stops `kobo`
 - An unknown harness name stops `kobo` and lists the known ones
 - `.openkata-eval.yaml` and the `OPENKATA_EVAL_*` variables are no
   longer read. If one is present, `kobo` warns and names the setting

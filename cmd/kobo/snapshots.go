@@ -92,7 +92,7 @@ func usedSnapshots(s settings.Settings) ([]string, error) {
 		}
 		return nil
 	}
-	for _, harness := range []string{r.Builder.Harness, r.Verifier.Harness, r.Reviewer.Harness, r.PRWriter.Harness} {
+	for _, harness := range []string{r.Builder.Harness, r.Verifier.Harness, r.PRWriter.Harness} {
 		if err := add(harness, tc); err != nil {
 			return nil, err
 		}

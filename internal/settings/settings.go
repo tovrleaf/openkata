@@ -41,23 +41,34 @@ type Factory struct {
 
 // Roles names the harness and model of each agent the factory runs.
 type Roles struct {
-	Planner  Role `yaml:"planner"`
-	Builder  Role `yaml:"builder"`
-	Verifier Role `yaml:"verifier"`
-	Reviewer Role `yaml:"reviewer"`
-	PRWriter Role `yaml:"pr_writer"`
+	Planner  Planner  `yaml:"planner"`
+	Builder  Role     `yaml:"builder"`
+	Verifier Role     `yaml:"verifier"`
+	Reviewer Reviewer `yaml:"reviewer"`
+	PRWriter Role     `yaml:"pr_writer"`
 }
 
 // Role is one agent: the harness that runs it and its model.
 type Role struct {
 	Harness string `yaml:"harness"`
 	Model   string `yaml:"model"`
-	// Enabled turns a role off when false. Only the reviewer reads it.
-	Enabled *bool `yaml:"enabled"`
 }
 
-// On reports whether the role runs. A role runs unless turned off.
-func (r Role) On() bool { return r.Enabled == nil || *r.Enabled }
+// Planner is the model kobo new starts Claude Code with. The planner
+// runs on the host, so it has no harness to choose.
+type Planner struct {
+	Model string `yaml:"model"`
+}
+
+// Reviewer is the model of the reviewer. It runs in the verifier's VM,
+// so it uses the verifier's harness. Enabled turns it off when false.
+type Reviewer struct {
+	Model   string `yaml:"model"`
+	Enabled *bool  `yaml:"enabled"`
+}
+
+// On reports whether the reviewer runs. It runs unless turned off.
+func (r Reviewer) On() bool { return r.Enabled == nil || *r.Enabled }
 
 // Toolchain is what this repository's builds need in a VM.
 type Toolchain struct {
@@ -101,8 +112,9 @@ func Defaults() Settings {
 			TaskTries:          3,
 			VerificationRounds: 3,
 			JobTimeout:         Duration(30 * time.Minute),
-			Roles:              Roles{Planner: opus, Builder: sonnet, Verifier: opus, Reviewer: opus, PRWriter: sonnet},
-			Toolchain:          Toolchain{Memory: "4G", CPUs: 4},
+			Roles: Roles{Planner: Planner{Model: opus.Model}, Builder: sonnet, Verifier: opus,
+				Reviewer: Reviewer{Model: opus.Model}, PRWriter: sonnet},
+			Toolchain: Toolchain{Memory: "4G", CPUs: 4},
 		},
 		Evals: Evals{
 			Harness:     "claude-code",
@@ -228,10 +240,8 @@ type namedHarness struct{ key, name string }
 func (s Settings) harnesses() []namedHarness {
 	r := s.Factory.Roles
 	return []namedHarness{
-		{"factory.roles.planner.harness", r.Planner.Harness},
 		{"factory.roles.builder.harness", r.Builder.Harness},
 		{"factory.roles.verifier.harness", r.Verifier.Harness},
-		{"factory.roles.reviewer.harness", r.Reviewer.Harness},
 		{"factory.roles.pr_writer.harness", r.PRWriter.Harness},
 		{"evals.harness", s.Evals.Harness},
 		{"evals.judge.harness", s.Evals.Judge.Harness},
