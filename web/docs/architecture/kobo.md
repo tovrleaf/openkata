@@ -92,6 +92,7 @@ in the worktree to resume it: tasks that are done stay done.
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo status` | lists every keiko with its phase, pull request and totals |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
+| `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
 
 ## The settings
 
@@ -189,7 +190,8 @@ copies `/work` and `/job/out` back as a tar when the job ends.
 
 The image has the harness. The toolchain from `openkata.yaml` adds Go
 and `templ` in a snapshot, whose name is a hash of the image and both
-lists of steps.
+lists of steps. A change to a pin builds a new snapshot and leaves the
+old one on disk. `kobo snapshots --prune` removes the old ones.
 
 ## The profiles
 

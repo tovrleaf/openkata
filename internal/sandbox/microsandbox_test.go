@@ -88,7 +88,7 @@ func (f *fakeMsb) subcommands() []string {
 
 func testJob() Job {
 	return Job{
-		Snapshot: "okeval-test-abc",
+		Snapshot: "openkata-test-abc",
 		User:     "node",
 		Home:     "/home/node",
 		Files: map[string]File{
@@ -130,7 +130,7 @@ func TestMsbRunSequence(t *testing.T) {
 
 	run := strings.Join(f.calls[0].args, " ")
 	for _, part := range []string{
-		"--from-snapshot okeval-test-abc", "--name vm1", "--net-default deny",
+		"--from-snapshot openkata-test-abc", "--name vm1", "--net-default deny",
 		"--net-rule allow@dns,allow@api.example.com,allow@auth.example.com",
 		"--secret TEST_TOKEN@api.example.com",
 	} {

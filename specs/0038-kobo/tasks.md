@@ -26,6 +26,7 @@ works:
 - Task 49 keeps the approved spec as it was approved
 - Task 50 moves three pieces of `internal/factory` to the files they
   belong in
+- Task 51 fixes how snapshots are found, built and cleaned up
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -731,6 +732,27 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `specNumber`. No behaviour changes
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
+### 51. Snapshots are found, built and cleaned up safely
+- **Status**: Done
+- **Goal**: Old snapshots do not pile up, two processes do not build
+  one snapshot at once, and a snapshot check fails for the right
+  reason
+- **Boundary**: `internal/sandbox/snapshot.go`,
+  `internal/sandbox/microsandbox.go`, their tests,
+  `internal/evals/eval_test.go`, `cmd/kobo/eval.go`,
+  `cmd/kobo/main.go`, `cmd/kobo/snapshots.go` (new) and its test,
+  `web/docs/architecture/kobo.md`, `web/docs/reference/evals.md` and
+  `specs/0038-kobo/spec.md`
+- **Key files**: `cmd/kobo/run.go`
+- **Depends**: 34
+- **Done when**: Ensure reads `msb snapshot list` and reports an msb
+  error without building. A file lock lets one process build a
+  snapshot while the others wait. `kobo eval` builds its snapshots
+  with the run's context. Snapshot and VM names start with
+  `openkata-`. `kobo snapshots` lists the snapshots, and `--prune`
+  removes the ones the settings no longer use
+- **Verify**: `go test ./internal/sandbox/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1047,3 +1069,12 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 50: `ErrLimit` moved to `state.go`, and the
   Boundary overlap rules moved to `tasks.go` with their test. `Verify`
   uses `specNumber` again, not a copy of it. The tests pass unchanged
+
+- 2026-12-17, task 51: Ensure looks for the snapshot in `msb snapshot
+  list` and reports an msb error as it is. A file lock lets one
+  process build a snapshot while the others wait for it. `kobo eval`
+  builds its snapshots with the run's context. Snapshot and VM names
+  start with `openkata-`, so each machine builds its snapshots once
+  more. `kobo snapshots` lists them, and `--prune` removes the unused
+  ones. On this machine it listed five unused snapshots. The context
+  change has no test: it would need a real msb

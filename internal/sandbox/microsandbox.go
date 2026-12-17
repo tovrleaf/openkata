@@ -100,7 +100,7 @@ func NewNamedMsb(timeout time.Duration, prefix string) *Msb {
 }
 
 func UniqueName() string {
-	return "okeval-run-" + randomSuffix()
+	return Prefix + "run-" + randomSuffix()
 }
 
 func randomSuffix() string {
@@ -137,7 +137,7 @@ func (m *Msb) Run(ctx context.Context, job Job) (Result, error) {
 	var res Result
 	name := m.newName()
 
-	tmp, err := os.MkdirTemp("", "okeval-job-*")
+	tmp, err := os.MkdirTemp("", Prefix+"job-*")
 	if err != nil {
 		return Result{}, err
 	}

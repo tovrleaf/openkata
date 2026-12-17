@@ -265,13 +265,18 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 
 	// Build snapshots before scenarios run in parallel. Evals need no
 	// toolchain, so their snapshots keep their names.
+	// kobo run's context, so a Ctrl-C stops a snapshot build too.
+	ctx := context.Background()
+	if h.Ctx != nil {
+		ctx = h.Ctx
+	}
 	snaps := &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: stderr}
-	agentSnap, err := snaps.Ensure(context.Background(), agentH, sandbox.Toolchain{})
+	agentSnap, err := snaps.Ensure(ctx, agentH, sandbox.Toolchain{})
 	if err != nil {
 		fmt.Fprintf(stderr, "error: snapshot for %s: %v\n", agentH.Name(), err)
 		return 1
 	}
-	judgeSnap, err := snaps.Ensure(context.Background(), judgeH, sandbox.Toolchain{})
+	judgeSnap, err := snaps.Ensure(ctx, judgeH, sandbox.Toolchain{})
 	if err != nil {
 		fmt.Fprintf(stderr, "error: snapshot for %s: %v\n", judgeH.Name(), err)
 		return 1

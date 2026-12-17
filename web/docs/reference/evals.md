@@ -132,7 +132,8 @@ snapshot, and says so. This takes a minute or two. Later runs reuse
 it until the harness's image or install steps change. Each harness
 pins the versions it installs, so every machine runs the same
 versions. Changing a pinned version rebuilds the snapshot on the next
-run.
+run, and leaves the old one on disk: `kobo snapshots --prune` removes
+it.
 
 ### Only when the report is stale
 

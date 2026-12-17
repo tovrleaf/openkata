@@ -13,12 +13,13 @@ import (
 // commands maps each subcommand to its function. Each gets its own
 // arguments and returns the exit code.
 var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
-	"eval":    runEval,
-	"new":     runNew,
-	"number":  runNumber,
-	"approve": runApprove,
-	"status":  runStatus,
-	"run":     runRun,
+	"eval":      runEval,
+	"new":       runNew,
+	"number":    runNumber,
+	"approve":   runApprove,
+	"status":    runStatus,
+	"run":       runRun,
+	"snapshots": runSnapshots,
 }
 
 func usage(w io.Writer) {
@@ -37,6 +38,8 @@ Commands:
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>
         run a skill's eval scenarios in microsandbox VMs
+  snapshots [--prune]
+        list the VM snapshots, and remove the ones the settings no longer use
 
 Run kobo <command> -h for a command's flags. Settings are read from
 openkata.yaml at the root of the repository.

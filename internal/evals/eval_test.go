@@ -19,7 +19,7 @@ func testRunner(sb sandbox.Sandbox, judge Completer) *Runner {
 	return &Runner{
 		Sandbox:     sb,
 		Agent:       sandbox.NewClaudeCode(),
-		Snapshot:    "okeval-claude-code-test",
+		Snapshot:    "openkata-claude-code-test",
 		Model:       "test-model",
 		Secrets:     []sandbox.Secret{{Env: "CLAUDE_CODE_OAUTH_TOKEN", Hosts: []string{"api.anthropic.com"}, Value: "t"}},
 		Judge:       judge,
@@ -128,7 +128,7 @@ func TestAgentJob(t *testing.T) {
 	if !slices.Equal(job.Domains, wantDomains) {
 		t.Errorf("job domains = %v, want %v", job.Domains, wantDomains)
 	}
-	if !job.CopyWorkspace || job.User != "node" || job.Snapshot != "okeval-claude-code-test" ||
+	if !job.CopyWorkspace || job.User != "node" || job.Snapshot != "openkata-claude-code-test" ||
 		!slices.Equal(job.Command, sandbox.NewClaudeCode().AgentCommand("test-model")) || len(job.Secrets) != 1 {
 		t.Errorf("job = %+v, want workdir /work as node, the snapshot, the agent command and the secret", job)
 	}
