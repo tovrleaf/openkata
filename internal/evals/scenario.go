@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Config holds all resolved configuration for the eval runner.
@@ -19,7 +20,7 @@ type Config struct {
 	ModelLabel  string
 	Threshold   int
 	Output      string
-	Timeout     int // seconds per sandbox run
+	Timeout     time.Duration // per sandbox run
 	Concurrency int
 	// Warnings name old settings that are no longer read.
 	Warnings []string

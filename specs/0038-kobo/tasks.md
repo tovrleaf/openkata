@@ -947,6 +947,20 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   loaded. `evalHooks` and `evalOutcome` are gone
 - **Verify**: `go test ./cmd/kobo/...`
 
+### 67. Eval flags get the checks the settings get
+- **Status**: Done
+- **Goal**: A mistyped eval flag stops `kobo eval` in place of a false
+  fail
+- **Boundary**: `cmd/kobo/eval.go`, `internal/evals/scenario.go`,
+  `cmd/kobo/eval_test.go` and `internal/settings/settings_test.go`
+- **Key files**: `internal/settings/settings.go`
+- **Depends**: 66
+- **Done when**: `--threshold` outside 1–100 and a `--timeout` of 0 or
+  less exit 2. The eval timeout stays a duration, so one under a
+  second is not 0. `TestLoadRepositoryFile` passes with an old
+  variable set
+- **Verify**: `go test ./cmd/kobo/... ./internal/settings/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1351,3 +1365,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   settings and calls `run`. It went through `kobo eval` with made-up
   flags, so it loaded the settings again and checked the report again.
   Errors such as a failed snapshot came back as a bare exit code
+
+- 2026-12-18, task 67: `kobo eval` refuses `--threshold 150` and
+  `--timeout -5m`, which it took or ignored. `evals.Config.Timeout` is
+  a duration, so 500ms no longer becomes 0. The settings test clears
+  the old variables, and passes with `OPENKATA_EVAL_TIMEOUT` set

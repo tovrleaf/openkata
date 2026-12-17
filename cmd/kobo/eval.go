@@ -102,6 +102,20 @@ func runEval(args []string, stdout, stderr io.Writer) int {
 		fs.Usage()
 		return 2
 	}
+	// The same limits as the settings, which the flags override.
+	bad := ""
+	fs.Visit(func(fl *flag.Flag) {
+		switch {
+		case fl.Name == "threshold" && (f.threshold < 1 || f.threshold > 100):
+			bad = fmt.Sprintf("--threshold is %d: it must be a percentage from 1 to 100", f.threshold)
+		case fl.Name == "timeout" && f.timeout <= 0:
+			bad = fmt.Sprintf("--timeout is %s: it must be longer than 0", time.Duration(f.timeout))
+		}
+	})
+	if bad != "" {
+		fmt.Fprintf(stderr, "error: %s\n", bad)
+		return 2
+	}
 
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -250,9 +264,9 @@ func (e skillEval) run(ctx context.Context, stdout, stderr io.Writer) (evals.Eva
 		return evals.EvalResult{}, fmt.Errorf("snapshot for %s: %w", e.judge.Name(), err)
 	}
 
-	var sb sandbox.Sandbox = sandbox.NewMsb(time.Duration(cfg.Timeout) * time.Second)
+	var sb sandbox.Sandbox = sandbox.NewMsb(cfg.Timeout)
 	if e.prefix != "" {
-		sb = sandbox.NewNamedMsb(time.Duration(cfg.Timeout)*time.Second, e.prefix)
+		sb = sandbox.NewNamedMsb(cfg.Timeout, e.prefix)
 	}
 	runner := &evals.Runner{
 		Sandbox:     sb,
@@ -312,7 +326,7 @@ func evalConfig(s settings.Evals, f evalFlags) evals.Config {
 		Judge:       s.Judge.Harness,
 		JudgeModel:  s.Judge.Model,
 		Threshold:   s.Threshold,
-		Timeout:     int(time.Duration(s.Timeout).Seconds()),
+		Timeout:     time.Duration(s.Timeout),
 		Concurrency: s.Concurrency,
 	}
 	set := func(dst *string, v string) {
@@ -330,7 +344,7 @@ func evalConfig(s settings.Evals, f evalFlags) evals.Config {
 		cfg.Threshold = f.threshold
 	}
 	if f.timeout > 0 {
-		cfg.Timeout = int(time.Duration(f.timeout).Seconds())
+		cfg.Timeout = time.Duration(f.timeout)
 	}
 	return cfg
 }

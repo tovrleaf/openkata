@@ -23,6 +23,11 @@ func write(t *testing.T, files map[string]string) string {
 }
 
 func TestLoadRepositoryFile(t *testing.T) {
+	// The old runner's variables give warnings, so a shell that still
+	// sets them must not fail this test.
+	for name := range oldEnv {
+		t.Setenv(name, "")
+	}
 	s, warnings, err := Load("../..", known)
 	if err != nil {
 		t.Fatal(err)

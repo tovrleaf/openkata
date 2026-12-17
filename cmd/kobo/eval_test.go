@@ -21,7 +21,7 @@ func TestEvalConfig(t *testing.T) {
 	s := settings.Defaults().Evals
 	cfg := evalConfig(s, evalFlags{})
 	want := evals.Config{Harness: "claude-code", Judge: "claude-code", JudgeModel: "claude-opus-5-5",
-		Threshold: 95, Timeout: 300, Concurrency: 2}
+		Threshold: 95, Timeout: 5 * time.Minute, Concurrency: 2}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("evalConfig(no flags) = %+v, want %+v", cfg, want)
 	}
@@ -32,9 +32,15 @@ func TestEvalConfig(t *testing.T) {
 
 	cfg = evalConfig(s, evalFlags{model: "m", judgeModel: "j", threshold: 80, timeout: seconds(time.Minute), output: "o", modelLabel: "M"})
 	want = evals.Config{Harness: "claude-code", Judge: "claude-code", Model: "m", JudgeModel: "j",
-		ModelLabel: "M", Threshold: 80, Output: "o", Timeout: 60, Concurrency: 2}
+		ModelLabel: "M", Threshold: 80, Output: "o", Timeout: time.Minute, Concurrency: 2}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("evalConfig(flags) = %+v, want %+v", cfg, want)
+	}
+
+	// A timeout under a second stays as it is. Whole seconds made it 0,
+	// and every VM then timed out at once.
+	if cfg = evalConfig(s, evalFlags{timeout: seconds(500 * time.Millisecond)}); cfg.Timeout != 500*time.Millisecond {
+		t.Errorf("evalConfig(500ms).Timeout = %v", cfg.Timeout)
 	}
 }
 
@@ -120,6 +126,9 @@ func TestRunEvalErrors(t *testing.T) {
 		{"unknown harness", []string{"skills/s", "--model", "m", "--harness", "codex"}, `unknown harness "codex"`},
 		{"if-stale on a scenario", []string{"skills/s/evals/scenario-1", "--model", "m", "--if-stale"}, "runs a whole skill"},
 		{"two paths", []string{"skills/s", "skills/t", "--model", "m"}, "Usage: kobo eval"},
+		{"threshold over 100", []string{"skills/s", "--model", "m", "--threshold", "150"}, "--threshold is 150"},
+		{"threshold 0", []string{"skills/s", "--model", "m", "--threshold", "0"}, "--threshold is 0"},
+		{"negative timeout", []string{"skills/s", "--model", "m", "--timeout", "-5m"}, "--timeout is -5m0s"},
 		{"no such scenario", []string{"skills/s/evals/scenario-9", "--model", "m"}, "scenario scenario-9 not found"},
 	}
 	for _, tt := range tests {
