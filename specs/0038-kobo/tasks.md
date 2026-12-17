@@ -777,6 +777,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   that used them stops before it builds
 - **Verify**: `go test ./internal/factory/... -run Rounds`
 
+### 54. A fix task may explain a finding in a report
+- **Status**: Done
+- **Goal**: A wrong finding does not use up every try
+- **Boundary**: `internal/factory/apply.go` and its test,
+  `.agents/skills/kobo-build/SKILL.md`, `web/docs/architecture/kobo.md`
+  and `specs/0038-kobo/spec.md`
+- **Key files**: `internal/factory/verify.go` (`fixTask`)
+- **Depends**: 49
+- **Done when**: The host commits a builder's change to
+  `validation-report.md` or `review-report.md`. Every other file of
+  the spec folder stays refused
+- **Verify**: `go test ./internal/factory/... -run Apply`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1111,3 +1124,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 53: `Rounds` forgets the passed commit when it
   starts the count again. Task 48 left it set, so every later run got
   fresh rounds. The new case ran 6 builds before the fix, not 3
+
+- 2026-12-17, task 54: the host accepts a builder's change to the two
+  reports of the spec folder. A fix task is done when its report says
+  why a finding is not a problem, and task 49 had made that impossible.
+  The new test failed with the exception turned off

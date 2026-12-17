@@ -34,7 +34,9 @@ files, runs the checks, and commits.
 - Do not change `tasks.md`. The factory marks the task done and writes
   its progress log line
 - Do not change anything else in the spec folder either. The factory
-  fails the try when a task does
+  fails the try when a task does. The one exception is a fix task: it
+  may say in `validation-report.md` or `review-report.md` why a finding
+  is not a problem
 - Do not add, change or remove symbolic links. The factory stops the
   run when a task does
 - Do not install tools, change the toolchain or reach other sites. Use

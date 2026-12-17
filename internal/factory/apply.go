@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -221,15 +222,17 @@ func (a *Applier) Apply(w Work) AttemptResult {
 	}
 	// The runner writes the plan, and the user writes the rest of the
 	// spec folder. The verifier checks the code against the spec, so
-	// the work it checks must not change the spec.
+	// the work it checks must not change the spec. A fix task may say in
+	// a report why a finding is not a problem, so the reports are open.
 	specDir := path.Dir(a.TasksFile) + "/"
+	reports := []string{specDir + "validation-report.md", specDir + "review-report.md"}
 	kept := changes[:0]
 	var text, spec []string
 	for _, c := range changes {
 		if c.Path == a.TasksFile {
 			continue // dropped: the runner marks the task Done
 		}
-		if strings.HasPrefix(c.Path, specDir) {
+		if strings.HasPrefix(c.Path, specDir) && !slices.Contains(reports, c.Path) {
 			spec = append(spec, c.Path)
 			continue
 		}

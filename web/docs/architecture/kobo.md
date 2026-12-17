@@ -48,7 +48,8 @@ tasks. You merge.](kobo/path.svg)
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,
    commits the folder and starts `kobo run` in the background. From
-   then on the host refuses a builder's change to the spec folder.
+   then on the host refuses a builder's change to the spec folder,
+   apart from the verifier's and reviewer's reports.
    If you change `spec.md` yourself, `kobo run` stops until you run
    `kobo approve` again, because kumite checks the code against it.
 4. **Build.** Each task of `tasks.md` runs in a fresh VM, where an

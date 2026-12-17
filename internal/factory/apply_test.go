@@ -182,6 +182,20 @@ func TestApplyRefusesSpecChange(t *testing.T) {
 	clean(t, dir)
 }
 
+// A fix task may explain in a report why a finding is not a problem.
+func TestApplyAllowsReportChange(t *testing.T) {
+	dir, base := applyRepo(t)
+	w := work(t, dir, base, func(got map[string]sandbox.File) {
+		got["specs/0007-demo/review-report.md"] = sandbox.Text([]byte("# Review\n\nThe finding is not a bug.\n"))
+	})
+	if res := applier(dir).Apply(w); res.Outcome != Committed {
+		t.Fatalf("Apply() = %+v", res)
+	}
+	if got := git(t, dir, "show", "--name-only", "--format=", "HEAD"); !strings.Contains(got, "specs/0007-demo/review-report.md") {
+		t.Errorf("the commit has %q", got)
+	}
+}
+
 func TestApplyMovedHead(t *testing.T) {
 	t.Run("merges", func(t *testing.T) {
 		dir, base := applyRepo(t)
