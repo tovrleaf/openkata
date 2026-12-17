@@ -133,11 +133,18 @@ var claudeLimit = regexp.MustCompile(`(?i)usage limit reached|credit balance is 
 // 15:30" or "resets at 3:30pm (Europe/Helsinki)".
 var claudeReset = regexp.MustCompile(`(?i)resets at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?:\s*\(([^)]+)\))?`)
 
+// UsageLimit reports the usage limit when the CLI says so, or when a 429
+// names the time it resets. A 429 without one is a rate limit for a
+// short while, which the caller retries.
 func (c *ClaudeCode) UsageLimit(r AgentResult, now time.Time) (time.Time, bool) {
-	if !r.IsError || (r.Status != 429 && !claudeLimit.MatchString(r.Text)) {
+	if !r.IsError {
 		return time.Time{}, false
 	}
-	return resetTime(r.Text, now), true
+	resets := resetTime(r.Text, now)
+	if claudeLimit.MatchString(r.Text) || (r.Status == 429 && !resets.IsZero()) {
+		return resets, true
+	}
+	return time.Time{}, false
 }
 
 // resetTime returns the next time after now that text's "resets at" names,

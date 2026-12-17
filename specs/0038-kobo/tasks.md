@@ -867,6 +867,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   eval` names the files it reads that are not committed yet
 - **Verify**: `go test ./internal/measurements/... ./internal/evals/...`
 
+### 61. A 429 without a reset time is retried
+- **Status**: Done
+- **Goal**: A short rate limit does not stop an eval or a run
+- **Boundary**: `internal/sandbox/harness_claude.go`, its test,
+  `internal/evals/runner_test.go` and
+  `specs/0038-kobo/notes/claude-p.md`
+- **Key files**: `internal/evals/runner.go`
+- **Depends**: 31
+- **Done when**: `UsageLimit` finds the limit when the CLI's message
+  says so, or when a 429 names a reset time. A 429 without one goes
+  to the rate-limit retry
+- **Verify**: `go test ./internal/sandbox/... ./internal/evals/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1239,3 +1252,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   the VM use it. A `.DS_Store` gave the host another hash than the PR
   build. The new test failed with the filter off. `kobo eval` warns
   about files not committed yet
+
+- 2026-12-18, task 61: a 429 counts as the usage limit only with a
+  reset time. Before, any 429 did, so the rate-limit retry never ran
+  and a short limit stopped `kobo run`. The new runner test failed on
+  the old rule after one run

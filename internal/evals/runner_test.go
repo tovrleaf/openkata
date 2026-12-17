@@ -106,6 +106,30 @@ func TestRunnerThrottleRetry(t *testing.T) {
 	}
 }
 
+// A 429 that names no reset time is a short rate limit: the agent runs
+// again, and the eval does not stop as on the usage limit.
+func TestRunnerRetriesRateLimitResult(t *testing.T) {
+	retryDelay = time.Millisecond
+	t.Cleanup(func() { retryDelay = time.Second })
+	skillDir := setupTestScenario(t, "scenario-0")
+
+	var calls atomic.Int32
+	sb := &agentSandbox{res: func(sandbox.Job) (sandbox.Result, error) {
+		if calls.Add(1) == 1 {
+			return sandbox.Result{ExitCode: 1, Stdout: `{"type":"result","is_error":true,"api_error_status":429,"result":"API Error: 429 rate_limit_error"}`}, nil
+		}
+		return sandbox.Result{Stdout: "Detailed response after retry that passes suspicious check"}, nil
+	}}
+	judgeResp := `[{"name": "criterion-a", "pass": true, "reason": "ok"}, {"name": "criterion-b", "pass": true, "reason": "ok"}]`
+	r := testRunner(sb, &fixedCompleter{response: judgeResp})
+	r.SkillPath = skillDir
+
+	results := r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	if !results[0].Pass || calls.Load() != 2 {
+		t.Errorf("Run() = %+v after %d runs, want a pass after one retry", results[0], calls.Load())
+	}
+}
+
 // seqCompleter returns its errors in turn, then one verdict.
 type seqCompleter struct {
 	errs  []error

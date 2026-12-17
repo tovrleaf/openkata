@@ -171,7 +171,7 @@ func TestClaudeCodeUsageLimit(t *testing.T) {
 		limited bool
 		resets  time.Time
 	}{
-		{"429 without a time", AgentResult{IsError: true, Status: 429, Text: "Request rejected (429)"}, true, time.Time{}},
+		{"429 without a time", AgentResult{IsError: true, Status: 429, Text: "Request rejected (429)"}, false, time.Time{}},
 		{"message without a status", AgentResult{IsError: true, Text: "Usage limit reached"}, true, time.Time{}},
 		{"credit balance", AgentResult{IsError: true, Text: "Credit balance is too low"}, true, time.Time{}},
 		{"time already passed today", AgentResult{IsError: true, Status: 429, Text: "resets at 9am"}, true, time.Date(2026, 12, 17, 9, 0, 0, 0, helsinki)},

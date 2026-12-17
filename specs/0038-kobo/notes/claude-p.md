@@ -41,10 +41,11 @@ captured. The CLI binary holds the messages it prints, found with
 - The CLI's own check is the pattern
   `usage limit reached|credit balance is too low|requires usage credits`
 
-So `UsageLimit` finds a limit when `is_error` is true and either
-`api_error_status` is 429 or `result` matches that pattern. It reads
-a reset time after `resets at` when there is one. When there is not,
-the run stops and says how to resume, as the spec allows.
+So `UsageLimit` finds a limit when `is_error` is true and `result`
+matches that pattern. A 429 counts too, but only with a reset time
+after `resets at`. A 429 without one is a short rate limit, and the
+caller runs the job again. When the limit names no reset time, the run
+stops and says how to resume, as the spec allows.
 
 The fixture for the limit is built from these strings, not captured.
 The first real limit should replace it.
