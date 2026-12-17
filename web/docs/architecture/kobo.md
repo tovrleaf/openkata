@@ -204,13 +204,13 @@ A skill or rule that no profile names is still open to any agent.
   `validation-report.md`.
   - Skills: `spec-workflow` (phase 5)
   - Rules: markdown-style
-- **code-reviewer** runs the review with `kobo-review`. It reads the
+- **kobo-code-reviewer** runs the review with `kobo-review`. It reads the
   diff, the code, `AGENTS.md` and `rules/`, never the spec folder.
   This profile is local, in `.agents/profiles/`.
 
 The published profiles are in `profiles/`, linked into
-`.agents/profiles/`. `/validate-spec`, `/verify-spec` and
-`/review-code` run the same checks by hand, as `AGENTS.md` describes.
+`.agents/profiles/`. `/validate-spec`, `/kobo-verify-spec` and
+`/kobo-review-code` run the same checks by hand, as `AGENTS.md` describes.
 
 ## Herdr is optional
 

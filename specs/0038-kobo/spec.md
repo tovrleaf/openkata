@@ -277,15 +277,15 @@ the host.
 - A work item gets at most `factory.verification_rounds` rounds, 3 by
   default. After the last failed round the run stops, and the user
   gets the reports
-- `/review-code` runs the reviewer by hand on the current branch, as
-  `/verify-spec` runs the verifier. It gives a fresh agent the
-  `code-reviewer` profile and the inputs above, and writes the
+- `/kobo-review-code` runs the reviewer by hand on the current branch, as
+  `/kobo-verify-spec` runs the verifier. It gives a fresh agent the
+  `kobo-code-reviewer` profile and the inputs above, and writes the
   review report
-- `/verify-spec` is a new local prompt that runs the verifier by hand,
+- `/kobo-verify-spec` is a new local prompt that runs the verifier by hand,
   as `/validate-spec` does today. Both stay until spec 0039. Neither
   is published
-- The `code-reviewer` profile is a local profile in
-  `.agents/profiles/code-reviewer.md`. It is the reviewer's
+- The `kobo-code-reviewer` profile is a local profile in
+  `.agents/profiles/kobo-code-reviewer.md`. It is the reviewer's
   instructions, as `spec-validator` is the verifier's
 
 ### Checks
@@ -459,7 +459,7 @@ the host.
   `openkata.yaml`
 - The README's vocabulary table gets a row for kōbō only
 - AGENTS.md describes `kobo`, `openkata.yaml` and the push exception.
-  It names `/verify-spec` and `/review-code` next to `/validate-spec`
+  It names `/kobo-verify-spec` and `/kobo-review-code` next to `/validate-spec`
 - A new page, `web/docs/contributing/checks.md`, documents `make ci`
   and `make commit-check`. For each check it gives:
   - what it checks, and why the repository has it
@@ -561,7 +561,7 @@ These were confirmed with the user on 2026-12-13 and 2026-12-14.
   harnesses do not have it, and its checks are not kept in this
   repository
 - **Every review finding as a task.** Rounds would be spent on taste
-- **A distributable `code-reviewer` profile.** It will change while
+- **A distributable `kobo-code-reviewer` profile.** It will change while
   the factory takes shape
 - **Distributable skills in `skills/`.** Versions, changelogs and
   evals would slow down a design that is still changing

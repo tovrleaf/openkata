@@ -57,7 +57,7 @@ Checked in the repository on 2026-12-14:
   After the build a validator and a reviewer run in fresh VMs. At
   commit `caff5f4` spec 0038 still calls the after-build check
   validation and uses `/validate-spec`. The plan is that spec 0038
-  adds `/verify-spec` beside `/validate-spec`, and keeps both as
+  adds `/kobo-verify-spec` beside `/validate-spec`, and keeps both as
   they are
 
 ### The model this spec draws on
@@ -142,7 +142,7 @@ Review with a goldfish."
 ### Renames
 
 - The after-build check is called verification everywhere. The
-  `/verify-spec` prompt of spec 0038 does it
+  `/kobo-verify-spec` prompt of spec 0038 does it
 - `/validate-spec` does the before-build check of this spec. It no
   longer checks code
 - The files named in the background use the new words

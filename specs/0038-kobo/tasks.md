@@ -1,7 +1,7 @@
 # Tasks: kobo, the Factory
 
 The risk tests ran before approval, and their notes are in `notes/`.
-The tasks come in nine stages, and each stage leaves something that
+The tasks come in ten stages, and each stage leaves something that
 works:
 
 - Tasks 1–9 move the sandbox and evals to `internal/` and add
@@ -16,6 +16,7 @@ works:
 - Tasks 34–38 fix what the second review found, and fold the agent
   workflow page into the kobo page
 - Tasks 39–43 fix what the third review found
+- Task 44 gives the kobo-only prompts and profile the `kobo-` prefix
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -622,6 +623,21 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `kobo approve` fails and commits nothing
 - **Verify**: `go test ./internal/factory/... -run Approve`
 
+### 44. The kobo-only prompts and profile start with `kobo-`
+- **Status**: Done
+- **Goal**: Every local file that only the factory uses has the
+  `kobo-` prefix, as its skills do
+- **Boundary**: `.agents/prompts/verify-spec.md` and `review-code.md`
+  become `kobo-verify-spec.md` and `kobo-review-code.md`.
+  `.agents/profiles/code-reviewer.md` becomes `kobo-code-reviewer.md`.
+  The text that names them changes with them
+- **Key files**: `AGENTS.md`, `web/docs/architecture/kobo.md`,
+  `.agents/skills/kobo-review/SKILL.md`
+- **Depends**: 24
+- **Done when**: No file outside the reports, the task plan and the
+  progress log names the old prompts or the old profile
+- **Verify**: `make ci BASE=main`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -902,3 +918,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   with trailing spaces or CRLF endings, and keeps the line's ending.
   With no such line it fails and commits nothing. Both new cases
   failed before the fix
+
+- 2026-12-17, task 44: `/verify-spec` and `/review-code` are now
+  `/kobo-verify-spec` and `/kobo-review-code`, and the reviewer's
+  profile is `kobo-code-reviewer`. The docs, the specs and the
+  `kobo-review` skill use the new names

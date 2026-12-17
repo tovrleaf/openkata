@@ -47,11 +47,11 @@ Before opening a pull request for a spec'd feature, run
 `specs/NNNN-slug/validation-report.md`. See
 [`.agents/prompts/validate-spec.md`](.agents/prompts/validate-spec.md).
 
-`/verify-spec` and `/review-code` run the factory's verifier and
+`/kobo-verify-spec` and `/kobo-review-code` run the factory's verifier and
 reviewer by hand on the current branch, each with a fresh agent.
-`/verify-spec` checks the branch against `spec.md` and writes
-`validation-report.md`, as `/validate-spec` does. `/review-code`
-judges the code with the `code-reviewer` profile, without the spec,
+`/kobo-verify-spec` checks the branch against `spec.md` and writes
+`validation-report.md`, as `/validate-spec` does. `/kobo-review-code`
+judges the code with the `kobo-code-reviewer` profile, without the spec,
 and writes `specs/NNNN-slug/review-report.md`. See
 [`.agents/prompts/`](.agents/prompts/).
 

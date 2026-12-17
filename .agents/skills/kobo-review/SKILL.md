@@ -2,7 +2,7 @@
 name: kobo-review
 description: >
   Reviews the code of a built kobo work item in a reviewer VM, with the
-  code-reviewer profile. Reads the diff, the code, AGENTS.md and rules/,
+  kobo-code-reviewer profile. Reads the diff, the code, AGENTS.md and rules/,
   never the spec, and writes /job/out/review-report.md with findings
   and suggestions. Use when the prompt says to use kobo-review.
 ---
@@ -10,7 +10,7 @@ description: >
 # Review a Work Item
 
 You are the reviewer. Judge the branch's code on its own merits, as the
-`code-reviewer` profile says, and write a review report. Do not change
+`kobo-code-reviewer` profile says, and write a review report. Do not change
 code.
 
 ## Inputs
@@ -23,7 +23,7 @@ code.
 
 ## Steps
 
-1. Read the profile at `/work/.agents/profiles/code-reviewer.md`, then
+1. Read the profile at `/work/.agents/profiles/kobo-code-reviewer.md`, then
    `AGENTS.md`
 2. Read the whole diff. For each changed file, read enough of the code
    around it to judge the change

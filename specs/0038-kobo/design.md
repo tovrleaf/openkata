@@ -217,11 +217,11 @@ with `BASE`, and `make commit-check` calls its message mode.
 | `kobo-plan` | host, with the user | spec-workflow phases 1–3; calls `kobo number` and `kobo approve` |
 | `kobo-build` | builder VM | one task from `tasks.md`; writes `/job/out/commit-msg` |
 | `kobo-verify` | verifier VM | `spec-validator`; writes `validation-report.md` |
-| `kobo-review` | reviewer VM | `code-reviewer`; writes `review-report.md` |
+| `kobo-review` | reviewer VM | `kobo-code-reviewer`; writes `review-report.md` |
 | `kobo-pr` | PR writer VM | github-create-pr; writes `/job/out/pr.md` |
 
 The prompt of a VM job names the skill and gives the task or the
-inputs. `/verify-spec` and `/review-code` use the same skills on the
+inputs. `/kobo-verify-spec` and `/kobo-review-code` use the same skills on the
 host.
 
 ### Tests

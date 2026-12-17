@@ -60,7 +60,7 @@ Read on 2026-12-14 from `DietrichGebert/ponytail`, release v5.4.0
   53% less code, 41% less time, 26% less cost. It also reports 98% of
   risky logic with a test, against 68% without it. These are its own
   numbers
-- Spec 0038 gives the factory a reviewer with a local `code-reviewer`
+- Spec 0038 gives the factory a reviewer with a local `kobo-code-reviewer`
   profile and settings in `openkata.yaml`. It also adds a job log of
   time, tokens and results, and `kobo eval` for scenario evals
 
@@ -78,7 +78,7 @@ Read on 2026-12-14 from `DietrichGebert/ponytail`, release v5.4.0
 ### Reviewing
 
 - `factory.roles.reviewer.skill` chooses the reviewer's instructions:
-  `code-reviewer`, the default, or `ponytail-review`
+  `kobo-code-reviewer`, the default, or `ponytail-review`
 - With `ponytail-review`, a Must fix or Should fix finding becomes a
   task in `tasks.md`, as a bug or broken rule does in spec 0038. A
   Nice to have goes to the pull request description under "Review
@@ -140,6 +140,6 @@ Read on 2026-12-14 from `DietrichGebert/ponytail`, release v5.4.0
   `ultra` ask the user to choose or push back, and nobody answers in
   a VM. Recommendation: allow `off` and `full` only, or let `ultra`
   write its push back into the builder's result for the verifier
-- **Should ponytail also replace the local `code-reviewer`?**
+- **Should ponytail also replace the local `kobo-code-reviewer`?**
   Recommendation: keep both, chosen in the settings, until the
   measurement shows which finds more that leads to a fix
