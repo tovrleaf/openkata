@@ -668,7 +668,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `make ci BASE=main`
 
 ### 47. The reviewer's instructions live in one file
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The reviewer's instructions are not split between a
   profile and a skill that repeat each other
 - **Boundary**: `.agents/profiles/kobo-code-reviewer.md` is removed,
@@ -975,3 +975,9 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 46: step 4 of `kobo-pr` follows the fragment rules
   that `AGENTS.md` links to, and the commit rules that it names. The
   skill no longer names `conventions.md` or the git-naming rule
+
+- 2026-12-17, task 47: the `kobo-review` skill holds the reviewer's
+  rules, and the `kobo-code-reviewer` profile is gone. Each rule of the
+  profile is in the skill once. The old and the new reviewer each
+  reviewed `3af2019` once. Both found the same approval bug, and both
+  reports parse. Neither found the two bugs the third review found
