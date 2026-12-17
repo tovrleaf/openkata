@@ -1,6 +1,7 @@
 package evals
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -38,9 +39,9 @@ type loggedJudge struct {
 	log      func(JobLog)
 }
 
-func (j loggedJudge) Complete(system, user string) (string, error) {
+func (j loggedJudge) Complete(ctx context.Context, system, user string) (string, error) {
 	start := time.Now()
-	out, err := j.Completer.Complete(system, user)
+	out, err := j.Completer.Complete(ctx, system, user)
 	j.log(JobLog{Role: "eval judge", Scenario: j.scenario, Start: start,
 		Seconds: time.Since(start).Seconds(), Result: jobResult(err)})
 	return out, err

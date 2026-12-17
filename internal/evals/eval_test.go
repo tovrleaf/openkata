@@ -53,7 +53,7 @@ type recordingJudge struct {
 	users    []string
 }
 
-func (r *recordingJudge) Complete(_, user string) (string, error) {
+func (r *recordingJudge) Complete(_ context.Context, _, user string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.users = append(r.users, user)
@@ -77,7 +77,7 @@ func TestRunnerScoresScenario(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sb := stdoutSandbox("I completed the task with enough output to pass the check.")
-			results := testRunner(sb, &fixedCompleter{response: tt.verdicts}).Run(scenarios)
+			results := testRunner(sb, &fixedCompleter{response: tt.verdicts}).Run(context.Background(), scenarios)
 			r := results[0]
 			if r.Name != "scenario-0" || r.Score != tt.wantScore || r.MaxScore != 15 || r.Pass != tt.wantPass {
 				t.Errorf("Run() = %+v, want score %d/15, pass %v", r, tt.wantScore, tt.wantPass)
@@ -148,7 +148,7 @@ func TestRunnerJudgeSeesDiff(t *testing.T) {
 		return sandbox.Result{Stdout: "done with the edits", Workspace: ws}, nil
 	}}
 	judge := &recordingJudge{response: `[{"name":"criterion-a","pass":true,"reason":"ok"},{"name":"criterion-b","pass":true,"reason":"ok"}]`}
-	testRunner(sb, judge).Run(scenarios)
+	testRunner(sb, judge).Run(context.Background(), scenarios)
 
 	if len(judge.users) != 1 {
 		t.Fatalf("judge calls = %d, want 1", len(judge.users))
@@ -167,7 +167,7 @@ func TestRunnerAgentFailure(t *testing.T) {
 		return sandbox.Result{ExitCode: 1, Stderr: "Invalid API key"}, nil
 	}}
 	judge := &recordingJudge{}
-	results := testRunner(sb, judge).Run(scenarios)
+	results := testRunner(sb, judge).Run(context.Background(), scenarios)
 	if results[0].Pass || !strings.Contains(results[0].Description, "Invalid API key") {
 		t.Errorf("Run() = %+v, want a failed scenario that names the agent's error", results[0])
 	}
@@ -256,7 +256,7 @@ func TestDiscoverScenariosOldKeys(t *testing.T) {
 // protected sentence, as a real judge reading the diff would.
 type unchangedJudge struct{}
 
-func (unchangedJudge) Complete(_, user string) (string, error) {
+func (unchangedJudge) Complete(_ context.Context, _, user string) (string, error) {
 	pass := !strings.Contains(user, "\n-Keep this sentence.\n")
 	return fmt.Sprintf(`[{"name":"unchanged","pass":%t,"reason":"checked the diff"}]`, pass), nil
 }
@@ -286,7 +286,7 @@ func TestRunnerUnchangedCriterion(t *testing.T) {
 			}}
 			r := testRunner(sb, unchangedJudge{})
 			r.SkillPath = skill
-			results := r.Run([]Scenario{{Dir: dir, Name: "scenario-0"}})
+			results := r.Run(context.Background(), []Scenario{{Dir: dir, Name: "scenario-0"}})
 			if results[0].Pass != tt.pass {
 				t.Errorf("Run() pass = %v, want %v (%+v)", results[0].Pass, tt.pass, results[0])
 			}

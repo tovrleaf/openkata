@@ -1,6 +1,7 @@
 package evals
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ func TestRunnerAgentUsageLimit(t *testing.T) {
 	}}
 	r := testRunner(sb, &fixedCompleter{response: "[]"})
 	r.SkillPath = skillDir
-	results := r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	results := r.Run(context.Background(), []Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
 	var le *LimitError
 	if !errors.As(results[0].Err, &le) {
 		t.Errorf("Err = %v, want a LimitError", results[0].Err)
@@ -39,7 +40,7 @@ func TestJudgeUsageLimit(t *testing.T) {
 		return sandbox.Result{ExitCode: 1, Stdout: "Claude AI usage limit reached. Your limit resets at 3pm"}, nil
 	}}
 	j := NewJudge(sb, sandbox.NewClaudeCode(), "snap", "m", nil)
-	_, err := j.Complete("s", "u")
+	_, err := j.Complete(context.Background(), "s", "u")
 	var le *LimitError
 	if !errors.As(err, &le) || le.Until.IsZero() {
 		t.Errorf("Complete() = %v, want a LimitError with a reset time", err)
@@ -77,7 +78,7 @@ func TestRunnerLog(t *testing.T) {
 	var logs []JobLog
 	var mu sync.Mutex
 	r.Log = func(j JobLog) { mu.Lock(); logs = append(logs, j); mu.Unlock() }
-	r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	r.Run(context.Background(), []Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
 	if len(logs) != 2 {
 		t.Fatalf("logs = %+v, want an agent and a judge job", logs)
 	}

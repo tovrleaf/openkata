@@ -18,7 +18,7 @@ type mockCompleter struct {
 	calls     int
 }
 
-func (m *mockCompleter) Complete(system, user string) (string, error) {
+func (m *mockCompleter) Complete(_ context.Context, system, user string) (string, error) {
 	if m.calls >= len(m.responses) {
 		return "", fmt.Errorf("no more mock responses")
 	}
@@ -110,7 +110,7 @@ func TestJudgeEval_HappyPath(t *testing.T) {
 		},
 	}
 
-	verdicts, err := judgeEval(mock, "A detailed agent response that is more than twenty characters.", criteria)
+	verdicts, err := judgeEval(context.Background(), mock, "A detailed agent response that is more than twenty characters.", criteria)
 	if err != nil {
 		t.Fatalf("judgeEval() error: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestJudgeEval_RetryOnParseFailure(t *testing.T) {
 		},
 	}
 
-	verdicts, err := judgeEval(mock, "A sufficiently long agent response for testing purposes.", criteria)
+	verdicts, err := judgeEval(context.Background(), mock, "A sufficiently long agent response for testing purposes.", criteria)
 	if err != nil {
 		t.Fatalf("judgeEval() should succeed on retry, got: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestJudgeEval_SuspiciousResult(t *testing.T) {
 	}
 
 	// Short agent response + all pass = suspicious
-	_, err := judgeEval(mock, "short", criteria)
+	_, err := judgeEval(context.Background(), mock, "short", criteria)
 	if err == nil {
 		t.Error("judgeEval() should fail with suspicious result for trivial agent response")
 	}
@@ -236,7 +236,7 @@ func TestJudgeRetriesThrottling(t *testing.T) {
 	throttled := errors.New("HTTP 429: rate limit")
 	c := &seqCompleter{errs: []error{throttled, throttled}}
 	crit := &CriteriaFile{Checklist: []Criterion{{Name: "a", MaxScore: 1}}}
-	v, err := judgeEval(c, "A response long enough to not be suspicious.", crit)
+	v, err := judgeEval(context.Background(), c, "A response long enough to not be suspicious.", crit)
 	if err != nil || len(v) != 1 || c.calls != 3 {
 		t.Errorf("verdicts %v, err %v, calls %d; want 1 verdict after 3 calls", v, err, c.calls)
 	}
@@ -365,7 +365,7 @@ func TestHarnessCompleter(t *testing.T) {
 	c := &harnessCompleter{sandbox: sb, harness: h, snapshot: "snap", model: "claude-opus-5-5", secrets: secrets}
 
 	criteria := &CriteriaFile{Checklist: []Criterion{{Name: "a", MaxScore: 10}}}
-	verdicts, err := judgeEval(c, "a long enough agent response", criteria)
+	verdicts, err := judgeEval(context.Background(), c, "a long enough agent response", criteria)
 	if err != nil {
 		t.Fatalf("judgeEval() error = %v", err)
 	}
@@ -402,7 +402,7 @@ func TestHarnessCompleterFailures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &harnessCompleter{sandbox: &fakeSandbox{res: tt.res, err: tt.err}, harness: sandbox.NewClaudeCode()}
-			_, err := c.Complete("s", "u")
+			_, err := c.Complete(context.Background(), "s", "u")
 			if err == nil {
 				t.Fatal("Complete() error = nil, want an error")
 			}

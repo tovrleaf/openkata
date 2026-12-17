@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/evals"
@@ -78,9 +80,11 @@ func loadSettings(root string) (settings.Settings, []string, error) {
 	return s, warnings, err
 }
 
-// runEval runs kobo eval with args.
+// runEval runs kobo eval with args. Ctrl-C ends its VMs.
 func runEval(args []string, stdout, stderr io.Writer) int {
-	return evalSkill(args, stdout, stderr, &evalHooks{})
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	return evalSkill(args, stdout, stderr, &evalHooks{Ctx: ctx})
 }
 
 // evalHooks change kobo eval when kobo run starts it.
@@ -93,30 +97,11 @@ type evalHooks struct {
 	Report string
 	// Log, when set, gets each VM job of the eval.
 	Log func(evals.JobLog)
-	// Ctx, when set, is the run's context: a cancel ends the eval's VMs.
+	// Ctx is the context of the eval: a cancel ends its VMs.
 	Ctx context.Context
 	// Prefix, when set, names the eval's VMs, so the next kobo run
 	// removes the ones a killed run left.
 	Prefix string
-}
-
-// boundSandbox runs each job with the run's context. The eval runner
-// and the judge start their jobs without one.
-type boundSandbox struct {
-	sandbox.Sandbox
-	ctx context.Context
-}
-
-func (b boundSandbox) Run(_ context.Context, job sandbox.Job) (sandbox.Result, error) {
-	return b.Sandbox.Run(b.ctx, job)
-}
-
-// bindContext gives sb the run's context, when kobo run set one.
-func bindContext(sb sandbox.Sandbox, h *evalHooks) sandbox.Sandbox {
-	if h.Ctx == nil {
-		return sb
-	}
-	return boundSandbox{Sandbox: sb, ctx: h.Ctx}
 }
 
 // evalOutcome reads what an eval that kobo run started ended with: a
@@ -269,12 +254,9 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 	}
 
 	// Build snapshots before scenarios run in parallel. Evals need no
-	// toolchain, so their snapshots keep their names.
-	// kobo run's context, so a Ctrl-C stops a snapshot build too.
-	ctx := context.Background()
-	if h.Ctx != nil {
-		ctx = h.Ctx
-	}
+	// toolchain, so their snapshots keep their names. A Ctrl-C stops a
+	// snapshot build too.
+	ctx := h.Ctx
 	snaps := &sandbox.Snapshots{Exec: sandbox.OSExecutor{}, Out: stderr}
 	agentSnap, err := snaps.Ensure(ctx, agentH, sandbox.Toolchain{})
 	if err != nil {
@@ -291,7 +273,6 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 	if h.Prefix != "" {
 		sb = sandbox.NewNamedMsb(time.Duration(cfg.Timeout)*time.Second, h.Prefix)
 	}
-	sb = bindContext(sb, h)
 	runner := &evals.Runner{
 		Sandbox:     sb,
 		Agent:       agentH,
@@ -305,7 +286,7 @@ func evalSkill(args []string, stdout, stderr io.Writer, h *evalHooks) int {
 	}
 
 	fmt.Fprintf(stdout, "%s (%s %s, judged by %s %s)\n", skillPath, agentH.Name(), cfg.Model, judgeH.Name(), cfg.JudgeModel)
-	results := runner.Run(scenarios)
+	results := runner.Run(ctx, scenarios)
 	if err := evals.Errors(results); err != nil && h.Strict {
 		h.Err = err
 		fmt.Fprintf(stderr, "error: some scenarios did not finish, so no report is written:\n%v\n", err)

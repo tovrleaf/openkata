@@ -910,6 +910,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `kobo status` says why a failed run stopped
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
+### 64. The eval runner takes the context
+- **Status**: Done
+- **Goal**: A cancel ends an eval's VMs with no wrapper, by hand too
+- **Boundary**: `internal/evals/` and `cmd/kobo/eval.go`, with their
+  tests
+- **Key files**: `cmd/kobo/run.go`
+- **Depends**: 31
+- **Done when**: `Runner.Run` and `Completer.Complete` take a context
+  and pass it to each VM. A cancel is not retried. `boundSandbox` and
+  `bindContext` are gone. `kobo eval` by hand stops its VMs on Ctrl-C
+- **Verify**: `go test ./internal/evals/... ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1299,3 +1311,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   builds it. A bare Boundary such as "verification only" passed as a
   path. `run.json` loses `running` and `started`, which nothing read.
   `kobo status` shows `stopped`
+
+- 2026-12-18, task 64: `Runner.Run`, the judge and their retries take
+  the context. `cmd/kobo` wrapped the sandbox to put the run's context
+  in. By hand, `kobo eval` had no context to cancel. The new tests
+  cancel first and see one job end with the cancel

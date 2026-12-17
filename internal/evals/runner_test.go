@@ -1,6 +1,7 @@
 package evals
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -18,7 +19,7 @@ type fixedCompleter struct {
 	calls    atomic.Int32
 }
 
-func (f *fixedCompleter) Complete(system, user string) (string, error) {
+func (f *fixedCompleter) Complete(_ context.Context, system, user string) (string, error) {
 	f.calls.Add(1)
 	return f.response, nil
 }
@@ -71,7 +72,7 @@ func TestRunnerOrdering(t *testing.T) {
 		{Dir: scen1Dir, Name: "scenario-1", Description: "Second"},
 	}
 
-	results := r.Run(scenarios)
+	results := r.Run(context.Background(), scenarios)
 
 	if len(results) != 2 {
 		t.Fatalf("len(results) = %d, want 2", len(results))
@@ -97,7 +98,7 @@ func TestRunnerThrottleRetry(t *testing.T) {
 	r := testRunner(sb, &fixedCompleter{response: judgeResp})
 	r.SkillPath = skillDir
 
-	results := r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	results := r.Run(context.Background(), []Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
 	if !results[0].Pass {
 		t.Errorf("Run() = %+v, want a pass after retries", results[0])
 	}
@@ -124,7 +125,7 @@ func TestRunnerRetriesRateLimitResult(t *testing.T) {
 	r := testRunner(sb, &fixedCompleter{response: judgeResp})
 	r.SkillPath = skillDir
 
-	results := r.Run([]Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	results := r.Run(context.Background(), []Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
 	if !results[0].Pass || calls.Load() != 2 {
 		t.Errorf("Run() = %+v after %d runs, want a pass after one retry", results[0], calls.Load())
 	}
@@ -136,7 +137,7 @@ type seqCompleter struct {
 	calls int
 }
 
-func (s *seqCompleter) Complete(system, user string) (string, error) {
+func (s *seqCompleter) Complete(_ context.Context, system, user string) (string, error) {
 	s.calls++
 	if s.calls <= len(s.errs) {
 		return "", s.errs[s.calls-1]
@@ -150,7 +151,7 @@ func TestRetryNoSleepAfterLastAttempt(t *testing.T) {
 	throttled := errors.New("HTTP 429")
 	c := &seqCompleter{errs: []error{throttled, throttled, throttled}}
 	start := time.Now()
-	_, err := completeWithRetry(c, "", "p")
+	_, err := completeWithRetry(context.Background(), c, "", "p")
 	// Sleeps 50ms and 100ms between the three attempts, none after.
 	if took := time.Since(start); err == nil || c.calls != 3 || took >= 300*time.Millisecond {
 		t.Errorf("err %v, calls %d, took %v; want error, 3 calls, under 300ms", err, c.calls, took)
@@ -164,5 +165,39 @@ func TestAgentText(t *testing.T) {
 	}
 	if got := agentText(h, "plain output"); got != "plain output" {
 		t.Errorf("agentText(plain) = %q, want it unchanged", got)
+	}
+}
+
+// ctxSandbox fails each job with its context's error, as msb does when
+// the context ends, and counts the jobs.
+type ctxSandbox struct{ runs atomic.Int32 }
+
+func (c *ctxSandbox) Run(ctx context.Context, _ sandbox.Job) (sandbox.Result, error) {
+	c.runs.Add(1)
+	return sandbox.Result{}, ctx.Err()
+}
+
+// A cancel, such as Ctrl-C, reaches the agent's VM and is not retried.
+func TestRunnerStopsOnCancel(t *testing.T) {
+	skillDir := setupTestScenario(t, "scenario-0")
+	sb := &ctxSandbox{}
+	r := testRunner(sb, NewJudge(sb, sandbox.NewClaudeCode(), "snap", "m", nil))
+	r.SkillPath = skillDir
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	results := r.Run(ctx, []Scenario{{Dir: filepath.Join(skillDir, "evals", "scenario-0"), Name: "scenario-0"}})
+	if !errors.Is(results[0].Err, context.Canceled) || sb.runs.Load() != 1 {
+		t.Errorf("Run() = %v after %d jobs, want the cancel after one", results[0].Err, sb.runs.Load())
+	}
+}
+
+// The judge's VM gets the eval's context too.
+func TestJudgeUsesContext(t *testing.T) {
+	sb := &ctxSandbox{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := NewJudge(sb, sandbox.NewClaudeCode(), "snap", "m", nil).Complete(ctx, "s", "u"); !errors.Is(err, context.Canceled) {
+		t.Errorf("Complete() = %v, want the cancel", err)
 	}
 }

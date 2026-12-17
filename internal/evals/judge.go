@@ -81,17 +81,17 @@ func buildJudgeUserMessage(agentResponse string, criteria *CriteriaFile) string 
 
 // judgeEval sends the agent response to the judge and parses verdicts.
 // Retries once on parse failure.
-func judgeEval(completer Completer, agentResponse string, criteria *CriteriaFile) ([]Verdict, error) {
+func judgeEval(ctx context.Context, completer Completer, agentResponse string, criteria *CriteriaFile) ([]Verdict, error) {
 	userMsg := buildJudgeUserMessage(agentResponse, criteria)
 
-	verdicts, err := callJudge(completer, userMsg)
+	verdicts, err := callJudge(ctx, completer, userMsg)
 	var limit *LimitError
 	if errors.As(err, &limit) {
 		return nil, err
 	}
 	if err != nil {
 		// Retry once
-		verdicts, err = callJudge(completer, userMsg)
+		verdicts, err = callJudge(ctx, completer, userMsg)
 		if err != nil {
 			return nil, fmt.Errorf("judge parse failed after retry: %w", err)
 		}
@@ -106,8 +106,8 @@ func judgeEval(completer Completer, agentResponse string, criteria *CriteriaFile
 }
 
 // callJudge makes a single judge completion call and parses the JSON response.
-func callJudge(completer Completer, userMsg string) ([]Verdict, error) {
-	raw, err := completeWithRetry(completer, judgeSystemPrompt, userMsg)
+func callJudge(ctx context.Context, completer Completer, userMsg string) ([]Verdict, error) {
+	raw, err := completeWithRetry(ctx, completer, judgeSystemPrompt, userMsg)
 	if err != nil {
 		return nil, err
 	}
@@ -200,9 +200,9 @@ func NewJudge(sb sandbox.Sandbox, h sandbox.Harness, snapshot, model string, sec
 // Complete runs the harness's CompleteCommand with the prompts in files.
 // A command that fails is an error that holds the end of its output, so
 // completeWithRetry can see a rate limit.
-func (c *harnessCompleter) Complete(system, user string) (string, error) {
+func (c *harnessCompleter) Complete(ctx context.Context, system, user string) (string, error) {
 	h := c.harness
-	res, err := c.sandbox.Run(context.Background(), sandbox.Job{
+	res, err := c.sandbox.Run(ctx, sandbox.Job{
 		Snapshot: c.snapshot,
 		User:     h.User(),
 		Home:     h.Home(),

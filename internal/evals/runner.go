@@ -42,8 +42,9 @@ type scenarioOutcome struct {
 	err    error
 }
 
-// Run executes all scenarios with bounded concurrency, printing results in order.
-func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
+// Run executes all scenarios with bounded concurrency, printing results
+// in order. A cancel of ctx ends their VMs.
+func (r *Runner) Run(ctx context.Context, scenarios []Scenario) []ScenarioResult {
 	outcomes := make([]scenarioOutcome, len(scenarios))
 	sem := make(chan struct{}, r.Concurrency)
 	var wg sync.WaitGroup
@@ -55,7 +56,7 @@ func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			result, err := r.runScenario(sc)
+			result, err := r.runScenario(ctx, sc)
 			outcomes[idx] = scenarioOutcome{result: result, err: err}
 		}(i, s)
 	}
@@ -80,7 +81,7 @@ func (r *Runner) Run(scenarios []Scenario) []ScenarioResult {
 }
 
 // runScenario runs the agent on one scenario in a sandbox and judges the result.
-func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
+func (r *Runner) runScenario(ctx context.Context, s Scenario) (ScenarioResult, error) {
 	criteria, err := loadCriteria(s.Dir)
 	if err != nil {
 		return ScenarioResult{}, err
@@ -90,7 +91,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	if err != nil {
 		return ScenarioResult{}, err
 	}
-	res, err := r.runAgent(s.Name, job)
+	res, err := r.runAgent(ctx, s.Name, job)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("agent: %w", err)
 	}
@@ -100,7 +101,7 @@ func (r *Runner) runScenario(s Scenario) (ScenarioResult, error) {
 	if r.Log != nil {
 		judge = loggedJudge{Completer: judge, scenario: s.Name, log: r.Log}
 	}
-	verdicts, err := judgeEval(judge, agentResponse, criteria)
+	verdicts, err := judgeEval(ctx, judge, agentResponse, criteria)
 	if err != nil {
 		return ScenarioResult{}, fmt.Errorf("judge: %w", err)
 	}
@@ -181,7 +182,7 @@ func agentText(h sandbox.Harness, stdout string) string {
 
 // runAgent runs the agent's job, and runs it again in a fresh VM when the
 // harness was rate limited. A command that fails is an error.
-func (r *Runner) runAgent(scenario string, job sandbox.Job) (sandbox.Result, error) {
+func (r *Runner) runAgent(ctx context.Context, scenario string, job sandbox.Job) (sandbox.Result, error) {
 	const attempts = 3
 	var err error
 	for attempt := 0; attempt < attempts; attempt++ {
@@ -190,7 +191,7 @@ func (r *Runner) runAgent(scenario string, job sandbox.Job) (sandbox.Result, err
 		}
 		var res sandbox.Result
 		start := time.Now()
-		res, err = r.Sandbox.Run(context.Background(), job)
+		res, err = r.Sandbox.Run(ctx, job)
 		if err == nil {
 			err = limitIn(r.Agent, res)
 		}
@@ -209,7 +210,7 @@ func (r *Runner) runAgent(scenario string, job sandbox.Job) (sandbox.Result, err
 		if errors.As(err, &limit) {
 			return res, err
 		}
-		if err == nil || !isThrottleError(err) {
+		if err == nil || !isThrottleError(err) || ctx.Err() != nil {
 			return res, err
 		}
 	}
@@ -220,7 +221,7 @@ func (r *Runner) runAgent(scenario string, job sandbox.Job) (sandbox.Result, err
 var retryDelay = time.Second
 
 // completeWithRetry retries on throttling errors with exponential backoff.
-func completeWithRetry(c Completer, system, prompt string) (string, error) {
+func completeWithRetry(ctx context.Context, c Completer, system, prompt string) (string, error) {
 	const attempts = 3
 	var err error
 	for attempt := 0; attempt < attempts; attempt++ {
@@ -228,7 +229,7 @@ func completeWithRetry(c Completer, system, prompt string) (string, error) {
 			time.Sleep(retryDelay << (attempt - 1))
 		}
 		var resp string
-		if resp, err = c.Complete(system, prompt); err == nil || !isThrottleError(err) {
+		if resp, err = c.Complete(ctx, system, prompt); err == nil || !isThrottleError(err) || ctx.Err() != nil {
 			return resp, err
 		}
 	}
