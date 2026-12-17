@@ -27,7 +27,8 @@ type Settings struct {
 
 // Factory holds the settings of kobo run.
 type Factory struct {
-	// Concurrency is how many jobs that call a model run at once.
+	// Concurrency is how many builder tasks run at once. The verifier,
+	// the reviewer and the evals run outside it.
 	Concurrency int `yaml:"concurrency"`
 	// TaskTries is how many times a task may fail before the run stops.
 	TaskTries int `yaml:"task_tries"`
@@ -180,7 +181,45 @@ func Load(root string, known func(string) bool) (Settings, []string, error) {
 			return s, warnings, fmt.Errorf("%s: %s names the %w %q", File, h.key, ErrUnknownHarness, h.name)
 		}
 	}
+	if err := s.checkNumbers(); err != nil {
+		return s, warnings, fmt.Errorf("%s: %w", File, err)
+	}
 	return s, warnings, nil
+}
+
+// checkNumbers refuses a number that would hang a run, break it or let
+// every eval pass.
+func (s Settings) checkNumbers() error {
+	f, e := s.Factory, s.Evals
+	for _, n := range []struct {
+		key string
+		v   int
+	}{
+		{"factory.concurrency", f.Concurrency},
+		{"factory.task_tries", f.TaskTries},
+		{"factory.verification_rounds", f.VerificationRounds},
+		{"factory.toolchain.cpus", f.Toolchain.CPUs},
+		{"evals.concurrency", e.Concurrency},
+	} {
+		if n.v < 1 {
+			return fmt.Errorf("%s is %d: it must be 1 or more", n.key, n.v)
+		}
+	}
+	for _, d := range []struct {
+		key string
+		v   Duration
+	}{
+		{"factory.job_timeout", f.JobTimeout},
+		{"evals.timeout", e.Timeout},
+	} {
+		if d.v <= 0 {
+			return fmt.Errorf("%s is %s: it must be longer than 0", d.key, time.Duration(d.v))
+		}
+	}
+	if e.Threshold < 1 || e.Threshold > 100 {
+		return fmt.Errorf("evals.threshold is %d: it must be a percentage from 1 to 100", e.Threshold)
+	}
+	return nil
 }
 
 type namedHarness struct{ key, name string }

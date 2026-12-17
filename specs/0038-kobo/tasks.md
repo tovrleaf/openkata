@@ -514,7 +514,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 35. `openkata.yaml` refuses numbers that break a run
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A zero or negative number in the settings is an error,
   not a hang, a panic or an eval that always passes
 - **Boundary**: `internal/settings/settings.go` and its test
@@ -800,3 +800,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   with the run's context and its VM name prefix. A cancel ends them,
   so the eval writes no report and the run stops. The next run
   removes eval VMs that a killed run left
+
+- 2026-12-17, task 35: `settings.Load` refuses a count below 1, a
+  timeout of 0 or less, and a threshold outside 1–100, naming the key.
+  The comment on `factory.concurrency` says it limits builder tasks.
+  The test failed before the fix

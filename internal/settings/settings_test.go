@@ -129,3 +129,24 @@ func TestLoadWarnsAboutOldSettings(t *testing.T) {
 		}
 	}
 }
+
+// A number that would hang, break or pass every run is an error that
+// names its key.
+func TestLoadRefusesBadNumbers(t *testing.T) {
+	for data, key := range map[string]string{
+		"factory:\n  concurrency: 0\n":         "factory.concurrency",
+		"factory:\n  task_tries: -1\n":         "factory.task_tries",
+		"factory:\n  verification_rounds: 0\n": "factory.verification_rounds",
+		"factory:\n  job_timeout: 0s\n":        "factory.job_timeout",
+		"factory:\n  toolchain: { cpus: 0 }\n": "factory.toolchain.cpus",
+		"evals:\n  concurrency: 0\n":           "evals.concurrency",
+		"evals:\n  timeout: -5m\n":             "evals.timeout",
+		"evals:\n  threshold: 0\n":             "evals.threshold",
+		"evals:\n  threshold: 101\n":           "evals.threshold",
+	} {
+		_, _, err := Load(write(t, map[string]string{File: data}), known)
+		if err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("Load(%q) error = %v, want it to name %s", data, err, key)
+		}
+	}
+}
