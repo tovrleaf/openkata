@@ -337,3 +337,22 @@ func TestCIRejectsUnknownCheck(t *testing.T) {
 		t.Errorf("ci.sh = exit %d, %q, want exit 2 naming lint", code, out)
 	}
 }
+
+// A check whose first command fails is a failed check, even when its
+// last command passes. A space after a comma in ONLY is allowed.
+func TestCIFailedCommandFailsCheck(t *testing.T) {
+	dir := ciRepo(t)
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte("#!/bin/sh\nexit 3\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("ONLY", "templates, badges")
+	t.Setenv("BASE", "main")
+	out, code := run(t, dir, "ci.sh")
+	for _, want := range []string{"templates      FAIL", "badges         FAIL"} {
+		if code == 0 || !strings.Contains(out, want) {
+			t.Errorf("ci.sh exit %d, output lacks %q:\n%s", code, want, out)
+		}
+	}
+}

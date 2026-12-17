@@ -13,7 +13,7 @@ dev: versions
 
 .PHONY: ci
 ci: ## Run every check that needs no agent: make ci [BASE=main] [ONLY=a,b]
-	@BASE="$(or $(BASE),main)" ONLY="$(ONLY)" ./scripts/ci.sh
+	@./scripts/ci.sh
 
 .PHONY: commit-check
 commit-check: ## Check one commit message: make commit-check MSG=<file>

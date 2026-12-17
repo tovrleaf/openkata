@@ -15,7 +15,9 @@ set -euo pipefail
 all="subjects fragments measurements templates badges build tests"
 all+=" writing messages"
 base="${BASE:-main}"
+# Spaces are dropped, so "a, b" works as "a,b".
 only="${ONLY:-}"
+only="${only// /}"
 # The tools come from the repository this script is in. The checks run
 # on the repository in the current folder, usually the same one.
 tools="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -122,7 +124,13 @@ for name in ${all}; do
     continue
   fi
   printf '%-14s ' "${name}"
-  if "check_${name}" >"${tmp}/${name}.log" 2>&1; then
+  # A check runs in a subshell, outside any if, so that set -e stops it
+  # at its first failed command. Inside an if, bash ignores set -e.
+  set +e
+  (set -e; "check_${name}") >"${tmp}/${name}.log" 2>&1
+  status=$?
+  set -e
+  if [[ ${status} -eq 0 ]]; then
     echo "ok"
   else
     echo "FAIL"

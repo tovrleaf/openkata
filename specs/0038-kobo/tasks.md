@@ -1,7 +1,7 @@
 # Tasks: kobo, the Factory
 
 The risk tests ran before approval, and their notes are in `notes/`.
-The tasks come in ten stages, and each stage leaves something that
+The tasks come in stages, and each stage leaves something that
 works:
 
 - Tasks 1–9 move the sandbox and evals to `internal/` and add
@@ -27,6 +27,7 @@ works:
 - Task 50 moves three pieces of `internal/factory` to the files they
   belong in
 - Task 51 fixes how snapshots are found, built and cleaned up
+- Tasks 52–66 fix what the review of the whole branch found
 
 Once task 22 is done, `kobo run` can build the later tasks itself.
 
@@ -753,6 +754,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   removes the ones the settings no longer use
 - **Verify**: `go test ./internal/sandbox/... ./cmd/kobo/...`
 
+### 52. `make ci` fails a check at its first failed command
+- **Status**: Done
+- **Goal**: A check that fails part way never prints ok
+- **Boundary**: `scripts/ci.sh`, `scripts/scripts_test.go`, `mk/dev.mk`
+- **Key files**: `web/docs/contributing/checks.md`
+- **Depends**: 14
+- **Done when**: Each check runs in a subshell with `set -e`, outside
+  any `if`. A failed `templ generate` or badges script fails its check.
+  `ONLY` allows a space after a comma. `make ci` no longer repeats the
+  defaults of `ci.sh`
+- **Verify**: `go test ./scripts/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1078,3 +1091,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   more. `kobo snapshots` lists them, and `--prune` removes the unused
   ones. On this machine it listed five unused snapshots. The context
   change has no test: it would need a real msb
+
+- 2026-12-17, task 52: each check of `ci.sh` runs in a subshell with
+  `set -e`, outside any `if`, so its first failed command fails it.
+  Before, a failed `templ generate` printed ok. `ONLY` drops spaces.
+  The new test passed the old script with exit 0
