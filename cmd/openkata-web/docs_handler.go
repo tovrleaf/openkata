@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -89,12 +90,8 @@ func docsHandler(load func() (*docsSite, error)) http.HandlerFunc {
 			writeDocsSearchIndex(w, site)
 		case site.byURL[p] != nil:
 			writeDocsPage(w, r, site, site.byURL[p])
-		case movedDocs[p] != "" || movedDocs[p+"/"] != "":
-			to := movedDocs[p]
-			if to == "" {
-				to = movedDocs[p+"/"]
-			}
-			http.Redirect(w, r, to, http.StatusMovedPermanently)
+		case movedDocs[strings.TrimSuffix(p, "/")+"/"] != "":
+			http.Redirect(w, r, movedDocs[strings.TrimSuffix(p, "/")+"/"], http.StatusMovedPermanently)
 		case site.byURL[p+"/"] != nil:
 			target := p + "/"
 			if r.URL.RawQuery != "" {

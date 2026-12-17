@@ -89,12 +89,8 @@ type Msb struct {
 	newName func() string
 }
 
-func NewMsb(timeout time.Duration) *Msb {
-	return &Msb{exec: OSExecutor{}, timeout: timeout, newName: UniqueName}
-}
-
-// NewNamedMsb is NewMsb with VMs named prefix and a random suffix, so
-// RemoveNamed can find the ones a killed process left.
+// NewNamedMsb runs each job in a VM named prefix and a random suffix,
+// so RemoveNamed can find the ones a killed process left.
 func NewNamedMsb(timeout time.Duration, prefix string) *Msb {
 	return &Msb{exec: OSExecutor{}, timeout: timeout, newName: func() string { return prefix + randomSuffix() }}
 }

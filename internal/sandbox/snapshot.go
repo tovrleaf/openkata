@@ -62,9 +62,6 @@ type Snapshots struct {
 	// Out is told when a snapshot is built, or when Ensure waits for
 	// another process to build it.
 	Out io.Writer
-	// LockDir holds the build locks. Empty means the system's temporary
-	// folder.
-	LockDir string
 }
 
 // snapshotBuildTimeout bounds building one snapshot.
@@ -141,11 +138,7 @@ func (s *Snapshots) Ensure(ctx context.Context, h Harness, tc Toolchain) (string
 // The lock is an flock on a file, so the system frees it when a process
 // dies.
 func (s *Snapshots) lock(ctx context.Context, name string) (func(), error) {
-	dir := s.LockDir
-	if dir == "" {
-		dir = os.TempDir()
-	}
-	f, err := os.OpenFile(filepath.Join(dir, name+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(os.TempDir(), name+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}

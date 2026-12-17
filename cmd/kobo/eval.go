@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -264,10 +265,7 @@ func (e skillEval) run(ctx context.Context, stdout, stderr io.Writer) (evals.Eva
 		return evals.EvalResult{}, fmt.Errorf("snapshot for %s: %w", e.judge.Name(), err)
 	}
 
-	var sb sandbox.Sandbox = sandbox.NewMsb(cfg.Timeout)
-	if e.prefix != "" {
-		sb = sandbox.NewNamedMsb(cfg.Timeout, e.prefix)
-	}
+	sb := sandbox.NewNamedMsb(cfg.Timeout, cmp.Or(e.prefix, sandbox.Prefix+"run-"))
 	runner := &evals.Runner{
 		Sandbox:     sb,
 		Agent:       e.agent,

@@ -14,12 +14,10 @@ import (
 func runNumber(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("kobo number", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	remote := fs.String("remote", "origin", "the remote that holds the reservation")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: kobo number [--remote origin]\n\n"+
+		fmt.Fprintln(stderr, "Usage: kobo number\n\n"+
 			"Gives the current work item the next spec number: renames its\n"+
 			"branch to <type>/NNNN-<slug> and pushes it. Prints the number.")
-		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -33,7 +31,7 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	n, _, err := factory.Reserve(factory.Git{Dir: cwd}, *remote, stderr)
+	n, _, err := factory.Reserve(factory.Git{Dir: cwd}, "origin", stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1

@@ -87,7 +87,7 @@ func TestSnapshotNameToolchain(t *testing.T) {
 func TestEnsureRunsToolchainAfterHarness(t *testing.T) {
 	m := &snapMsb{}
 	tc := Toolchain{Install: []string{"install go"}}
-	name, err := (&Snapshots{Exec: m, Out: io.Discard, LockDir: t.TempDir()}).Ensure(context.Background(), baseHarness(), tc)
+	name, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness(), tc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func (s *snapMsb) joined() []string {
 func TestEnsureReusesSnapshot(t *testing.T) {
 	m := &snapMsb{have: []string{SnapshotName(baseHarness(), Toolchain{})}}
 	var out bytes.Buffer
-	name, err := (&Snapshots{Exec: m, Out: &out, LockDir: t.TempDir()}).Ensure(context.Background(), baseHarness(), Toolchain{})
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestEnsureReusesSnapshot(t *testing.T) {
 func TestEnsureBuildsSnapshot(t *testing.T) {
 	m := &snapMsb{}
 	var out bytes.Buffer
-	name, err := (&Snapshots{Exec: m, Out: &out, LockDir: t.TempDir()}).Ensure(context.Background(), baseHarness(), Toolchain{})
+	name, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestEnsureBuildsSnapshot(t *testing.T) {
 
 func TestEnsureStopsAtFailedStep(t *testing.T) {
 	m := &snapMsb{failOn: "apk add a"}
-	_, err := (&Snapshots{Exec: m, Out: io.Discard, LockDir: t.TempDir()}).Ensure(context.Background(), baseHarness(), Toolchain{})
+	_, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err == nil {
 		t.Fatal("Ensure() error = nil, want the failed step")
 	}
@@ -208,7 +208,7 @@ func TestEnsureStopsAtFailedStep(t *testing.T) {
 // missing, so nothing is built.
 func TestEnsureReportsListError(t *testing.T) {
 	m := &snapMsb{listErr: true}
-	_, err := (&Snapshots{Exec: m, Out: io.Discard, LockDir: t.TempDir()}).Ensure(context.Background(), baseHarness(), Toolchain{})
+	_, err := (&Snapshots{Exec: m, Out: io.Discard}).Ensure(context.Background(), baseHarness(), Toolchain{})
 	if err == nil || !strings.Contains(err.Error(), "not running") {
 		t.Fatalf("Ensure() = %v, want msb's error", err)
 	}
@@ -221,6 +221,7 @@ func TestEnsureReportsListError(t *testing.T) {
 // uses what the other built.
 func TestEnsureWaitsForAnotherBuild(t *testing.T) {
 	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir) // the build locks go in the system's temporary folder
 	name := SnapshotName(baseHarness(), Toolchain{})
 	f, err := os.OpenFile(filepath.Join(dir, name+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -233,7 +234,7 @@ func TestEnsureWaitsForAnotherBuild(t *testing.T) {
 	var out syncBuffer
 	done := make(chan error)
 	go func() {
-		_, err := (&Snapshots{Exec: m, Out: &out, LockDir: dir}).Ensure(context.Background(), baseHarness(), Toolchain{})
+		_, err := (&Snapshots{Exec: m, Out: &out}).Ensure(context.Background(), baseHarness(), Toolchain{})
 		done <- err
 	}()
 	for !strings.Contains(out.String(), "Waiting for another process") {
@@ -256,13 +257,14 @@ func TestEnsureWaitsForAnotherBuild(t *testing.T) {
 // A process waiting for the lock stops when its context ends.
 func TestEnsureWaitStops(t *testing.T) {
 	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir) // the build locks go in the system's temporary folder
 	name := SnapshotName(baseHarness(), Toolchain{})
 	f, _ := os.OpenFile(filepath.Join(dir, name+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	defer f.Close()
 	syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	_, err := (&Snapshots{Exec: &snapMsb{}, Out: io.Discard, LockDir: dir}).Ensure(ctx, baseHarness(), Toolchain{})
+	_, err := (&Snapshots{Exec: &snapMsb{}, Out: io.Discard}).Ensure(ctx, baseHarness(), Toolchain{})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("Ensure() = %v, want the context's error", err)
 	}

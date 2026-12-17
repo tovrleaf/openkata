@@ -22,8 +22,6 @@ type Config struct {
 	Output      string
 	Timeout     time.Duration // per sandbox run
 	Concurrency int
-	// Warnings name old settings that are no longer read.
-	Warnings []string
 }
 
 // Scenario holds a discovered scenario.

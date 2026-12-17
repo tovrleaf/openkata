@@ -961,6 +961,20 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   variable set
 - **Verify**: `go test ./cmd/kobo/... ./internal/settings/...`
 
+### 68. Code nothing uses is gone
+- **Status**: Done
+- **Goal**: No field, flag or branch that does nothing stays
+- **Boundary**: `internal/evals/scenario.go`, `internal/factory/build.go`,
+  `internal/sandbox/` with its tests, `cmd/kobo/eval.go`,
+  `cmd/kobo/number.go` and `cmd/openkata-web/docs_handler.go`
+- **Key files**: `internal/sandbox/snapshot.go`
+- **Depends**: 66
+- **Done when**: `evals.Config.Warnings`, `Snapshots.LockDir`,
+  `NewMsb`, `kobo number --remote` and the `README.md` delete in
+  `Skills` are gone. The moved-page lookup in the docs handler is one
+  map read
+- **Verify**: `go test ./...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1370,3 +1384,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `--timeout -5m`, which it took or ignored. `evals.Config.Timeout` is
   a duration, so 500ms no longer becomes 0. The settings test clears
   the old variables, and passes with `OPENKATA_EVAL_TIMEOUT` set
+
+- 2026-12-18, task 68: six things nothing used are gone. The sandbox
+  tests set `TMPDIR` in place of `LockDir`. A standalone `kobo eval`
+  names its VMs through `NewNamedMsb`, with the same `run-` prefix
+  as before

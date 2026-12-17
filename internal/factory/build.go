@@ -166,7 +166,6 @@ func Skills(files map[string]sandbox.File) map[string]map[string]sandbox.File {
 		}
 		add(name, skillsDir+name+"/")
 	}
-	delete(skills, "README.md")
 	return skills
 }
 
