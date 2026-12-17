@@ -94,6 +94,14 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 		}
 	}
 	sort.SliceStable(queue, func(i, j int) bool { return taskLess(queue[i].ID, queue[j].ID) })
+	// kobo run started again after a task used all its tries: the user
+	// chose to try it again, so it starts from its first try.
+	for _, t := range queue {
+		if n := s.Run.Tries[t.ID]; n >= s.Tries {
+			s.printf("task %s used its %d tries in an earlier run, so it starts again from try 1\n", t.ID, n)
+			s.Run.Tries[t.ID] = 0
+		}
+	}
 	feedback := map[string]string{}
 	running := map[string]*Task{}
 	results := make(chan finished)

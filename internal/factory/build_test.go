@@ -179,3 +179,18 @@ func TestBuilderCancelled(t *testing.T) {
 		t.Errorf("job log = %+v", jobs)
 	}
 }
+
+// A job log that cannot be written is reported on the run's output.
+func TestBuilderJobLogErrorGoesToOut(t *testing.T) {
+	dir, _ := applyRepo(t)
+	b := builder(t, dir, &fakeVM{err: sandbox.ErrTimeout})
+	file := filepath.Join(t.TempDir(), "file")
+	os.WriteFile(file, nil, 0o644)
+	b.State = filepath.Join(file, "kobo")
+	var out strings.Builder
+	b.Out = &out
+	b.Attempt(context.Background(), task1(t))
+	if !strings.Contains(out.String(), "writing the job log") {
+		t.Errorf("output = %q", out.String())
+	}
+}

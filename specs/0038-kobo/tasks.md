@@ -599,7 +599,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `go test ./internal/factory/... -run Rounds`
 
 ### 42. A new run gives a failed task fresh tries
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: No "try 4 of 3", and job-log errors go to the run's output
 - **Boundary**: `internal/factory/schedule.go`,
   `internal/factory/build.go` and their tests, `cmd/kobo/run.go`
@@ -892,3 +892,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-17, task 41: `Rounds` checks the round limit before it
   builds. A resumed run that used its rounds stops at once and names
   `--verification-rounds`. The changed test failed before the fix
+
+- 2026-12-17, task 42: a task that used all its tries in an earlier
+  run starts again from try 1, and the run says so. Other tries carry
+  over. The builder writes job-log errors to its `Out`, which `kobo
+  run` sets to its output

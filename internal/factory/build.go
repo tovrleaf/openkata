@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"sort"
 	"strings"
@@ -35,7 +36,8 @@ type Builder struct {
 	Memory    string
 	CPUs      int
 	Applier   *Applier
-	State     string // the run state folder, for the job log
+	State     string    // the run state folder, for the job log
+	Out       io.Writer // the run's output; nil prints nothing
 	Now       func() time.Time
 }
 
@@ -66,7 +68,9 @@ func (b *Builder) Attempt(ctx context.Context, a Attempt) AttemptResult {
 	record := func(result string) {
 		logged.Result = result
 		if lerr := AddJob(b.State, logged); lerr != nil {
-			fmt.Printf("writing the job log: %v\n", lerr)
+			if b.Out != nil {
+				fmt.Fprintf(b.Out, "writing the job log: %v\n", lerr)
+			}
 		}
 	}
 	if ctx.Err() != nil {

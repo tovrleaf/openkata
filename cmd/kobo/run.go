@@ -171,7 +171,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	b := &factory.Builder{
 		Dir: root, TasksFile: tasksFile, Harness: h, Model: role.Model, Snapshot: snap,
 		Sandbox: sandbox.NewNamedMsb(time.Duration(s.Factory.JobTimeout), prefix), Secrets: secrets,
-		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs, State: state,
+		Domains: tc.Domains, Memory: tc.Memory, CPUs: tc.CPUs, State: state, Out: stdout,
 		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.MakeChecker,
 			Trailer: "Assisted-by: " + agentName(h.Name()) + ":" + role.Model},
 	}

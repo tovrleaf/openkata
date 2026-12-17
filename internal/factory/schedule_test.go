@@ -288,3 +288,26 @@ func TestScheduleCancelled(t *testing.T) {
 		t.Errorf("%d attempts after a cancel, want 1", len(r.attempts))
 	}
 }
+
+// A task that used all its tries in an earlier run starts again from
+// its first try, and the run says so.
+func TestScheduleFreshTriesAfterFailedRun(t *testing.T) {
+	r := newRecorder()
+	s := scheduler(planOf(t, "1:None:a.go", "2:None:b.go"), r)
+	s.Run.Tries = map[string]int{"1": 3, "2": 1}
+	var out strings.Builder
+	s.Out = &out
+	if err := s.Schedule(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	tries := map[string]int{}
+	for _, a := range r.attempts {
+		tries[a.Task.ID] = a.Try
+	}
+	if tries["1"] != 1 || tries["2"] != 2 {
+		t.Errorf("tries = %v, want task 1 on try 1 and task 2 on try 2", tries)
+	}
+	if !strings.Contains(out.String(), "task 1 used its 3 tries") {
+		t.Errorf("output = %q", out.String())
+	}
+}
