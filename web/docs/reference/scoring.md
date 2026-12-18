@@ -118,13 +118,9 @@ larger activation count as a warning.
 
 ## Security scan
 
-NVIDIA SkillSpector scans the files a user installs with the skill:
-everything but `evals/` and the files kept for maintainers, such as
-`CHANGELOG.md`. Its static rules look for things like hidden
-instructions, commands that send data away and code that runs
-downloads. An LLM then reviews each finding and may add its own.
-
-The scan gives a **risk** from 0 to 100, where 0 is best, and a band:
+[SkillSpector](security.md) scans the files a user installs with the
+skill, for things like hidden instructions and commands that send data
+away. It gives a **risk** from 0 to 100, where 0 is best, and a band:
 
 | Risk | Band | On the card |
 |------|------|-------------|
@@ -134,28 +130,10 @@ The scan gives a **risk** from 0 to 100, where 0 is best, and a band:
 | 81–100 | CRITICAL | Red shield |
 
 The risk runs the other way from every other score, so the card shows
-only the band's color, not the number. Hovering over it shows the number and the
-SkillSpector version.
-
-The risk comes from the static rules only, after the findings a
-maintainer accepted. A maintainer accepts a finding that is safe,
-with a reason, as [checks](../contributing/checks.md#security)
-describes. Accepted findings do not count. The LLM's verdicts are
-recorded on each finding but do not change the risk, and neither do
-findings only the LLM reported. A HIGH or CRITICAL one stops the scan
-until a maintainer fixes it or accepts it. The rules give the same answer on each
-run, and the LLM may not.
-
-`make security skills/<name>` runs both stages through the Claude
-login of whoever runs it, and takes about 90 seconds. With no skill,
-it scans each skill whose version has no tag yet. `AT=<tag>` scans
-the files of a released version. The pull request build runs the
-static rules on every changed skill, and fails on a HIGH or CRITICAL
-finding nobody accepted.
-
-A low risk means the scan found no known problem. It does not prove
-that a skill is safe. In published tests, scanners missed most
-attacks hidden in plain text, so read a skill before you trust it.
+only the band's color, not the number. Hovering over it shows the
+number and the SkillSpector version. `make security skills/<name>`
+records a scan. [How we use SkillSpector](security.md) explains the
+scan, how a finding is accepted and what a low risk does not prove.
 
 ## Where the scores are shown
 

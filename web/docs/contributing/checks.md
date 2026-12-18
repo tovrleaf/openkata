@@ -218,6 +218,8 @@ the static rules of NVIDIA SkillSpector. It fails on a HIGH or
 CRITICAL finding that the skill's baseline does not accept, and on a
 baseline entry with no reason. MEDIUM and LOW findings are printed
 and pass.
+[How we use SkillSpector](../reference/security.md) explains the
+scan and its limits.
 
 The check needs `uv`, `jq` and the network. Without `uv` it is
 skipped, except in the pull request build. `kobo`'s VMs have no
