@@ -18,12 +18,12 @@ Checked in the code on 2026-12-08:
 
 - No rule has evals. None of the six folders under `rules/` has an
   `evals/` folder
-- `openkata-eval` stops when the path has no SKILL.md
-  (`cmd/openkata-eval/main.go:66`)
+- `kobo eval` stops when the path has no SKILL.md
+  (`cmd/kobo/eval.go:137`)
 - The runner copies the skill to the harness's skill folder
-  (`agentJob`, `cmd/openkata-eval/runner.go:101`). For Claude Code
+  (`agentJob`, `internal/evals/runner.go:106`). For Claude Code
   that is `~/.claude/skills/<name>` (`SkillDir`,
-  `cmd/openkata-eval/harness_claude.go:50`). A rule is not a skill:
+  `internal/sandbox/harness_claude.go:78`). A rule is not a skill:
   the agent does not choose to load it, it is always in effect
 - The runner runs each scenario only with the skill. There is no
   score without it
@@ -41,7 +41,7 @@ Checked in the code on 2026-12-08:
 
 ### Running
 
-- `openkata-eval rules/<name>` and `make eval-local rules/<name>`
+- `kobo eval rules/<name>` and `make eval-local rules/<name>`
   run a rule's scenarios. The runner knows a rule by its RULE.md
 - The rule goes where the harness always loads instructions. For
   Claude Code, that is `~/.claude/CLAUDE.md`. The harness interface
@@ -131,5 +131,5 @@ These were confirmed with the user on 2026-12-08.
   page and `/rules/` show them
 - `make eval-local skills/clear-writing` gives a report with the
   same fields as before
-- `go test ./cmd/openkata-eval/... ./cmd/generate-versions/...
+- `go test ./cmd/kobo/... ./internal/evals/... ./cmd/generate-versions/...
   ./internal/evalresults/... ./cmd/openkata-web/...` passes

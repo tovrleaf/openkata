@@ -1,0 +1,36 @@
+{
+  "skill_version": "1.2.1",
+  "shipped_sha256": "974368933e763cfd60697b57cc1f147fef83abb7e984984c33bbdf3583d4ce18",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 8,
+  "band": "LOW",
+  "findings": [
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "SKILL.md",
+      "line": 48,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.9
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Broad activation conditions with no exclusions",
+      "file": "SKILL.md",
+      "line": 3,
+      "explanation": "The description tells the skill to activate whenever the user discusses technology choices, error handling, logging, authentication, API design or data models. These topics come up in almost every development conversation, so the skill could trigger far more often than intended. No negative examples or exclusion conditions say when it should not activate, such as routine implementation questions or debugging. Step 2 asks the user before creating an ADR, which reduces the impact.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.85
+    }
+  ],
+  "accepted_findings": []
+}

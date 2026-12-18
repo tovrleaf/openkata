@@ -16,7 +16,7 @@ the 95% threshold is met.
 
 | Tool | Use for |
 |------|---------|
-| `./bin/openkata-eval` | Scoring (runs locally, same model as users) |
+| `make eval-local` (`bin/kobo eval`) | Scoring (runs locally, same model as users) |
 | `tessl review fix` | Instruction polish after passing |
 | `tessl eval run` | NOT used — model mismatch makes results unreliable |
 
@@ -34,7 +34,7 @@ the 95% threshold is met.
 
 4. **Run evals** — Execute:
    ```bash
-   ./bin/openkata-eval skills/<name>
+   make eval-local skills/<name> MODEL=<model>
    ```
    The overall average must be 95% or above.
 
@@ -58,7 +58,7 @@ the 95% threshold is met.
 
 To iterate on one failing scenario without running all:
 ```bash
-./bin/openkata-eval skills/<name>/evals/scenario-X
+./bin/kobo eval --model <model> skills/<name>/evals/scenario-X
 ```
 Single scenario mode always exits 0 (debug tool).
 

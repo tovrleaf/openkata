@@ -1,7 +1,7 @@
 ---
 title: Versioning and the manifest
 description: How artifacts are versioned with git tags and semantic versions, how changelogs are kept, and what the install manifest records.
-order: 7
+order: 8
 ---
 
 # Versioning and the manifest

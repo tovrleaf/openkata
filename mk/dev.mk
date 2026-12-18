@@ -11,10 +11,15 @@ dev: versions
 	@lsof -ti:8080 | xargs kill 2>/dev/null || true
 	@$(shell go env GOPATH)/bin/air
 
-.PHONY: hooks
-hooks: ## Turn on the git hooks in scripts/githook
-	@git config core.hooksPath scripts/githook
-	@echo "Git hooks on: scripts/githook"
+.PHONY: ci
+ci: ## Run every check that needs no agent: make ci [BASE=main] [ONLY=a,b]
+	@./scripts/ci.sh
+
+.PHONY: commit-check
+commit-check: ## Check one commit message: make commit-check MSG=<file>
+	@test -n "$(MSG)" || { echo "usage: make commit-check MSG=<file>" >&2; exit 2; }
+	@go run ./cmd/changelog check-message "$(MSG)"
+	@python3 -B .agents/skills/clear-writing/scripts/check.py "$(MSG)"
 
 .PHONY: versions
 versions:
@@ -38,8 +43,8 @@ stats: ## Fetch analytics data to .local/stats/
 	@open http://localhost:8080/stats/
 
 .PHONY: eval-local
-eval-local: bin/openkata-eval ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
-	@./bin/openkata-eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
+eval-local: bin/kobo ## Run local skill evals: make eval-local skills/<name> MODEL=<model>
+	@./bin/kobo eval $(if $(MODEL),--model $(MODEL)) $(filter-out $@,$(MAKECMDGOALS))
 
 .PHONY: quality
 quality: ## Record a review score: make quality skills/<name> SCORE=<n> [AT=<tag>]
@@ -49,7 +54,17 @@ quality: ## Record a review score: make quality skills/<name> SCORE=<n> [AT=<tag
 tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<tag>]
 	@go run ./cmd/measure tokens $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
 
+.PHONY: security
+security: ## Scan skills with SkillSpector and its LLM stage: make security [skills/<name>] [AT=<tag>]
+	@go run ./cmd/measure security $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
+	@$(MAKE) --no-print-directory versions >/dev/null
+
+.PHONY: security-accept
+security-accept: ## Accept a safe security finding: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]
+	@test -n "$(FINDING)" -a -n "$(REASON)" || { echo 'usage: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]' >&2; exit 2; }
+	@./scripts/security-accept.sh $(if $(LLM),--llm) $(filter-out $@,$(MAKECMDGOALS)) "$(FINDING)" "$(REASON)"
+
 # Phony, so go build always runs and an old binary is never used.
-.PHONY: bin/openkata-eval
-bin/openkata-eval:
-	@go build -o bin/openkata-eval ./cmd/openkata-eval/
+.PHONY: bin/kobo
+bin/kobo:
+	@go build -o bin/kobo ./cmd/kobo/

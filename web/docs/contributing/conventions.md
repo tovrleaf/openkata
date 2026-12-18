@@ -49,10 +49,10 @@ Footer references.
   trade-off, or behavior that is not obvious. If someone would ask
   "why?", write the body.
 
-The `commit-msg` hook rejects a subject that does not follow the format
-or uses an unknown type, and says what is wrong. Turn the hooks on with
-`make hooks`. The pull request build checks every commit in the pull
-request the same way, except merge commits. The types also choose the
+`make commit-check MSG=<file>` rejects a subject that does not follow
+the format or uses an unknown type, and says what is wrong. `make ci`
+checks every commit since `main` the same way, except merge commits,
+and so does the pull request build. See [checks](checks.md). The types also choose the
 site's next release number, as described in
 [releasing a new version of the site](release-site.md#when-a-merge-makes-a-release).
 
@@ -181,12 +181,12 @@ image syntax on a line of its own. The alt text says what the diagram
 shows:
 
 ```markdown
-![Plan, implement and validate a feature. A failed validation
-goes back to implement.](agent-workflow/feature-development.svg)
+![A keiko starts as an idea and ends as a pull request. A failed
+check goes back to the build as fix tasks.](kobo/path.svg)
 ```
 
-That link lives in `architecture/agent-workflow.md`, and the file is
-`architecture/agent-workflow/feature-development.svg`. The build
+That link lives in `architecture/kobo.md`, and the file is
+`architecture/kobo/path.svg`. The build
 fails when the file is missing, lies outside `web/docs`, does not
 start with `<svg`, or shares its paragraph with text.
 
@@ -245,11 +245,11 @@ point:
 </svg>
 ```
 
-The diagrams on the [agent workflow](../architecture/agent-workflow.md)
-page add pills, diamonds and edge labels. They were made with
-[a script](https://github.com/tovrleaf/openkata/blob/main/specs/0025-static-assets-and-diagrams/generate_diagrams.py)
-that can start a new diagram too. Once a file is edited by hand,
-edit the file, not the script.
+The diagrams on the [kobo](../architecture/kobo.md) page add pills,
+choices and notes.
+[A script](https://github.com/tovrleaf/openkata/blob/main/specs/0025-static-assets-and-diagrams/generate_diagrams.py)
+can start a new diagram. Once a file is edited by hand, edit the
+file, not the script.
 
 ## Changelogs
 

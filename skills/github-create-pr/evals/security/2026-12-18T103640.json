@@ -1,0 +1,49 @@
+{
+  "skill_version": "1.1.1",
+  "shipped_sha256": "26d0270fe9d410204304af5c02e4c32a0b1359e22396f473c6a512651c2826cc",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 0,
+  "band": "LOW",
+  "findings": [],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "The activation condition \"or work is ready for review\" is ambiguous and could trigger the skill without an explicit request.",
+      "file": "SKILL.md",
+      "line": 6,
+      "explanation": "Most trigger phrases are specific, but \"work is ready for review\" is a vague state-based condition rather than a user request. It could cause the skill to run its rebase, force-push and PR-creation workflow when the user only mentioned finishing work. \"Submit for review\" may also collide with non-GitHub review contexts. There are no negative examples or exclusion conditions.",
+      "llm_verdict": "low-confidence",
+      "llm_confidence": 0.5
+    }
+  ],
+  "accepted_findings": [
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "SKILL.md",
+      "line": 52,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.85,
+      "reason": "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
+    },
+    {
+      "rule": "SQP-2",
+      "severity": "MEDIUM",
+      "category": "Output Handling",
+      "pattern": "The skill rebases and force-pushes the branch automatically, rewriting its history without warning the user or asking for confirmation.",
+      "file": "SKILL.md",
+      "line": 30,
+      "explanation": "The skill always rebases onto origin/main and force-pushes (with lease) without asking the user. For a shared feature branch, this rewrites published history that collaborators may have based work on, which can cause confusion or lost local work. --force-with-lease limits accidental overwrites of others' remote commits, so the risk is modest and not malicious.",
+      "llm_verdict": "confirmed",
+      "llm_confidence": 0.6,
+      "reason": "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
+    }
+  ]
+}

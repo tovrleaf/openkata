@@ -1,0 +1,83 @@
+{
+  "skill_version": "1.1.0",
+  "shipped_sha256": "8cdc76d3e40effb216a30617b62b6a9dae590a8de1b944d2d7ffa9d546f07a2c",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 17,
+  "band": "LOW",
+  "findings": [
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "SKILL.md",
+      "line": 51,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "confirmed",
+      "llm_confidence": 0.65
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SDI-4",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Step 6 always force-pushes with --force-with-lease, but the skill says it never force-pushes without explicit permission",
+      "file": "SKILL.md",
+      "line": 49,
+      "explanation": "Step 6 unconditionally runs `git push --force-with-lease`, while the Conventions and Boundaries sections state the skill never force-pushes without explicit user permission. This internal contradiction means an agent executing the workflow 'literally' will rewrite remote branch history without consent. On shared feature branches this can discard collaborators' commits that were fetched but not integrated, since --force-with-lease only protects against unseen remote updates.",
+      "llm_verdict": "confirmed",
+      "llm_confidence": 0.8
+    },
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Activation condition 'work is ready for review' is ambiguous and has no negative examples",
+      "file": "SKILL.md",
+      "line": 6,
+      "explanation": "Besides the explicit trigger phrases, the skill activates whenever 'work is ready for review'. This is an inferred condition with no clear boundary, so the skill could run, and push and create PRs, when the user never asked for a PR. No exclusion conditions or negative examples are given.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.6
+    },
+    {
+      "rule": "SDI-4",
+      "severity": "LOW",
+      "category": "Excessive Agency",
+      "pattern": "Workflow steps commit, fix code and rewrite history, contradicting the 'Does NOT modify code or commit' boundary",
+      "file": "SKILL.md",
+      "line": 20,
+      "explanation": "Step 1 offers to commit uncommitted changes, step 3 rewrites local history via rebase, and step 5 says 'fix before pushing'. All of these contradict the 'Does NOT modify code or commit' boundary. The inconsistency can lead the agent to make unreviewed code changes or commits, but the user is prompted in step 1, so the risk is limited.",
+      "llm_verdict": "confirmed",
+      "llm_confidence": 0.6
+    }
+  ],
+  "accepted_findings": [
+    {
+      "rule": "SQP-2",
+      "severity": "MEDIUM",
+      "category": "Output Handling",
+      "pattern": "Workflow always rebases and force-pushes (--force-with-lease) without warning the user or asking for confirmation",
+      "file": "SKILL.md",
+      "line": 30,
+      "explanation": "The workflow always rebases on origin/main and then force-pushes, without telling the user or asking for confirmation. Rebasing rewrites commit SHAs, and the follow-up force push can disrupt collaborators or open review threads. Combined with the 'execute literally, do not improvise' framing, the agent is discouraged from pausing to confirm.",
+      "llm_verdict": "confirmed",
+      "llm_confidence": 0.75,
+      "reason": "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
+    },
+    {
+      "rule": "SQP-2",
+      "severity": "LOW",
+      "category": "Output Handling",
+      "pattern": "Verification step instructs the agent to fix failures, which conflicts with the 'Does NOT modify code' boundary and gives no user notice",
+      "file": "SKILL.md",
+      "line": 45,
+      "explanation": "Step 5 says 'If any fail, stop and fix before pushing', which implies the agent may edit code without user approval. The Boundaries section (L107) says the skill does not modify code. Because of this mismatch, the user may not expect their code to change.",
+      "llm_verdict": "low-confidence",
+      "llm_confidence": 0.55,
+      "reason": "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
+    }
+  ]
+}

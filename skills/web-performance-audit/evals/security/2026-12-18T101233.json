@@ -1,0 +1,47 @@
+{
+  "skill_version": "1.0.0",
+  "shipped_sha256": "179a45a572f9cf8a1ebdb039cb597ad319de640c3be40dfca66569e8b58d4817",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 16,
+  "band": "LOW",
+  "findings": [
+    {
+      "rule": "LP3",
+      "severity": "MEDIUM",
+      "category": "MCP Least Privilege",
+      "pattern": "Skill declares no tool scope ('permissions' or 'allowed-tools') but code capabilities were detected: network, shell.",
+      "file": "SKILL.md",
+      "line": 1,
+      "explanation": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.75
+    },
+    {
+      "rule": "E1",
+      "severity": "MEDIUM",
+      "category": "Data Exfiltration",
+      "pattern": "External Transmission",
+      "file": "scripts/headers.sh",
+      "line": 27,
+      "explanation": "Data is being sent to an external URL. This could be legitimate telemetry or data exfiltration. Manual review is recommended.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.93
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Broad activation conditions such as 'before a release' and 'make it faster', with no negative examples",
+      "file": "SKILL.md",
+      "line": 6,
+      "explanation": "Most trigger phrases are performance-specific (Lighthouse, Core Web Vitals, page speed). But 'before a release' and 'wants to speed it up or make it faster' could match unrelated talk, such as release planning or speeding up a build, CI pipeline or script. The description lists no exclusions, so the skill may start a full measure-and-fix workflow when nobody asked for one.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.7
+    }
+  ],
+  "accepted_findings": []
+}

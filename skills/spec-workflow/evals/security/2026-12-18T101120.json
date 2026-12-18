@@ -1,0 +1,80 @@
+{
+  "skill_version": "1.3.0",
+  "shipped_sha256": "fecbc6c95eef7a646daf545f4e0ae90334a9cb5611ee92a773450b74b6227187",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 13,
+  "band": "LOW",
+  "findings": [
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "references/phase-design.md",
+      "line": 10,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "references/phase-specify.md",
+      "line": 57,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "references/phase-tasks.md",
+      "line": 12,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "references/phase-specify.md",
+      "line": 20,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.9
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Broad trigger phrases and auto-activation conditions overlap with everyday coding requests",
+      "file": "SKILL.md",
+      "line": 7,
+      "explanation": "Generic phrases like \"let's plan\" and \"new feature\" are common in ordinary conversation. The heuristic conditions (\"touches 3+ files\", \"requires trade-off decisions\") let the skill activate without an explicit request. This could start the full spec lifecycle, which creates files and commits, when the user only wanted lightweight help. The skill says it is distinct from general coding assistance but gives no concrete negative examples.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.85
+    },
+    {
+      "rule": "SQP-2",
+      "severity": "LOW",
+      "category": "Output Handling",
+      "pattern": "Workflow switches branches and pulls from remote without warning about uncommitted changes or confirming with the user",
+      "file": "references/phase-specify.md",
+      "line": 31,
+      "explanation": "Step 5 tells the agent to always run `git checkout main`, `git pull origin main`, and create a new branch. It gives no warning and asks for no confirmation. This can change the user's working tree and current branch, merge remote changes into the local main, or fail or carry over uncommitted work.",
+      "llm_verdict": "low-confidence",
+      "llm_confidence": 0.55
+    }
+  ],
+  "accepted_findings": []
+}

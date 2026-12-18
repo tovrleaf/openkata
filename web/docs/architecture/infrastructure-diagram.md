@@ -6,46 +6,10 @@ order: 2
 
 # Infrastructure Diagram
 
-```text
-┌───────────────────────────────────────────────────────────────────┐
-│                                                                   │
-│                               USERS                               │
-│                                                                   │
-└───────────────┬───────────────────────────────────┬───────────────┘
-                │                                   │
-                │ browser                           │ MCP client
-                │ openkata.dev                      │ openkata.dev/mcp
-                ▼                                   ▼
-┌───────────────────────────────────────────────────────────────────┐
-│                             CloudFront                            │
-│     CDN and HTTPS. Adds the CloudFront-Viewer-Country header.     │
-│                                                                   │
-│  /mcp*  ->  openkata-mcp       everything else  ->  openkata-web  │
-└───────────────┬───────────────────────────────────┬───────────────┘
-                │                                   │
-                │ HTTPS                             │ HTTPS
-                ▼                                   ▼
-┌───────────────────────────────┐   ┌───────────────────────────────┐
-│  Lambda: openkata-web         │   │  Lambda: openkata-mcp         │
-│  (Function URL)               │   │  (Function URL)               │
-│                               │   │                               │
-│  Serves:                      │   │  Tools:                       │
-│  - HTML pages                 │   │  - list_skills/rules/profiles │
-│  - /X/archive                 │   │  - install_skill/rule/profile │
-│  - static assets              │   │  - skill/rule/profile_versions│
-└───┬────────────────┬──────────┘   └───┬────────────────┬──────────┘
-    │                │                  │                │
-    ▼                ▼                  ▼                ▼
-┌────────┐ ┌──────────────────┐     ┌────────┐ ┌──────────────────┐
-│   S3   │ │    DynamoDB      │     │   S3   │ │    DynamoDB      │
-│        │ │                  │     │ (same  │ │ (same tables)    │
-│openkata│ │openkata-downloads│     │ bucket)│ │                  │
-│-arti-  │ │ (counters)       │     │        │ │                  │
-│facts   │ │                  │     │        │ │                  │
-│        │ │openkata-download-│     │        │ │                  │
-│        │ │events (analytics)│     │        │ │                  │
-└────────┘ └──────────────────┘     └────────┘ └──────────────────┘
-```
+![Users reach CloudFront from a browser or an MCP client. CloudFront
+sends /mcp to the openkata-mcp Lambda and the rest to the
+openkata-web Lambda. Both read the S3 bucket and write the DynamoDB
+tables.](infrastructure-diagram/infrastructure.svg)
 
 ## Flow
 

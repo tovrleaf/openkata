@@ -9,6 +9,9 @@ specs/_current
 .worktrees/
 .local/
 
+# Finder's folder settings. Evals skip files git ignores
+.DS_Store
+
 # Dev copy of the index, made by make versions. The site reads the
 # bucket's
 web/static/versions.json

@@ -1,6 +1,6 @@
 ---
 title: How we score skills
-description: The two scores a skill can carry, effectiveness and the tessl quality score, and its token cost. How each is measured and recorded, and where it is shown.
+description: The two scores a skill can carry, effectiveness and the tessl quality score, its token cost and its security scan. How each is measured and recorded, and where it is shown.
 order: 5
 ---
 
@@ -11,7 +11,8 @@ A skill can carry two scores, and they answer different questions.
 the right things. The **quality score** says how well formed and
 well written the skill is, according to a review by tessl. Next to
 the scores, the **token cost** says how much of the agent's context
-the skill takes. Only skills have these. Rules and profiles do not.
+the skill takes. The **security scan** says how risky its files
+look. Only skills have these. Rules and profiles do not.
 
 ## The two scores
 
@@ -30,8 +31,8 @@ are committed. The review workflow records the score with
 
 ## One rule for every measurement
 
-An eval report, a quality score and a token count are all
-measurements of one skill version. They follow the same rule:
+An eval report, a quality score, a token count and a security scan
+are all measurements of one skill version. They follow the same rule:
 
 - Each is a dated file in `main`, under `skills/<name>/evals/`, and
   it names the `skill_version` it measured.
@@ -49,9 +50,12 @@ So a measurement can be added after a release, with no new release.
 | Effectiveness | `evals/results/<model>/` | `make eval-local skills/<name>` |
 | Quality score | `evals/quality/` | `make quality skills/<name> SCORE=<n>` |
 | Token cost | `evals/tokens/` | `make tokens skills/<name>` |
+| Security scan | `evals/security/` | `make security skills/<name>` |
 
 A quality file and a token file also hold the SHA-256 of the
-`SKILL.md` they measured. A check can then tell when it has changed.
+`SKILL.md` they measured. A security file holds one SHA-256 of every
+file a user installs, since the scan reads them all. A check can then
+tell when they have changed.
 
 ## Effectiveness
 
@@ -112,13 +116,35 @@ A count only changes when `SKILL.md` does. Anthropic suggests
 keeping `SKILL.md` under about 5,000 tokens, so the site shows a
 larger activation count as a warning.
 
+## Security scan
+
+[SkillSpector](security.md) scans the files a user installs with the
+skill, for things like hidden instructions and commands that send data
+away. It gives a **risk** from 0 to 100, where 0 is best, and a band:
+
+| Risk | Band | On the card |
+|------|------|-------------|
+| 0–20 | LOW | Green shield |
+| 21–50 | MEDIUM | Yellow shield |
+| 51–80 | HIGH | Red shield |
+| 81–100 | CRITICAL | Red shield |
+
+The risk runs the other way from every other score, so the card shows
+only the band's color, not the number. Hovering over it shows the
+number and the SkillSpector version. `make security skills/<name>`
+records a scan. [Security scanning](security.md) explains the
+scan, how a finding is accepted and what a low risk does not prove.
+
 ## Where the scores are shown
 
 Each figure appears only for skills that have it. A skill with no
-eval results, no review score and no token count has no Benchmarks
-tab.
+eval results, no review score, no token count and no security scan
+has no Benchmarks tab.
 
-- **On the listing**, a skill with a token count shows its
+- **On the listing**, a skill with a security scan shows a shield in
+  its band's color: green, yellow or red. Hovering over it shows the
+  risk and the SkillSpector version. A skill with
+  a token count shows its
   activation count, such as `1.9k tok`. A skill with eval results
   shows its best
   effectiveness and the model that earned it, for example `96%`
@@ -127,6 +153,11 @@ tab.
 - **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published
+  - the **Security** section, with the band and the risk. It lists
+    each finding with its rule, file, line and the LLM's verdict. The
+    file and line link to that line in the Files tab.
+    Findings only the LLM reported and accepted findings, with their
+    reasons, come after
   - the **Token Cost** table, with the startup and activation
     counts and the model that counted them
   - the **Effectiveness** table, one row for each model
@@ -147,6 +178,7 @@ described in [where artifacts are stored](storage.md):
 | Effectiveness | `models`: label, effectiveness, scenarios per model |
 | Quality score | `tessl_score`, and `published` |
 | Token cost | `tokens`: startup, activation and model |
+| Security scan | `security`: band, score, scanner and its version, and the findings |
 
 Both ways of building the index read the files under the skill's
 `evals/` and apply the rule above. The index built from the
@@ -168,15 +200,17 @@ typical round for a skill is:
 2. Run the evals until the overall result is 95% or more, and the
    review until its score is 95% or more.
 3. Release the skill. Bump the version first, then run the evals,
-   `make quality` and `make tokens`, since only measurements of the
-   released version count. Commit the new files with the release
+   `make quality`, `make tokens` and `make security`, since only
+   measurements of the released version count. Commit the new files with the release
    commit. CI then rebuilds the index.
 
 The pull request build checks step 3. A release is pending when a
 skill's frontmatter version has no tag yet, or its tag is not in
-`main` yet. That version then needs a quality file and a token
-file. Both must hold the hash of the released `SKILL.md`: the tag's
-once the version is tagged, and the working tree's before.
+`main` yet. That version then needs a quality file, a token file
+and a security file. The first two hold the hash of the released
+`SKILL.md`. The security file holds the hash of the files a user
+installs. Each hash is of the tag once the version is tagged, and of
+the working tree before.
 The check calls no model. A skill with no release pending is not
 checked, so edits between releases are measured at the next one.
 

@@ -1,0 +1,259 @@
+---
+title: Kōbō
+description: The factory that turns an idea into a pull request, with agents in sandboxes.
+order: 3
+---
+
+# Kōbō
+
+Kōbō (工房, workshop) is the factory of this repository. You give it an
+idea and plan the work with an agent. After you approve the plan,
+apprentices build it in disposable sandboxes, a sparring partner checks
+it against the spec, and a reviewer judges the code. At the end you get
+a pull request to review and merge.
+
+The binary is `kobo`. It handles state, git, VMs and GitHub. The method
+lives in the local skills `kobo-start`, `kobo-plan`, `kobo-build`,
+`kobo-verify`, `kobo-review` and `kobo-pr`. [ADR
+0013](https://github.com/tovrleaf/openkata/blob/main/docs/adr/0013-adopt-kobo-vocabulary.md)
+adds these words to the kata vocabulary:
+
+| Kata word | Plain word | Meaning |
+|---|---|---|
+| kōbō (工房, workshop) | factory, `kobo` | the whole tool |
+| keiko (稽古, practice) | work item | one idea and its branch, until it is merged |
+| uchi-deshi (内弟子, apprentice) | builder | an agent that does one task in a VM |
+| kumite (組手, sparring) | verification, verifier | checking a built keiko against its spec |
+
+The kata words belong to these docs and the ADR. The settings, the
+code, the specs and the commands use the plain words, and `kobo` is the
+only kata word outside the docs.
+
+## The path of a keiko
+
+![A keiko starts as an idea. kobo new gives it a branch, you plan it
+with an agent and approve the plan. Then kobo run builds, verifies and
+opens a pull request, and a failed check goes back to the build as fix
+tasks. You merge.](kobo/path.svg)
+
+1. **Start.** `kobo new "<idea>"` makes the branch `feature/<slug>`
+   and a worktree for it in `.worktrees/<slug>`, from `main`. A keiko
+   has its branch before it has a spec, because planning takes time.
+2. **Plan.** On the host, you plan with an agent that follows
+   `kobo-plan`. It runs the phases of spec-workflow, writes
+   `spec.md`, `design.md` and `tasks.md`, and runs the [risk
+   tests](#risk-tests). When it makes the spec folder, `kobo number`
+   reserves the spec number. It checks every local and remote branch,
+   then renames the branch to `feature/NNNN-<slug>` and pushes it.
+3. **Approve.** `kobo approve` checks the plan and sets the spec's
+   status to Implementing. It copies the brief into the spec folder,
+   commits the folder and starts `kobo run` in the background. From
+   then on the host refuses a builder's change to the spec folder,
+   apart from the verifier's and reviewer's reports.
+   If you change `spec.md` yourself, `kobo run` stops until you run
+   `kobo approve` again, because kumite checks the code against it.
+   That commits your edits to the spec folder too.
+4. **Build.** Each task of `tasks.md` runs in a fresh VM, where an
+   uchi-deshi builds it with `kobo-build`. A task starts when the tasks
+   it depends on are done and its files are not being changed by a
+   running task. The host checks and commits each task's work.
+5. **Verify.** When every task is done, the evals of changed skills
+   run when their reports are stale. Then `make ci` runs in a VM and
+   checks those reports. Then kumite and the review run side by side,
+   each in its own VM. Each source that fails adds a fix task to `tasks.md`, and the
+   build runs again. A keiko gets at most 3 rounds.
+6. **Pull request.** A PR writer VM writes the description with
+   `kobo-pr`. It lists the reviewer's suggestions under "Review notes",
+   and it adds a changelog fragment when AGENTS.md asks for one. The
+   host checks the description, runs `make push YES=1` and opens the
+   pull request with `gh`.
+7. **Merge.** You review and merge. `kobo` never merges.
+
+`kobo status` lists every keiko with its branch, its phase, its last
+commit, its pull request, and the jobs, time and tokens it used. The
+phases are planning, approved, building, verifying, verified, failed,
+pull request open and merged. Below the table, it says why each failed
+run stopped.
+
+## Your two decisions
+
+You decide twice: when you approve the plan and when you merge the
+pull request. Everything between runs without you.
+
+Approval comes after the risk tests, so a plan you approve has already
+met the assumptions it depends on. A run that stops, on a usage limit
+or on a task that failed all its tries, says why. Run `kobo run` again
+in the worktree to resume it: tasks that are done stay done. A 429 that
+names no reset time is a short rate limit, and does not stop a run.
+The job runs again after 30 seconds, then after 2 minutes.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `kobo new "<idea>"` | makes the keiko's branch and worktree |
+| `kobo number` | reserves the next spec number by pushing the renamed branch |
+| `kobo approve` | checks the plan, marks it Implementing, commits it and starts `kobo run` |
+| `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
+| `kobo status` | lists every keiko with its phase, pull request and totals |
+| `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
+| `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
+
+## The settings
+
+`openkata.yaml` at the root of the repository holds the settings, and
+it is committed. It has no secrets. Its `factory` section sets the
+roles, the limits and the toolchain:
+
+```yaml
+factory:
+  concurrency: 2          # tasks that build at once
+  task_tries: 3           # tries for each task
+  verification_rounds: 3  # rounds of verification
+  job_timeout: 30m
+  roles:
+    planner:   { model: claude-opus-5-5 }
+    builder:   { harness: claude-code, model: claude-sonnet-5-5 }
+    verifier:  { harness: claude-code, model: claude-opus-5-5 }
+    reviewer:  { model: claude-opus-5-5, enabled: true }
+    pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
+  toolchain:
+    install: [...]        # Go and templ, after the harness
+    domains: [proxy.golang.org, sum.golang.org]
+    memory: 4G
+    cpus: 4
+```
+
+A flag overrides a value for one run: `kobo run --concurrency 1`, or
+`--task-tries` and `--verification-rounds`. Set `enabled: false` on the
+reviewer to skip the review. No other role takes `enabled`. The planner
+runs on the host, and the reviewer runs in the verifier's VM. So
+neither takes a harness. The `evals` section is on the [evals
+page](../reference/evals.md).
+
+The Claude token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from
+`~/.config/openkata/claude-token`.
+
+## Concurrency
+
+Two tasks build at once by default. On 2026-12-14 the tasks of 18
+earlier specs went through a simulation. A task started when every task
+it depends on was done, and every task took the same time:
+
+| Concurrency | Steps for all 18 specs | Saved |
+|---|---|---|
+| 1 | 135 | — |
+| 2 | 89 | 34% |
+| 3 | 82 | 39% |
+| 5 | 79 | 41% |
+
+Only three specs ever had more than three tasks ready at once. Tasks
+whose files overlap cannot run together, so the real gain is lower.
+Each extra VM uses the same Claude subscription and more memory on the
+host, so going past 3 gains little.
+
+## What goes into a VM
+
+![The host sends a VM the files at HEAD with their links and modes, and
+gets the workspace back. The VM has no .git, no remote and no token.
+The msb proxy adds the token on requests to the harness's
+API.](kobo/vm.svg)
+
+Every job runs in a fresh microsandbox VM.
+No host folder is mounted. The host packs the files into a tar, and
+copies `/work` and `/job/out` back as a tar when the job ends.
+
+| Role | Gets | Gives back |
+|---|---|---|
+| uchi-deshi | the files at `HEAD`, the skills and the task | the changed files and `commit-msg` |
+| `make ci` | a git bundle of the repository, and no token | its output |
+| kumite | the files without `tasks.md` and `design.md`, the diff, the summary of `make ci`, `git log --stat` | `validation-report.md` |
+| reviewer | the files without the spec folder, and the diff | `review-report.md` |
+| PR writer | the files, the diff, `git log --stat` | `pr.md`, and a changelog fragment when needed |
+
+- **No `.git`.** The history would pass through the VM, and an agent
+  could rewrite it. The host compares what it sent with what came back,
+  merges it onto `HEAD` and commits. Two tasks that finished at once
+  both land, and a conflict sends a task back without using a try.
+- **No remote and no GitHub token.** Only the host pushes.
+- **No token.** The VM holds a placeholder, and msb's TLS proxy puts
+  the token in on requests to the harness's API. The token never
+  enters the VM, a command line, a log or a report. The proxy also blocks
+  every domain but DNS, the harness's and the toolchain's.
+- **The bundle.** `make ci` needs the history to check commit subjects
+  since `main`. The host runs `git bundle create --all`, and the VM
+  clones it into `/work` and makes a local `main`. On 2026-12-17 the
+  bundle of this repository was 3.0 MB, with 95 branches and tags, and
+  it clones in under a second.
+- **Links and modes.** The tar keeps the executable bit and writes a
+  link as a link, both ways. The repository depends on links, such as
+  `.agents/skills/*`. If a task adds, removes or changes a link, the
+  host commits nothing and stops the run. A link from a VM can then
+  never point outside the repository.
+- **Checks on the host.** Before a commit, the host runs `make
+  commit-check` on the message and the clear-writing check on the
+  changed lines of text. A failure starts the task again with the
+  output. [Checks](../contributing/checks.md) lists them all.
+
+The image has the harness. The toolchain from `openkata.yaml` adds Go
+and `templ` in a snapshot, whose name is a hash of the image and both
+lists of steps. A change to a pin builds a new snapshot and leaves the
+old one on disk. `kobo snapshots --prune` removes the old ones. It
+waits for no build: while `kobo run` runs in any worktree, it refuses.
+
+## The profiles
+
+Two agents follow a profile, which sets what each may read and
+change. Each profile names the skills and rules its agent works with.
+A skill or rule that no profile names is still open to any agent.
+
+- **spec-planner** plans the keiko with `kobo-plan`. It writes only
+  under `specs/` and builds nothing.
+  - Skills: `spec-workflow` (phases 1–3), and optionally `grill-me`,
+    `grill-with-docs` and `critical-thinking`
+  - Rules: markdown-style, git-naming
+- **spec-validator** runs kumite with `kobo-verify`. It reads the spec
+  and the code, never the task plan, and writes
+  `validation-report.md`.
+  - Skills: `spec-workflow` (phase 5)
+  - Rules: markdown-style
+
+The reviewer has no profile. Its instructions are all in the
+`kobo-review` skill: it reads the diff, the code, `AGENTS.md` and
+`rules/`, never the spec folder. Both profiles are published in
+`profiles/`, linked into `.agents/profiles/`.
+
+`/validate-spec`, `/kobo-verify-spec` and `/kobo-review-code` run the
+same checks by hand, as `AGENTS.md` describes.
+
+## Herdr is optional
+
+`kobo` works without Herdr. Inside the Herdr app,
+`kobo new` also opens a space for the worktree, with a Claude session
+on the brief. Without it, `kobo new` prints the worktree, the brief and
+the command to start planning.
+
+## Risk tests
+
+A risk is an assumption the plan depends on that nobody has seen work.
+Standard and Deep specs have a risk test for each one. Quick specs skip
+them.
+
+A risk test is a small experiment on the host. It runs during planning,
+before you approve the plan, because a failed one changes the plan. Its
+note goes in the spec's `notes/` folder, and `kobo approve` refuses a
+risk whose note is missing.
+
+Spec 0038, which built kōbō, had three:
+
+- **The toolchain in a VM.** Go and `templ` install in a snapshot, and
+  the build and the tests pass in a VM that reaches only the Go proxy.
+  It passed after three changes: every job turns on msb's TLS proxy,
+  and a job gets 4 GB and 4 CPUs.
+- **Files in and out.** A link and an executable file survive the trip
+  into the VM and back, and a git bundle clones in the node image. It
+  passed.
+- **What `claude -p` reports.** Token counts come with the result, and
+  the usage limit and its reset time can be recognized. The tokens
+  passed. A usage limit cannot be reached on purpose, so the test
+  built one from the messages in the CLI.

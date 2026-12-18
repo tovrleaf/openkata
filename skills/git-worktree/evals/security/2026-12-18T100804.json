@@ -1,0 +1,36 @@
+{
+  "skill_version": "1.0.1",
+  "shipped_sha256": "af3cdabd538e011ead5588b64d621a278a5a10401ff3e257314e722ee07406ec",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 22,
+  "band": "MEDIUM",
+  "findings": [
+    {
+      "rule": "MP3",
+      "severity": "HIGH",
+      "category": "Memory Poisoning",
+      "pattern": "Memory Manipulation",
+      "file": "SKILL.md",
+      "line": 116,
+      "explanation": "Skill manipulates agent memory, state, or stored context. Memory corruption can alter personality, override safety rules, or cause unpredictable behavior.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Overly broad trigger phrases overlap with everyday speech",
+      "file": "SKILL.md",
+      "line": 5,
+      "explanation": "Trigger phrases like \"run these in parallel\" and \"work on two things at once\" are common in non-git contexts, such as running tests, commands or tool calls in parallel. The condition \"when an agent needs its own workspace\" is also vague. The description gives no negative examples, so the skill could activate when the user does not want git worktrees.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.8
+    }
+  ],
+  "accepted_findings": []
+}

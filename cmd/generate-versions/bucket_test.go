@@ -165,6 +165,23 @@ func TestBuildIndexFromBucket(t *testing.T) {
 		}
 	})
 
+	t.Run("security scans come from main", func(t *testing.T) {
+		got := idx.Skills["alpha"].Security
+		want := &versionindex.Security{
+			Band: "LOW", Score: 16, Scanner: "SkillSpector", ScannerVersion: "2.14.0",
+			Findings: []versionindex.SecurityFinding{{Rule: "TM1", Severity: "MEDIUM", Pattern: "Tool Parameter Abuse", File: "SKILL.md", Line: 3, LLMVerdict: "disagreed"}},
+			Accepted: []versionindex.SecurityFinding{{Rule: "AST4", Severity: "MEDIUM", Pattern: "subprocess", File: "scripts/a.py", Line: 9, Reason: "Safe."}},
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("Skills[alpha].Security = %+v, want %+v", got, want)
+		}
+		for _, name := range []string{"beta", "gamma", "delta"} {
+			if got := idx.Skills[name].Security; got != nil {
+				t.Errorf("Skills[%s].Security = %+v, want none", name, got)
+			}
+		}
+	})
+
 	t.Run("effectiveness comes from the newest report of the version", func(t *testing.T) {
 		models := idx.Skills["alpha"].Models
 		if len(models) != 1 {
@@ -246,6 +263,13 @@ func testMain(t *testing.T) string {
 		"skills/delta/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":88}`,
 		// A token count for another version does not count.
 		"skills/delta/evals/tokens/2026-06-01T100000.json": `{"skill_version":"1.0.0","startup":1,"activation":2,"model":"m"}`,
+		"skills/alpha/evals/security/2026-06-01T100000.json": `{"skill_version":"1.10.0","scanner":"SkillSpector","scanner_version":"2.14.0",` +
+			`"score":16,"band":"LOW","findings":[{"rule":"TM1","severity":"MEDIUM","pattern":"Tool Parameter Abuse","file":"SKILL.md","line":3,"llm_verdict":"disagreed"}],` +
+			`"llm_only_findings":[],"accepted_findings":[{"rule":"AST4","severity":"MEDIUM","pattern":"subprocess","file":"scripts/a.py","line":9,"reason":"Safe."}]}`,
+		// A scan of another version does not count, and the baseline is
+		// not a measurement.
+		"skills/delta/evals/security/2026-06-01T100000.json": `{"skill_version":"1.0.0","score":0,"band":"LOW"}`,
+		"skills/delta/evals/security/baseline.yaml":          "version: 2\n",
 		// Rules never get measurements.
 		"rules/rule-a/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":99}`,
 		"rules/rule-a/evals/results/m1/x.json":              report("2.0.0", "Model one", 70),
@@ -275,7 +299,7 @@ func TestBuildIndexFromBucketReadsNoScoreFromBucket(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, a := range idx.Skills {
-		if a.TesslScore != 0 || a.Published || a.Tokens != nil {
+		if a.TesslScore != 0 || a.Published || a.Tokens != nil || a.Security != nil {
 			t.Errorf("Skills[%s] = %+v, want no score or tokens without main", name, a)
 		}
 	}

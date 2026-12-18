@@ -32,37 +32,61 @@
 		}
 	}
 
-	var hash = location.hash.replace('#', '');
-	if (hash) {
+	// The hash names a tab, and may name a file and a line in it:
+	// #files:references-git-hooks-md:L11.
+	function openFromHash(scrollToFile) {
+		var hash = location.hash.replace('#', '');
+		if (!hash) return;
 		var parts = hash.split(':');
 		var tabName = parts[0];
 		var fileId = parts[1] || '';
+		var line = parseInt((parts[2] || '').replace(/^L/, ''), 10);
 		if (document.querySelector('.tabs .tab[data-tab="'+tabName+'"]')) {
 			switchTab._initializing = true;
 			switchTab(tabName);
 			switchTab._initializing = false;
 		}
-		if (fileId) {
-			var target = document.getElementById('file-' + fileId);
-			if (target) {
-				target.open = true;
-				target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			}
+		if (!fileId) return;
+		var target = document.getElementById('file-' + fileId);
+		if (!target) return;
+		target.open = true;
+		if (line > 0) {
+			showLine(target, line);
+		} else if (scrollToFile) {
+			target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
 	}
 
-	window.addEventListener('popstate', function() {
-		var hash = location.hash.replace('#', '');
-		if (hash) {
-			var parts = hash.split(':');
-			var tabName = parts[0];
-			if (document.querySelector('.tabs .tab[data-tab="'+tabName+'"]')) {
-				switchTab._initializing = true;
-				switchTab(tabName);
-				switchTab._initializing = false;
-			}
+	// showLine switches a file block to its code, splits the code into one
+	// row a line the first time, and scrolls to the line and marks it.
+	function showLine(block, line) {
+		var codeBtn = block.querySelector('.file-mode-btn[data-view="code"]');
+		if (codeBtn) codeBtn.click();
+		var code = block.querySelector('.file-code code');
+		if (!code) return;
+		if (!code.dataset.lines) {
+			var lines = code.textContent.split('\n');
+			code.textContent = '';
+			lines.forEach(function(text, i) {
+				var row = document.createElement('span');
+				row.className = 'file-line';
+				row.id = block.id + '-L' + (i + 1);
+				row.textContent = text === '' ? ' ' : text;
+				code.appendChild(row);
+			});
+			code.dataset.lines = 'true';
 		}
-	});
+		document.querySelectorAll('.file-line-target').forEach(function(r) { r.classList.remove('file-line-target'); });
+		var row = document.getElementById(block.id + '-L' + line);
+		if (row) {
+			row.classList.add('file-line-target');
+			row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		}
+	}
+
+	openFromHash(true);
+	// A link to a hash on the page, or the back button, opens what it names.
+	window.addEventListener('popstate', function() { openFromHash(false); });
 
 	// Scenario tabs: one per model, the newest selected on load
 	document.querySelectorAll('.scenario-tab').forEach(function(btn) {
@@ -157,7 +181,11 @@
 				if (previewBtn && !block.querySelector('.file-mode-btn.active')) {
 					previewBtn.classList.add('active');
 				}
-				history.replaceState(null, '', '#files:' + block.id.replace('file-', ''));
+				// Keep a line the hash names, as in #files:<file>:L11.
+				var fileHash = '#files:' + block.id.replace('file-', '');
+				if (location.hash.indexOf(fileHash + ':') !== 0) {
+					history.replaceState(null, '', fileHash);
+				}
 			} else {
 				block.querySelectorAll('.file-mode-btn').forEach(function(b) { b.classList.remove('active'); });
 				history.replaceState(null, '', '#files');

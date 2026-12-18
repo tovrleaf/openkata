@@ -14,6 +14,46 @@ Each new branch gets its own worktree under `.worktrees/` and its own
 Herdr space. The left pane of the space is a shell for the user. The
 right pane is a new Claude session that does the work.
 
+How a branch starts depends on whether the work gets a spec:
+
+- **A new feature** gets a spec, and starts with `kobo`. The
+  [`spec-workflow`](skills/spec-workflow/SKILL.md) skill says when a
+  change gets a spec: it touches three or more files, adds
+  dependencies, changes infrastructure or needs a trade-off decision.
+- **Other work**, such as a quick fix, a docs change or a chore, needs
+  no spec. It starts with `scripts/worktree.sh`.
+
+Inside a worktree, do not create another one.
+
+### A new feature
+
+1. Build `kobo` in the main checkout, if `bin/kobo` is missing or
+   older than main:
+
+   ```bash
+   go build -o bin/kobo ./cmd/kobo/
+   ```
+
+2. From the main checkout, run:
+
+   ```bash
+   bin/kobo new "<idea>"
+   ```
+
+   Give the idea in the user's words. It makes the branch
+   `feature/<slug>` and `.worktrees/<slug>` from main, and writes a
+   brief from the idea. It opens the space with Claude started on the
+   brief, which plans the work with the `kobo-plan` skill. Add
+   `--slug <slug>` to choose the name.
+3. Tell the user the space's name, which is the branch. Planning goes
+   on in that session. Do not do it in this one too.
+
+After the user approves the plan with `kobo approve`, `kobo run`
+builds the work and opens the pull request.
+The [Kōbō](web/docs/architecture/kobo.md) page describes each step.
+
+### Other work
+
 1. Name the branch as
    [`rules/git-naming/RULE.md`](rules/git-naming/RULE.md) says.
 2. Write a short brief to the scratchpad. Give the task in the user's
@@ -30,8 +70,6 @@ right pane is a new Claude session that does the work.
 4. Tell the user the space's name. The work goes on in that session.
    Do not do it in this one too.
 
-Inside a worktree, do not create another one.
-
 ## Removing a worktree
 
 When the branch is merged into main, and only when the user asks, run
@@ -43,4 +81,5 @@ scripts/worktree.sh remove <type/name>
 
 It removes the worktree, deletes the branch and closes the space. It
 stops if the worktree has uncommitted changes or the branch isn't
-merged.
+merged. For a feature started with `kobo`, give the branch's name
+after `kobo number` renamed it, such as `feature/NNNN-<slug>`.

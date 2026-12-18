@@ -90,7 +90,7 @@ func TestEmbeddedDocsTree(t *testing.T) {
 
 	t.Run("architecture holds the moved documents", func(t *testing.T) {
 		for _, url := range []string{
-			"/docs/architecture/agent-workflow/",
+			"/docs/architecture/kobo/",
 			"/docs/architecture/infrastructure-diagram/",
 		} {
 			if site.byURL[url] == nil {
@@ -216,4 +216,28 @@ func altText(img *ast.Image, src []byte) string {
 		}
 	}
 	return b.String()
+}
+
+// TestMovedDocsRedirect checks that each removed page redirects to a
+// page that exists, with or without its slash.
+func TestMovedDocsRedirect(t *testing.T) {
+	site := embeddedSite(t)
+	h := docsHandler(func() (*docsSite, error) { return site, nil })
+	if len(movedDocs) == 0 {
+		t.Fatal("movedDocs is empty")
+	}
+	for old, to := range movedDocs {
+		if site.byURL[old] != nil {
+			t.Errorf("%s is still a page, so it cannot redirect", old)
+		}
+		if site.byURL[to] == nil {
+			t.Errorf("%s redirects to %s, which is not a page", old, to)
+		}
+		for _, target := range []string{old, strings.TrimSuffix(old, "/")} {
+			rec := serveDocs(h, "GET", target)
+			if rec.Code != 301 || rec.Header().Get("Location") != to {
+				t.Errorf("GET %s = %d to %q, want 301 to %s", target, rec.Code, rec.Header().Get("Location"), to)
+			}
+		}
+	}
 }

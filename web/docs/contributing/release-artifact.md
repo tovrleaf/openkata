@@ -75,26 +75,35 @@ major, as described in the versioning page.
    a new release. See
    [adding a measurement after the release](#adding-a-measurement-after-the-release).
 
-6. **For a skill, record its quality score and token count.** Do
-   this after the version bump too:
+6. **For a skill, record its quality score, token count and
+   security scan.** Do this after the version bump too:
 
    ```bash
    make quality skills/<name> SCORE=<n>
    make tokens skills/<name>
+   make security skills/<name>
    ```
 
    `SCORE` is the final score of the skill's tessl review, as
    [how we use tessl](../reference/tessl.md) describes. `make tokens`
-   counts the skill with `claude -p`, so it needs a Claude login. Both
-   write a file for the new version under `skills/<name>/evals/`,
-   which goes into the release commit.
+   counts the skill with `claude -p`, so it needs a Claude login.
+   `make security` scans the files a user installs with SkillSpector,
+   first with its static rules and then with its LLM stage, through
+   the same login. A scan takes about a minute. It stops without a
+   file when the LLM finds a HIGH or CRITICAL problem the rules
+   missed. Look at it, fix it or accept it, and scan again. It
+   then rebuilds the local site index, so `make dev` shows the new
+   scan without a restart. Each target writes a
+   file for the new version under `skills/<name>/evals/`, which goes
+   into the release commit.
 
    The pull request build checks this step, because the site shows
    only measurements of the released version. Until the release is
-   in `main`, the build fails unless both files exist for that
-   version. Each must also hold the hash of the released `SKILL.md`,
-   so a change after the review or the count, before the tag, fails
-   it too. A change after the tag waits for the next release. The
+   in `main`, the build fails unless all three files exist for that
+   version. The quality and token files hold the hash of the released
+   `SKILL.md`. The security file holds the hash of every file a user
+   installs, since the scan reads scripts and references too. A change
+   after the measurement, before the tag, fails the build. A change after the tag waits for the next release. The
    check calls no model and needs no secret.
 
 7. **Commit** with the release message, adding the `Assisted-by`
