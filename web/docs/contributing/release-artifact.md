@@ -91,7 +91,9 @@ major, as described in the versioning page.
    first with its static rules and then with its LLM stage, through
    the same login. A scan takes about 90 seconds. It stops without a
    file when the LLM finds a HIGH or CRITICAL problem the rules
-   missed: look at it, fix it and scan again. Each target writes a
+   missed. Look at it, fix it or accept it, and scan again. It
+   then rebuilds the local site index, so `make dev` shows the new
+   scan without a restart. Each target writes a
    file for the new version under `skills/<name>/evals/`, which goes
    into the release commit.
 
