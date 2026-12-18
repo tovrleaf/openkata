@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The rules and boundaries now say that step 6 always pushes with
+  `--force-with-lease`. They used to say the skill never force pushes
+  without permission. Only `--force` needs permission
+- A failed verification stops the skill and is shown to the user. The
+  skill no longer tells the agent to fix the code, which it does not
+  modify
+- The boundaries now say the skill commits only when the user chooses
+  to include uncommitted changes
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

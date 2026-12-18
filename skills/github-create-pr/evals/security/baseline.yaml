@@ -7,4 +7,8 @@ rules:
 - id: "SQP-2"
   path: "SKILL.md"
   reason: "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
-fingerprints: []
+fingerprints:
+- hash: sha256:c82f10717a55d6a1821044592cff0f87312153088e0eec3e033eea902923f47e
+  rule_id: TM1
+  file: "SKILL.md"
+  reason: "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
