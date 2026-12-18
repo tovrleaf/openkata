@@ -990,6 +990,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   `ErrLimit`. `kobo run` makes each role's VM with one helper
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
+### 70. The token is read from one file only
+- **Status**: Done
+- **Goal**: No code stays for a file that has moved
+- **Boundary**: `internal/sandbox/harness_claude.go`,
+  `internal/sandbox/harness_test.go`, `web/docs/reference/evals.md`
+  and `specs/0038-kobo/spec.md`
+- **Key files**: `internal/sandbox/token.go`
+- **Depends**: 34
+- **Done when**: `NewClaudeCode` reads `CLAUDE_CODE_OAUTH_TOKEN`, then
+  `~/.config/openkata/claude-token`. The fallback to the eval runner's
+  old file and its test are gone
+- **Verify**: `go test ./internal/sandbox/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1409,3 +1422,7 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   job code. Only the builder knew a Ctrl-C from a timeout. Now every
   role logs it as stopped, as `TestVMRunStopped` checks for each role.
   `state.go` gets the `gofmt` that task 63 missed
+
+- 2026-12-18, task 70: the fallback to
+  `~/.config/openkata-eval/claude-token` is gone, now that the one
+  machine that used it has moved the file

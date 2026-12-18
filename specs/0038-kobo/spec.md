@@ -431,9 +431,8 @@ the host.
   longer read. If one is present, `kobo` warns and names the setting
   in `openkata.yaml` that replaces it
 - The token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from
-  `~/.config/openkata/claude-token`. If only the old file
-  `~/.config/openkata-eval/claude-token` exists, `kobo` reads it and
-  says how to move it
+  `~/.config/openkata/claude-token`. The old file
+  `~/.config/openkata-eval/claude-token` is not read: move it there
 - The `.gitignore` check of spec 0033 applies to the new folder: it
   adds `openkata/` to the repository that holds `~/.config`
 

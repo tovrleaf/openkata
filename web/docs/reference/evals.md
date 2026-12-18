@@ -98,9 +98,7 @@ chmod 600 ~/.config/openkata/claude-token
 
 The runner reads `CLAUDE_CODE_OAUTH_TOKEN` first, and the file only
 when that variable is not set. It removes spaces and line breaks,
-which a token copied from a terminal can hold. The old file,
-`~/.config/openkata-eval/claude-token`, still works, and each run says
-how to move it.
+which a token copied from a terminal can hold.
 
 `~/.config` is a git repository on some machines. On each run, if
 the token file exists, the runner checks whether it is in a git
