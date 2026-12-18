@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
@@ -394,5 +395,36 @@ func TestVerifyRunsCIAfterEvals(t *testing.T) {
 	evalCommit := git(t, dir, "log", "-1", "--format=%H", "--grep", "eval report")
 	if evalCommit == "" || vm.head != evalCommit {
 		t.Errorf("make ci checked %q, want the eval report commit %q", vm.head, evalCommit)
+	}
+}
+
+// A report that matches the skill's files is not run again, but a
+// failed one still fails the round. A fix task may leave the skill
+// alone.
+func TestVerifyCurrentFailedEval(t *testing.T) {
+	dir := verifyRepo(t)
+	skill := filepath.Join(dir, "skills", "demo")
+	hash, err := measurements.EvalContentHash(skill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := filepath.Join(skill, "evals", "results", "claude-sonnet-5-5", "2026-12-15T000000.json")
+	os.MkdirAll(filepath.Dir(report), 0o755)
+	os.WriteFile(report, []byte(`{"content_sha256":"`+hash+`","pass":false}`+"\n"), 0o644)
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-q", "-m", "docs(skills): add a failed report")
+
+	vm := &fakeVerifyVM{verifier: passReport, reviewer: cleanReview}
+	v, evals := verifier(t, dir, vm)
+	failures, err := v.Verify(context.Background(), 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(*evals) != 0 {
+		t.Errorf("the eval ran again for %q", *evals)
+	}
+	if len(failures) != 1 || failures[0].Source != "the eval of skills/demo" ||
+		failures[0].Report != "skills/demo/evals/results/claude-sonnet-5-5/2026-12-15T000000.json" {
+		t.Errorf("failures = %+v, want the failed eval report", failures)
 	}
 }

@@ -2,6 +2,7 @@ package factory
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -269,11 +270,22 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 	sort.Strings(skills)
 	var failures []Failure
 	for _, dir := range skills {
-		current, _, err := measurements.EvalCurrent(filepath.Join(v.Dir, dir), v.EvalModel)
+		current, report, err := measurements.EvalCurrent(filepath.Join(v.Dir, dir), v.EvalModel)
 		if err != nil {
 			return nil, err
 		}
 		if current {
+			// The files have not changed since that report, so running
+			// the eval again gives no new answer. A failed report still
+			// fails the round, as when a fix task left the skill alone.
+			passed, err := reportPassed(report)
+			if err != nil {
+				return nil, err
+			}
+			if !passed {
+				rel, _ := filepath.Rel(v.Dir, report)
+				failures = append(failures, Failure{Source: "the eval of " + dir, Report: filepath.ToSlash(rel)})
+			}
 			continue
 		}
 		v.printf("Round %d: the eval of %s.\n", round, dir)
@@ -291,6 +303,21 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 		}
 	}
 	return failures, nil
+}
+
+// reportPassed reads whether an eval report passed.
+func reportPassed(report string) (bool, error) {
+	data, err := os.ReadFile(report)
+	if err != nil {
+		return false, err
+	}
+	var r struct {
+		Pass bool `json:"pass"`
+	}
+	if err := json.Unmarshal(data, &r); err != nil {
+		return false, fmt.Errorf("%s: %w", report, err)
+	}
+	return r.Pass, nil
 }
 
 // agent runs the verifier or the reviewer and returns its report.

@@ -1003,6 +1003,17 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   old file and its test are gone
 - **Verify**: `go test ./internal/sandbox/...`
 
+### 71. A failed eval report still fails the round
+- **Status**: Done
+- **Goal**: A round never passes with a failing eval report committed
+- **Boundary**: `internal/factory/verify.go` and its test
+- **Key files**: `internal/measurements/evals.go`
+- **Depends**: 69
+- **Done when**: When a skill's report is current, the verifier does
+  not run the eval again, but reads the report. A report that failed
+  is a failure of the round, with the report as its source
+- **Verify**: `go test ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1426,3 +1437,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - 2026-12-18, task 70: the fallback to
   `~/.config/openkata-eval/claude-token` is gone, now that the one
   machine that used it has moved the file
+
+- 2026-12-18, task 71: the verifier reads a current eval report and
+  fails the round when it failed. The review of the branch found that
+  a fix task that left the skill alone let round 2 pass. The new test
+  failed with the check turned off
