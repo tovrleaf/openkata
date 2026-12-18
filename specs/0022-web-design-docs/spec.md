@@ -1,9 +1,12 @@
 ---
-status: Draft
+status: Withdrawn
 depth: Quick
 ---
 
 # Web Page Design Documentation
+
+Withdrawn on 2026-12-19: the frontend-developer agent it was written
+for was removed in `ec49831`.
 
 ## Story
 
