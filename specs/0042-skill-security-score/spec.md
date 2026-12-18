@@ -105,9 +105,12 @@ scratchpad and are not kept.
 - It scans only the files a user installs: the skill folder minus
   what `exclude.FromInstall` names. One list decides both
 - The pinned version is set in one place
+- SkillSpector's dependencies resolve the same way on every run. The
+  setting that fixes them is set next to the version and moves with it
 - An upgrade of SkillSpector is a pull request of its own. It reviews
   every baseline entry again, because the entries name the scanner
-  version
+  version. The target refuses to add an entry to a baseline made with
+  another version
 
 ### Pull request check
 
@@ -134,9 +137,11 @@ scratchpad and are not kept.
   `skills/<name>/evals/security/baseline.yaml`. It is under `evals/`,
   so it never ships
 - Every accepted finding has a reason written by a person, in one
-  plain sentence. The build fails on a baseline entry that still has
-  SkillSpector's generated reason, "Accepted finding (auto-generated
-  baseline)"
+  plain sentence. The build fails on a baseline entry with no reason,
+  an empty one, or SkillSpector's generated reason, "Accepted finding
+  (auto-generated baseline)"
+- Only a maintainer accepts a finding. An agent may propose a fix or
+  a reason, but does not run the target on its own
 - A target writes a new baseline entry for a finding, so no one edits
   fingerprints by hand
 - A finding only the LLM reports has no fingerprint. The target can
@@ -149,7 +154,10 @@ scratchpad and are not kept.
 
 - `make security skills/<name>` scans one skill on the maintainer's
   machine, with the LLM stage through the Claude login. With no
-  skill named, it scans each skill with a pending release
+  skill named, it scans each skill whose version has no security
+  file for its shipped files. A tagged version is scanned at its tag,
+  so a release tagged on its branch gets the scan `measure check`
+  needs
 - The score and band come from the static scan with the baseline, so
   the release and the pull request check judge the same findings
 - The LLM stage adds its verdict to each static finding and may add
@@ -183,9 +191,10 @@ scratchpad and are not kept.
 
 ### Site
 
-- `versions.json` gets each skill version's security band, score,
-  scanner version and the number of accepted findings, from the
-  newest security file for that version
+- `versions.json` gets each skill version's security band, score and
+  scanner version, from the newest security file for that version. It
+  also carries the findings the Benchmarks tab lists: the open ones,
+  those only the LLM reported and the accepted ones with their reasons
 - The skill card shows a shield in the band's color, between the
   quality score and the token count, with no text. Screen readers
   hear "Security: Low risk", "Medium risk", "High risk" or "Critical
