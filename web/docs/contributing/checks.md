@@ -215,8 +215,9 @@ left out, with the same clear-writing script.
 problems, such as a hidden instruction or a script that sends data
 away. It scans the files a user installs, not the eval fixtures, with
 the static rules of NVIDIA SkillSpector. It fails on a HIGH or
-CRITICAL finding that the skill's baseline does not accept, and on a
-baseline entry with no reason. MEDIUM and LOW findings are printed
+CRITICAL finding that the skill's baseline does not accept. It also
+fails on a baseline entry with no reason or SkillSpector's generated
+one. MEDIUM and LOW findings are printed
 and pass.
 [How we use SkillSpector](../reference/security.md) explains the
 scan and its limits.

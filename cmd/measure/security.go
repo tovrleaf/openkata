@@ -27,8 +27,8 @@ type securitySource struct {
 }
 
 // recordSecurity scans the given skills, or, with none given, each skill
-// whose version is not tagged yet and has no security file for its
-// shipped files. It writes a security file for each.
+// whose version has no security file for its shipped files. It writes a
+// security file for each.
 func recordSecurity(skillDirs []string, tag string, out io.Writer) error {
 	var sources []securitySource
 	if len(skillDirs) == 0 {
@@ -48,7 +48,7 @@ func recordSecurity(skillDirs []string, tag string, out io.Writer) error {
 		sources = append(sources, src)
 	}
 	if len(sources) == 0 {
-		fmt.Fprintln(out, "Every pending release has a security scan.")
+		fmt.Fprintln(out, "Every skill version has a security scan.")
 		return nil
 	}
 	for _, src := range sources {
@@ -97,8 +97,10 @@ func securitySkill(skillDir, tag string) (securitySource, error) {
 	return s, nil
 }
 
-// unscanned returns the skills under dir whose version has no tag and no
-// security file for its shipped files: the pending releases to scan.
+// unscanned returns the skills under dir whose version has no security
+// file for its shipped files. A tagged version is scanned at its tag: it
+// may be a release whose tag is not merged yet, which measure check needs
+// a scan for.
 func unscanned(dir string) ([]securitySource, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*", "SKILL.md"))
 	if err != nil {
@@ -117,17 +119,18 @@ func unscanned(dir string) ([]securitySource, error) {
 			continue
 		}
 		name := filepath.Base(skillDir)
-		if tagged(".", "skills/"+name+"/v"+version) {
-			continue
+		tag := "skills/" + name + "/v" + version
+		if !tagged(".", tag) {
+			tag = ""
 		}
-		hash, err := shippedHash(skillDir, "")
+		hash, err := shippedHash(skillDir, tag)
 		if err != nil {
 			return nil, err
 		}
 		if s, ok := measurements.SecurityFor(skillDir, version); ok && s.ShippedSHA256 == hash {
 			continue
 		}
-		sources = append(sources, securitySource{name: name, dir: skillDir, version: version})
+		sources = append(sources, securitySource{name: name, dir: skillDir, tag: tag, version: version})
 	}
 	return sources, nil
 }

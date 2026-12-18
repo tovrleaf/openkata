@@ -67,7 +67,8 @@ is skipped on your machine. The pull request build always runs it.
 `skills/<name>/evals/security/<time>.json`, which goes into the
 release commit. A scan takes about a minute. It then rebuilds the
 local site index, so `make dev` shows the result. With no skill, it
-scans each skill whose version has no tag yet. `AT=<tag>` scans the
+scans each skill whose version has no scan of its files yet, a tagged
+version at its tag. `AT=<tag>` scans the
 files of a released version.
 
 The file records the risk, the band and each finding with the LLM's

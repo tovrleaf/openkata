@@ -184,6 +184,30 @@ func TestSecurityAllScansPendingReleases(t *testing.T) {
 	}
 }
 
+// A release tagged on its branch, with no scan, is still scanned with no
+// skill named, at its tag: measure check needs a scan for it until the
+// tag is merged.
+func TestSecurityAllScansTaggedRelease(t *testing.T) {
+	repo(t)
+	fixClock(t)
+	log := fakeScanner(t, staticReport, llmReport("LOW"), 0)
+	git(t, "add", ".")
+	git(t, "commit", "-q", "-m", "1.1.0")
+	git(t, "tag", "skills/demo/v1.1.0")
+	write(t, "skills/demo/scripts/new.sh", "echo\n")
+
+	if err := run([]string{"security"}, io.Discard); err != nil {
+		t.Fatalf("security error = %v", err)
+	}
+	if _, ok := measurements.SecurityFor("skills/demo", "1.1.0"); !ok {
+		t.Fatal("no security file for the tagged 1.1.0")
+	}
+	calls, _ := os.ReadFile(log)
+	if !strings.Contains(string(calls), "-at skills/demo/v1.1.0") {
+		t.Errorf("scanner calls = %q, want the scan at the tag", calls)
+	}
+}
+
 func TestSecurityAtTag(t *testing.T) {
 	repo(t)
 	fixClock(t)

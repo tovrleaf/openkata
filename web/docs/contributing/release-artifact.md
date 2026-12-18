@@ -89,7 +89,7 @@ major, as described in the versioning page.
    counts the skill with `claude -p`, so it needs a Claude login.
    `make security` scans the files a user installs with SkillSpector,
    first with its static rules and then with its LLM stage, through
-   the same login. A scan takes about 90 seconds. It stops without a
+   the same login. A scan takes about a minute. It stops without a
    file when the LLM finds a HIGH or CRITICAL problem the rules
    missed. Look at it, fix it or accept it, and scan again. It
    then rebuilds the local site index, so `make dev` shows the new

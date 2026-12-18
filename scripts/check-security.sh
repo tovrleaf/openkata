@@ -8,7 +8,7 @@
 # HEAD^1 is the default base: in the pull request build it is main. It
 # fails on:
 #   - a HIGH or CRITICAL finding that the baseline does not accept
-#   - a baseline entry that still has SkillSpector's generated reason
+#   - a baseline entry with no reason, or SkillSpector's generated one
 #   - a scan that did not finish
 # MEDIUM and LOW findings are printed and pass. SkillSpector's exit code
 # is not used: one HIGH finding scores under 50, and it exits with 0.
@@ -21,6 +21,18 @@ readonly tools
 
 readonly GENERATED_REASON="Accepted finding (auto-generated baseline)"
 tmp=""
+
+# no_reason prints the first line of each baseline entry, a rule or a
+# fingerprint, that has no reason or an empty one.
+no_reason() {
+  awk '
+    function close_entry() { if (entry != "" && !reason) print entry }
+    /^- / { close_entry(); entry = $0; reason = 0; next }
+    /^[^ -]/ { close_entry(); entry = "" }
+    /^  reason: *[^ "]/ || /^  reason: *"[^"]/ { reason = 1 }
+    END { close_entry() }
+  ' "$1"
+}
 
 # changed_skills prints the name of each skill whose installed files or
 # baseline differ from base. A new measurement under evals/ is not a
@@ -43,6 +55,13 @@ check_skill() {
     if grep -qF "${GENERATED_REASON}" "${baseline}"; then
       echo "${name}: ${baseline} has an entry with the generated reason."
       echo "  Write why the finding is safe in its reason."
+      failed=1
+    fi
+    local missing
+    missing="$(no_reason "${baseline}")"
+    if [[ -n "${missing}" ]]; then
+      echo "${name}: ${baseline} has an entry with no reason:"
+      sed 's/^/    /' <<<"${missing}"
       failed=1
     fi
     args+=(--baseline "${baseline}")
