@@ -1050,6 +1050,20 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   job is logged as rate limited. A cancel ends the wait
 - **Verify**: `go test ./internal/factory/...`
 
+### 75. Changes outside spec 0038 go to their own pull requests
+- **Status**: Done
+- **Goal**: This pull request holds only spec 0038 and what it names
+- **Boundary**: `specs/0041-renovate/` (removed), `RELEASING.md` and
+  `web/docs/architecture/infrastructure-diagram.md` with its folder
+- **Key files**: `specs/0038-kobo/validation-report.md`
+- **Depends**: None
+- **Done when**: Spec 0041, the `RELEASING.md` fix and the SVG
+  infrastructure diagram are as on main here. Each one goes on its own
+  branch: `docs/renovate-spec`, `docs/releasing-site` and
+  `docs/infrastructure-svg`
+- **Verify**: `git diff main -- RELEASING.md specs/0041-renovate web/docs/architecture/infrastructure-diagram*`
+  prints nothing
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1493,3 +1507,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   time, twice, and then returns the job's result. Since task 61, the
   builder lost a try to it, and the other roles stopped the run. The
   new test failed with the retry turned off
+
+- 2026-12-18, task 75: spec 0041, the `RELEASING.md` fix and the SVG
+  diagram leave this branch, as the validator suggested. Each has a
+  branch and a session of its own. Specs 0039 and 0040 stay, since
+  spec 0038 names them

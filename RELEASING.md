@@ -89,23 +89,12 @@ tag of the form `vMAJOR.MINOR.PATCH` that the deployed commit
 contains. Artifact tags (`skills/<name>/v1.0.0`) are not
 counted.
 
-The deploy workflow makes each release, so do not tag one by
-hand:
-
-1. A pull request that changes `cmd/`, `internal/`, `web/`,
-   `go.mod` or `go.sum` adds a changelog fragment in `.changes/`.
-2. On merge, `go run ./cmd/release` works out the number from
-   the commit types since the last release tag. While the major
-   is 0, a `feat` or a breaking change raises the minor, and
-   anything else the patch. A merge that changes none of those
-   paths makes no release.
-3. Both deploys tag the commit with the new number before they
-   build. Once both succeed, the workflow pushes the tag and
-   creates the GitHub release, with notes built from the
-   fragments. The footer links to it.
-
-Run `go run ./cmd/release` on a branch to see the number it
-would release. The one exception is `v1.0.0`, which is tagged by
-hand. See
-[Releasing a new version of the site](web/docs/contributing/release-site.md)
-for the steps and for what each check does.
+1. Decide the number from the commits since the last release
+   tag: while the major is 0, a `feat` or a breaking change
+   raises the minor, anything else the patch. Skip a release
+   for a change nobody would notice, such as a spec change.
+2. Tag the head of `main`: `git tag v0.x.y`
+3. Push the tag with `make push`. Pushing a tag deploys again,
+   with the new number.
+4. Write the release notes as a GitHub release for the tag.
+   The footer links to it.
