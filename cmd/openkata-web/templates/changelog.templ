@@ -8,7 +8,7 @@ import "github.com/tovrleaf/openkata/internal/assets"
 templ ChangelogPage(body string) {
 	@Layout("Changelog") {
 		@Nav()
-		<main class="docs">
+		<main class="docs changelog">
 			<h1>Changelog</h1>
 			<div class="docs-content">
 				@templ.Raw(body)

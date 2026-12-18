@@ -92,7 +92,7 @@ func TestChangelogHandler(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h(rec, httptest.NewRequest(http.MethodGet, "/changelog/", nil))
 		body := rec.Body.String()
-		for _, want := range []string{"<title>", "<h1>Changelog</h1>", `id="v0.17.0"`, "A broken link"} {
+		for _, want := range []string{"<title>", "<h1>Changelog</h1>", `id="v0.17.0"`, "A broken link", `<main class="docs changelog">`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("GET /changelog/ body lacks %q", want)
 			}
