@@ -1027,6 +1027,18 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   approval commit, and no longer says the plan is approved already
 - **Verify**: `go test ./internal/factory/...`
 
+### 73. A test covers resuming at the pull request
+- **Status**: Done
+- **Goal**: A rerun after verification goes to the pull request, and a
+  test says so
+- **Boundary**: `cmd/kobo/run.go` and `cmd/kobo/run_test.go`
+- **Key files**: `internal/factory/state.go`
+- **Depends**: 69
+- **Done when**: `verifyAndOpen` holds the skip of a run verified at
+  HEAD and the PR step's committed hook. A test checks the skip, the
+  rounds at another commit, the hook and a failed round
+- **Verify**: `go test ./cmd/kobo/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1460,3 +1472,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   folder has edits not committed yet, and commits them. The review of
   the branch found it said "approved already" and left them out. The
   new test failed on the old code with that message
+
+- 2026-12-18, task 73: `verifyAndOpen` takes the rounds and the PR
+  step as functions, so a test runs it with no VM. The review of the
+  branch found nothing tested the skip or the hook. Breaking either
+  one fails the new test

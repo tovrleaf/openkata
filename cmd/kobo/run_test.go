@@ -2,8 +2,11 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -62,5 +65,66 @@ func TestEvalLog(t *testing.T) {
 	if len(jobs) != 2 || jobs[0].Role != "eval agent" || jobs[0].Task != "create-rule/scenario-1" ||
 		jobs[0].Tokens.Output != 40 || jobs[1].Result != "usage limit" {
 		t.Errorf("jobs = %+v", jobs)
+	}
+}
+
+// testRepo makes a repository with one commit and returns it with that
+// commit.
+func testRepo(t *testing.T) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	head, err := factory.Git{Dir: dir}.Run("rev-parse", "HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, head
+}
+
+// A run verified at HEAD goes straight to the pull request, and the PR
+// step's fragment commit is recorded as verified. Without the skip,
+// every rerun would build VMs for a full round.
+func TestVerifyAndOpenResumes(t *testing.T) {
+	root, head := testRepo(t)
+	state := t.TempDir()
+	run := &factory.Run{Stage: factory.StageFailed, Verified: head}
+	rounds := 0
+	verify := func(context.Context) error { rounds++; return nil }
+	opened := 0
+	openPR := func(_ context.Context, committed func(string) error) error {
+		opened++
+		return committed("fragment-commit")
+	}
+
+	var out strings.Builder
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
+		t.Fatal(err)
+	}
+	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "the pull request is next") {
+		t.Errorf("rounds %d, pull requests %d, output %q; want no round and one pull request", rounds, opened, out.String())
+	}
+	saved, err := factory.LoadRun(state)
+	if err != nil || saved.Stage != factory.StageDone || saved.Verified != "fragment-commit" {
+		t.Errorf("run.json = %+v, %v; want done, verified at the fragment commit", saved, err)
+	}
+
+	// A run verified at another commit runs the rounds first.
+	run = &factory.Run{Verified: "older"}
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if rounds != 1 || opened != 2 {
+		t.Errorf("rounds %d, pull requests %d; want one more of each", rounds, opened)
+	}
+
+	// A failed round opens no pull request.
+	run = &factory.Run{}
+	failed := func(context.Context) error { return factory.ErrLimit }
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", failed, openPR, io.Discard); !errors.Is(err, factory.ErrLimit) || opened != 2 {
+		t.Errorf("verifyAndOpen() = %v after %d pull requests, want ErrLimit and none more", err, opened)
 	}
 }

@@ -208,37 +208,57 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
-	head, err := factory.Git{Dir: root}.Run("rev-parse", "HEAD")
+	rounds := func(ctx context.Context) error {
+		return factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
+	}
+	openPR := func(ctx context.Context, committed func(head string) error) error {
+		pr, err := newPullRequest(vms, s, root, spec.Dir)
+		if err != nil {
+			return err
+		}
+		pr.Committed = committed
+		_, err = pr.Open(ctx)
+		return err
+	}
+	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
+		return limited(err)
+	}
+	return nil
+}
+
+// verifyAndOpen runs the verification rounds, unless the run passed them
+// at HEAD already, and then opens the pull request. A run that stopped
+// after verification thus goes straight to the pull request. The PR
+// step's committed hook records its fragment commit as verified, since
+// the fragment changes nothing that was checked.
+func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir string,
+	rounds func(context.Context) error, openPR func(context.Context, func(head string) error) error, stdout io.Writer) error {
+	g := factory.Git{Dir: root}
+	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {
-		return fail(err)
+		return err
 	}
 	if run.Verified != "" && run.Verified == head {
-		fmt.Fprintf(stdout, "%s passed verification at this commit, so the pull request is next.\n", spec.Dir)
+		fmt.Fprintf(stdout, "%s passed verification at this commit, so the pull request is next.\n", specDir)
 	} else {
-		err = factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
-		if err != nil {
-			return limited(err)
+		if err := rounds(ctx); err != nil {
+			return err
 		}
-		fmt.Fprintf(stdout, "%s is built and verified, in round %d.\n", spec.Dir, run.Round)
-		if run.Verified, err = (factory.Git{Dir: root}).Run("rev-parse", "HEAD"); err != nil {
-			return fail(err)
+		fmt.Fprintf(stdout, "%s is built and verified, in round %d.\n", specDir, run.Round)
+		if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
+			return err
 		}
 	}
 	run.Stage = factory.StageVerified
 	if err := run.Save(state); err != nil {
 		return err
 	}
-
-	pr, err := newPullRequest(vms, s, root, spec.Dir)
-	if err != nil {
-		return fail(err)
-	}
-	pr.Committed = func(head string) error {
+	err = openPR(ctx, func(head string) error {
 		run.Verified = head
 		return run.Save(state)
-	}
-	if _, err := pr.Open(ctx); err != nil {
-		return limited(err)
+	})
+	if err != nil {
+		return err
 	}
 	run.Stage = factory.StageDone
 	return run.Save(state)
