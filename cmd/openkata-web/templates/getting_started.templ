@@ -204,11 +204,12 @@ url = "https://openkata.dev/mcp"`}</code></pre>
 				<p>
 					Most agents read skills from the shared folder
 					<code>.agents/skills/&lt;name&gt;/</code>. Install there.
-					If your agent reads its own folder, link each skill into
-					it, so the files exist only once. In Claude Code:
+					If your agent reads its own folder, make that folder a
+					link to <code>.agents/skills/</code>, so the files exist
+					only once. In Claude Code:
 				</p>
-				<pre><code>{`mkdir -p .claude/skills
-ln -s ../../.agents/skills/grill-me .claude/skills/grill-me`}</code></pre>
+				<pre><code>{`mkdir -p .claude
+ln -s ../.agents/skills .claude/skills`}</code></pre>
 				<table class="gs-vocab">
 					<tr><td>Amp, Antigravity, Cline, Codex, Cursor, Gemini CLI, GitHub Copilot, Kilo Code, OpenCode, Warp, Zed</td><td><code>.agents/skills/</code></td></tr>
 					<tr><td>Claude Code</td><td><code>.claude/skills/</code></td></tr>

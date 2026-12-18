@@ -7,3 +7,5 @@
   vocabulary shows the kanji of each kata word
 - Getting started shows how to add the MCP server to GitHub Copilot CLI.
   It no longer lists Windsurf, Cline or Continue
+- Getting started links an agent's own skills folder to
+  `.agents/skills/` as a whole, not one skill at a time

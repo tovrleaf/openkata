@@ -271,15 +271,15 @@ url = "https://openkata.dev/mcp"`)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</code></pre></div></div><div class=\"gs-panel\" id=\"panel-download\"><p>For offline or local-first workflows: download skills from the catalog and extract to your repository. Your agent picks them up automatically.</p><h4 id=\"install-paths\">Where agents read skills</h4><p>Most agents read skills from the shared folder <code>.agents/skills/&lt;name&gt;/</code>. Install there. If your agent reads its own folder, link each skill into it, so the files exist only once. In Claude Code:</p><pre><code>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</code></pre></div></div><div class=\"gs-panel\" id=\"panel-download\"><p>For offline or local-first workflows: download skills from the catalog and extract to your repository. Your agent picks them up automatically.</p><h4 id=\"install-paths\">Where agents read skills</h4><p>Most agents read skills from the shared folder <code>.agents/skills/&lt;name&gt;/</code>. Install there. If your agent reads its own folder, make that folder a link to <code>.agents/skills/</code>, so the files exist only once. In Claude Code:</p><pre><code>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var15 string
-			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(`mkdir -p .claude/skills
-ln -s ../../.agents/skills/grill-me .claude/skills/grill-me`)
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(`mkdir -p .claude
+ln -s ../.agents/skills .claude/skills`)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/getting_started.templ`, Line: 211, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/getting_started.templ`, Line: 212, Col: 39}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {
@@ -292,7 +292,7 @@ ln -s ../../.agents/skills/grill-me .claude/skills/grill-me`)
 			var templ_7745c5c3_Var16 string
 			templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.ResolveAttributeValue(assets.URL("js/getting-started.js"))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/getting_started.templ`, Line: 250, Col: 52}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/getting_started.templ`, Line: 251, Col: 52}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 			if templ_7745c5c3_Err != nil {
