@@ -2,85 +2,124 @@
 
 ## Findings
 
-### Bug: the plan check accepts tasks that the run cannot finish
+### Bug: A failed eval stops counting after one round
 
-- **Where**: `internal/factory/tasks.go:261` (`Plan.Check`), with
-  `internal/factory/schedule.go:93` and `internal/factory/apply.go:347`
-- **What**: `Check` asks each task for a Depends line and a Boundary,
-  but not for a Status line or a known status. Take this plan:
+- **Where**: `internal/factory/verify.go:276`
+- **What**: `evals` skips a skill when `EvalCurrent` says its newest
+  report matches the files, but it never checks the report's `pass`
+  field. In round 1 an eval that scores below the threshold writes a
+  current report with `"pass": false`. That becomes a failure, and the
+  plan gets a fix task. Suppose the fix task changes no hashed skill
+  file. It might edit only the skill's `CHANGELOG.md`, edit code
+  outside the skill, or only explain itself in a report. In round 2
+  the report is still current, so the eval is skipped and adds no
+  failure. The round passes, and the pull request opens with a
+  failing eval report committed. A temporary test confirmed this. It
+  used `verifyRepo` and an `Eval` that writes a current report with
+  `pass: false`: round 1 returned the eval failure, and round 2
+  returned no failures and did not run the eval.
+- **Fix**: When the report is current, read its `pass` field and
+  return a `Failure` if it is false, without running the eval again.
+  Add a test for two rounds with an unchanged, failing report.
 
-  ```markdown
-  ### 1. Do it
-  - **Depends**: None
-  - **Boundary**: `a.go`
+### Bug: kobo approve ignores an uncommitted change to an approved spec.md
 
-  ### 2. Other
-  - **Status**: pending
-  - **Depends**: None
-  - **Boundary**: `b.go`
-  ```
+- **Where**: `internal/factory/approve.go:88` and
+  `internal/factory/approve.go:210`
+- **What**: For an Implementing spec, `Approve` calls
+  `CheckApproved`, which diffs the approval commit against `HEAD`
+  only. The user edits `spec.md` and runs `kobo approve` without
+  committing. Approve then says "its plan is approved already" and
+  exits 1, and the edit stays uncommitted and unapproved. A temporary
+  test confirmed this: after `Approve` and an uncommitted append to
+  `spec.md`, the second `Approve` returned that error, and the status
+  showed ` M specs/0007-demo/spec.md`. The Draft path commits the
+  spec folder's working-tree changes, so the two paths do different
+  things. The usage text says "Run it again after you change an
+  approved spec.md, to approve the change", and this case contradicts
+  it. Uncommitted `tasks.md` edits on this path are also checked but
+  not committed. The run then reads `tasks.md` from the worktree, and
+  the first task's `read-tree -m -u` stops with `ErrHandEdit`.
+- **Fix**: On the Implementing path, compare the working tree with the
+  approval, or commit the spec folder's changes with the approval
+  commit as the Draft path does. Add a test for an uncommitted edit.
 
-  `Check()` returns no problems, so `kobo approve` and `kobo run`
-  accept the plan (I ran this against a scratch copy of the package).
-  Task 1 has status `""`. The scheduler queues it and a builder VM
-  runs. Then `markDone` calls `SetStatus`, which fails with "task 1 has
-  no Status line". The attempt ends as Stopped, and the whole run stops
-  after the paid VM job. Task 2's `pending` (lowercase) is not
-  `Pending`, so `Schedule` puts it in `done`. It is never built, and the
-  tasks that depend on it start without it. Nothing reports this.
-- **Fix**: Have `Check` report any task that has no Status line or a
-  status other than Pending, Done, Deferred or Dropped. `kobo approve`
-  and `kobo run` both call `Check`, so they would both refuse such a
-  plan.
+### Regression: The old token file is no longer read, and nothing says so
 
-### Bug: `factory.roles.planner` has no effect
+- **Where**: `internal/sandbox/harness_claude.go:35`
+- **What**: On `main`, `openkata-eval` read the token from
+  `~/.config/openkata-eval/claude-token`, and the evals page told
+  users to save it there. The branch reads only
+  `~/.config/openkata/claude-token`. A user who followed the old
+  instructions and has no `CLAUDE_CODE_OAUTH_TOKEN` now gets "no token
+  found" from `kobo eval` and `kobo run`. The message names only the
+  new path. `settings.Load` warns about the old `.openkata-eval.yaml`
+  and the `OPENKATA_EVAL_*` variables, but the old token file gets no
+  warning. The old file is also no longer checked by
+  `guardIgnored`.
+- **Fix**: When the new file is missing and the old one exists, name
+  the old path in the error, or warn and tell the user to move it, as
+  is done for the old settings. Mention the move on the evals page.
 
-- **Where**: `internal/settings/settings.go:44`, `openkata.yaml:12`,
-  `web/docs/architecture/kobo.md:106`, `cmd/kobo/new.go:67`
-- **What**: The settings, the committed `openkata.yaml` and the Kōbō
-  page all list a planner role with a harness and a model. No code
-  reads `Roles.Planner` except to check that its harness name is
-  known. `kobo new` prints `claude "$(cat <brief>)"`, and
-  `scripts/worktree.sh open` runs `claude <brief>`. Neither passes a
-  model. Set `planner.model` to `claude-sonnet-5-5` and the planning
-  session still starts on the user's default model.
-- **Fix**: Pass the planner's model to the session that `kobo new`
-  prints and that `worktree.sh open` starts, for example with
-  `--model`. If the setting is not meant to do anything, remove it from
-  the settings, `openkata.yaml` and the docs.
+### Weak test: The resume-to-pull-request path of kobo run has no test
+
+- **Where**: `cmd/kobo/run.go:215` and `cmd/kobo/run.go:236`
+- **What**: `build` skips verification when `run.Verified == HEAD`.
+  `pr.Committed` moves `run.Verified` to the commit of the changelog
+  fragment, so a run that failed at push or `gh pr create` resumes
+  straight at the pull request. No test covers either part.
+  Suppose someone drops the `Committed` assignment or the `Verified`
+  comparison. Every test still passes, and each resume after a failed
+  push runs a full verification round again in VMs, which costs a
+  round and tokens. `TestRoundsAfterPassStartAgain` covers only the
+  reset inside `Rounds`.
+- **Fix**: Move the resume decision into a small function in
+  `internal/factory` and test both cases: `Verified` equals `HEAD`,
+  and `HEAD` moved past `Verified`.
 
 ## Suggestions
 
-- `internal/factory/verify.go` (`Rounds`): a resumed run that already
-  used its last round builds the pending fix tasks, commits them, and
-  only then stops with "verification failed N rounds". The test treats
-  this as intended. Still, check the round limit before you build, or
-  name `--verification-rounds` in the error. Either way, nobody pays
-  for builds that no round will verify.
-- `internal/factory/schedule.go`: a task that failed its last try gets
-  exactly one more try on resume and prints "try 4 of 3". Say in the
-  output or the docs that a resume gives one more try, or reset that
-  task's count on resume.
-- `internal/factory/status.go` (`phase`): a run that was killed while
-  `building` or `verifying` shows as `approved`, because its process is
-  dead and its stage is neither failed nor verified. Show such a run as
-  `stopped` or `failed`.
-- `internal/factory/approve.go`: `Approve` changes the status by
-  replacing the exact text `status: Draft\n`. `FindSpec` trims spaces,
-  so with a trailing space or CRLF line endings the spec is read as
-  Draft but not rewritten. The commit then holds a Draft spec, and
-  `kobo run` refuses it. Rewrite the line that `FindSpec` matched.
-- `internal/factory/pr.go`: the PR writer may change any file under
-  `.changes/`, not just `FragmentPath(branch)`. Allow only the branch's
-  own fragment.
-- `internal/factory/pr.go` (`CheckDescription`): when the reviewer is
-  turned off, an old `review-report.md` from an earlier run still makes
-  the description require `## Review notes`.
-- `internal/factory/build.go:93`: job-log errors go to `fmt.Printf`,
-  not to an `Out` writer as in the verifier and the PR writer.
-- `internal/evals/scenario.go:101`: the `ParsePath` doc comment now sits
-  above `SkillName`, so godoc attaches it to the wrong function.
+- `internal/sandbox/harness_claude.go:112`: the comment says the
+  caller retries a 429 that names no reset time. `Builder.Attempt`
+  (`internal/factory/build.go:55`) counts it as a failed try with the
+  feedback "The builder stopped with an error". For the verifier,
+  reviewer or PR writer, a missing report stops the run. A short
+  backoff and retry, as the eval runner does, would keep a passing
+  rate limit from using up tries.
+- `internal/factory/verify.go:117`: if the reviewer's `git diff`
+  fails, `Verify` returns while the verifier's goroutine and VM are
+  still running. Compute both diffs before starting either agent.
+- `internal/factory/state.go:132`: `Running` takes a shared flock to
+  probe. A `kobo run` that starts during a `kobo status` can see the
+  lock taken and refuse with "a run is in progress". The window is
+  tiny, but `LOCK_EX` is only probed. Testing with `F_GETLK`, or
+  retrying once in `Start`, would close it.
+- `internal/factory/schedule.go:216`: `save` takes `running` and
+  ignores it. The `Scheduler` comment says it records running tasks,
+  but `Run` has no field for them. Drop the parameter or record them.
+- `internal/sandbox/microsandbox.go:98`: `UniqueName` is exported but
+  used only by `integration_test.go`.
+- `internal/evals/output.go:22` and `:43`: `printScenarioResult` and
+  `PrintOverall` write to `os.Stdout`, not to the `stdout` that
+  `skillEval.run` receives, so a caller cannot redirect eval output.
+- `internal/evals/runner.go:190` and `:229`: the retry backoff uses
+  `time.Sleep` and ignores `ctx`, so Ctrl-C waits for the sleep to end.
+- `internal/factory/verify.go:375`: `FailedRequirements` counts
+  `- [ ]` anywhere in the report, including inside code fences or
+  "Beyond the Spec". Limiting it to the Requirements Check section
+  would match how `ReviewFindings` works.
+- `internal/factory/status.go`: a run at `done` whose `gh pr list`
+  fails shows as "approved". Using `run.Stage` before the spec status
+  would be closer to the truth.
+- `.agents/skills/kobo-plan/SKILL.md:98`: the Boundary example says
+  "`internal/settings/settings.go` and its test". The test file is not
+  in backticks, so `parseBoundary` leaves it out, and two tasks that
+  both change it may run at once. Put every file in backticks in the
+  example.
+- `specs/0039-goldfish-spec-review/`, `specs/0040-ponytail/` and
+  `specs/0041-renovate/`: three Draft specs for other features ride
+  on this branch. Splitting them out would keep this pull request to
+  the factory.
 
-Two bugs in the plan and settings handling: the plan check accepts tasks
-that the run then cannot build, and the planner role setting does
-nothing.
+Four findings: two bugs in verification and approval, one regression
+in where the token is read, and one untested resume path.
