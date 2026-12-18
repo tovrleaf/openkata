@@ -1,10 +1,10 @@
 ---
-title: How we use SkillSpector
-description: How each skill is scanned for security problems, how a finding is accepted, what the risk on the site means, and what the scan cannot tell you.
+title: Security scanning
+description: How each skill is scanned for security problems with SkillSpector, how a finding is accepted, what the risk on the site means, and what the scan cannot tell you.
 order: 7
 ---
 
-# How we use SkillSpector
+# Security scanning
 
 [SkillSpector](https://github.com/NVIDIA/SkillSpector) is NVIDIA's open
 source scanner for agent skills. It looks for things like hidden

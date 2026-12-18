@@ -219,7 +219,7 @@ CRITICAL finding that the skill's baseline does not accept. It also
 fails on a baseline entry with no reason or SkillSpector's generated
 one. MEDIUM and LOW findings are printed
 and pass.
-[How we use SkillSpector](../reference/security.md) explains the
+[Security scanning](../reference/security.md) explains the
 scan and its limits.
 
 The check needs `uv`, `jq` and the network. Without `uv` it is
