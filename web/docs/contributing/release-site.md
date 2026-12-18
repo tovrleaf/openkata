@@ -17,10 +17,12 @@ released differently, each with a tag of its own, as described in
 
 ## Before you push
 
-You need Go, and the `templ` command at the version CI uses:
+You need Go, and the `templ` command at the version that `go.mod`
+names:
 
 ```bash
-go install github.com/a-h/templ/cmd/templ@v0.3.1001
+go install "github.com/a-h/templ/cmd/templ@$(go list -m \
+  -f '{{.Version}}' github.com/a-h/templ)"
 ```
 
 To see the site while you work, run `make dev`. It starts the site at
@@ -41,9 +43,8 @@ go test ./cmd/openkata-web/...
 ```
 
 Commit the regenerated `_templ.go` files together with the `.templ`
-files they come from. CI regenerates them but does not compare them
-with what you committed, so a stale file goes unnoticed until someone
-else generates it.
+files they come from. The templates check of `make ci` regenerates
+them and fails when they differ from what you committed.
 
 If you added or removed a skill, rule or profile, run `make badges` and
 commit the change. The README shows counts of each, and the pull
