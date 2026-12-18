@@ -13,6 +13,7 @@
   "semanticCommitType": "chore",
   "semanticCommitScope": "deps",
   "postUpdateOptions": ["gomodTidy"],
+  "ignorePaths": ["**/node_modules/**", "**/evals/**"],
   "customManagers": [
     {
       "description": "The Node image of the Claude Code harness",
