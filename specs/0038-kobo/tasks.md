@@ -1014,6 +1014,19 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   is a failure of the round, with the report as its source
 - **Verify**: `go test ./internal/factory/...`
 
+### 72. Approve takes in plan edits not committed yet
+- **Status**: Done
+- **Goal**: Approving again approves the plan as it is on disk
+- **Boundary**: `internal/factory/approve.go` and its test,
+  `cmd/kobo/approve.go`, `web/docs/architecture/kobo.md` and
+  `specs/0038-kobo/spec.md`
+- **Key files**: `cmd/kobo/run.go`
+- **Depends**: 49
+- **Done when**: On an Implementing spec, `kobo approve` sees edits to
+  the spec folder that are not committed. It commits them in the
+  approval commit, and no longer says the plan is approved already
+- **Verify**: `go test ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1442,3 +1455,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   fails the round when it failed. The review of the branch found that
   a fix task that left the skill alone let round 2 pass. The new test
   failed with the check turned off
+
+- 2026-12-18, task 72: `kobo approve` approves again when the spec
+  folder has edits not committed yet, and commits them. The review of
+  the branch found it said "approved already" and left them out. The
+  new test failed on the old code with that message

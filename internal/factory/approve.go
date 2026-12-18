@@ -66,8 +66,8 @@ func FindSpec(dir string) (Spec, error) {
 // design.md, and a Standard or Deep spec without a Risks section or
 // with a risk whose note is missing. Then it sets the spec's status to
 // Implementing and commits the spec folder. An Implementing spec whose
-// spec.md changed since its approval is approved again, with an empty
-// commit.
+// folder changed since its approval, in a commit or not, is approved
+// again: the commit holds the folder's changes, or nothing.
 func Approve(dir string, out io.Writer) (Spec, error) {
 	s, err := FindSpec(dir)
 	if err != nil {
@@ -86,11 +86,16 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	switch s.Status {
 	case "Draft":
 	case "Implementing":
-		err := CheckApproved(Git{root}, s)
-		if err == nil {
+		// An edit not committed yet changes the plan too.
+		edited, err := Git{root}.Run("status", "--porcelain", "--", s.Dir)
+		if err != nil {
+			return s, err
+		}
+		err = CheckApproved(Git{root}, s)
+		if err == nil && edited == "" {
 			return s, fmt.Errorf("%s is %s: its plan is approved already", s.Dir, s.Status)
 		}
-		if !errors.Is(err, ErrNotApproved) {
+		if err != nil && !errors.Is(err, ErrNotApproved) {
 			return s, err
 		}
 		again = true
@@ -132,16 +137,29 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 	g := Git{root}
 	msg := approvalSubject(s.Number)
 	if again {
-		// The spec folder is committed already. The empty commit records
-		// that the user approved spec.md as it is now.
-		commit, err := g.Run("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", msg)
-		if err == nil {
-			_, err = g.Run("update-ref", "HEAD", commit)
-		}
-		if err != nil {
+		// The commit records that the user approved the plan as it is
+		// now: with the folder's edits, or empty when they are committed.
+		if _, err := g.Run("add", "--", s.Dir); err != nil {
 			return s, err
 		}
-		fmt.Fprintf(out, "Approved %s again, as spec.md is now.\n", s.Dir)
+		if staged, err := g.Run("diff", "--cached", "--name-only", "--", s.Dir); err != nil {
+			return s, err
+		} else if staged != "" {
+			_, err = g.Run("commit", "-q", "-m", msg, "--", s.Dir)
+			if err != nil {
+				_, _ = g.Run("reset", "-q", "--", s.Dir)
+				return s, err
+			}
+		} else {
+			commit, err := g.Run("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", msg)
+			if err == nil {
+				_, err = g.Run("update-ref", "HEAD", commit)
+			}
+			if err != nil {
+				return s, err
+			}
+		}
+		fmt.Fprintf(out, "Approved %s again, as its plan is now.\n", s.Dir)
 		return s, nil
 	}
 

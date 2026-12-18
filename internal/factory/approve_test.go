@@ -116,6 +116,38 @@ func TestApproveAgainAfterChange(t *testing.T) {
 	}
 }
 
+// An approved plan edited and not committed is approved again, with its
+// edits in the approval commit. Before, approve said it was approved
+// already and left the edit out.
+func TestApproveAgainUncommitted(t *testing.T) {
+	dir := workItem(t, goodPlan())
+	var out strings.Builder
+	s, err := Approve(dir, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(dir, "specs", "0007-demo")
+	for _, f := range []string{"spec.md", "tasks.md"} {
+		data, _ := os.ReadFile(filepath.Join(folder, f))
+		os.WriteFile(filepath.Join(folder, f), append(data, "\n<!-- edited -->\n"...), 0o644)
+	}
+	if _, err := Approve(dir, &out); err != nil {
+		t.Fatalf("Approve() with an edit = %v", err)
+	}
+	if got := git(t, dir, "log", "-1", "--format=%s"); got != "docs(specs): approve the plan of spec 0007" {
+		t.Errorf("commit subject = %q", got)
+	}
+	if got := git(t, dir, "status", "--porcelain"); got != "" {
+		t.Errorf("left uncommitted: %s", got)
+	}
+	if got := git(t, dir, "show", "--name-only", "--format=", "HEAD"); got != "specs/0007-demo/spec.md\nspecs/0007-demo/tasks.md" {
+		t.Errorf("approval commit holds %q", got)
+	}
+	if err := CheckApproved(Git{dir}, s); err != nil {
+		t.Errorf("CheckApproved() = %v", err)
+	}
+}
+
 // Approving while kobo run builds the work item would commit beside it,
 // and the run it starts would quit at once.
 func TestApproveRefusesDuringRun(t *testing.T) {

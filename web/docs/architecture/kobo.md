@@ -52,6 +52,7 @@ tasks. You merge.](kobo/path.svg)
    apart from the verifier's and reviewer's reports.
    If you change `spec.md` yourself, `kobo run` stops until you run
    `kobo approve` again, because kumite checks the code against it.
+   That commits your edits to the spec folder too.
 4. **Build.** Each task of `tasks.md` runs in a fresh VM, where an
    uchi-deshi builds it with `kobo-build`. A task starts when the tasks
    it depends on are done and its files are not being changed by a

@@ -195,7 +195,8 @@ the host.
   host writes. It accepts a change to the two reports: there a fix task
   may say why a finding is not a problem. `kobo run` and each verification round stop when `spec.md`
   changed after its approval commit. Running `kobo approve` again
-  approves the changed spec with an empty commit
+  approves the changed spec. Its commit holds the edits to the spec
+  folder that are not committed yet, or nothing
 
 ### Building
 
