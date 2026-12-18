@@ -7,11 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- A `Withdrawn` status for a spec that will not be built, with a
-  one-line reason under the title
-
 ## [1.3.0] - 2026-12-08
 
 ### Added

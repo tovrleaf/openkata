@@ -105,7 +105,6 @@ complete output example.
 - Investigate code before asking — read first, ask second
 - Log progress after every task for session continuity
 - Spec statuses: Draft → Implementing → Done. Spec is frozen once Implementing.
-- A spec that will not be built gets status `Withdrawn`, with one line under the title that says why. Keep its folder and number.
 - Spec the *why*; tasks the *what*. Quick depth for < 3 files, Standard for features.
 - Create feature branches when asked; create and update files in `specs/`
 
