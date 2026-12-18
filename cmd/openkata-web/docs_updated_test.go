@@ -164,21 +164,27 @@ func datedHandler(t *testing.T, dates map[string]string) http.HandlerFunc {
 func TestDocsFooterKnownDate(t *testing.T) {
 	tests := []struct {
 		name   string
-		file   string
+		dates  map[string]string
 		target string
-		date   string
 		want   string
 	}{
-		{"page", "guides/intro.md", "/docs/guides/intro/", "2026-10-05", `Last updated <time datetime="2026-10-05">5 October 2026</time>`},
-		{"section index", "guides/index.md", "/docs/guides/", "2026-12-25", `Last updated <time datetime="2026-12-25">25 December 2026</time>`},
-		{"home", "index.md", "/docs/", "2026-01-31", `Last updated <time datetime="2026-01-31">31 January 2026</time>`},
-		{"day without leading zero", "guides/other.md", "/docs/guides/other/", "2026-03-09", `<time datetime="2026-03-09">9 March 2026</time>`},
-		{"two digit day", "guides/other.md", "/docs/guides/other/", "2026-11-30", `<time datetime="2026-11-30">30 November 2026</time>`},
-		{"february", "reference/index.md", "/docs/reference/", "2026-02-28", `<time datetime="2026-02-28">28 February 2026</time>`},
+		{"page", map[string]string{"guides/intro.md": "2026-10-05"}, "/docs/guides/intro/", `Last updated <time datetime="2026-10-05">5 October 2026</time>`},
+		{"page shows its own date, not a newer one in its section", map[string]string{"guides/intro.md": "2026-10-05", "guides/other.md": "2026-11-01"}, "/docs/guides/intro/", `<time datetime="2026-10-05">5 October 2026</time>`},
+		{"section index newer than its pages", map[string]string{"guides/index.md": "2026-12-25", "guides/intro.md": "2026-10-05"}, "/docs/guides/", `Last updated <time datetime="2026-12-25">25 December 2026</time>`},
+		{"section index shows its newest page", map[string]string{"guides/index.md": "2026-02-01", "guides/intro.md": "2026-10-05", "guides/other.md": "2026-03-09"}, "/docs/guides/", `<time datetime="2026-10-05">5 October 2026</time>`},
+		{"section index with only its pages dated", map[string]string{"guides/other.md": "2026-03-09"}, "/docs/guides/", `<time datetime="2026-03-09">9 March 2026</time>`},
+		{"section index ignores other sections", map[string]string{"reference/index.md": "2026-02-28", "guides/intro.md": "2026-10-05"}, "/docs/reference/", `<time datetime="2026-02-28">28 February 2026</time>`},
+		{"home newer than every page", map[string]string{"index.md": "2026-12-31", "guides/intro.md": "2026-10-05"}, "/docs/", `Last updated <time datetime="2026-12-31">31 December 2026</time>`},
+		{"home shows the newest page of any section", map[string]string{"index.md": "2026-01-31", "guides/index.md": "2026-02-01", "guides/intro.md": "2026-10-05", "reference/index.md": "2026-11-30"}, "/docs/", `<time datetime="2026-11-30">30 November 2026</time>`},
+		{"home with only a page dated", map[string]string{"guides/intro.md": "2026-10-05"}, "/docs/", `<time datetime="2026-10-05">5 October 2026</time>`},
+		{"newest date across years", map[string]string{"guides/index.md": "2026-12-31", "guides/intro.md": "2027-01-01"}, "/docs/guides/", `<time datetime="2027-01-01">1 January 2027</time>`},
+		{"day without leading zero", map[string]string{"guides/other.md": "2026-03-09"}, "/docs/guides/other/", `<time datetime="2026-03-09">9 March 2026</time>`},
+		{"two digit day", map[string]string{"guides/other.md": "2026-11-30"}, "/docs/guides/other/", `<time datetime="2026-11-30">30 November 2026</time>`},
+		{"february", map[string]string{"reference/index.md": "2026-02-28"}, "/docs/reference/", `<time datetime="2026-02-28">28 February 2026</time>`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := datedHandler(t, map[string]string{tt.file: tt.date})
+			h := datedHandler(t, tt.dates)
 			rec := serveDocs(h, http.MethodGet, tt.target)
 			body := rec.Body.String()
 			if !strings.Contains(body, `<footer class="docs-updated">`) {
@@ -189,6 +195,26 @@ func TestDocsFooterKnownDate(t *testing.T) {
 			}
 			if strings.Contains(body, "not committed yet") {
 				t.Errorf("GET %s shows the placeholder although the date is known", tt.target)
+			}
+		})
+	}
+}
+
+// A page with no commit yet keeps the placeholder on its own page. Its
+// section index and the home page show the newest known date, and the
+// placeholder only when nothing they cover has a date.
+func TestDocsFooterUncommittedPage(t *testing.T) {
+	const placeholder = `Last updated: <span class="docs-updated__pending">not committed yet</span>`
+	h := datedHandler(t, map[string]string{"guides/index.md": "2026-02-01"})
+	for target, want := range map[string]string{
+		"/docs/guides/other/": placeholder,
+		"/docs/guides/":       `<time datetime="2026-02-01">1 February 2026</time>`,
+		"/docs/":              `<time datetime="2026-02-01">1 February 2026</time>`,
+		"/docs/reference/":    placeholder,
+	} {
+		t.Run(target, func(t *testing.T) {
+			if got := footerHTML(serveDocs(h, http.MethodGet, target).Body.String()); !strings.Contains(got, want) {
+				t.Errorf("GET %s footer = %q, want it to contain %q", target, got, want)
 			}
 		})
 	}
