@@ -1,0 +1,12 @@
+{
+  "skill_version": "1.4.0",
+  "shipped_sha256": "bf1895486bba3b3bc6f12b5ed0c5b0863845955a3a34e9dfda4e49eadcb11275",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 0,
+  "band": "LOW",
+  "findings": [],
+  "llm_only_findings": [],
+  "accepted_findings": []
+}
