@@ -3,6 +3,8 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/tovrleaf/openkata/internal/measurements"
 )
 
 func TestCheckTaggedVersionIsNotChecked(t *testing.T) {
@@ -128,5 +130,118 @@ func TestCheckEditAfterTag(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "1 pending") {
 		t.Errorf("output %q", out.String())
+	}
+}
+
+// addEvals gives skills/demo one scenario.
+func addEvals(t *testing.T) {
+	t.Helper()
+	write(t, "skills/demo/evals/scenario-1/task.md", "Do the demo.\n")
+}
+
+// writeReport writes a current eval report for skills/demo and model.
+func writeReport(t *testing.T, model string) {
+	t.Helper()
+	hash, err := measurements.EvalContentHash("skills/demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, "skills/demo/evals/results/"+model+"/2026-12-16T000000.json", `{"content_sha256":"`+hash+`"}`)
+}
+
+func TestCheckEvalReport(t *testing.T) {
+	const want = "demo 1.1.0: no eval report for claude-sonnet-5-5. Run make eval-local skills/demo MODEL=claude-sonnet-5-5"
+	tests := []struct {
+		name  string
+		setup func(t *testing.T)
+		want  string // in the error; "" means no eval problem
+	}{
+		{"without evals the skill is not checked", func(*testing.T) {}, ""},
+		{"no report", addEvals, want},
+		{"current report", func(t *testing.T) { addEvals(t); writeReport(t, "claude-sonnet-5-5") }, ""},
+		{"report for another model", func(t *testing.T) { addEvals(t); writeReport(t, "claude-opus-5-5") }, want},
+		{"stale report", func(t *testing.T) {
+			addEvals(t)
+			writeReport(t, "claude-sonnet-5-5")
+			write(t, "skills/demo/SKILL.md", skillMD+"Changed after the eval.\n")
+		}, "demo 1.1.0: its newest eval report is not for the files now for claude-sonnet-5-5"},
+		{"evals.model from openkata.yaml", func(t *testing.T) {
+			addEvals(t)
+			write(t, "openkata.yaml", "evals:\n  model: claude-opus-5-5\n")
+			writeReport(t, "claude-opus-5-5")
+		}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo(t) // 1.1.0 is a pending release
+			tt.setup(t)
+			err := run([]string{"check"}, &strings.Builder{})
+			if err == nil {
+				t.Fatal("check passed without quality and tokens")
+			}
+			if tt.want == "" && strings.Contains(err.Error(), "eval") {
+				t.Errorf("error names an eval problem:\n%v", err)
+			}
+			if tt.want != "" && !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error lacks %q:\n%v", tt.want, err)
+			}
+		})
+	}
+}
+
+// A skill that changed since base but is not released gets a note, and
+// the check passes.
+func TestCheckEvalNoteForUnreleasedChange(t *testing.T) {
+	repo(t)
+	write(t, "skills/demo/SKILL.md", strings.Replace(skillMD, "1.1.0", "1.0.0", 1))
+	addEvals(t)
+	git(t, "add", ".")
+	git(t, "commit", "-q", "-m", "add evals")
+	git(t, "tag", "-f", "skills/demo/v1.0.0")
+	git(t, "branch", "base")
+	write(t, "skills/demo/SKILL.md", strings.Replace(skillMD, "1.1.0", "1.0.0", 1)+"Edited.\n")
+
+	var out strings.Builder
+	if err := run([]string{"check", "-base", "base"}, &out); err != nil {
+		t.Fatalf("check failed for an unreleased change: %v", err)
+	}
+	if !strings.Contains(out.String(), "Note: demo changed since base and has no current eval report for claude-sonnet-5-5") {
+		t.Errorf("output %q, want a note", out.String())
+	}
+
+	writeReport(t, "claude-sonnet-5-5")
+	out.Reset()
+	if err := run([]string{"check", "-base", "base"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "Note:") {
+		t.Errorf("output %q, want no note once the report is current", out.String())
+	}
+}
+
+// A release tag outside base, on a commit no branch holds, asks for no
+// eval when base already has that version. A version bump since base
+// does.
+func TestCheckEvalWithBase(t *testing.T) {
+	repo(t)
+	addEvals(t)
+	git(t, "add", ".")
+	git(t, "commit", "-q", "-m", "release 1.1.0")
+	git(t, "branch", "base")
+	// The tag sits on a commit that is not in base.
+	git(t, "checkout", "-q", "--detach")
+	git(t, "commit", "-q", "--allow-empty", "-m", "stray")
+	git(t, "tag", "skills/demo/v1.1.0")
+	git(t, "checkout", "-q", "base")
+
+	err := run([]string{"check", "-base", "base"}, &strings.Builder{})
+	if err != nil && strings.Contains(err.Error(), "eval") {
+		t.Errorf("a stray tag asked for an eval:\n%v", err)
+	}
+
+	write(t, "skills/demo/SKILL.md", strings.Replace(skillMD, "1.1.0", "1.2.0", 1))
+	err = run([]string{"check", "-base", "base"}, &strings.Builder{})
+	if err == nil || !strings.Contains(err.Error(), "demo 1.2.0: no eval report") {
+		t.Errorf("a version bump since base asked for no eval, got %v", err)
 	}
 }

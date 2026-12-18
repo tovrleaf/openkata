@@ -254,3 +254,138 @@ func TestListRulesPercent(t *testing.T) {
 		}
 	}
 }
+
+// ciRepo makes a repository whose main has one commit, then a feature
+// branch with a good commit, and returns it.
+func ciRepo(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	git(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: start")
+	git(t, dir, "checkout", "-q", "-b", "feat/x")
+	if err := os.WriteFile(filepath.Join(dir, "a.md"), []byte("# A\n\nShort and clear.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "add", "a.md")
+	git(t, dir, "commit", "-q", "-m", "docs: add a\n\nIt says one thing.")
+	return dir
+}
+
+// long is a sentence the clear-writing check flags for its length.
+const long = "This sentence goes on and on with many words that keep adding " +
+	"more and more detail until nobody can follow what it is saying at all."
+
+func TestCI(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(t *testing.T, dir string)
+		failed []string
+	}{
+		{"all pass", func(*testing.T, string) {}, nil},
+		{"bad subject", func(t *testing.T, dir string) {
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "fixed stuff")
+		}, []string{"subjects"}},
+		{"long sentence in a message", func(t *testing.T, dir string) {
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "fix: tidy\n\n"+long)
+		}, []string{"messages"}},
+		{"long sentence in a merge is not checked", func(t *testing.T, dir string) {
+			git(t, dir, "checkout", "-q", "-b", "side", "main")
+			git(t, dir, "commit", "-q", "--allow-empty", "-m", "chore: side")
+			git(t, dir, "checkout", "-q", "feat/x")
+			git(t, dir, "merge", "-q", "--no-ff", "side", "-m", "Merge side\n\n"+long)
+		}, nil},
+		{"long sentence in a changed file", func(t *testing.T, dir string) {
+			os.WriteFile(filepath.Join(dir, "a.md"), []byte("# A\n\n"+long+"\n"), 0o644)
+		}, []string{"writing"}},
+		{"long sentence in an eval fixture is not checked", func(t *testing.T, dir string) {
+			p := filepath.Join(dir, "s", "evals", "scenario-1", "task.md")
+			os.MkdirAll(filepath.Dir(p), 0o755)
+			os.WriteFile(p, []byte(long+"\n"), 0o644)
+			git(t, dir, "add", "s")
+			git(t, dir, "commit", "-q", "-m", "test: add a fixture")
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := ciRepo(t)
+			tt.change(t, dir)
+			t.Setenv("ONLY", "subjects,writing,messages")
+			t.Setenv("BASE", "main")
+			out, code := run(t, dir, "ci.sh")
+			var failed []string
+			for _, line := range strings.Split(out, "\n") {
+				if f := strings.Fields(line); len(f) == 2 && f[1] == "FAIL" {
+					failed = append(failed, f[0])
+				}
+			}
+			if strings.Join(failed, ",") != strings.Join(tt.failed, ",") || (code != 0) != (len(tt.failed) > 0) {
+				t.Errorf("ci.sh failed %v with exit %d, want %v\n%s", failed, code, tt.failed, out)
+			}
+			for _, name := range tt.failed {
+				if !strings.Contains(out, "--- "+name+" failed:") {
+					t.Errorf("ci.sh output has no section for %s\n%s", name, out)
+				}
+			}
+		})
+	}
+}
+
+func TestCIRejectsUnknownCheck(t *testing.T) {
+	t.Setenv("ONLY", "subjects,lint")
+	out, code := run(t, ciRepo(t), "ci.sh")
+	if code != 2 || !strings.Contains(out, "unknown check lint") {
+		t.Errorf("ci.sh = exit %d, %q, want exit 2 naming lint", code, out)
+	}
+}
+
+// A check whose first command fails is a failed check, even when its
+// last command passes. A space after a comma in ONLY is allowed.
+func TestCIFailedCommandFailsCheck(t *testing.T) {
+	dir := ciRepo(t)
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "go"), []byte("#!/bin/sh\nexit 3\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("ONLY", "templates, badges")
+	t.Setenv("BASE", "main")
+	out, code := run(t, dir, "ci.sh")
+	for _, want := range []string{"templates      FAIL", "badges         FAIL"} {
+		if code == 0 || !strings.Contains(out, want) {
+			t.Errorf("ci.sh exit %d, output lacks %q:\n%s", code, want, out)
+		}
+	}
+}
+
+// Opening a worktree twice, as after Herdr failed, keeps the links as
+// they are, and adds none inside the main checkout's .local.
+func TestWorktreeOpenTwice(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir()) // git names /private/var on macOS
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+	os.WriteFile(filepath.Join(root, "TODO.md"), []byte("todo\n"), 0o644)
+	os.MkdirAll(filepath.Join(root, ".local"), 0o755)
+	wt := filepath.Join(root, ".worktrees", "x")
+	git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+	brief := filepath.Join(t.TempDir(), "brief.md")
+	os.WriteFile(brief, []byte("Plan it.\n"), 0o644)
+
+	for i := 1; i <= 2; i++ {
+		// The fake herdr-app fails, so open stops after the links.
+		out, _ := runIsolated(t, root, "worktree.sh", "open", wt, brief)
+		if strings.Contains(out, "File exists") {
+			t.Errorf("open %d: %s", i, out)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(root, ".local", ".local")); err == nil {
+		t.Error("a link was made inside the main checkout's .local")
+	}
+	for _, f := range []string{"TODO.md", ".local"} {
+		if target, err := os.Readlink(filepath.Join(wt, f)); err != nil || target != filepath.Join(root, f) {
+			t.Errorf("%s links to %q (%v)", f, target, err)
+		}
+	}
+}

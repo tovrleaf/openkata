@@ -7,6 +7,11 @@
 #     a shell on the left for the user, a Claude session on the right
 #     started with the brief.
 #
+#   scripts/worktree.sh open <worktree-dir> <brief-file> [model]
+#     For a worktree that exists, such as one kobo new made: links in
+#     the local files and opens its Herdr space, as new does. Claude
+#     starts with the model, when one is given.
+#
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
 #     space. Stops before anything is removed if the worktree has
@@ -63,9 +68,9 @@ s = [x for x in json.load(sys.stdin).get("spaces", [])
 if s: print(s[0]["id"])' "$1" || true
 }
 
-# Makes the worktree and its space: a shell left, Claude right
+# Makes the worktree from main, then opens it
 new() {
-  local branch="$1" brief="$2" name dir f out pane split
+  local branch="$1" brief="$2" name dir
   [[ "${branch}" =~ ^[a-z]+/[a-z0-9][a-z0-9-]*$ ]] \
     || die "branch '${branch}' must be type/kebab-name"
   [[ -f "${brief}" ]] || die "no brief file ${brief}"
@@ -77,8 +82,24 @@ new() {
   [[ ! -e "${dir}" ]] || die "${dir} exists"
 
   git -C "${root}" worktree add -b "${branch}" "${dir}" main
+  open_space "${dir}" "${brief}"
+}
+
+# Links in the local files and opens the worktree's space: a shell
+# left, Claude right, started with the brief
+open_space() {
+  local dir="$1" brief="$2" model="${3:-}" branch name f out pane split
+  [[ -f "${brief}" ]] || die "no brief file ${brief}"
+  [[ "${dir}" == "${root}/.worktrees/"* && -d "${dir}" ]] \
+    || die "${dir} isn't a worktree under ${root}/.worktrees/"
+  command -v herdr-app >/dev/null || die "herdr-app isn't on PATH"
+  branch="$(git -C "${dir}" branch --show-current)"
+  name="${dir#"${root}/.worktrees/"}"
+
   for f in "${LINKS[@]}"; do
-    if [[ -e "${root}/${f}" ]]; then
+    # A second open finds the links there. ln -s onto a link to a folder
+    # would make a link inside that folder.
+    if [[ -e "${root}/${f}" && ! -e "${dir}/${f}" && ! -L "${dir}/${f}" ]]; then
       mkdir -p "$(dirname "${dir}/${f}")"
       ln -s "${root}/${f}" "${dir}/${f}"
     fi
@@ -102,10 +123,11 @@ for s in json.load(sys.stdin)["spaces"]:
 sys.exit(1)' "${out}")" || die "no pane for the new space: ${out}"
   # Herdr starts programs without the user's shell profile, so pass on
   # CLAUDE_CONFIG_DIR or Claude uses another login and trust list
-  split="$(python3 - "${pane}" "${brief}" <<'EOF'
+  split="$(python3 - "${pane}" "${brief}" "${model}" <<'EOF'
 import json, os, sys
-pane, brief = sys.argv[1:]
-claude = ["claude", open(brief).read().rstrip()]
+pane, brief, model = sys.argv[1:]
+claude = ["claude", *(["--model", model] if model else []),
+          open(brief).read().rstrip()]
 cfg = os.environ.get("CLAUDE_CONFIG_DIR")
 argv = ["/usr/bin/env", f"CLAUDE_CONFIG_DIR={cfg}", *claude] if cfg \
     else claude
@@ -154,9 +176,13 @@ remove() {
 }
 
 main() {
-  local usage="usage: new <type/name> <brief-file> | remove <type/name>"
+  local usage="usage: new <type/name> <brief-file>"
+  usage+=" | open <worktree-dir> <brief-file> [model]"
+  usage+=" | remove <type/name>"
   case "${1:-}" in
     new) [[ $# == 3 ]] || die "${usage}"; new "$2" "$3" ;;
+    open) [[ $# == 3 || $# == 4 ]] || die "${usage}"
+      open_space "$2" "$3" "${4:-}" ;;
     remove) [[ $# == 2 ]] || die "${usage}"; remove "$2" ;;
     *) die "${usage}" ;;
   esac

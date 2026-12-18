@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -61,6 +62,12 @@ func cachedSite(load func() (*docsSite, error)) func() (*docsSite, error) {
 	}
 }
 
+// movedDocs maps the URL of each removed page to the page that holds
+// its content now, so old links keep working.
+var movedDocs = map[string]string{
+	"/docs/architecture/agent-workflow/": "/docs/architecture/kobo/",
+}
+
 // docsHandler serves pages from the site returned by load. Requests are
 // resolved only through the site's URL index, so no file path ever
 // comes from the request.
@@ -83,6 +90,8 @@ func docsHandler(load func() (*docsSite, error)) http.HandlerFunc {
 			writeDocsSearchIndex(w, site)
 		case site.byURL[p] != nil:
 			writeDocsPage(w, r, site, site.byURL[p])
+		case movedDocs[strings.TrimSuffix(p, "/")+"/"] != "":
+			http.Redirect(w, r, movedDocs[strings.TrimSuffix(p, "/")+"/"], http.StatusMovedPermanently)
 		case site.byURL[p+"/"] != nil:
 			target := p + "/"
 			if r.URL.RawQuery != "" {

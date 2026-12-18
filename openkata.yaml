@@ -1,0 +1,34 @@
+# Settings of the factory (kobo run) and of evals (kobo eval). Committed,
+# with no secrets: the Claude token stays in CLAUDE_CODE_OAUTH_TOKEN or
+# ~/.config/openkata/claude-token. A flag overrides a value for one run.
+# See specs/0038-kobo/spec.md (Settings).
+factory:
+  concurrency: 2
+  task_tries: 3
+  verification_rounds: 3
+  job_timeout: 30m
+  roles:
+    # The planner runs on the host, and the reviewer in the verifier's
+    # VM, so neither has a harness of its own.
+    planner:   { model: claude-opus-5-5 }
+    builder:   { harness: claude-code, model: claude-sonnet-5-5 }
+    verifier:  { harness: claude-code, model: claude-opus-5-5 }
+    reviewer:  { model: claude-opus-5-5, enabled: true }
+    pr_writer: { harness: claude-code, model: claude-sonnet-5-5 }
+  # What this repository's builds need in a VM, installed after the
+  # harness. See specs/0038-kobo/notes/toolchain.md.
+  toolchain:
+    install:
+      - arch=$(dpkg --print-architecture) && curl -fsSL "https://go.dev/dl/go1.26.1.linux-${arch}.tar.gz" | tar -C /usr/local -xz
+      - ln -sf /usr/local/go/bin/go /usr/local/bin/go && ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt && go version
+      - GOBIN=/usr/local/bin GOPATH=/tmp/gopath go install github.com/a-h/templ/cmd/templ@v0.3.1020 && rm -rf /tmp/gopath && templ version
+    domains: [proxy.golang.org, sum.golang.org]
+    memory: 4G
+    cpus: 4
+evals:
+  harness: claude-code
+  judge: { harness: claude-code, model: claude-opus-5-5 }
+  model: claude-sonnet-5-5
+  threshold: 95
+  timeout: 5m
+  concurrency: 2
