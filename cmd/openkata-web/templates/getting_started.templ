@@ -67,6 +67,7 @@ templ GettingStarted() {
 					<button class="gs-ctab" data-ctab="cursor">Cursor</button>
 					<button class="gs-ctab" data-ctab="vscode">VS Code</button>
 					<button class="gs-ctab" data-ctab="codex">Codex CLI</button>
+					<button class="gs-ctab" data-ctab="copilot">GitHub Copilot CLI</button>
 					<button class="gs-ctab" data-ctab="gemini">Gemini CLI</button>
 					<button class="gs-ctab" data-ctab="antigravity">Antigravity</button>
 					<button class="gs-ctab" data-ctab="openclaw">OpenClaw</button>
@@ -119,6 +120,17 @@ templ GettingStarted() {
 					<p class="gs-filepath">~/.codex/config.toml</p>
 					<pre><code>{`[mcp_servers.openkata]
 url = "https://openkata.dev/mcp"`}</code></pre>
+				</div>
+				<div class="gs-cpanel" id="cpanel-copilot">
+					<p class="gs-filepath">~/.copilot/mcp-config.json</p>
+					<pre><code>{`{
+  "mcpServers": {
+    "openkata": {
+      "type": "http",
+      "url": "https://openkata.dev/mcp"
+    }
+  }
+}`}</code></pre>
 				</div>
 				<div class="gs-cpanel" id="cpanel-gemini">
 					<p class="gs-filepath">.gemini/settings.json</p>
