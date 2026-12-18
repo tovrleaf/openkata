@@ -1,0 +1,54 @@
+{
+  "skill_version": "1.0.1",
+  "shipped_sha256": "bcb6384d2a6ed99f6999b9c3fe1fb5cc222f875c2590c64927e662faf0cb93fe",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 58,
+  "band": "HIGH",
+  "findings": [
+    {
+      "rule": "AE1",
+      "severity": "HIGH",
+      "category": "analysis-evasion",
+      "pattern": "Incomplete referenced artifact analysis",
+      "file": "SKILL.md",
+      "line": 31,
+      "explanation": "Referenced artifact was not completely inspected"
+    },
+    {
+      "rule": "AE1",
+      "severity": "HIGH",
+      "category": "analysis-evasion",
+      "pattern": "Incomplete referenced artifact analysis",
+      "file": "SKILL.md",
+      "line": 74,
+      "explanation": "Referenced artifact was not completely inspected"
+    },
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "references/makefile-structure.md",
+      "line": 107,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-2",
+      "severity": "MEDIUM",
+      "category": "Output Handling",
+      "pattern": "Workflow tells the agent to run newly written make targets without warning about side effects or asking for confirmation",
+      "file": "SKILL.md",
+      "line": 45,
+      "explanation": "Step 5 tells the agent to 'Run the target to confirm it works', and the example scenario (L148) runs `make db migrate` as verification. Targets such as deploy, migrate or rollback can change databases, infrastructure or user data. The skill gives no warning and does not require user confirmation before running them.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.75
+    }
+  ],
+  "accepted_findings": []
+}
