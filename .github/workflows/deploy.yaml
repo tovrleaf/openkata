@@ -94,8 +94,11 @@ jobs:
           role-to-assume: arn:aws:iam::152406482128:role/openkata-ci
           aws-region: eu-north-1
 
+      # The templ version that go.mod names, as make ci uses.
       - name: Install templ
-        run: go install github.com/a-h/templ/cmd/templ@v0.3.1001
+        run: |
+          version="$(go list -m -f '{{.Version}}' github.com/a-h/templ)"
+          go install "github.com/a-h/templ/cmd/templ@${version}"
 
       - name: Deploy
         run: ./scripts/deploy-web.sh

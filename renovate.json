@@ -1,0 +1,88 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Monthly updates of the pinned versions. See specs/0041-renovate/spec.md.",
+  "extends": ["config:recommended", "schedule:monthly"],
+  "ignorePresets": [":semanticPrefixFixDepsChoreOthers"],
+  "timezone": "Europe/Helsinki",
+  "dependencyDashboard": { "enabled": true },
+  "automerge": false,
+  "prConcurrentLimit": 0,
+  "prHourlyLimit": 0,
+  "branchPrefix": "chore/update-",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "semanticCommitScope": "deps",
+  "postUpdateOptions": ["gomodTidy"],
+  "customManagers": [
+    {
+      "description": "The Node image of the Claude Code harness",
+      "customType": "regex",
+      "managerFilePatterns": ["/^internal/sandbox/harness_claude\\.go$/"],
+      "matchStrings": ["claudeCodeImage\\s*=\\s*\"node:(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "The Claude Code version of the harness",
+      "customType": "regex",
+      "managerFilePatterns": ["/^internal/sandbox/harness_claude\\.go$/"],
+      "matchStrings": ["claudeCodeVersion\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "@anthropic-ai/claude-code",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "description": "The Go release that kobo installs in its VMs",
+      "customType": "regex",
+      "managerFilePatterns": ["/^openkata\\.yaml$/"],
+      "matchStrings": ["go\\.dev/dl/go(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\\.linux"],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version"
+    },
+    {
+      "description": "The templ command that kobo installs in its VMs",
+      "customType": "regex",
+      "managerFilePatterns": ["/^openkata\\.yaml$/"],
+      "matchStrings": ["github\\.com/a-h/templ/cmd/templ@(?<currentValue>v[^\\s]+)"],
+      "depNameTemplate": "github.com/a-h/templ",
+      "datasourceTemplate": "go"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Majors wait for a ticked box in the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "harness: the Node image and Claude Code",
+      "matchFileNames": ["internal/sandbox/harness_claude.go"],
+      "groupName": "harness",
+      "prBodyNotes": [
+        "This changes the harness snapshot. Before merging, run `bin/kobo eval skills/<name>` on one skill: it builds the new snapshot and parses real Claude Code output. After the merge, `bin/kobo snapshots --prune` removes the old snapshot."
+      ]
+    },
+    {
+      "description": "modules: the Go modules other than templ",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["require", "indirect"],
+      "groupName": "modules"
+    },
+    {
+      "description": "toolchain: Go and templ, in every file that pins them",
+      "matchDepNames": ["go", "github.com/a-h/templ"],
+      "groupName": "toolchain"
+    },
+    {
+      "description": "Move the go line of go.mod with each new Go release",
+      "matchManagers": ["gomod"],
+      "matchDepNames": ["go"],
+      "matchDepTypes": ["golang"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "actions: the GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "actions"
+    }
+  ]
+}

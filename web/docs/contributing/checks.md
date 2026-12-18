@@ -140,7 +140,7 @@ failure leaves them changed in your working tree.
 
 ```text
  M cmd/openkata-web/templates/home_templ.go
-Commit the files templ v0.3.1020 wrote.
+Commit the files templ <version> wrote.
 ```
 
 **Fix** by committing the files it wrote.
