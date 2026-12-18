@@ -124,7 +124,7 @@ func writeDocsPage(w http.ResponseWriter, r *http.Request, site *docsSite, p *do
 }
 
 func (s *docsSite) homeModel() templates.DocsHomeModel {
-	m := templates.DocsHomeModel{Title: s.Home.Title, Body: s.Home.Body, Updated: updatedFor(s.Home)}
+	m := templates.DocsHomeModel{Title: s.Home.Title, Body: s.Home.Body, Updated: formatUpdated(s.newestUpdated(s.Home))}
 	for _, sec := range s.Sections {
 		m.Sections = append(m.Sections, templates.DocsCard{
 			DocsLink:    templates.DocsLink{Title: sec.Title, URL: sec.Index.URL},
@@ -135,7 +135,7 @@ func (s *docsSite) homeModel() templates.DocsHomeModel {
 }
 
 func (s *docsSite) pageModel(p *docsPage) templates.DocsPageModel {
-	m := templates.DocsPageModel{Title: p.Title, Body: p.Body, Crumbs: s.crumbs(p), Nav: s.navFor(p), Updated: updatedFor(p)}
+	m := templates.DocsPageModel{Title: p.Title, Body: p.Body, Crumbs: s.crumbs(p), Nav: s.navFor(p), Updated: formatUpdated(s.newestUpdated(p))}
 	m.Prev, m.Next = s.pager(p)
 	m.Pages = s.sectionPages(p)
 	return m
@@ -160,18 +160,50 @@ func (s *docsSite) sectionPages(p *docsPage) []templates.DocsCard {
 	return nil
 }
 
-// updatedFor formats the last-updated date of p for display, for example
-// "25 October 2026". A page without a date gets the zero value, which the
-// footer shows as a placeholder.
-func updatedFor(p *docsPage) templates.DocsUpdated {
-	if p.Updated == "" {
+// newestUpdated returns the date shown on p. A page shows its own date.
+// A section index shows the newest date of its index and its pages, and
+// the home page the newest date of every page. A page with no date yet
+// is left out, so the result is empty only when nothing it covers has a
+// date.
+func (s *docsSite) newestUpdated(p *docsPage) string {
+	var pages []*docsPage
+	switch {
+	case p == s.Home:
+		pages = append(pages, s.Home)
+		for _, sec := range s.Sections {
+			pages = append(pages, sec.Index)
+			pages = append(pages, sec.Pages...)
+		}
+	default:
+		pages = []*docsPage{p}
+		for _, sec := range s.Sections {
+			if sec.Index == p {
+				pages = append(pages, sec.Pages...)
+			}
+		}
+	}
+	newest := ""
+	for _, q := range pages {
+		// YYYY-MM-DD dates sort as strings.
+		if q.Updated > newest {
+			newest = q.Updated
+		}
+	}
+	return newest
+}
+
+// formatUpdated formats a YYYY-MM-DD date for display, for example
+// "25 October 2026". An empty date gets the zero value, which the footer
+// shows as a placeholder.
+func formatUpdated(date string) templates.DocsUpdated {
+	if date == "" {
 		return templates.DocsUpdated{}
 	}
-	t, err := time.Parse(docsDateLayout, p.Updated)
+	t, err := time.Parse(docsDateLayout, date)
 	if err != nil {
 		return templates.DocsUpdated{}
 	}
-	return templates.DocsUpdated{ISO: p.Updated, Label: t.Format("2 January 2006")}
+	return templates.DocsUpdated{ISO: date, Label: t.Format("2 January 2006")}
 }
 
 // crumbs returns the breadcrumb trail for p: Docs, then its section,

@@ -132,7 +132,7 @@ away. It gives a **risk** from 0 to 100, where 0 is best, and a band:
 The risk runs the other way from every other score, so the card shows
 only the band's color, not the number. Hovering over it shows the
 number and the SkillSpector version. `make security skills/<name>`
-records a scan. [How we use SkillSpector](security.md) explains the
+records a scan. [Security scanning](security.md) explains the
 scan, how a finding is accepted and what a low risk does not prove.
 
 ## Where the scores are shown
