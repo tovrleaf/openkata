@@ -270,6 +270,8 @@ func LLMVerdictLabel(verdict string) string {
 		return "Confirmed"
 	case "disagreed":
 		return "Disagreed"
+	case "low-confidence", "uncertain":
+		return "Unsure"
 	}
 	return "Not reviewed"
 }

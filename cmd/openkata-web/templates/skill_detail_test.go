@@ -142,3 +142,20 @@ func TestSkillDetailSecurity(t *testing.T) {
 		})
 	}
 }
+
+// Every verdict SkillSpector gives has a label: a finding the LLM looked
+// at is never shown as not reviewed.
+func TestLLMVerdictLabel(t *testing.T) {
+	for verdict, want := range map[string]string{
+		"confirmed":      "Confirmed",
+		"disagreed":      "Disagreed",
+		"low-confidence": "Unsure",
+		"uncertain":      "Unsure",
+		"skipped":        "Not reviewed",
+		"":               "Not reviewed",
+	} {
+		if got := LLMVerdictLabel(verdict); got != want {
+			t.Errorf("LLMVerdictLabel(%q) = %q, want %q", verdict, got, want)
+		}
+	}
+}

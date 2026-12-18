@@ -95,6 +95,13 @@ main() {
   # The static baseline also gives the SkillSpector version.
   "${tools}/scripts/skillspector.sh" baseline "${skill}" --no-llm \
     --output - >"${tmp}/all.json"
+  # A rule never reopens, so a static finding keeps its fingerprints.
+  if ((llm)) && jq -e --arg rule "${rule}" --arg file "${file}" \
+    'any(.fingerprints[]; .rule_id == $rule and .file == $file)' \
+    "${tmp}/all.json" >/dev/null; then
+    echo "${finding} is a static finding. Accept it without LLM=1." >&2
+    exit 1
+  fi
   local version
   version="$(jq -r '.scanner_version' "${tmp}/all.json")"
   if [[ -f "${baseline}" ]]; then

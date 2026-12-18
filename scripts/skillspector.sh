@@ -13,6 +13,9 @@
 set -euo pipefail
 
 readonly SKILLSPECTOR_VERSION="2.14.0"
+# uv takes no package uploaded after this, so SkillSpector's dependencies
+# resolve the same on every run. Move it with the version.
+readonly RESOLVED_BEFORE="2026-12-18T00:00:00Z"
 
 usage() {
   echo "usage: $0 scan|baseline [-at <tag>] skills/<name> [options]" >&2
@@ -52,6 +55,7 @@ main() {
   "${tmp}/measure" shipped ${at[@]+"${at[@]}"} "${skill}" "${tmp}/skill" \
     >/dev/null
   uv tool run --quiet --python 3.13 \
+    --exclude-newer "${RESOLVED_BEFORE}" \
     --from "skillspector==${SKILLSPECTOR_VERSION}" \
     skillspector "${cmd}" "${tmp}/skill/$(basename "${skill}")" "$@"
 }
