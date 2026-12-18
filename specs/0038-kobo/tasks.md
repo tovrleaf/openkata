@@ -1064,6 +1064,20 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
 - **Verify**: `git diff main -- RELEASING.md specs/0041-renovate web/docs/architecture/infrastructure-diagram*`
   prints nothing
 
+### 76. The second review is on record, with its doc fixes
+- **Status**: Done
+- **Goal**: The review of the fixes is committed, and the docs say what
+  the code does
+- **Boundary**: `specs/0038-kobo/review-report.md`,
+  `internal/factory/approve.go`, `cmd/kobo/approve.go` and
+  `web/docs/architecture/kobo.md`
+- **Key files**: `internal/factory/vm.go`
+- **Depends**: 71, 72, 73, 74
+- **Done when**: The report has the second review. The approve help
+  says which changes it approves again. The kobo page says a short
+  rate limit does not stop a run
+- **Verify**: `go test ./cmd/kobo/... ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1512,3 +1526,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   diagram leave this branch, as the validator suggested. Each has a
   branch and a session of its own. Specs 0039 and 0040 stay, since
   spec 0038 names them
+
+- 2026-12-18, task 76: a second reviewer found nothing wrong in the
+  four fixes. Two of its suggestions were about docs. The approve help
+  promised more than the code does. The kobo page did not mention the
+  rate limit retry. Both are fixed

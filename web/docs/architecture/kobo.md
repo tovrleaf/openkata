@@ -83,7 +83,9 @@ pull request. Everything between runs without you.
 Approval comes after the risk tests, so a plan you approve has already
 met the assumptions it depends on. A run that stops, on a usage limit
 or on a task that failed all its tries, says why. Run `kobo run` again
-in the worktree to resume it: tasks that are done stay done.
+in the worktree to resume it: tasks that are done stay done. A 429 that
+names no reset time is a short rate limit, and does not stop a run.
+The job runs again after 30 seconds, then after 2 minutes.
 
 ## The commands
 

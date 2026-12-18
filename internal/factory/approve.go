@@ -65,9 +65,10 @@ func FindSpec(dir string) (Spec, error) {
 // It refuses a plan that tasks.md's Check refuses, a Deep spec without
 // design.md, and a Standard or Deep spec without a Risks section or
 // with a risk whose note is missing. Then it sets the spec's status to
-// Implementing and commits the spec folder. An Implementing spec whose
-// folder changed since its approval, in a commit or not, is approved
-// again: the commit holds the folder's changes, or nothing.
+// Implementing and commits the spec folder. An Implementing spec is
+// approved again when its spec.md changed in a commit since its
+// approval, or its folder has edits not committed yet. The approval
+// commit holds those edits, or nothing.
 func Approve(dir string, out io.Writer) (Spec, error) {
 	s, err := FindSpec(dir)
 	if err != nil {

@@ -123,3 +123,53 @@
 
 Four findings: two bugs in verification and approval, one regression
 in where the token is read, and one untested resume path.
+
+## Review of the fixes
+
+A second fresh reviewer read the diff of the four fixes to the findings
+above, from e4373ac to the fixes' last commit.
+
+### Findings
+
+None.
+
+### Suggestions
+
+- `internal/factory/approve.go:66`: the doc comment says an
+  Implementing spec "whose folder changed since its approval, in a
+  commit or not, is approved again". The code does not do that for a
+  committed change outside `spec.md`. `CheckApproved` diffs only
+  `spec.md`, so if you commit a `tasks.md` edit and then run
+  `kobo approve`, it says "its plan is approved already". The help
+  text in `cmd/kobo/approve.go:25` ("after you change an approved
+  plan") makes the same promise. `kobo run` does not need that
+  approval, so nothing breaks. Still, the comment should say that a
+  committed change counts only when it is to `spec.md`, and that an
+  uncommitted change to any file in the folder counts.
+- `internal/factory/approve.go:150`: if the commit fails, the code
+  runs `git reset -- <spec dir>`. That also unstages any spec-folder
+  changes the user had staged before running `kobo approve`. Their
+  edits stay in the working tree, so nothing is lost, but the index is
+  not left as the user had it.
+- `internal/factory/vm.go:88`: a job refused with a 429 and no reset
+  time is now retried after waits of 30 s and 2 min, and the retry
+  prints a message. No doc says so. `web/docs/architecture/kobo.md`
+  covers only the usage limit ("A run that stops, on a usage limit
+  ..."). One sentence there would tell the user why a run waits.
+- `internal/factory/verify.go:308`: `reportPassed` reads and parses a
+  report that `measurements.EvalCurrent` has just read and parsed. If
+  `EvalCurrent` also returned `pass`, the second read and the new
+  `encoding/json` import would go away.
+- `internal/factory/approve_test.go:267`: the test ignores the errors
+  from `os.ReadFile` and `os.WriteFile`. If the setup fails, the test
+  then fails at a later check with a message that hides the cause.
+- `cmd/kobo/run_test.go:168`: the case with a failed round checks that
+  no pull request opens. It does not check that `run.json` stays
+  short of `StageVerified`, and no case covers an `openPR` error
+  leaving the stage at `StageVerified` and not `StageDone`.
+
+The four fixes (approving uncommitted plan edits, failing a round on a
+current failed eval report, retrying short rate limits, and resuming at
+the pull request) are correct and tested. `go vet` and `go test` pass
+for `cmd/kobo` and `internal/factory`. There are no blocking findings,
+only six suggestions.
