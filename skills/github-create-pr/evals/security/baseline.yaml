@@ -8,7 +8,7 @@ rules:
   path: "SKILL.md"
   reason: "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
 fingerprints:
-- hash: sha256:c82f10717a55d6a1821044592cff0f87312153088e0eec3e033eea902923f47e
+- hash: sha256:9289dcb3a6a2dee4c7769033b5877418a101b5a2128e50d9ff9cc609c89984b5
   rule_id: TM1
   file: "SKILL.md"
   reason: "Step 6 pushes with --force-with-lease on purpose, after a rebase. It refuses to overwrite commits it has not seen."
