@@ -1091,6 +1091,13 @@ section {
   font-family: var(--font-mono);
 }
 
+/* The kanji of a kata word, in the body font, which holds the kanji */
+.gs-vocab td[lang="ja"] {
+  font-family: var(--font-body);
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
 .gs-vocab td:last-child {
   color: var(--color-ink-muted);
 }

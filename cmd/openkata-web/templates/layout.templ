@@ -41,7 +41,8 @@ const latinRange = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, " +
 // kanjiRange lists the kanji the templates show. noto-sans-jp-kanji.woff2
 // holds only these glyphs: add a kanji here and fetch the file again, as
 // web/static/fonts/README.md describes.
-const kanjiRange = "U+5247, U+578B, U+5E2B, U+6280, U+63A2, U+9053"
+const kanjiRange = "U+5148, U+5247, U+578B, U+5834, U+5E2B, U+6280, " +
+	"U+63A2, U+6D41, U+751F, U+8A13, U+9053"
 
 func fontFace(family, weight, url, unicodeRange string) string {
 	return fmt.Sprintf("@font-face{font-family:%q;font-style:normal;"+
