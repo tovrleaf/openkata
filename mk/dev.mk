@@ -57,7 +57,7 @@ tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<t
 .PHONY: security
 security: ## Scan skills with SkillSpector and its LLM stage: make security [skills/<name>] [AT=<tag>]
 	@go run ./cmd/measure security $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
-	@$(MAKE) --no-print-directory versions
+	@$(MAKE) --no-print-directory versions >/dev/null
 
 .PHONY: security-accept
 security-accept: ## Accept a safe security finding: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]
