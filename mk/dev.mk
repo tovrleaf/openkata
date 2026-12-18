@@ -59,9 +59,9 @@ security: ## Scan skills with SkillSpector and its LLM stage: make security [ski
 	@go run ./cmd/measure security $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
 
 .PHONY: security-accept
-security-accept: ## Accept a safe security finding: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>"
-	@test -n "$(FINDING)" -a -n "$(REASON)" || { echo 'usage: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>"' >&2; exit 2; }
-	@./scripts/security-accept.sh $(filter-out $@,$(MAKECMDGOALS)) "$(FINDING)" "$(REASON)"
+security-accept: ## Accept a safe security finding: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]
+	@test -n "$(FINDING)" -a -n "$(REASON)" || { echo 'usage: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]' >&2; exit 2; }
+	@./scripts/security-accept.sh $(if $(LLM),--llm) $(filter-out $@,$(MAKECMDGOALS)) "$(FINDING)" "$(REASON)"
 
 # Phony, so go build always runs and an old binary is never used.
 .PHONY: bin/kobo

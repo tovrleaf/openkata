@@ -139,6 +139,11 @@ scratchpad and are not kept.
   baseline)"
 - A target writes a new baseline entry for a finding, so no one edits
   fingerprints by hand
+- A finding only the LLM reports has no fingerprint. The target can
+  accept it with a SkillSpector rule that matches its rule ID and
+  file. Both scans of `make security` use the baseline, so the rule
+  lets the scan go on. The finding is listed with the accepted
+  findings and its reason
 
 ### Release measurement
 
@@ -151,7 +156,8 @@ scratchpad and are not kept.
   findings of its own. Those LLM-only findings don't count toward
   the score. They are listed in the Benchmarks tab
 - An LLM-only HIGH or CRITICAL finding stops the target, with no file
-  written, so that a person looks at it
+  written, so that a person looks at it. The person fixes it, or
+  accepts it with a rule
 - It writes `skills/<name>/evals/security/<time>.json`, like the
   quality and token files. The file holds:
   - `skill_version`

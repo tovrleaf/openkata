@@ -250,6 +250,21 @@ Commit that file. An entry matches the file's content as it is now,
 so an edit to that file brings the finding back. Accept it again if
 it is still safe.
 
+`make security` stops when its LLM stage finds a HIGH or CRITICAL
+problem that the static rules did not. If you look at it and it is
+safe, accept it with `LLM=1`:
+
+```bash
+make security-accept skills/github-create-pr \
+  FINDING=SQP-2:SKILL.md LLM=1 \
+  REASON="Step 6 pushes with --force-with-lease on purpose."
+```
+
+Such a finding has no fingerprint, so this adds a rule that matches
+the rule ID and the file, whatever the line. It also accepts later
+findings of that rule in that file. Use it only when all of them
+would be safe.
+
 A baseline names the SkillSpector version it was made with, in
 `scripts/skillspector.sh`. An upgrade brings back every accepted
 finding, so it is a pull request of its own that reviews each one

@@ -142,7 +142,8 @@ maintainer accepted. A maintainer accepts a finding that is safe,
 with a reason, as [checks](../contributing/checks.md#security)
 describes. Accepted findings do not count. The LLM's verdicts are
 recorded on each finding but do not change the risk, and neither do
-findings only the LLM reported. The rules give the same answer on each
+findings only the LLM reported. A HIGH or CRITICAL one stops the scan
+until a maintainer fixes it or accepts it. The rules give the same answer on each
 run, and the LLM may not.
 
 `make security skills/<name>` runs both stages through the Claude

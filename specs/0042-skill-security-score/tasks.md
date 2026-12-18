@@ -267,3 +267,15 @@ A static run on all 15 skills took about 30 seconds. Five skills
 have HIGH findings and will fail the check when they next change:
 clear-writing, create-skill, git-worktree, github-create-pr and
 makefile-conventions.
+
+### 2026-12-18: Scans of every skill, and rules for LLM findings
+
+All 15 skills have a security scan. The scan of github-create-pr
+stopped first. The LLM found a HIGH force push in step 6, which the
+user says is on purpose. LLM findings have no fingerprint, so `make security-accept`
+now takes `LLM=1` and writes a SkillSpector rule for the rule ID and
+file. `make security` passes the baseline to the LLM run as well, and
+lists a finding the rule accepts with the accepted findings.
+
+A rule is broad. On the next run the LLM reported SQP-2 at other lines
+of the same SKILL.md, and the rule accepted those too.

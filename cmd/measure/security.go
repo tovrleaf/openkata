@@ -205,6 +205,15 @@ func scanSecurity(src securitySource) (measurements.Security, error) {
 		f.Reason = i.SuppressionReason
 		s.Accepted = append(s.Accepted, f)
 	}
+	// A rule in the baseline accepts a finding only the LLM reported.
+	for _, i := range llm.Suppressed {
+		if i.Fingerprint != nil || staticKeys[i.key()] {
+			continue
+		}
+		f := i.finding(nil)
+		f.Reason = i.SuppressionReason
+		s.Accepted = append(s.Accepted, f)
+	}
 	return s, nil
 }
 
@@ -275,9 +284,9 @@ func (i ssIssue) finding(verdicts map[string]ssEvidence) measurements.SecurityFi
 	}
 }
 
-// runScanner runs one scan and reads its report. The static scan uses the
-// skill's baseline. The LLM scan uses none, so that every static finding
-// gets a verdict. Exit code 1 only says the risk is high, so it is not an
+// runScanner runs one scan and reads its report. Both scans use the
+// skill's baseline: its rules accept findings that only the LLM reports,
+// which have no fingerprint. Exit code 1 only says the risk is high, so it is not an
 // error; a report that did not finish is.
 func runScanner(src securitySource, llm bool) (ssReport, error) {
 	tmp, err := os.MkdirTemp("", "security-")
@@ -298,13 +307,13 @@ func runScanner(src securitySource, llm bool) (ssReport, error) {
 		cmd.Env = append(cmd.Env, "SKILLSPECTOR_PROVIDER="+llmProvider)
 	} else {
 		cmd.Args = append(cmd.Args, "--no-llm")
-		if b := filepath.Join(src.dir, "evals", "security", "baseline.yaml"); fileExists(b) {
-			abs, err := filepath.Abs(b)
-			if err != nil {
-				return ssReport{}, err
-			}
-			cmd.Args = append(cmd.Args, "--baseline", abs)
+	}
+	if b := filepath.Join(src.dir, "evals", "security", "baseline.yaml"); fileExists(b) {
+		abs, err := filepath.Abs(b)
+		if err != nil {
+			return ssReport{}, err
 		}
+		cmd.Args = append(cmd.Args, "--baseline", abs)
 	}
 	cmd.Stdout = io.Discard
 	var stderr strings.Builder

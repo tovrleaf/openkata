@@ -121,8 +121,8 @@ func TestSecurity(t *testing.T) {
 	if !strings.Contains(lines[0], "--no-llm") || !strings.Contains(lines[0], "--baseline") {
 		t.Errorf("static call = %q, want --no-llm and the baseline", lines[0])
 	}
-	if !strings.HasPrefix(lines[1], "claude_cli ") || strings.Contains(lines[1], "--baseline") {
-		t.Errorf("LLM call = %q, want claude_cli and no baseline", lines[1])
+	if !strings.HasPrefix(lines[1], "claude_cli ") || !strings.Contains(lines[1], "--baseline") || strings.Contains(lines[1], "--no-llm") {
+		t.Errorf("LLM call = %q, want claude_cli and the baseline", lines[1])
 	}
 }
 
@@ -215,5 +215,34 @@ func TestSecurityTaggedVersionChanged(t *testing.T) {
 	err := run([]string{"security", "skills/demo"}, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "shipped files changed since v1.1.0") {
 		t.Errorf("security error = %v, want one about the shipped files", err)
+	}
+}
+
+// A rule in the baseline accepts a HIGH finding only the LLM reported: the
+// scan goes on, and the finding is listed as accepted with its reason.
+func TestSecurityLLMFindingAcceptedByRule(t *testing.T) {
+	repo(t)
+	fixClock(t)
+	llm := strings.Replace(llmReport("LOW"), `"suppressed": []`, `"suppressed": [
+    {"id": "SQP-2", "category": "Tool Misuse", "pattern": "Force push without asking", "severity": "HIGH",
+      "location": {"file": "SKILL.md", "start_line": 49},
+      "evidence": {"llm_review_outcome": "confirmed"}, "match_fingerprint": null,
+      "suppression_reason": "The force push is on purpose."}]`, 1)
+	fakeScanner(t, staticReport, llm, 0)
+
+	if err := run([]string{"security", "skills/demo"}, io.Discard); err != nil {
+		t.Fatalf("security error = %v", err)
+	}
+	s, _ := measurements.SecurityFor("skills/demo", "1.1.0")
+	var got []string
+	for _, f := range s.Accepted {
+		got = append(got, f.Rule+": "+f.Reason)
+	}
+	want := []string{"AST4: It runs git with a list.", "SQP-2: The force push is on purpose."}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("accepted = %q, want %q", got, want)
+	}
+	if s.Score != 16 {
+		t.Errorf("score = %d, want the static 16", s.Score)
 	}
 }
