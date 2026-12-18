@@ -1,5 +1,5 @@
 ---
-status: Draft
+status: Implementing
 depth: Standard
 ---
 
@@ -106,14 +106,14 @@ Found on 2026-12-17:
   each update is then made by hand. It is the fallback if the app
   cannot be installed
 
-## Open Questions
+## Decisions
 
-- **The `messages` check.** Should Renovate's commits be checked like
-  any other, or skipped? Recommendation: set short messages in
-  `renovate.json`, so every commit is checked the same way
-- **One pull request or four?** Four groups mean four reviews a month.
-  Recommendation: four, because a harness update needs a manual eval
-  run and the others do not
-- **The Assisted-by trailer.** The git-naming rule asks agents for one.
-  Renovate is not an agent, so its commits have none. Recommendation:
-  no trailer
+Settled by the user on 2026-12-18:
+
+- **The `messages` check.** Renovate's commits are checked like any
+  other. `renovate.json` keeps their messages short, so the check
+  passes them
+- **One pull request or four?** Four, one per group, because a
+  harness update needs a manual eval run and the others do not
+- **The Assisted-by trailer.** Renovate's commits have none. Renovate
+  is not an agent
