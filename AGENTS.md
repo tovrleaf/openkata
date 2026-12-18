@@ -55,6 +55,14 @@ judges the code with the `kobo-review` skill, without the spec,
 and writes `specs/NNNN-slug/review-report.md`. See
 [`.agents/prompts/`](.agents/prompts/).
 
+## Withdrawing a spec
+
+A spec that will not be built gets `status: Withdrawn`, from any
+status. Only the user decides to withdraw a spec: ask first. Add one
+line under the title that gives the date and the reason. Keep the
+folder and its number, which no other spec takes. `kobo approve`
+refuses a withdrawn spec.
+
 ## The factory
 
 `kobo` turns an idea into a pull request. `kobo new` makes a work
