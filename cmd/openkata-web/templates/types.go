@@ -18,6 +18,7 @@ type SkillEntry struct {
 	HasBenchmarks bool
 	Models        []BenchmarkModel
 	Tokens        *TokenCount
+	Security      *SecurityScan
 }
 
 type ArtifactDetail struct {
@@ -40,6 +41,34 @@ type ArtifactDetail struct {
 	TesslScore      int
 	Published       bool
 	Tokens          *TokenCount
+	Security        *SecurityScan
+}
+
+// SecurityScan is the SkillSpector scan of a skill version. Band is LOW,
+// MEDIUM, HIGH or CRITICAL, and Score the risk from 0 to 100, where 0 is
+// best. LLMOnly holds the findings only the LLM stage reported, which do
+// not count toward the score.
+type SecurityScan struct {
+	Band           string
+	Score          int
+	Scanner        string
+	ScannerVersion string
+	Findings       []SecurityFinding
+	LLMOnly        []SecurityFinding
+	Accepted       []SecurityFinding
+}
+
+// SecurityFinding is one finding of a scan, with the LLM's verdict and, for
+// an accepted finding, the reason it is safe.
+type SecurityFinding struct {
+	Rule        string
+	Severity    string
+	Pattern     string
+	File        string
+	Line        int
+	Explanation string
+	LLMVerdict  string
+	Reason      string
 }
 
 // TokenCount is what a skill costs in tokens, counted by Model. Startup is

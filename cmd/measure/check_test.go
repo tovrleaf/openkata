@@ -35,6 +35,8 @@ func TestCheckPendingRelease(t *testing.T) {
 		"make quality skills/demo SCORE=<n>",
 		"demo 1.1.0: no token count",
 		"make tokens skills/demo",
+		"demo 1.1.0: no security scan",
+		"make security skills/demo",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error lacks %q:\n%v", want, err)
@@ -47,6 +49,10 @@ func TestCheckPendingRelease(t *testing.T) {
 	if err := run([]string{"tokens", "skills/demo"}, &strings.Builder{}); err != nil {
 		t.Fatal(err)
 	}
+	fakeScanner(t, staticReport, llmReport("LOW"), 0)
+	if err := run([]string{"security", "skills/demo"}, &strings.Builder{}); err != nil {
+		t.Fatal(err)
+	}
 	var out strings.Builder
 	if err := run([]string{"check"}, &out); err != nil {
 		t.Fatalf("check failed after measuring: %v", err)
@@ -55,13 +61,28 @@ func TestCheckPendingRelease(t *testing.T) {
 		t.Errorf("output %q", out.String())
 	}
 
-	// One changed word makes both stale.
+	// An eval fixture is not shipped, so it leaves the scan current.
+	write(t, "skills/demo/evals/scenario-1/inputs/doc.md", "input\n")
+	if err := run([]string{"check"}, &strings.Builder{}); err != nil && strings.Contains(err.Error(), "security") {
+		t.Errorf("an eval fixture made the security scan stale: %v", err)
+	}
+
+	// A new script makes only the security scan stale.
+	write(t, "skills/demo/scripts/run.sh", "echo\n")
+	err = run([]string{"check"}, &strings.Builder{})
+	if err == nil || !strings.Contains(err.Error(), "its shipped files changed after its security scan") {
+		t.Errorf("check after a new script = %v, want the security scan stale", err)
+	} else if strings.Contains(err.Error(), "changed after its review") {
+		t.Errorf("a new script made the review stale: %v", err)
+	}
+
+	// One changed word makes all three stale.
 	write(t, "skills/demo/SKILL.md", strings.Replace(skillMD, "Demo", "Demos", 1))
 	err = run([]string{"check"}, &strings.Builder{})
 	if err == nil {
 		t.Fatal("check passed after SKILL.md changed")
 	}
-	for _, want := range []string{"changed after its review", "changed after its token count"} {
+	for _, want := range []string{"changed after its review", "changed after its token count", "changed after its security scan"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error lacks %q:\n%v", want, err)
 		}
@@ -116,9 +137,11 @@ func TestCheckEditAfterTag(t *testing.T) {
 	write(t, "skills/demo/SKILL.md", skillMD+"Fixed after the tag.\n")
 
 	// The commands refuse the edit and measure the tag instead.
+	fakeScanner(t, staticReport, llmReport("LOW"), 0)
 	for _, args := range [][]string{
 		{"quality", "-at", "v1.1.0", "skills/demo", "97"},
 		{"tokens", "-at", "v1.1.0", "skills/demo"},
+		{"security", "-at", "v1.1.0", "skills/demo"},
 	} {
 		if err := run(args, &strings.Builder{}); err != nil {
 			t.Fatalf("run(%q): %v", args, err)

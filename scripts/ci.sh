@@ -8,12 +8,12 @@
 #   ONLY  a comma-separated list of checks to run (default: all)
 #
 # The checks, in order: subjects, fragments, measurements, templates,
-# badges, build, tests, writing, messages. They are explained on
-# web/docs/contributing/checks.md.
+# badges, build, tests, writing, messages, security. They are explained
+# on web/docs/contributing/checks.md.
 set -euo pipefail
 
 all="subjects fragments measurements templates badges build tests"
-all+=" writing messages"
+all+=" writing messages security"
 base="${BASE:-main}"
 # Spaces are dropped, so "a, b" works as "a,b".
 only="${ONLY:-}"
@@ -116,6 +116,17 @@ check_messages() {
     fi
   done < <(git rev-list --no-merges --reverse "${range}")
   return "${failed}"
+}
+
+# Each skill changed since the merge base is scanned with SkillSpector,
+# which needs uv and the network. Without uv the check is skipped,
+# except in the pull request build, which sets CI. Kobo's VMs have no uv.
+check_security() {
+  if [[ -z "${CI:-}" ]] && ! command -v uv >/dev/null; then
+    echo "Skipped: uv is not installed. The pull request build runs it."
+    return 0
+  fi
+  "${tools}/scripts/check-security.sh" "${merge_base}"
 }
 
 failed=()

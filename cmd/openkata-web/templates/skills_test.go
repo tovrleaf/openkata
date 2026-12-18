@@ -43,6 +43,19 @@ func TestSkillsListScores(t *testing.T) {
 			want:  []string{`artifact-tokens--warn`, `5.0k tok`},
 		},
 		{
+			name: "the security band sits between the quality score and the tokens, with the score and scanner in its tooltip",
+			entry: SkillEntry{Name: "s", TesslScore: 99, Security: &SecurityScan{Band: "LOW", Score: 0, Scanner: "SkillSpector", ScannerVersion: "2.14.0"},
+				Tokens: &TokenCount{Startup: 1, Activation: 2, Model: "m"}},
+			want: []string{
+				`(?s)99%.*class="artifact-score artifact-security security-band--low" title="Risk 0/100, SkillSpector 2.14.0"><svg [^>]*security-shield.*?</svg><span class="visually-hidden">Security: Low risk</span></span>.*artifact-tokens`,
+			},
+		},
+		{
+			name:  "high and critical are red",
+			entry: SkillEntry{Name: "s", Security: &SecurityScan{Band: "CRITICAL", Score: 90, Scanner: "SkillSpector", ScannerVersion: "2.14.0"}},
+			want:  []string{`security-band--high`, `Security: Critical risk`},
+		},
+		{
 			name:  "no scores, no score badges",
 			entry: SkillEntry{Name: "s"},
 			not:   []string{`artifact-score`},

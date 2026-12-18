@@ -1,0 +1,36 @@
+{
+  "skill_version": "1.3.1",
+  "shipped_sha256": "c12b249bcae0504d0760482b978158d2f7f9e84d61a94ec428f8c5eedbfe7c0a",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 21,
+  "band": "MEDIUM",
+  "findings": [
+    {
+      "rule": "RA1",
+      "severity": "HIGH",
+      "category": "Rogue Agent",
+      "pattern": "Self-Modification",
+      "file": "SKILL.md",
+      "line": 69,
+      "explanation": "Skill modifies its own code, configuration, or behavior at runtime. Self-modification enables an agent to escalate privileges, disable safety constraints, or install persistent backdoors.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.92
+    }
+  ],
+  "llm_only_findings": [
+    {
+      "rule": "SQP-1",
+      "severity": "LOW",
+      "category": "Trigger Abuse",
+      "pattern": "Trigger description includes broad situational triggers with no exclusions",
+      "file": "SKILL.md",
+      "line": 7,
+      "explanation": "Triggers such as 'teach the agent a new task' and 'is frustrated by inconsistent agent behavior' overlap with ordinary conversation. A frustrated user may want a bug fix or a direct answer, not a new skill scaffolded. The description gives no negative examples or exclusion conditions.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.8
+    }
+  ],
+  "accepted_findings": []
+}

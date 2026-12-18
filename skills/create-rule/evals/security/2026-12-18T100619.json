@@ -1,0 +1,24 @@
+{
+  "skill_version": "1.2.1",
+  "shipped_sha256": "20573b4938a7eb7e6f7774e87d72931e6698020c0e9cd127c2eac491d3329a21",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 8,
+  "band": "LOW",
+  "findings": [
+    {
+      "rule": "EA2",
+      "severity": "MEDIUM",
+      "category": "Excessive Agency",
+      "pattern": "Autonomous Decision Making",
+      "file": "SKILL.md",
+      "line": 37,
+      "explanation": "Skill enables autonomous high-impact decisions without human-in-the-loop verification. Critical operations (destructive commands, financial transactions, data deletion) should require explicit user confirmation.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    }
+  ],
+  "llm_only_findings": [],
+  "accepted_findings": []
+}

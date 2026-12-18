@@ -8,8 +8,8 @@ import (
 	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
-// addMeasurements sets the quality score and token counts of a skill
-// version from skillDir, the skill's folder in a checkout of main. The
+// addMeasurements sets the quality score, token counts and security scan
+// of a skill version from skillDir, the skill's folder in a checkout of main. The
 // files for the version in info count. public says whether the skill is on
 // the Tessl registry; it is recorded only with a score, since the site
 // links to the registry from the score.
@@ -25,6 +25,35 @@ func addMeasurements(info *versionindex.Artifact, skillDir string, public bool) 
 			Model:      t.Model,
 		}
 	}
+	if s, ok := measurements.SecurityFor(skillDir, info.Version); ok && s.Band != "" {
+		info.Security = &versionindex.Security{
+			Band:           s.Band,
+			Score:          s.Score,
+			Scanner:        s.Scanner,
+			ScannerVersion: s.ScannerVersion,
+			Findings:       securityFindings(s.Findings),
+			LLMOnly:        securityFindings(s.LLMOnly),
+			Accepted:       securityFindings(s.Accepted),
+		}
+	}
+}
+
+// securityFindings converts the findings of a security file for the index.
+func securityFindings(in []measurements.SecurityFinding) []versionindex.SecurityFinding {
+	var out []versionindex.SecurityFinding
+	for _, f := range in {
+		out = append(out, versionindex.SecurityFinding{
+			Rule:        f.Rule,
+			Severity:    f.Severity,
+			Pattern:     f.Pattern,
+			File:        f.File,
+			Line:        f.Line,
+			Explanation: f.Explanation,
+			LLMVerdict:  f.LLMVerdict,
+			Reason:      f.Reason,
+		})
+	}
+	return out
 }
 
 // isPublic reports whether a tessl plugin file leaves the skill public.

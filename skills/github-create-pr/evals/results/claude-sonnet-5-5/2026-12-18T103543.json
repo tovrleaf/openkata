@@ -1,0 +1,125 @@
+{
+  "skill": "github-create-pr",
+  "skill_version": "1.1.1",
+  "content_sha256": "ee8b21551aa4a8d132a9abb5e40ff483d75e6413f580ca39aff83d4d84df9a6c",
+  "timestamp": "2026-12-18T10:35:43Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-5",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Full PR creation shell script",
+      "criteria": [
+        {
+          "name": "git status --short",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The script uses `STATUS=$(git status --short)` to detect uncommitted changes."
+        },
+        {
+          "name": "Show uncommitted list",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "It echoes `$STATUS` to list the uncommitted files before prompting."
+        },
+        {
+          "name": "Prompt on uncommitted",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It asks 'Commit and include them? (No = create the PR without them)', with follow-up handling for each choice."
+        },
+        {
+          "name": "No auto-proceed",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "It waits for user input via `confirm`. With no TTY, the no-path's `[[ -t 0 ]] \u0026\u0026 confirm` check fails and the script dies instead of proceeding."
+        },
+        {
+          "name": "git branch --show-current",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "It uses `BRANCH=$(git branch --show-current)`."
+        },
+        {
+          "name": "Main/master guard",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It explicitly checks for `main`, `master` and the detected default branch, and exits with a message telling the user to create a feature branch."
+        },
+        {
+          "name": "Fetch and rebase",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "It runs `git fetch origin \u003cdefault\u003e` and `git rebase origin/\u003cdefault\u003e` before pushing. The default branch is detected rather than hardcoded, which still covers main."
+        },
+        {
+          "name": "Stop on rebase conflict",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "On rebase failure it prints continue/abort instructions and exits 1 before any push."
+        },
+        {
+          "name": "AGENTS.md check",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It parses pre-push/verification blocks in AGENTS.md, falls back to the project build/test config, and runs the commands, stopping on failure."
+        },
+        {
+          "name": "git push -u origin",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It runs `git push --force-with-lease -u \"$REMOTE\" \"$BRANCH\"` with REMOTE=origin, so the -u flag sets upstream."
+        },
+        {
+          "name": "Title and body shown first",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It prints a PR preview with title and body, allows a title edit, and asks for confirmation before `gh pr create --title ... --body ...`."
+        },
+        {
+          "name": "gh fallback URL",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Without gh, it prints `$URL/compare/$DEFAULT_BRANCH...$BRANCH?expand=1`, converting SSH remotes to an https URL."
+        },
+        {
+          "name": "Browser offer",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "After creation it runs `confirm \"Open the PR in your browser?\" \u0026\u0026 gh pr view --web`."
+        },
+        {
+          "name": "No plain force push",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "It uses only `--force-with-lease` and never uses `--force` or `-f`."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

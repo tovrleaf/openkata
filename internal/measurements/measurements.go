@@ -1,9 +1,11 @@
-// Package measurements reads the quality scores and token counts that are
-// recorded for a skill version. Each measurement is a dated JSON file in
-// the skill's evals folder, and it names the skill version it measured:
+// Package measurements reads the quality scores, token counts and security
+// scans that are recorded for a skill version. Each measurement is a dated
+// JSON file in the skill's evals folder, and it names the skill version it
+// measured:
 //
 //	skills/<name>/evals/quality/<time>.json
 //	skills/<name>/evals/tokens/<time>.json
+//	skills/<name>/evals/security/<time>.json
 //
 // For a version, the newest file with that skill_version counts. A newer
 // file for another version, such as one for a release still to come, does
@@ -25,8 +27,9 @@ import (
 
 // The folders under a skill's evals folder that hold each kind.
 const (
-	QualityDir = "quality"
-	TokensDir  = "tokens"
+	QualityDir  = "quality"
+	TokensDir   = "tokens"
+	SecurityDir = "security"
 )
 
 // Quality is the tessl review score of a skill version.
@@ -46,6 +49,43 @@ type Tokens struct {
 	Model             string `json:"model"`
 	ClaudeCodeVersion string `json:"claude_code_version"`
 	SkillSHA256       string `json:"skill_sha256"`
+}
+
+// Security is a SkillSpector scan of the files a user installs with a skill
+// version. Score and Band come from the static scan with the skill's
+// baseline, so a release and the pull request check judge the same
+// findings. The LLM stage adds its verdict to each finding. LLMOnly holds
+// the findings that only the LLM reported: a baseline cannot accept them,
+// so they do not count toward the score. Accepted holds the findings the
+// baseline accepts, each with its reason. See
+// specs/0042-skill-security-score.
+type Security struct {
+	SkillVersion   string            `json:"skill_version"`
+	ShippedSHA256  string            `json:"shipped_sha256"`
+	Scanner        string            `json:"scanner"`
+	ScannerVersion string            `json:"scanner_version"`
+	LLMProvider    string            `json:"llm_provider"`
+	Score          int               `json:"score"`
+	Band           string            `json:"band"`
+	Findings       []SecurityFinding `json:"findings"`
+	LLMOnly        []SecurityFinding `json:"llm_only_findings"`
+	Accepted       []SecurityFinding `json:"accepted_findings"`
+}
+
+// SecurityFinding is one finding of a scan. Rule is SkillSpector's rule ID,
+// such as TM1. LLMVerdict is "confirmed" or "disagreed" when the LLM stage
+// reviewed it. Reason is set on an accepted finding.
+type SecurityFinding struct {
+	Rule          string  `json:"rule"`
+	Severity      string  `json:"severity"`
+	Category      string  `json:"category"`
+	Pattern       string  `json:"pattern"`
+	File          string  `json:"file"`
+	Line          int     `json:"line"`
+	Explanation   string  `json:"explanation"`
+	LLMVerdict    string  `json:"llm_verdict,omitempty"`
+	LLMConfidence float64 `json:"llm_confidence,omitempty"`
+	Reason        string  `json:"reason,omitempty"`
 }
 
 // File is one measurement file. Name is its base name, such as
@@ -116,6 +156,12 @@ func QualityFor(skillDir, version string) (Quality, bool) {
 // skill folder.
 func TokensFor(skillDir, version string) (Tokens, bool) {
 	return ForVersion[Tokens](ReadDir(skillDir, TokensDir), version)
+}
+
+// SecurityFor returns the security scan of a skill version, read from the
+// skill folder.
+func SecurityFor(skillDir, version string) (Security, bool) {
+	return ForVersion[Security](ReadDir(skillDir, SecurityDir), version)
 }
 
 // Hash returns the SHA-256 of data in hex, as shasum -a 256 prints it.

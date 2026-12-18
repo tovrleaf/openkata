@@ -1,0 +1,68 @@
+{
+  "skill_version": "1.0.0",
+  "shipped_sha256": "702715789b23430b37bd0da0a50b2620da90662449fc5cd0211eb5765fd5f1b0",
+  "scanner": "SkillSpector",
+  "scanner_version": "2.14.0",
+  "llm_provider": "claude_cli",
+  "score": 48,
+  "band": "MEDIUM",
+  "findings": [
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "references/git-hooks.md",
+      "line": 11,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "references/git-hooks.md",
+      "line": 52,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "TM1",
+      "severity": "HIGH",
+      "category": "Tool Misuse",
+      "pattern": "Tool Parameter Abuse",
+      "file": "references/git-hooks.md",
+      "line": 79,
+      "explanation": "Tool parameters are crafted to achieve unintended or unsafe behavior. Parameter abuse can bypass intended safety checks (e.g. shell=True, --force, dangerous glob patterns).",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.95
+    },
+    {
+      "rule": "LP3",
+      "severity": "MEDIUM",
+      "category": "MCP Least Privilege",
+      "pattern": "Skill declares no tool scope ('permissions' or 'allowed-tools') but code capabilities were detected: file_read, shell.",
+      "file": "SKILL.md",
+      "line": 1,
+      "explanation": "Without declared permissions the skill's intent is opaque and cannot be validated.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.85
+    },
+    {
+      "rule": "AST4",
+      "severity": "MEDIUM",
+      "category": "Dangerous Code Execution",
+      "pattern": "subprocess module call",
+      "file": "scripts/check.py",
+      "line": 286,
+      "explanation": "subprocess module calls execute external commands. Without careful input validation, this enables command injection.",
+      "llm_verdict": "disagreed",
+      "llm_confidence": 0.88
+    }
+  ],
+  "llm_only_findings": [],
+  "accepted_findings": []
+}

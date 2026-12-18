@@ -11,7 +11,7 @@ the pull request build, `kobo` in a VM before it verifies a work item,
 and you before you push. All three run the same script,
 `scripts/ci.sh`, so a check lives in one place.
 
-![You, kobo and the pull request build all run make ci. It runs nine
+![You, kobo and the pull request build all run make ci. It runs ten
 checks and lists the ones that failed.](checks/make-ci.svg)
 
 ```bash
@@ -28,6 +28,7 @@ build          ok
 tests          ok
 writing        FAIL
 messages       ok
+security       ok
 
 --- writing failed:
 a.md:3: long (26 words) | This sentence goes on and on with many words…
@@ -207,6 +208,70 @@ left out, with the same clear-writing script.
 ```
 
 **Fix** the message with `git rebase`.
+
+### security
+
+**Checks** each skill that changed since the base for security
+problems, such as a hidden instruction or a script that sends data
+away. It scans the files a user installs, not the eval fixtures, with
+the static rules of NVIDIA SkillSpector. It fails on a HIGH or
+CRITICAL finding that the skill's baseline does not accept. It also
+fails on a baseline entry with no reason or SkillSpector's generated
+one. MEDIUM and LOW findings are printed
+and pass.
+[How we use SkillSpector](../reference/security.md) explains the
+scan and its limits.
+
+The check needs `uv`, `jq` and the network. Without `uv` it is
+skipped, except in the pull request build. `kobo`'s VMs have no
+`uv`, so they skip it too.
+
+**Runs** `scripts/check-security.sh <base>`.
+
+```text
+clear-writing: risk 48 of 100, MEDIUM
+  HIGH TM1:references/git-hooks.md line 11: Tool Parameter Abuse
+  clear-writing has HIGH or CRITICAL findings. Fix them, or accept
+  each one that is safe, with a reason:
+    make security-accept skills/clear-writing FINDING=TM1:references/git-hooks.md REASON="<why>"
+```
+
+**Fix** the finding, or accept it when it is safe. A finding is
+often a false alarm. Text that tells people about
+`git commit --no-verify` looks the same to the rules as an
+instruction to bypass a hook. To accept it, run the command the check
+gives, with one sentence on why it is safe:
+
+```bash
+make security-accept skills/clear-writing \
+  FINDING=TM1:references/git-hooks.md \
+  REASON="The guide tells people how to skip the hook; the agent runs nothing."
+```
+
+It adds the finding to `skills/<name>/evals/security/baseline.yaml`.
+Commit that file. An entry matches the file's content as it is now,
+so an edit to that file brings the finding back. Accept it again if
+it is still safe.
+
+`make security` stops when its LLM stage finds a HIGH or CRITICAL
+problem that the static rules did not. If you look at it and it is
+safe, accept it with `LLM=1`:
+
+```bash
+make security-accept skills/github-create-pr \
+  FINDING=SQP-2:SKILL.md LLM=1 \
+  REASON="Step 6 pushes with --force-with-lease on purpose."
+```
+
+Such a finding has no fingerprint, so this adds a rule that matches
+the rule ID and the file, whatever the line. It also accepts later
+findings of that rule in that file. Use it only when all of them
+would be safe.
+
+A baseline names the SkillSpector version it was made with, in
+`scripts/skillspector.sh`. An upgrade brings back every accepted
+finding, so it is a pull request of its own that reviews each one
+again.
 
 ## Check a commit message
 

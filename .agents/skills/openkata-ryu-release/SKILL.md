@@ -71,18 +71,22 @@ When in doubt, ask the user.
    before the bump are ignored. The new report in
    `evals/results/` goes into the release commit.
 
-6. For a skill, record its quality score and token count,
-   also after the bump:
+6. For a skill, record its quality score, token count and
+   security scan, also after the bump:
    ```bash
    make quality skills/<name> SCORE=<n>
    make tokens skills/<name>
+   make security skills/<name>
    ```
    `SCORE` is the final score of the skill's tessl review. Ask
-   the user before `make tokens`: it calls `claude -p` on
-   their plan. The new files in `evals/quality/` and
-   `evals/tokens/` go into the release commit. The pull
-   request build fails without them, or when `SKILL.md`
-   changed after them.
+   the user before `make tokens` and `make security`: both
+   call Claude on their plan. `make security` stops without a
+   file when its LLM stage finds a HIGH or CRITICAL problem
+   that the static rules missed. Show it to the user and fix
+   it before going on. The new files in `evals/quality/`,
+   `evals/tokens/` and `evals/security/` go into the release
+   commit. The pull request build fails without them, or when
+   the skill's files changed after them.
 
 7. Commit:
    ```text

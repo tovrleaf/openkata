@@ -154,7 +154,7 @@ func SkillTabs(skill ArtifactDetail) []TabDef {
 		tabs = append(tabs, TabDef{"rationale", "Rationale"})
 	}
 	tabs = append(tabs, TabDef{"changelog", "Changelog"})
-	if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
+	if HasBenchmarksTab(skill) {
 		tabs = append(tabs, TabDef{"benchmarks", "Benchmarks"})
 	}
 	if skill.Acknowledgments != "" {
@@ -191,6 +191,89 @@ func ModelIcon(m BenchmarkModel) string {
 		return "img/claude-icon.svg"
 	}
 	return ""
+}
+
+// HasBenchmarksTab reports whether a skill has any result for the
+// Benchmarks tab: effectiveness, a quality score, a token cost or a
+// security scan.
+func HasBenchmarksTab(skill ArtifactDetail) bool {
+	return len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil || skill.Security != nil
+}
+
+// SecurityBandLabel names a security band for people, such as "Low risk"
+// for LOW.
+func SecurityBandLabel(band string) string {
+	switch band {
+	case "LOW":
+		return "Low risk"
+	case "MEDIUM":
+		return "Medium risk"
+	case "HIGH":
+		return "High risk"
+	case "CRITICAL":
+		return "Critical risk"
+	}
+	return "Unknown risk"
+}
+
+// SecurityBandClass is the CSS modifier that colors a band: low is green,
+// medium yellow, and high and critical red.
+func SecurityBandClass(band string) string {
+	switch band {
+	case "LOW":
+		return "security-band--low"
+	case "MEDIUM":
+		return "security-band--medium"
+	}
+	return "security-band--high"
+}
+
+// SecurityTitle is the tooltip of a band, such as
+// "Risk 0/100, SkillSpector 2.14.0".
+func SecurityTitle(s SecurityScan) string {
+	return fmt.Sprintf("Risk %d/100, %s %s", s.Score, s.Scanner, s.ScannerVersion)
+}
+
+// SecurityFindingURL links to the line of a finding in the Files tab of
+// the same page, such as #files:references-git-hooks-md:L11. The tab
+// shows the version that was scanned. A finding without a line links to
+// the file.
+func SecurityFindingURL(f SecurityFinding) string {
+	u := "#files:" + fileID(f.File)
+	if f.Line > 0 {
+		u += fmt.Sprintf(":L%d", f.Line)
+	}
+	return u
+}
+
+// ScannerURL is the project page of a security scanner, or "" for one
+// the site does not know.
+func ScannerURL(scanner string) string {
+	if scanner == "SkillSpector" {
+		return "https://github.com/NVIDIA/SkillSpector"
+	}
+	return ""
+}
+
+// SeverityLabel shows a severity such as HIGH as "High".
+func SeverityLabel(severity string) string {
+	if severity == "" {
+		return ""
+	}
+	return severity[:1] + strings.ToLower(severity[1:])
+}
+
+// LLMVerdictLabel says what the LLM stage made of a finding.
+func LLMVerdictLabel(verdict string) string {
+	switch verdict {
+	case "confirmed":
+		return "Confirmed"
+	case "disagreed":
+		return "Disagreed"
+	case "low-confidence", "uncertain":
+		return "Unsure"
+	}
+	return "Not reviewed"
 }
 
 // TokenWarnAbove is the activation count above which it is shown as a

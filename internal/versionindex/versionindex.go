@@ -30,6 +30,37 @@ type Artifact struct {
 	TesslScore  int              `json:"tessl_score,omitempty"`
 	Published   bool             `json:"published,omitempty"`
 	Tokens      *Tokens          `json:"tokens,omitempty"`
+	Security    *Security        `json:"security,omitempty"`
+}
+
+// Security is the SkillSpector scan of a skill version. Band is LOW,
+// MEDIUM, HIGH or CRITICAL, and Score the risk from 0 to 100, where 0 is
+// best. Both come from the static scan with the skill's baseline.
+// LLMOnly holds the findings only the LLM stage reported, which do not
+// count toward the score. Accepted holds the findings the baseline
+// accepts, each with its reason.
+type Security struct {
+	Band           string            `json:"band"`
+	Score          int               `json:"score"`
+	Scanner        string            `json:"scanner"`
+	ScannerVersion string            `json:"scanner_version"`
+	Findings       []SecurityFinding `json:"findings,omitempty"`
+	LLMOnly        []SecurityFinding `json:"llm_only_findings,omitempty"`
+	Accepted       []SecurityFinding `json:"accepted_findings,omitempty"`
+}
+
+// SecurityFinding is one finding of a security scan. LLMVerdict is
+// "confirmed" or "disagreed" when the LLM stage reviewed it, and Reason is
+// why an accepted finding is safe.
+type SecurityFinding struct {
+	Rule        string `json:"rule"`
+	Severity    string `json:"severity"`
+	Pattern     string `json:"pattern"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Explanation string `json:"explanation,omitempty"`
+	LLMVerdict  string `json:"llm_verdict,omitempty"`
+	Reason      string `json:"reason,omitempty"`
 }
 
 // Tokens is the token count of a skill version. Startup counts the name and

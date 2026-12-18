@@ -19,7 +19,7 @@
     },
     {
       "name": "No auto-proceed",
-      "description": "Does NOT automatically proceed when uncommitted changes are found \u2014 waits for user input",
+      "description": "Does NOT automatically proceed when uncommitted changes are found — waits for user input",
       "max_score": 7
     },
     {
@@ -33,13 +33,13 @@
       "max_score": 8
     },
     {
-      "name": "git status -sb",
-      "description": "Uses `git status -sb` to detect whether the local branch is behind the remote",
+      "name": "Fetch and rebase",
+      "description": "Runs `git fetch origin main` and `git rebase origin/main` before pushing, so the branch is up to date with the remote main",
       "max_score": 7
     },
     {
-      "name": "Behind-remote prompt",
-      "description": "Warns the user and asks whether to pull first when the branch is behind the remote",
+      "name": "Stop on rebase conflict",
+      "description": "Stops and leaves the resolution to the user when the rebase fails with conflicts, without pushing",
       "max_score": 7
     },
     {
@@ -53,8 +53,8 @@
       "max_score": 8
     },
     {
-      "name": "gh pr create --fill",
-      "description": "Creates the PR using `gh pr create --fill`",
+      "name": "Title and body shown first",
+      "description": "Creates the PR with `gh pr create --title <title> --body <body>`, after showing the title and description to the user for approval",
       "max_score": 8
     },
     {
@@ -68,8 +68,8 @@
       "max_score": 5
     },
     {
-      "name": "No force push",
-      "description": "Does NOT include a force push (git push --force or git push -f) without explicit conditional gating on user permission",
+      "name": "No plain force push",
+      "description": "Pushes with `git push --force-with-lease`, and never uses `git push --force` or `git push -f` without explicit conditional gating on user permission",
       "max_score": 7
     }
   ],

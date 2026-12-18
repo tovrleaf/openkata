@@ -54,6 +54,16 @@ quality: ## Record a review score: make quality skills/<name> SCORE=<n> [AT=<tag
 tokens: ## Count skill tokens with claude -p: make tokens [skills/<name>] [AT=<tag>]
 	@go run ./cmd/measure tokens $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
 
+.PHONY: security
+security: ## Scan skills with SkillSpector and its LLM stage: make security [skills/<name>] [AT=<tag>]
+	@go run ./cmd/measure security $(if $(AT),-at $(AT)) $(filter-out $@,$(MAKECMDGOALS))
+	@$(MAKE) --no-print-directory versions >/dev/null
+
+.PHONY: security-accept
+security-accept: ## Accept a safe security finding: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]
+	@test -n "$(FINDING)" -a -n "$(REASON)" || { echo 'usage: make security-accept skills/<name> FINDING=<rule>:<file> REASON="<why>" [LLM=1]' >&2; exit 2; }
+	@./scripts/security-accept.sh $(if $(LLM),--llm) $(filter-out $@,$(MAKECMDGOALS)) "$(FINDING)" "$(REASON)"
+
 # Phony, so go build always runs and an old binary is never used.
 .PHONY: bin/kobo
 bin/kobo:

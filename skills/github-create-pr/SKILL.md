@@ -7,7 +7,7 @@ description: >
   when the user says "create PR", "open PR", "push and
   PR", "submit for review", or work is ready for review.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
   tags: "category:workflow, tool:git, tool:github"
 ---
 
@@ -44,16 +44,16 @@ Open a pull request for the current branch using `gh`.
 
 5. **Run verification** — Check AGENTS.md or the project's
    build/test configuration for pre-push steps. Run them.
-   If any fail, stop and fix before pushing.
+   If any fail, stop: show the failures to the user and do
+   not push.
 
 6. **Push the branch** — Run:
    ```bash
    git push --force-with-lease -u origin $(git branch --show-current)
    ```
-   Uses `--force-with-lease` for safety after rebase.
-   Falls back to plain push if no upstream exists yet.
-   If push fails, report the error and suggest fixes
-   (force push not allowed without explicit permission).
+   The rebase in step 3 rewrites the branch, hence
+   `--force-with-lease`. If the push fails, report the
+   error and suggest fixes. Never retry with `--force`.
 
 7. **Analyze changes** — Run:
    ```bash
@@ -93,17 +93,13 @@ Open a pull request for the current branch using `gh`.
   ```
 - No section headers unless there are multiple distinct
   sections. The default is summary + bullets, flat.
-- Do not force push without explicit user permission.
-- Do not push to main/master directly.
 - If the branch has a single commit, use its message as
   the PR title. If multiple commits, summarize.
 
 ## Boundaries
 
-- DOES check for uncommitted changes
-- DOES push the current branch
-- DOES create a GitHub pull request
-- DOES run pre-push verification steps
-- Does NOT modify code or commit
-- Does NOT force push without explicit permission
+- Does NOT modify code
+- Does NOT commit, unless the user chooses to include
+  uncommitted changes in step 1
+- Does NOT use `--force` without explicit permission
 - Does NOT push to main/master directly
