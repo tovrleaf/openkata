@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/tovrleaf/openkata/cmd/openkata-web/templates"
@@ -116,6 +117,10 @@ func cachedPage(render func() ([]byte, error)) func() ([]byte, error) {
 	}
 }
 
+// siteURL starts a link to this site. Fragments link to the site with
+// full URLs, so their links also work in the GitHub release notes.
+const siteURL = "https://openkata.dev/"
+
 // releaseHeading matches the text of a release heading, "[0.17.0] -
 // 2026-11-27", and "[Unreleased]".
 var releaseHeading = regexp.MustCompile(`^\[(\d+\.\d+\.\d+|Unreleased)\]`)
@@ -123,7 +128,8 @@ var releaseHeading = regexp.MustCompile(`^\[(\d+\.\d+\.\d+|Unreleased)\]`)
 // renderChangelog renders the changelog's Markdown as the docs pages are
 // rendered. Each release heading gets the version as its id, such as
 // v0.17.0, and the Unreleased heading gets "unreleased", so the footer
-// can link to a release. The file's own h1 is dropped, since the page
+// can link to a release. Links to this site become site paths, so they
+// open in the same tab. The file's own h1 is dropped, since the page
 // has its title.
 func renderChangelog(md []byte) (string, error) {
 	doc := docsMarkdown.Parser().Parse(text.NewReader(md))
@@ -149,7 +155,8 @@ func renderChangelog(md []byte) (string, error) {
 	if err := docsMarkdown.Renderer().Render(&buf, md, doc); err != nil {
 		return "", fmt.Errorf("render changelog: %w", err)
 	}
-	out := addTargetBlankToExternalLinks(buf.String())
+	out := strings.ReplaceAll(buf.String(), `href="`+siteURL, `href="/`)
+	out = addTargetBlankToExternalLinks(out)
 	out = stripFirstH1(out)
 	return addHeadingAnchors(out), nil
 }

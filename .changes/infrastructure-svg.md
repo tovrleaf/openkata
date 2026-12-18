@@ -1,3 +1,5 @@
 ### Changed
-- The infrastructure page draws its diagram as an SVG that follows the
-  site's light and dark themes
+- The
+  [infrastructure page](https://openkata.dev/docs/architecture/infrastructure-diagram/)
+  draws its diagram as an SVG that follows the site's light and dark
+  themes

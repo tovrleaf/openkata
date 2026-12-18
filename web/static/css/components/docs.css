@@ -277,6 +277,25 @@
   color: var(--color-ink-muted);
 }
 
+/* The changelog page marks every heading the Markdown way, as its file
+   does: ## for a release and ### for a section, in place of // and ///. */
+
+.changelog .docs-content h2::before {
+  content: "## ";
+  content: "## " / "";
+}
+
+.changelog .docs-content h3::before {
+  content: "### ";
+  content: "### " / "";
+}
+
+.changelog .docs-content h4::before {
+  content: "#### ";
+  content: "#### " / "";
+  color: var(--color-ink-muted);
+}
+
 /* Code highlighting: chroma's token classes, colored from the theme */
 
 /* Builtins stay plain: in shell, chroma marks words such as the "test"

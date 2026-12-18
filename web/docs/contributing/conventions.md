@@ -286,6 +286,10 @@ Name the file after the branch, without its type, as in
   each with a list of entries.
 - Write each entry for a visitor of the site, as one sentence about
   what changed. Leave out how it was built.
+- Link the pages an entry names, with full URLs such as
+  `https://openkata.dev/docs/architecture/kobo/`. The links then also
+  work in the GitHub release notes. The changelog page opens them in
+  the same tab.
 - Keep the fragment when the pull request is merged. The deploy reads
   it from git, so no one moves or deletes it.
 

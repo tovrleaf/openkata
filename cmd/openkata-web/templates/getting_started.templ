@@ -26,11 +26,11 @@ templ GettingStarted() {
 
 			<h3>Vocabulary</h3>
 			<table class="gs-vocab">
-				<tr><td>Skills</td><td><strong>kata</strong></td><td>Multi-step workflows agents follow</td></tr>
-				<tr><td>Rules</td><td><strong>dojo kun</strong></td><td>Always-on constraints applied to every session</td></tr>
-				<tr><td>Profiles</td><td><strong>sensei profiles</strong></td><td>Agent role definitions with scoped permissions</td></tr>
-				<tr><td>MCP server</td><td><strong>the dojo</strong></td><td>Where kata are served and practiced</td></tr>
-				<tr><td>Framework</td><td><strong>the ryu</strong></td><td>The complete system of practices</td></tr>
+				<tr><td>Skills</td><td><strong>kata</strong></td><td lang="ja">型</td><td>Multi-step workflows agents follow</td></tr>
+				<tr><td>Rules</td><td><strong>dojo kun</strong></td><td lang="ja">道場訓</td><td>Always-on constraints applied to every session</td></tr>
+				<tr><td>Profiles</td><td><strong>sensei profiles</strong></td><td lang="ja">先生</td><td>Agent role definitions with scoped permissions</td></tr>
+				<tr><td>MCP server</td><td><strong>the dojo</strong></td><td lang="ja">道場</td><td>Where kata are served and practiced</td></tr>
+				<tr><td>Framework</td><td><strong>the ryu</strong></td><td lang="ja">流</td><td>The complete system of practices</td></tr>
 			</table>
 
 			<h2>Design Philosophy</h2>
@@ -66,15 +66,13 @@ templ GettingStarted() {
 					<button class="gs-ctab" data-ctab="claude-desktop">Claude Desktop</button>
 					<button class="gs-ctab" data-ctab="cursor">Cursor</button>
 					<button class="gs-ctab" data-ctab="vscode">VS Code</button>
-					<button class="gs-ctab" data-ctab="windsurf">Windsurf</button>
-					<button class="gs-ctab" data-ctab="cline">Cline</button>
 					<button class="gs-ctab" data-ctab="codex">Codex CLI</button>
+					<button class="gs-ctab" data-ctab="copilot">GitHub Copilot CLI</button>
 					<button class="gs-ctab" data-ctab="gemini">Gemini CLI</button>
 					<button class="gs-ctab" data-ctab="antigravity">Antigravity</button>
 					<button class="gs-ctab" data-ctab="openclaw">OpenClaw</button>
 					<button class="gs-ctab" data-ctab="opencode">OpenCode</button>
 					<button class="gs-ctab" data-ctab="roo">Roo Code</button>
-					<button class="gs-ctab" data-ctab="continue">Continue</button>
 					<button class="gs-ctab" data-ctab="zed">Zed</button>
 				</div>
 
@@ -118,30 +116,21 @@ templ GettingStarted() {
   }
 }`}</code></pre>
 				</div>
-				<div class="gs-cpanel" id="cpanel-windsurf">
-					<p class="gs-filepath">.windsurf/mcp.json</p>
-					<pre><code>{`{
-  "mcpServers": {
-    "openkata": {
-      "url": "https://openkata.dev/mcp"
-    }
-  }
-}`}</code></pre>
-				</div>
-				<div class="gs-cpanel" id="cpanel-cline">
-					<p class="gs-filepath">cline_mcp_settings.json</p>
-					<pre><code>{`{
-  "mcpServers": {
-    "openkata": {
-      "url": "https://openkata.dev/mcp"
-    }
-  }
-}`}</code></pre>
-				</div>
 				<div class="gs-cpanel" id="cpanel-codex">
 					<p class="gs-filepath">~/.codex/config.toml</p>
 					<pre><code>{`[mcp_servers.openkata]
 url = "https://openkata.dev/mcp"`}</code></pre>
+				</div>
+				<div class="gs-cpanel" id="cpanel-copilot">
+					<p class="gs-filepath">~/.copilot/mcp-config.json</p>
+					<pre><code>{`{
+  "mcpServers": {
+    "openkata": {
+      "type": "http",
+      "url": "https://openkata.dev/mcp"
+    }
+  }
+}`}</code></pre>
 				</div>
 				<div class="gs-cpanel" id="cpanel-gemini">
 					<p class="gs-filepath">.gemini/settings.json</p>
@@ -193,16 +182,6 @@ url = "https://openkata.dev/mcp"`}</code></pre>
   }
 }`}</code></pre>
 				</div>
-				<div class="gs-cpanel" id="cpanel-continue">
-					<p class="gs-filepath">~/.continue/config.json</p>
-					<pre><code>{`{
-  "mcpServers": {
-    "openkata": {
-      "url": "https://openkata.dev/mcp"
-    }
-  }
-}`}</code></pre>
-				</div>
 				<div class="gs-cpanel" id="cpanel-zed">
 					<p class="gs-filepath">~/.config/zed/settings.json</p>
 					<pre><code>{`{
@@ -225,11 +204,12 @@ url = "https://openkata.dev/mcp"`}</code></pre>
 				<p>
 					Most agents read skills from the shared folder
 					<code>.agents/skills/&lt;name&gt;/</code>. Install there.
-					If your agent reads its own folder, link each skill into
-					it, so the files exist only once. In Claude Code:
+					If your agent reads its own folder, make that folder a
+					link to <code>.agents/skills/</code>, so the files exist
+					only once. In Claude Code:
 				</p>
-				<pre><code>{`mkdir -p .claude/skills
-ln -s ../../.agents/skills/grill-me .claude/skills/grill-me`}</code></pre>
+				<pre><code>{`mkdir -p .claude
+ln -s ../.agents/skills .claude/skills`}</code></pre>
 				<table class="gs-vocab">
 					<tr><td>Amp, Antigravity, Cline, Codex, Cursor, Gemini CLI, GitHub Copilot, Kilo Code, OpenCode, Warp, Zed</td><td><code>.agents/skills/</code></td></tr>
 					<tr><td>Claude Code</td><td><code>.claude/skills/</code></td></tr>

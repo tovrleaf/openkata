@@ -20,7 +20,7 @@ The preamble, with [a link](https://keepachangelog.com/en/1.1.0/).
 ## [0.17.0] - 2026-11-27
 
 ### Added
-- A changelog page
+- A [changelog page](https://openkata.dev/changelog/)
 
 ### Fixed
 - A broken link
@@ -42,6 +42,7 @@ func TestRenderChangelog(t *testing.T) {
 		`<h3 id="added">`,
 		`<h2 id="earlier-releases">`,
 		`target="_blank"`,
+		`<a href="/changelog/">changelog page</a>`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("renderChangelog() = %s\nwant it to contain %q", got, want)
@@ -91,7 +92,7 @@ func TestChangelogHandler(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h(rec, httptest.NewRequest(http.MethodGet, "/changelog/", nil))
 		body := rec.Body.String()
-		for _, want := range []string{"<title>", "<h1>Changelog</h1>", `id="v0.17.0"`, "A changelog page"} {
+		for _, want := range []string{"<title>", "<h1>Changelog</h1>", `id="v0.17.0"`, "A broken link", `<main class="docs changelog">`} {
 			if !strings.Contains(body, want) {
 				t.Errorf("GET /changelog/ body lacks %q", want)
 			}
