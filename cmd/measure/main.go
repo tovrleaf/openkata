@@ -1,10 +1,14 @@
 // Command measure records and checks the measurements of a skill version:
-// its quality score and its token counts. See specs/0035-skill-token-cost
-// and internal/measurements.
+// its quality score, its token counts and its security scan. See
+// specs/0035-skill-token-cost, specs/0042-skill-security-score and
+// internal/measurements.
 //
 //	measure quality [-at <tag>] skills/<name> <score>
 //	measure tokens [-at <tag>] [skills/<name> ...]
+//	measure security [-at <tag>] [skills/<name> ...]
 //	measure check [-base <rev>]
+//	measure shipped [-at <tag>] skills/<name> <dir>
+//	measure changed <base>
 //
 // It runs from the root of the repository.
 package main
@@ -27,7 +31,10 @@ import (
 const usage = `usage:
   measure quality [-at <tag>] skills/<name> <score>
   measure tokens [-at <tag>] [skills/<name> ...]
-  measure check [-base <rev>]`
+  measure security [-at <tag>] [skills/<name> ...]
+  measure check [-base <rev>]
+  measure shipped [-at <tag>] skills/<name> <dir>
+  measure changed <base>`
 
 // now is the clock that names the files, replaced in tests.
 var now = time.Now
@@ -54,6 +61,20 @@ func run(args []string, out io.Writer) error {
 	case "tokens":
 		at, rest := atFlag(rest)
 		return recordTokens(rest, at, out)
+	case "security":
+		at, rest := atFlag(rest)
+		return recordSecurity(rest, at, out)
+	case "shipped":
+		at, rest := atFlag(rest)
+		if len(rest) != 2 {
+			return errors.New(usage)
+		}
+		return copyShipped(rest[0], rest[1], at, out)
+	case "changed":
+		if len(rest) != 1 {
+			return errors.New(usage)
+		}
+		return printChanged(".", rest[0], out)
 	case "check":
 		base := ""
 		if len(rest) == 2 && (rest[0] == "-base" || rest[0] == "--base") {
@@ -90,9 +111,9 @@ type skillSource struct {
 // the tag.
 func loadSkill(skillDir, tag string) (skillSource, error) {
 	skillDir = filepath.Clean(skillDir)
-	name := filepath.Base(skillDir)
-	if filepath.Dir(skillDir) != "skills" || name == "" {
-		return skillSource{}, fmt.Errorf("%s: not a skill folder, want skills/<name>", skillDir)
+	name, err := skillName(skillDir)
+	if err != nil {
+		return skillSource{}, err
 	}
 	src := skillSource{name: name, dir: skillDir}
 
@@ -116,11 +137,9 @@ func loadSkill(skillDir, tag string) (skillSource, error) {
 		return src, nil
 	}
 
-	if !strings.Contains(tag, "/") {
-		tag = "skills/" + name + "/" + tag
-	}
-	if !strings.HasPrefix(tag, "skills/"+name+"/v") {
-		return skillSource{}, fmt.Errorf("tag %s is not a tag of %s", tag, name)
+	tag, err = skillTag(name, tag)
+	if err != nil {
+		return skillSource{}, err
 	}
 	data, err := exec.Command("git", "show", tag+":skills/"+name+"/SKILL.md").Output()
 	if err != nil {
@@ -135,10 +154,14 @@ var errNoVersion = errors.New("no metadata.version in the frontmatter")
 
 // changedSinceTagError says that SKILL.md names a released version but
 // differs from that release.
-type changedSinceTagError struct{ skill, tag string }
+type changedSinceTagError struct{ skill, tag, what string }
 
 func (e *changedSinceTagError) Error() string {
-	return fmt.Sprintf("%s: SKILL.md changed since %s but keeps its version. Add AT=%s to measure the release, or bump the version", e.skill, e.tag, e.tag)
+	what := e.what
+	if what == "" {
+		what = "SKILL.md"
+	}
+	return fmt.Sprintf("%s: %s changed since %s but keeps its version. Add AT=%s to measure the release, or bump the version", e.skill, what, e.tag, e.tag)
 }
 
 // writeFile writes v as a new measurement file of kind for the skill and

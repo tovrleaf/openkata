@@ -18,7 +18,8 @@ import (
 // has no tag, or, with base set, when its tag is not in base yet: a
 // release is tagged on its branch before the merge. That version then
 // needs a quality file and a token file, each with the hash of its
-// SKILL.md: the tag's when it is tagged, else the working tree's. A
+// SKILL.md, and a security file with the hash of its shipped files: the
+// tag's when it is tagged, else the working tree's. A
 // skill released in base is not checked: edits between releases are
 // measured at the next one.
 //
@@ -90,6 +91,20 @@ func check(root, base string, out io.Writer) error {
 			problems = append(problems, fmt.Sprintf("%s %s: no token count. Run make tokens %s", name, version, skill))
 		} else if tk.SkillSHA256 != hash {
 			problems = append(problems, fmt.Sprintf("%s %s: SKILL.md changed after its token count. Run make tokens %s", name, version, skill))
+		}
+		// The security scan covers every shipped file, not only SKILL.md.
+		shippedAt := ""
+		if isTagged {
+			shippedAt = tag
+		}
+		shipped, err := shippedHash(dir, shippedAt)
+		if err != nil {
+			return err
+		}
+		if sec, ok := measurements.SecurityFor(dir, version); !ok {
+			problems = append(problems, fmt.Sprintf("%s %s: no security scan. Run make security %s", name, version, skill))
+		} else if sec.ShippedSHA256 != shipped {
+			problems = append(problems, fmt.Sprintf("%s %s: its shipped files changed after its security scan. Run make security %s", name, version, skill))
 		}
 	}
 	if len(problems) > 0 {

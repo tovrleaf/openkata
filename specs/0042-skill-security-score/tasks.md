@@ -9,7 +9,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 ## Tasks
 
 ### 1. Shipped files and their hash
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One function lists a skill's shipped files and one hashes
   them, from the working tree or from a tag
 - **Boundary**: `internal/measurements/` and its tests. It adds:
@@ -31,7 +31,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: `go test ./internal/measurements/...`
 
 ### 2. `measure shipped`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Scripts can copy a skill's shipped files to a folder, so
   the scanner sees only what users install
 - **Boundary**: `cmd/measure/` `shipped` command and its test
@@ -45,7 +45,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: `go test ./cmd/measure/...`
 
 ### 3. One place that runs SkillSpector
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The pinned version and the way SkillSpector runs are set
   in one script
 - **Boundary**: `scripts/skillspector.sh` (new). It copies the shipped
@@ -64,7 +64,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: the command above
 
 ### 4. The pull request check script
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A pull request that changes a skill fails on a HIGH or
   CRITICAL finding that its baseline does not accept
 - **Boundary**: `scripts/check-security.sh` (new). It:
@@ -88,7 +88,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: the cases above, run by hand on scratch copies
 
 ### 5. Accepting a finding
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A maintainer accepts a finding without editing
   fingerprints by hand
 - **Boundary**: `mk/dev.mk` target `security-accept`, and the part of
@@ -104,7 +104,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: accept a finding on a scratch copy, then task 4 passes
 
 ### 6. The check in the pull request build
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: CI runs task 4 on every pull request
 - **Boundary**: `.github/workflows/build.yaml`: a `setup-uv` step
   pinned to a commit SHA, then `scripts/check-security.sh HEAD^1`
@@ -117,7 +117,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: the build of the pull request
 
 ### 7. `make security`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A release records a security file with the LLM verdicts
 - **Boundary**: `internal/measurements/` (`Security` type,
   `SecurityDir`, `SecurityFor`), `cmd/measure/` `security` command,
@@ -139,7 +139,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: `go test ./cmd/measure/... ./internal/measurements/...`
 
 ### 8. `measure check` requires a security file
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A pending release without a matching security file fails
   the build
 - **Boundary**: `cmd/measure/check.go` and its test
@@ -153,7 +153,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: `go test ./cmd/measure/...`
 
 ### 9. Security in `versions.json`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The index carries each version's security result
 - **Boundary**: `internal/versionindex/versionindex.go`,
   `cmd/generate-versions/measurements.go` and their tests
@@ -168,7 +168,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
   ./cmd/generate-versions/...`
 
 ### 10. Security on the site
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Users see the band on the card and the findings in the
   Benchmarks tab
 - **Boundary**: `cmd/openkata-web/handlers.go`,
@@ -189,7 +189,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
   test ./cmd/openkata-web/...`, then a look at the local site
 
 ### 11. Exact `npx` versions
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `check-pins.sh` flags `@latest`, `@next` and ranges
 - **Boundary**: `.agents/skills/openkata-review-skill/scripts/check-pins.sh`
 - **Key files**: its `NPX_CMD` pattern
@@ -199,7 +199,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: the script on scratch files and on `skills/`
 
 ### 12. Docs and skills
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Maintainers know how to run, accept and record the scan,
   and users know what the score means
 - **Boundary**: `web/docs/contributing/release-artifact.md`,
@@ -219,7 +219,7 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
   --changed HEAD <files>`
 
 ### 13. Changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The site release notes the security score
 - **Boundary**: `.changes/skill-security-scan.md`
 - **Key files**: `web/docs/contributing/conventions.md` (fragments)
@@ -228,3 +228,42 @@ measurement. Tasks 9 and 10 put it on the site. Tasks 11–13 cover
 - **Verify**: `go run ./cmd/changelog check`
 
 ## Progress Log
+
+### 2026-12-18: All tasks built
+
+Main changed under the plan: the pull request build now runs
+`make ci`. The check is the `security` check of `scripts/ci.sh`,
+and task 6 adds only the `setup-uv` step. Kobo's VMs reach only the
+Go proxy, so the check is skipped without `uv` unless `CI` is set.
+
+Changes from the tasks as written:
+
+- Task 4 first counted any file under `skills/<name>/` as a change.
+  A new measurement file then set off the check. `measure changed`
+  now compares the shipped files and the baseline with the base
+- Task 5 accepts a finding as `<rule>:<file>`, every occurrence of
+  the rule in that file. A baseline entry holds no line, so one
+  occurrence cannot be told from another
+- Task 7: the LLM run can drop a static finding's fingerprint. A
+  verdict is also matched by rule, file and line, or the finding
+  showed up twice
+- Task 10: the card shows only the shield, between the quality score
+  and the token count, as the user asked. Each finding's file and
+  line link to that line in the Files tab, such as
+  `#files:references-git-hooks-md:L11`. The page opens the file's
+  code and marks the line. The Low
+  risk shield uses a brighter green than the site's `--color-green`,
+  which looks black at icon size
+- Task 12: `authoring.md` is unchanged. The accept steps are on the
+  checks page, next to the check
+
+Two real scans with the LLM stage are recorded. commit-conventions
+1.4.0, whose tag is not in `main`, scored 0. The measurement check
+needs it. clear-writing 1.0.0 scored 48 (MEDIUM), with 3 HIGH
+findings for `--no-verify` in `references/git-hooks.md`. The LLM
+disagreed with all 5 findings.
+
+A static run on all 15 skills took about 30 seconds. Five skills
+have HIGH findings and will fail the check when they next change:
+clear-writing, create-skill, git-worktree, github-create-pr and
+makefile-conventions.

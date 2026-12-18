@@ -2,6 +2,7 @@ package templates
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/tovrleaf/openkata/internal/assets"
 )
@@ -99,7 +100,7 @@ templ SkillDetailPage(skill ArtifactDetail) {
 				}
 			</section>
 
-			if len(skill.Models) > 0 || skill.TesslScore > 0 || skill.Tokens != nil {
+			if HasBenchmarksTab(skill) {
 				<section class="tab-panel" id="panel-benchmarks">
 					if skill.TesslScore > 0 {
 						<div class="benchmark-tessl">
@@ -126,6 +127,9 @@ templ SkillDetailPage(skill ArtifactDetail) {
 								<a href={ templ.SafeURL(fmt.Sprintf("https://tessl.io/registry/openkata/%s", skill.Name)) } target="_blank" class="benchmark-tessl-link">View on Tessl Registry →</a>
 							}
 						</div>
+					}
+					if skill.Security != nil {
+						@SkillSecurity(*skill.Security)
 					}
 					if skill.Tokens != nil {
 						@SkillTokens(*skill.Tokens)
@@ -195,6 +199,89 @@ templ SkillDetailPage(skill ArtifactDetail) {
 
 		@Footer()
 	}
+}
+
+// SecurityShield is the icon before a security band. It takes the band's
+// color.
+templ SecurityShield() {
+	<svg class="artifact-score-icon security-shield" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+		<path d="M8 1 2.5 3v4.2c0 3.4 2.3 6.5 5.5 7.8 3.2-1.3 5.5-4.4 5.5-7.8V3L8 1Z" fill="currentColor"></path>
+	</svg>
+}
+
+// SkillSecurity is the security section of the Benchmarks tab: the band,
+// then the findings, the findings only the LLM reported, and the accepted
+// findings with their reasons.
+templ SkillSecurity(s SecurityScan) {
+	<div class="benchmark-security">
+		<h3>Security</h3>
+		<p class="security-summary">
+			<span class={ "security-band", SecurityBandClass(s.Band) }>
+				@SecurityShield()
+				{ SecurityBandLabel(s.Band) }
+			</span>
+			<span class="security-score">{ fmt.Sprintf("Risk %d of 100, from %s %s", s.Score, s.Scanner, s.ScannerVersion) }</span>
+		</p>
+		if len(s.Findings) == 0 && len(s.LLMOnly) == 0 && len(s.Accepted) == 0 {
+			<p>The scan found nothing.</p>
+		}
+		if len(s.Findings) > 0 {
+			<h4>Findings</h4>
+			@securityTable(s.Findings, false)
+		}
+		if len(s.LLMOnly) > 0 {
+			<h4>Found only by the LLM</h4>
+			<p class="benchmark-effectiveness-desc">These do not count toward the score. The LLM can give a different answer on each run.</p>
+			@securityTable(s.LLMOnly, false)
+		}
+		if len(s.Accepted) > 0 {
+			<h4>Accepted</h4>
+			<p class="benchmark-effectiveness-desc">A maintainer looked at these and wrote why each is safe. They do not count toward the score.</p>
+			@securityTable(s.Accepted, true)
+		}
+		<p class="benchmark-effectiveness-desc">SkillSpector scans the files you install with the skill, with static rules and then an LLM. The risk runs from 0, the best, to 100. A low risk means the scan found no known problem. A scan catches common problems, not every attack, so read a skill before you trust it.</p>
+	</div>
+}
+
+// securityTable lists findings: the rule and where it matched, linked to
+// that line in the Files tab, and the LLM's verdict, or for accepted
+// findings the reason.
+templ securityTable(findings []SecurityFinding, accepted bool) {
+	<table class="security-table">
+		<thead>
+			<tr>
+				<th>Severity</th>
+				<th>Finding</th>
+				if accepted {
+					<th>Why it is safe</th>
+				} else {
+					<th>LLM review</th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			for _, f := range findings {
+				<tr>
+					<td class={ "security-severity", "security-severity--" + strings.ToLower(f.Severity) }>{ SeverityLabel(f.Severity) }</td>
+					<td>
+						<span class="security-pattern">{ f.Pattern }</span>
+						<span class="security-where">
+							{ f.Rule + " ·" }
+							<a href={ templ.SafeURL(SecurityFindingURL(f)) }>{ fmt.Sprintf("%s line %d", f.File, f.Line) }</a>
+						</span>
+						if f.Explanation != "" {
+							<span class="security-explanation">{ f.Explanation }</span>
+						}
+					</td>
+					if accepted {
+						<td>{ f.Reason }</td>
+					} else {
+						<td>{ LLMVerdictLabel(f.LLMVerdict) }</td>
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
 }
 
 // SkillTokens is the token cost table of the Benchmarks tab. Above

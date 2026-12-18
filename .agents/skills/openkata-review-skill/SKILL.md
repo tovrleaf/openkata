@@ -42,6 +42,11 @@ on both new and updated skills in `.agents/skills/` or `skills/`.
    scores queryable without re-running tessl, and the site
    reads them from there. Never put a score in
    `.tessl-plugin/plugin.json`.
+   Then run `scripts/check-security.sh main` for the static
+   security scan. For each HIGH or CRITICAL finding, fix it, or
+   tell the user why it looks safe. Only the user accepts it,
+   with `make security-accept`. The release records the full
+   scan with `make security`.
 
 8. **Quality checklist** — If `skills/create-skill/` and
    `skills/create-skill/references/skill-design-checklist.md` both

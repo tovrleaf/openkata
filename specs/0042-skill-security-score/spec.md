@@ -118,13 +118,15 @@ scratchpad and are not kept.
   does not accept. The message names the skill, the rule, the file
   and line, and the command to run locally
 - MEDIUM and LOW findings are printed but do not fail the build
-- A skill that has not changed is not scanned
-- The check is a Bash script in `scripts/`. It finds the changed
-  skills from `HEAD^1`, as `measure check` does, and reads
-  SkillSpector's JSON to decide on severity. It does not rely on
-  SkillSpector's exit code
-- The build installs uv with a pinned `setup-uv` step. Today it sets
-  up only Go (`.github/workflows/build.yaml`)
+- A skill has changed when its shipped files or its baseline differ
+  from the base. A new measurement under `evals/` is not a change.
+  `measure changed` decides this with the same list as the scan
+- The check is a Bash script in `scripts/`. It reads SkillSpector's
+  JSON to decide on severity and does not rely on its exit code
+- It runs as the `security` check of `make ci`, which the pull
+  request build runs with `BASE=HEAD^1`. Without `uv` it is skipped,
+  except when `CI` is set, as in the pull request build
+- The build installs uv with a pinned `setup-uv` step
 
 ### Baseline
 
@@ -178,12 +180,16 @@ scratchpad and are not kept.
 - `versions.json` gets each skill version's security band, score,
   scanner version and the number of accepted findings, from the
   newest security file for that version
-- The skill card shows the band as "Security: Low risk", "Medium
-  risk", "High risk" or "Critical risk". Hovering shows the score
-  and scanner version, such as "Risk 0/100, SkillSpector 2.14.0"
+- The skill card shows a shield in the band's color, between the
+  quality score and the token count, with no text. Screen readers
+  hear "Security: Low risk", "Medium risk", "High risk" or "Critical
+  risk". Hovering shows the score and scanner version, such as
+  "Risk 0/100, SkillSpector 2.14.0"
 - The Benchmarks tab of the skill page gets a security section. It
   lists each finding with its severity, rule name, file and line,
-  SkillSpector's explanation and the LLM's verdict. It lists each
+  SkillSpector's explanation and the LLM's verdict. The file and line
+  link to that line in the Files tab, which opens the file's code and
+  marks the line. It lists each
   accepted finding with our reason. It lists the LLM-only findings
   apart, marked as not counted in the score. A skill with no findings
   says so
@@ -218,8 +224,8 @@ scratchpad and are not kept.
 - Scanning rules (`rules/`) and profiles (`profiles/`)
 - Scanning local skills in `.agents/skills/`
 - Running the LLM stage in the pull request build
-- Running the scan inside kobo's sandboxes. Kobo is not in `main`
-  yet
+- Running the scan inside kobo's sandboxes. Their network reaches
+  only the Go proxy
 - Scanning third-party skills before they are installed
 - A second scanner
 

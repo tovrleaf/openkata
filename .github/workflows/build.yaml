@@ -25,6 +25,12 @@ jobs:
         with:
           python-version: "3.x"
 
+      # The security check runs SkillSpector with uv. The action is pinned
+      # to the commit of v10.4.2, and uv to an exact version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.16"
+
       # For the reviewer: what the merge would release. It does not fail
       # when the pull request adds no fragment.
       - name: Show the unreleased changes

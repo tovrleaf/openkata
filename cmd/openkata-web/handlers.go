@@ -404,6 +404,7 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 			Downloads:   counts[artifactType+"/"+name],
 			TesslScore:  info.TesslScore,
 			Tokens:      tokenCount(info.Tokens),
+			Security:    securityScan(info.Security),
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
@@ -591,7 +592,8 @@ func versionsWith(listed []string, version string) []string {
 }
 
 // applyIndexScores sets the quality score, the published flag, the
-// benchmark models and the token count from the index entry. The index holds only the latest
+// benchmark models, the token count and the security scan from the index
+// entry. The index holds only the latest
 // version of an artifact, so a page for any other version gets none of them:
 // a result must never be shown for a version it was not run against.
 func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifact) {
@@ -602,6 +604,29 @@ func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifa
 	detail.Published = info.Published
 	detail.Models = benchmarkModels(info.Models)
 	detail.Tokens = tokenCount(info.Tokens)
+	detail.Security = securityScan(info.Security)
+}
+
+// securityScan converts the index's security scan for the templates. None
+// stays none.
+func securityScan(s *versionindex.Security) *templates.SecurityScan {
+	if s == nil {
+		return nil
+	}
+	convert := func(in []versionindex.SecurityFinding) []templates.SecurityFinding {
+		var out []templates.SecurityFinding
+		for _, f := range in {
+			out = append(out, templates.SecurityFinding{
+				Rule: f.Rule, Severity: f.Severity, Pattern: f.Pattern, File: f.File,
+				Line: f.Line, Explanation: f.Explanation, LLMVerdict: f.LLMVerdict, Reason: f.Reason,
+			})
+		}
+		return out
+	}
+	return &templates.SecurityScan{
+		Band: s.Band, Score: s.Score, Scanner: s.Scanner, ScannerVersion: s.ScannerVersion,
+		Findings: convert(s.Findings), LLMOnly: convert(s.LLMOnly), Accepted: convert(s.Accepted),
+	}
 }
 
 // tokenCount converts the index's token count for the templates. None
