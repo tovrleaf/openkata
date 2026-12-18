@@ -126,7 +126,8 @@ func TestSkillDetailSecurity(t *testing.T) {
 		name string
 		re   string
 	}{
-		{"the band and the score", `(?s)class="security-band security-band--medium">.*?Medium risk</span>.*?Risk 48 of 100, from SkillSpector 2.14.0`},
+		{"the band and the score, with a link to the scanner",
+			`(?s)class="security-band security-band--medium">.*?Medium risk</span>.*?Risk 48 of 100, from\s*<a href="https://github.com/NVIDIA/SkillSpector" target="_blank" rel="noopener">SkillSpector</a>\s*2.14.0`},
 		{"a finding with where it is and the LLM's verdict",
 			`(?s)security-severity--high">High</td><td><span class="security-pattern">Tool Parameter Abuse</span>\s*<span class="security-where">TM1 · <a href="#files:references-hooks-md:L11">references/hooks.md line 11</a></span>\s*<span class="security-explanation">Flags can bypass checks.</span></td><td>Disagreed</td>`},
 		{"LLM-only findings apart, as not counted", `(?s)<h4>Found only by the LLM</h4>.*?do not count toward the score.*?Hidden upload.*?<td>Confirmed</td>`},

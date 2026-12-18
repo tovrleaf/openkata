@@ -220,7 +220,15 @@ templ SkillSecurity(s SecurityScan) {
 				@SecurityShield()
 				{ SecurityBandLabel(s.Band) }
 			</span>
-			<span class="security-score">{ fmt.Sprintf("Risk %d of 100, from %s %s", s.Score, s.Scanner, s.ScannerVersion) }</span>
+			<span class="security-score">
+				{ fmt.Sprintf("Risk %d of 100, from", s.Score) }
+				if u := ScannerURL(s.Scanner); u != "" {
+					<a href={ templ.SafeURL(u) } target="_blank" rel="noopener">{ s.Scanner }</a>
+				} else {
+					{ s.Scanner }
+				}
+				{ s.ScannerVersion }
+			</span>
 		</p>
 		if len(s.Findings) == 0 && len(s.LLMOnly) == 0 && len(s.Accepted) == 0 {
 			<p>The scan found nothing.</p>

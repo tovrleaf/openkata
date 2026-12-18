@@ -246,6 +246,15 @@ func SecurityFindingURL(f SecurityFinding) string {
 	return u
 }
 
+// ScannerURL is the project page of a security scanner, or "" for one
+// the site does not know.
+func ScannerURL(scanner string) string {
+	if scanner == "SkillSpector" {
+		return "https://github.com/NVIDIA/SkillSpector"
+	}
+	return ""
+}
+
 // SeverityLabel shows a severity such as HIGH as "High".
 func SeverityLabel(severity string) string {
 	if severity == "" {
