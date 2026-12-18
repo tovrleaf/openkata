@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
@@ -69,5 +70,50 @@ func TestVMRunLimit(t *testing.T) {
 	}
 	if j := lastJob(t, m.State); j.Result != "usage limit" {
 		t.Errorf("logged %+v, want usage limit", j)
+	}
+}
+
+// seqVM returns its results in turn, and then the last one again.
+type seqVM struct {
+	results []sandbox.Result
+	runs    int
+}
+
+func (s *seqVM) Run(context.Context, sandbox.Job) (sandbox.Result, error) {
+	r := s.results[min(s.runs, len(s.results)-1)]
+	s.runs++
+	return r, nil
+}
+
+const (
+	rateLimited = `{"type":"result","is_error":true,"api_error_status":429,"result":"API Error: 429 rate_limit_error"}`
+	jobDone     = `{"type":"result","is_error":false,"result":"done"}`
+)
+
+// A 429 with no reset time is a short rate limit: the job runs again,
+// and the try is not spent. Before, the builder lost a try to it, and
+// the other roles stopped the run.
+func TestVMRunRetriesRateLimit(t *testing.T) {
+	waits := rateLimitWaits
+	rateLimitWaits = []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { rateLimitWaits = waits })
+
+	m := testVM(t, sandbox.Result{})
+	vm := &seqVM{results: []sandbox.Result{{ExitCode: 1, Stdout: rateLimited}, {ExitCode: 1, Stdout: rateLimited}, {Stdout: jobDone}}}
+	m.Sandbox = vm
+	a, err := m.run(context.Background(), "builder", "3", sandbox.Job{})
+	if err != nil || a.Agent == nil || a.Agent.IsError || vm.runs != 3 {
+		t.Fatalf("run() = %+v, %v after %d jobs, want the finished job after 3", a, err, vm.runs)
+	}
+	if jobs, _ := Jobs(m.State); len(jobs) != 2 || jobs[0].Result != "rate limited" {
+		t.Errorf("job log = %+v, want two rate limited jobs", jobs)
+	}
+
+	// After the last wait, the rate limit is the job's result.
+	vm = &seqVM{results: []sandbox.Result{{ExitCode: 1, Stdout: rateLimited}}}
+	m.Sandbox = vm
+	a, err = m.run(context.Background(), "verifier", "", sandbox.Job{})
+	if err != nil || a.Agent == nil || a.Agent.Status != 429 || vm.runs != 3 {
+		t.Errorf("run() = %+v, %v after %d jobs, want the 429 after 3", a, err, vm.runs)
 	}
 }

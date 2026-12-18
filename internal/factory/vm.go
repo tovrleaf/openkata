@@ -82,13 +82,36 @@ func (a *agentRun) record(result string) {
 	a.vm.log(a.logged)
 }
 
-// run runs job for role, and task when it has one. A job that does not
-// run to its end is logged here, and returns an error:
+// rateLimitWaits are the waits before each new try of a job that a rate
+// limit refused: an error with status 429 and no reset time. That limit
+// lasts seconds, unlike the usage limit. Tests shorten them.
+var rateLimitWaits = []time.Duration{30 * time.Second, 2 * time.Minute}
+
+// run runs job for role, and task when it has one. A job that a rate
+// limit refused runs again, after each of rateLimitWaits. A job that does
+// not run to its end is logged here, and returns an error:
 //   - the context's, wrapped, when the run was stopped, as on Ctrl-C.
 //     The VM then reports a timeout, but the job did not fail
 //   - one that wraps sandbox.ErrTimeout when the job ran out of time
 //   - a *LimitReached when the usage limit stopped it
 func (m *VM) run(ctx context.Context, role, task string, job sandbox.Job) (*agentRun, error) {
+	for _, wait := range rateLimitWaits {
+		a, err := m.runOnce(ctx, role, task, job)
+		if err != nil || a.Agent == nil || !a.Agent.IsError || a.Agent.Status != 429 {
+			return a, err
+		}
+		a.record("rate limited")
+		m.printf("The %s hit a rate limit. Trying again in %s.\n", role, wait)
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return nil, fmt.Errorf("the run was stopped: %w", ctx.Err())
+		}
+	}
+	return m.runOnce(ctx, role, task, job)
+}
+
+func (m *VM) runOnce(ctx context.Context, role, task string, job sandbox.Job) (*agentRun, error) {
 	start := m.now()
 	res, err := m.Sandbox.Run(ctx, job)
 	a := &agentRun{Result: res, vm: m,

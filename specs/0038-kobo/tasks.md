@@ -1039,6 +1039,17 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   rounds at another commit, the hook and a failed round
 - **Verify**: `go test ./cmd/kobo/...`
 
+### 74. A factory job waits out a short rate limit
+- **Status**: Done
+- **Goal**: A 429 with no reset time costs no try and stops no run
+- **Boundary**: `internal/factory/vm.go` and its test
+- **Key files**: `internal/sandbox/harness_claude.go`
+- **Depends**: 61, 69
+- **Done when**: `VM.run` runs a job again after 30 seconds, then after
+  2 minutes, when its result is an error with status 429. Each refused
+  job is logged as rate limited. A cancel ends the wait
+- **Verify**: `go test ./internal/factory/...`
+
 ## Progress Log
 
 - 2026-12-16, task 1: moved the sandbox and its tests to
@@ -1477,3 +1488,8 @@ Once task 22 is done, `kobo run` can build the later tasks itself.
   step as functions, so a test runs it with no VM. The review of the
   branch found nothing tested the skip or the hook. Breaking either
   one fails the new test
+
+- 2026-12-18, task 74: `VM.run` waits out a 429 that names no reset
+  time, twice, and then returns the job's result. Since task 61, the
+  builder lost a try to it, and the other roles stopped the run. The
+  new test failed with the retry turned off
