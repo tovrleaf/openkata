@@ -58,6 +58,19 @@ Checked against the Renovate docs on 2026-12-18:
   `make ci` passes on the subjects Renovate will write
 
 ### 3. Install the app
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The user installs the Renovate GitHub app on the
   repository after this merges
+- **Done when**: Renovate opens its Dependency Dashboard. It did, as
+  issue #59 on 2026-12-19
+
+### 4. Skip the eval fixtures
+- **Status**: Done
+- **Goal**: Renovate leaves the eval fixtures alone. Its first
+  dashboard listed about 40 npm updates and four Go modules from
+  `skills/*/evals/*/inputs/`
+- **Boundary**: `renovate.json`, `ignorePaths`. The list replaces the
+  one from `config:recommended`, so it keeps `**/node_modules/**`
+- **Done when**: The dashboard lists only the four groups' pins
+- **Verify**: `renovate-config-validator renovate.json`, then the
+  dashboard after Renovate's next run

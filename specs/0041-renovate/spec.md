@@ -1,5 +1,5 @@
 ---
-status: Implementing
+status: Done
 depth: Standard
 ---
 
@@ -64,6 +64,9 @@ Found on 2026-12-17:
   request. Node 22 is supported until April 2027, so the dashboard is
   the reminder to move on
 - Renovate never merges. The user merges, as with every pull request
+- Renovate skips the eval fixtures under `evals/`. Their
+  `package.json` and `go.mod` files are test inputs, not this
+  repository's dependencies
 
 ### Fitting the repository's checks
 
