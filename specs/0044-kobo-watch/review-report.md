@@ -2,67 +2,74 @@
 
 ## Findings
 
-### Bug: the cmd/kobo test package does not compile
+### Bug: approve's lock polling can make the new run refuse to start
 
-- **Where**: `cmd/kobo/run_test.go:135` and `cmd/kobo/approve_test.go:93`
-- **What**: Both files are in package `main`, and each declares
-  `fakeHerdr`, with different signatures. `go test ./cmd/kobo/` and
-  `go vet ./cmd/kobo/` fail with `fakeHerdr redeclared in this block`.
-  The calls at `run_test.go:174`, `:184` and `:194` then fail with
-  `not enough arguments`. No test in `cmd/kobo` runs. The new tests for
-  approve, number, status, watch and notifyPlanner check nothing. The
-  tests that were already there check nothing either.
-- **Fix**: Rename one of the helpers, for example `fakeRunPane` in
-  `approve_test.go` and `fakePlanner` in `run_test.go`, and update its
-  callers.
+- **Where**: `cmd/kobo/approve.go:106` (the loop that calls
+  `a.running`), with `internal/factory/state.go:152` and
+  `internal/factory/state.go:163`
+- **What**: `factory.Running` checks the lock by taking a shared
+  `flock` on `.lock` for a moment. `kobo approve` now calls it every
+  100 ms while the `kobo run` it just started is still setting up. If
+  one of those checks holds the shared lock at the moment `Start` calls
+  `lockRun`, the `LOCK_EX|LOCK_NB` call returns `EWOULDBLOCK`. `Start`
+  then fails with "a run is in progress for this work item (process
+  0)", or with the PID of an earlier run. The run exits, approve warns
+  after 10 s that the lock was not taken, and nothing is built. The
+  window is short, but this branch makes the check happen right at the
+  moment the run takes its lock. `kobo watch` (every 500 ms) and
+  `kobo status --watch` (every 10 s) make the same collision possible
+  when a user resumes a run with `kobo run`.
+- **Fix**: have `lockRun` retry `LOCK_EX|LOCK_NB` a few times over a
+  short interval before it reports that another run holds the lock.
+  Another fix is to have `Running` read the lock without taking it,
+  for example by checking that the PID in `run.json` is alive while
+  `.lock` exists.
 
-### Bug: kobo approve from a subfolder does not switch the kobo run pane
+### Bug: kobo watch shows an old result when the new run fails before it starts
 
-- **Where**: `cmd/kobo/approve.go:116`
-- **What**: `follow` looks up the kobo run pane with `cwd`, which is
-  the output of `os.Getwd()`. `scripts/worktree.sh` labels the
-  terminals with `openkata.worktree=<worktree root>`. Run
-  `kobo approve` from a subfolder of the worktree, such as
-  `specs/0044-x`, inside Herdr. `Terminal` then finds no match and
-  returns `""` with no error. The pane keeps running
-  `kobo status --watch`, and approve prints only "Follow it with:
-  kobo watch", with no warning. `runNumber` avoids this by resolving
-  `rev-parse --show-toplevel` first, and `build` uses that root for
-  `notifyPlanner`.
-- **Fix**: Resolve the worktree root with
-  `git rev-parse --show-toplevel` and pass it to
-  `a.herdr.Terminal`. Add a test that calls `follow` from a
-  subfolder.
+- **Where**: `cmd/kobo/approve.go:104-125`, `internal/factory/watch.go:66-75`
+- **What**: `kobo run` can exit before `factory.Start` writes
+  `run.json`. This happens when `openkata.yaml` fails to load, when
+  `CheckApproved` refuses, or when `Start` refuses as in the finding
+  above. `follow` prints a warning to stderr after 10 s, but it still
+  sends `kobo watch` to the kobo run pane. On a first run, `kobo watch`
+  prints "This work item has not run yet." On a resumed item, it
+  prints the earlier run's lines from that run's `log_offset`, then
+  "The run ended: it failed: <earlier reason>". In both cases the
+  pane hides the real error, which is only in `run.log`. The planner
+  also gets no message, because `notifyPlanner` is deferred only after
+  `Start`.
+- **Fix**: when the lock is not taken before the deadline, do not
+  switch the pane. Print the tail of `run.log` and the path to it
+  instead. Another fix is to let `kobo watch` show the log from the
+  size it had before approve started the run.
 
 ## Suggestions
 
-- `internal/factory/state.go`: `Start` takes the lock before it saves
-  the new `run.json` with the new `LogOffset`. A `kobo watch` that
-  starts in that gap reads the previous run's offset and prints that
-  run's lines. The 300 ms pause in approve makes this unlikely, but
-  saving `run.json` before `follow` checks `Running` would close the
-  gap. Another fix is to have `Watch` wait until the run's PID matches
-  the lock holder.
-- `cmd/kobo/approve.go`: approve now builds `bin/kobo` from the main
-  checkout, whatever branch or uncommitted changes that checkout
-  holds. Approve now also needs `go` on the PATH, which it did not
-  need before. Consider printing which checkout the binary came
-  from. When the build fails, approve could fall back to
-  `os.Executable()` and still start the run.
-- `cmd/kobo/approve.go`: when `a.start` fails, the error message does
-  not say that the plan is already approved and committed. The build
-  failure message does say so. Say it in both places.
-- `web/docs/architecture/kobo.md`: the table says approve "builds
-  `bin/kobo`, commits the plan". The code commits first and builds
-  after, which is the order the build error message relies on.
-- `scripts/worktree.sh`: `open_two` and `open_space` repeat the
-  `prepare`, branch and name steps. A shared helper would keep the two
-  layouts from drifting apart.
-- `cmd/kobo/run.go`: `notifyPlanner` types the message into the
-  planner's Claude session with `hc send`, which presses Enter. If the
-  user is typing in that pane at the time, the message mixes with
-  their text. Note this in `HERDR.md`.
+- `scripts/worktree.sh`: `hc send "${run_t}" "${root}/bin/kobo status
+  --watch"` does not quote the path for the shell, so a checkout path
+  with a space breaks the command. `approve.go` quotes it with
+  `shellQuote`; do the same here, for example with `printf %q`.
+- `internal/herdr/herdr.go:19`: `PaneShell` is never used in Go code.
+  Drop it, or keep it only if it documents the label that
+  `worktree.sh` sets.
+- `internal/factory/watch.go`: no test covers the context-cancel path
+  that returns 130, or the exit code that `runWatch` passes on. A short
+  test with a cancelled context and a held lock would cover it.
+- `internal/factory/watch.go`: if `run.log` is shorter than
+  `log_offset` because someone truncated or removed it, the `Seek` goes
+  past the end and the watch prints nothing until the run ends.
+  Resetting `offset` to 0 when the file is shorter than `offset` would
+  handle this.
+- `internal/factory/state.go:176`: `LogOffset` is set in `Start`, so
+  any output `kobo run` writes before `Start` is never shown by
+  `kobo watch`, such as settings warnings. This is acceptable, but
+  approve could record the offset before it starts the process.
+- `cmd/kobo/approve.go`: each approve builds `bin/kobo` in the main
+  checkout. If two work items are approved at the same moment, both
+  builds write the same file. It is rare, but building to a temp file
+  and renaming it into place would avoid a half-written binary.
 
-Two findings: the `cmd/kobo` tests do not compile, and the kobo run
-pane is looked up from the working directory instead of the worktree
-root.
+Two bugs block the PR, both in starting and following a run: a rare
+lock race that keeps the run from starting, and an old result shown
+when the run fails before it starts.
