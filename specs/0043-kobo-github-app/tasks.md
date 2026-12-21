@@ -203,7 +203,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 10. The verification figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `verify.svg` sets the verifier and the reviewer side by
   side
 - **Boundary**: `web/docs/architecture/kobo/verify.svg` (new)
@@ -291,3 +291,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 8: docs(kobo): add the concurrency figure
 
 - 2026-12-21, task 9: docs(kobo): add the spec number figure
+
+- 2026-12-21, task 10: docs(web): add the verification figure of kobo
