@@ -150,7 +150,7 @@ docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 8. The work item layout in `scripts/worktree.sh`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `worktree.sh open` makes the three named, labelled panes at
   about 40/60, and types `kobo status --watch` into the `kobo run`
   pane
@@ -220,3 +220,5 @@ docs.
 - 2026-12-21, task 7: feat(kobo): rename the Herdr space in kobo number
 
 - 2026-12-21, task 9: docs(kobo-plan): tell the planner about the pane and the result
+
+- 2026-12-21, task 8: feat(scripts): open work items with three named panes
