@@ -38,6 +38,14 @@ type Factory struct {
 	JobTimeout         Duration  `yaml:"job_timeout"`
 	Roles              Roles     `yaml:"roles"`
 	Toolchain          Toolchain `yaml:"toolchain"`
+	GitHubApp          GitHubApp `yaml:"github_app"`
+}
+
+// GitHubApp is the GitHub App that pushes and opens pull requests. Its
+// key is read from ~/.config/openkata/github-app.pem.
+type GitHubApp struct {
+	// AppID is the app's ID. Zero means no app is set up.
+	AppID int64 `yaml:"app_id"`
 }
 
 // Roles names the harness and model of each agent the factory runs.

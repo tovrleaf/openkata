@@ -39,6 +39,9 @@ func TestLoadRepositoryFile(t *testing.T) {
 	if f.Concurrency != 2 || f.TaskTries != 3 || f.VerificationRounds != 3 || time.Duration(f.JobTimeout) != 30*time.Minute {
 		t.Errorf("Load() factory = %+v, want the spec's values", f)
 	}
+	if f.GitHubApp.AppID != 6324720 {
+		t.Errorf("Load() github_app.app_id = %d, want 6324720", f.GitHubApp.AppID)
+	}
 	if f.Roles.Builder.Model != "claude-sonnet-5-5" || f.Roles.Verifier.Model != "claude-opus-5-5" || !f.Roles.Reviewer.On() {
 		t.Errorf("Load() roles = %+v, want the spec's models and the reviewer on", f.Roles)
 	}
@@ -47,6 +50,16 @@ func TestLoadRepositoryFile(t *testing.T) {
 	}
 	if s.Evals.Model != "claude-sonnet-5-5" || s.Evals.Threshold != 95 || time.Duration(s.Evals.Timeout) != 5*time.Minute {
 		t.Errorf("Load() evals = %+v, want the spec's values", s.Evals)
+	}
+}
+
+func TestLoadGitHubAppDefaultsToZero(t *testing.T) {
+	if got := Defaults().Factory.GitHubApp.AppID; got != 0 {
+		t.Errorf("Defaults() app_id = %d, want 0", got)
+	}
+	s, _, err := Load(write(t, map[string]string{File: "factory:\n  github_app: { app_id: 42 }\n"}), known)
+	if err != nil || s.Factory.GitHubApp.AppID != 42 {
+		t.Errorf("Load() = %d, %v, want 42", s.Factory.GitHubApp.AppID, err)
 	}
 }
 
@@ -97,6 +110,7 @@ func TestLoadErrors(t *testing.T) {
 	tests := map[string]string{
 		"unknown harness":         "evals:\n  judge: { harness: codex }\n",
 		"unknown key":             "factory:\n  concurency: 3\n",
+		"unknown github_app key":  "factory:\n  github_app: { app_key: 1 }\n",
 		"planner harness":         "factory:\n  roles:\n    planner: { harness: codex }\n",
 		"reviewer harness":        "factory:\n  roles:\n    reviewer: { harness: claude-code }\n",
 		"enabled on the verifier": "factory:\n  roles:\n    verifier: { enabled: false }\n",
@@ -105,10 +119,11 @@ func TestLoadErrors(t *testing.T) {
 		"not YAML":                "factory: [",
 	}
 	wants := map[string]string{
-		"unknown harness": `evals.judge.harness names the unknown harness "codex"`,
-		"unknown key":     "concurency",
-		"bad duration":    "is not a duration",
-		"not YAML":        File,
+		"unknown harness":        `evals.judge.harness names the unknown harness "codex"`,
+		"unknown key":            "concurency",
+		"unknown github_app key": "app_key",
+		"bad duration":           "is not a duration",
+		"not YAML":               File,
 	}
 	for name, data := range tests {
 		t.Run(name, func(t *testing.T) {

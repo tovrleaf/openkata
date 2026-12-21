@@ -9,7 +9,7 @@ updates the other text that says how kobo pushes.
 ## Tasks
 
 ### 1. The app's setting
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `openkata.yaml` can name the GitHub App's ID
 - **Boundary**: `internal/settings/settings.go` and its test,
   `openkata.yaml`
@@ -273,3 +273,5 @@ updates the other text that says how kobo pushes.
 - **Verify**: `make ci`
 
 ## Progress Log
+
+- 2026-12-21, task 1: feat(settings): add factory.github_app.app_id
