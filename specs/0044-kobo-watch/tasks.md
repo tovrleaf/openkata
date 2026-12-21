@@ -263,7 +263,7 @@ docs.
   ```
 
 ### 12. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0044-kobo-watch/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -301,3 +301,5 @@ docs.
 - 2026-12-21, task 10: docs(kobo): describe kobo watch and the Herdr panes
 
 - 2026-12-21, task 11: test(kobo): rename the planner fake in run_test.go
+
+- 2026-12-21, task 12: fix(kobo): fix what the verifier found in round 1

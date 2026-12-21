@@ -28,7 +28,7 @@ Inside a worktree, do not create another one.
 ### A new feature
 
 1. Build `kobo` in the main checkout, if `bin/kobo` is missing or
-   older than main:
+   older than main. `kobo approve` builds it again for the run:
 
    ```bash
    go build -o bin/kobo ./cmd/kobo/
@@ -53,7 +53,8 @@ pane runs `kobo status --watch` while you plan, and `kobo watch` after
 the user runs `kobo approve`. The bottom left pane is a shell for the
 user: never type into it.
 
-After the user approves the plan with `kobo approve`, `kobo run`
+After the user approves the plan with `kobo approve`, which builds
+`bin/kobo` and starts the run, `kobo run`
 builds the work and opens the pull request. When the run ends, it
 sends its result to the planner pane. Tell the user the result and
 what to do next.

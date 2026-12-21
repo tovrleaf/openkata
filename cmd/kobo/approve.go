@@ -110,10 +110,14 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 			time.Sleep(a.poll)
 		}
 	}
+	worktree := cwd
+	if top, err := (factory.Git{Dir: cwd}).Run("rev-parse", "--show-toplevel"); err == nil && top != "" {
+		worktree = top
+	}
 	var herr error
 	if a.available() {
 		var term string
-		if term, herr = a.herdr.Terminal(cwd, hd.PaneRun); herr == nil && term != "" {
+		if term, herr = a.herdr.Terminal(worktree, hd.PaneRun); herr == nil && term != "" {
 			if herr = a.herdr.Interrupt(term); herr == nil {
 				time.Sleep(a.pause)
 				herr = a.herdr.Send(term, shellQuote(bin)+" watch")

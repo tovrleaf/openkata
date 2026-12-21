@@ -28,7 +28,7 @@ var paintRules = []struct {
 	code string
 	re   *regexp.Regexp
 }{
-	{ansiRed, regexp.MustCompile(`(?i)error:|failed|stopped by|stopped:|found \d+ problems?`)},
+	{ansiRed, regexp.MustCompile(`(?i)error:|failed|stopped|found \d+ problems?`)},
 	{ansiGreen, regexp.MustCompile(`committed|passed|found no problem|built and verified|^Opened`)},
 	{ansiYellow, regexp.MustCompile(`(?i)warning|^Waiting|rate limit|runs again|did not apply`)},
 	{ansiBold, regexp.MustCompile(`^Building |^Round \d+:`)},
