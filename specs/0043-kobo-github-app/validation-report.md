@@ -4,206 +4,176 @@
 
 ### The app
 
-- [x] 1. The app is made by hand and the docs say how. kobo's code
-  never names it: verified by `web/docs/architecture/kobo.md` ("The
-  GitHub App", steps 1–4: Contents, Pull requests and Workflows read
-  and write, no webhook). A grep of the Go code finds neither
-  `openkata-kobo` nor `6324720`, except a settings test that reads
-  `openkata.yaml`. Installing the app is checked by hand after the
+- [x] 1. kobo's code never names the app and works with any app ID:
+  no Go file outside a test names `openkata-kobo` or `6324720`.
+  `ghapp.FromSettings` takes the ID from the settings. The docs say how
+  to make the app, with Contents, Pull requests and Workflows read and
+  write, and no webhook (`web/docs/architecture/kobo.md`, "The GitHub
+  App"). Making and installing the app is checked by hand after the
   merge
-- [x] 2. `openkata.yaml` names the app ID under
-  `factory.github_app.app_id`, with no secret. The key path is
-  `~/.config/openkata/github-app.pem`: verified by `openkata.yaml:12-13`,
-  `internal/settings/settings.go:41-45`, `internal/ghapp/ghapp.go`
-  `FromSettings`, and `TestLoadRepositoryFile` and
-  `TestLoadGitHubAppDefaultsToZero`
-- [x] 3. kobo finds the installation for the repository of `origin`
-  and mints a token when it needs one. The token stays in memory and
-  never reaches a VM, a file, a command line, a log or a report:
-  verified by `ghapp.go` `FromSettings` (parses `origin`) and `Token`
-  (`GET /repos/<repo>/installation`, then `POST .../access_tokens`).
-  `AppPublisher.Push` and `Create` (`internal/factory/pr.go`) mint a
-  token for each call and never store it. `App.Push` passes it only as
-  `OPENKATA_APP_TOKEN` in the environment of `git push`, and removes it
-  from errors. `TestPush` checks the command line and the error. The
-  PR writer VM gets no token: `pr.go` `write` adds only the diff and
-  the log to the job
+- [x] 2. `openkata.yaml` has `factory.github_app.app_id: 6324720` and
+  no secret. `settings.GitHubApp` (`internal/settings/settings.go:44`)
+  loads it, checked by `settings_test.go:42`. The key is read from
+  `~/.config/openkata/github-app.pem` (`internal/ghapp/ghapp.go:62`)
+- [x] 3. kobo finds the installation for the `origin` repository with
+  `GET /repos/<repo>/installation` and mints a token in `App.Token`
+  (`ghapp.go`). The token is held only in a local variable. It reaches
+  git through the environment (`OPENKATA_APP_TOKEN`), and it is
+  removed from push errors. Checked by `TestToken`, `TestPush` and
+  `TestAppPublisherLeaksNoToken`
 
 ### Pushes and pull requests
 
-- [x] 4. Every push kobo makes goes through the app: verified by grep.
-  The only `git push` in `internal/` and `cmd/` is in
-  `ghapp.go:270`. `cmd/kobo/number.go` passes `app.Push` to `Reserve`.
-  `kobo run` pushes through `AppPublisher.Push` (`cmd/kobo/run.go:286`).
-  `kobo push` uses `AppPublisher.Push` (`cmd/kobo/push.go`).
-  `make push` and `gh pr create` no longer appear in the Go code
-- [x] 5. `kobo push` pushes the current branch as the app: verified
-  by `cmd/kobo/push.go` `runPush` and `pushBranch`, which refuse `main`
-  and a detached HEAD. Tested by `TestPushRefusesMainAndDetached` and
-  `TestUsageListsPush`
-- [x] 6. Only the branch is pushed, never tags, to
-  `https://x-access-token@github.com/<owner>/<repo>.git`. The token
-  reaches git only through the push's environment. `origin` stays as
-  it is, and the branch tracks `origin/<branch>`: verified by
-  `ghapp.go` `FromSettings` (the push URL) and `Push`
-  (`push --no-follow-tags <url> <branch>`). The token goes in through
-  `GIT_CONFIG_*` and a credential helper that reads the environment.
-  `AppPublisher.Push` fetches the branch and sets the upstream. Tested
-  by `TestPush`, `TestPushSkipsTags` (with `push.followTags=true`) and
-  `TestAppPublisherPush` (upstream `origin/feat`). I also checked by
-  hand that a URL-specific credential helper in the user's config does
-  not win over the app's helper (`git credential fill` returned the
-  app's token)
-- [x] 7. Before it pushes, kobo checks that no `insteadOf` or
-  `pushInsteadOf` rule rewrites the push URL. If one does, it stops and
-  names the rule: verified by `ghapp.go` `CheckRewrite`, which `Push`
-  calls first, and by `TestCheckRewrite`
-- [x] 8. `kobo run` opens the pull request as the app, with the same
-  title, body and base: verified by `AppPublisher.Create`, which reads
-  the body file and calls `App.CreatePR` with base `main`. Tested by
-  `TestAppPublisherCreate` and `TestCreatePR`
-- [x] 9. A missing app, key or installation stops the command with a
-  message that names what is missing and points to the docs. kobo never
-  falls back to the user's login. A stopped `kobo run` keeps its
-  verified state: verified by `ghapp.go` `Check` and `notSetUp` (each
-  message ends with the docs hint), and by `Token` (404 on the
-  installation: "not installed on <repo>", with the docs hint). No
-  fallback code path exists. `run.go:149` calls `appFor` before any VM
-  starts. `fail` keeps `run.Verified`, `factory.Start` carries it over,
-  and `verifyAndOpen` goes straight to the pull request when HEAD is
-  verified. Tested by `TestAppForNotSetUp` and
-  `TestPushAndNumberStopWithoutApp`. See Issues for the one message
-  with no docs pointer
-- [x] 10. After opening, kobo says to approve the pull request and turn
-  on auto-merge. With an open pull request, it says to push new commits
-  with `kobo push`: verified by `pr.go` `Open` (both `printf` lines)
-- [x] 11. Commits stay authored by the user and made on the host:
-  verified because the diff leaves the `Applier` commit path unchanged
-- [x] 12. `kobo status` reads pull requests as before: verified
-  because `internal/factory/status.go` is not in the diff, and
-  `AppPublisher` keeps `PRFor` from `GH`
+- [x] 4. All three pushes go through the app: `kobo number` gives
+  `factory.Reserve` a push function that calls `app.Push`
+  (`cmd/kobo/number.go`). `kobo run` uses `AppPublisher.Push`
+  (`cmd/kobo/run.go`, `newPullRequest`). `kobo push` uses
+  `AppPublisher.Push` (`cmd/kobo/push.go`). No call to `make push` or
+  `gh pr create` is left in the Go code
+- [x] 5. `kobo push` pushes the current branch as the app, and refuses
+  `main` and a detached HEAD (`cmd/kobo/push.go:pushBranch`).
+  Checked by `TestPushRefusesMainAndDetached` and `TestUsageListsPush`
+- [x] 6. The push goes to `https://x-access-token@github.com/<repo>.git`
+  (`ghapp.go:FromSettings`), with `--no-follow-tags` and only the
+  branch as the refspec. The token is passed only through the
+  command's environment and a credential helper that reads it from
+  there. `origin` is unchanged. After the push, kobo fetches the branch
+  from `origin` and sets the upstream (`pr.go:AppPublisher.Push`,
+  `number.go:Reserve`). Checked by `TestPushSkipsTags` and
+  `TestAppPublisherPush`
+- [x] 7. `CheckRewrite` runs before every push. It refuses any
+  `insteadOf` or `pushInsteadOf` rule whose value is a prefix of the
+  push URL, and the error names the rule (`ghapp.go:CheckRewrite`,
+  `TestCheckRewrite`)
+- [x] 8. `AppPublisher.Create` opens the pull request with the same
+  title, the body file's contents and base `main`, as the app
+  (`ghapp.go:CreatePR`, `TestAppPublisherCreate`)
+- [x] 9. `App.Check` names a missing app ID, an origin that is not on
+  GitHub, or a missing or unusable key. `Token` names a missing
+  installation. Each message points to "The GitHub App" in `kobo.md`.
+  There is no fallback to the user's login. `kobo run` calls `appFor`
+  before any VM starts. Its `fail` keeps `run.Verified`, and
+  `factory.Start` carries it over, so the next run goes straight to the
+  pull request step (`verifyAndOpen`, `TestVerifyAndOpenResumes`)
+- [x] 10. `PullRequest.Open` prints "Approve it and turn on auto-merge;
+  kobo never merges." When an open pull request exists, it prints
+  "Push new commits with kobo push." (`internal/factory/pr.go`)
+- [x] 11. Commits are still made on the host by the `Applier`. The diff
+  does not change how commits are authored
+- [x] 12. `internal/factory/status.go` is not in the diff. `PRFor`
+  still reads pull requests with `gh`
 
 ### The ruleset
 
-- [x] 13. `infra/protect-main.sh` sets `main: require build`. It
+- [x] 13. `infra/protect-main.sh` sets "main: require build". It
   requires the `build` check, one approval, approval of the last push
-  and merge commits only. It keeps the admin bypass. It updates the
-  ruleset by name or creates it: verified by reading the script
-  (`required_approving_review_count: 1`,
-  `require_last_push_approval: true`, `allowed_merge_methods:
-  ["merge"]`, the `build` check, `RepositoryRole` 5 with
-  `bypass_mode: always`, and PUT by the id found by name or POST)
+  and merge commits only (`allowed_merge_methods: ["merge"]`). It keeps
+  the admin bypass (RepositoryRole 5, `always`). It finds the ruleset
+  by name and updates it with PUT, or creates it with POST
 
 ### Docs
 
-- [x] 14. `kobo.md` says the merge gate is the user's approval plus
-  auto-merge, and how to set up the app: verified by
-  `web/docs/architecture/kobo.md` ("Your two decisions" and "The
-  GitHub App")
-- [ ] 15. The page has the six workshop figures, redrawn: FAILED: the
-  one-task figure must show "host, VM, proxy, Claude and GitHub".
-  `web/docs/architecture/kobo/task.svg` shows the host, the VM and the
-  msb proxy. Claude appears only as "the harness's API", and GitHub
-  appears only in "no GitHub token". Neither has its own element. The
-  other five figures are there: `path.svg` (two numbered decisions,
-  ends in approve and auto-merge, steps as numbered text below it),
-  `concurrency.svg` (bars), `number.svg`, `verify.svg` (with the
-  side-by-side table in `kobo.md`) and `status.svg` (the phases of
-  `status.go`). Each title matches its alt text, and `make ci` passed
-- [x] 16. `AGENTS.md`, `kobo-plan` and other text say what kobo does
-  now: verified by `AGENTS.md:148-163` (`kobo number`, `kobo run` and
-  `kobo push` push as the app, and `kobo push` replaces `make push` for
-  an open kobo pull request) and `.agents/skills/kobo-plan/SKILL.md:39`.
-  `kobo-pr/SKILL.md` names neither `make push` nor a merge by the user,
-  so it needed no change. See Issues for ADR 0013
+- [x] 14. `kobo.md` says the merge gate is "your approval plus
+  auto-merge" and has a section, "The GitHub App", on how to set up the
+  app
+- [ ] 15. Six figures redrawn to the Diagrams rules: FAILED. The page
+  links `path.svg`, `task.svg`, `concurrency.svg`, `number.svg`,
+  `verify.svg` (with a table that sets the two roles side by side) and
+  `status.svg`. The path's steps are numbered text below the figure.
+  The phases in `status.svg` match `factory.phase`. But the `<title>`
+  of `web/docs/architecture/kobo/task.svg` mentions Claude and GitHub,
+  and the alt text at `web/docs/architecture/kobo.md:231-235` does not.
+  Conventions require the title to match the alt text word for word,
+  and `TestDiagramTitlesMatchAltText` fails on it (`/job/ci.md`)
+- [x] 16. `AGENTS.md`, `kobo-plan/SKILL.md` and
+  `web/docs/contributing/conventions.md` now say that kobo pushes as
+  the app and that a kobo branch with an open pull request is pushed
+  with `kobo push`. `kobo-pr/SKILL.md` names neither `make push` nor a
+  merge by the user. See Issues for ADR 0013
 
 ### Acceptance criteria
 
 - [x] Without the key, `kobo run`, `kobo number` and `kobo push` stop
-  with a message naming the missing piece, and push nothing: verified
-  by `TestPushAndNumberStopWithoutApp` (number and push, and the branch
-  is not renamed) and `TestAppForNotSetUp`. For `kobo run`, by reading:
-  `run.go:149` checks the app before the build starts
-- [ ] No token appears in kobo's output, state files or job logs, and
-  a test checks this: FAILED: no test checks kobo's output, its state
-  files (`run.json`) or its job logs (`jobs.jsonl`). `TestPush`
-  (`internal/ghapp/ghapp_test.go:243`) checks only git's command line
-  and the error of a failed push. Commit `e74a9af` names this test as
-  "Not done", and the later commit `0b4f456` does not add it
-- [x] `infra/protect-main.sh` follows the bash style rule, and its body
-  sets the ruleset above: verified by reading (`#!/usr/bin/env bash`,
-  `set -euo pipefail`, `[[ ]]`, quoted `"${var}"`, 2-space indent, no
-  line over 80 characters). `shellcheck` is checked by hand after the
-  merge
-- [x] `kobo.md` has the six figures, each with a title that matches its
-  alt text, and `make ci` passes: verified by `/job/ci.md` (all checks
-  ok) and the six `<title>` elements. Item 15 covers the content of
-  `task.svg`
+  with a message naming the missing piece and push nothing. All three
+  call `appFor`/`loadApp` before any push or rename. Checked by
+  `TestAppForNotSetUp` (missing key, no app ID) and
+  `TestPushAndNumberStopWithoutApp`, which also checks that the branch
+  was not renamed
+- [x] No token in kobo's output, state files or job logs, checked by a
+  test: `TestAppPublisherLeaksNoToken`
+  (`internal/factory/apppublisher_test.go:111`) checks the pull request
+  URL, a failed push's error and every file in the repository,
+  including `.git`. The token never goes into a VM, so job logs cannot
+  hold it
+- [ ] `infra/protect-main.sh` follows the bash style rule: FAILED.
+  The constants `REPO` and `NAME` (`infra/protect-main.sh:6-7`) are
+  UPPER_SNAKE_CASE but are not declared with `readonly` or
+  `declare -r`, as `rules/bash-style/RULE.md` ("Naming") requires. The
+  body sets the ruleset that requirement 13 describes
+- [ ] `kobo.md` has the six figures, each with a title that matches its
+  alt text, and `make ci` passes: FAILED. `make ci` fails in
+  `TestDiagramTitlesMatchAltText`
+  (`cmd/openkata-web/docs_embedded_test.go:193`): the `task.svg` title
+  and its alt text in `kobo.md` differ (see requirement 15)
 
 ## Out of Scope Verified
 
-- Confirmed: kobo does not merge, approve or turn on auto-merge. No
-  code calls a merge, review or auto-merge API
-- Confirmed: nothing runs `infra/protect-main.sh`
-- Confirmed: the app is not made in code
-- Confirmed: no tags are pushed as the app (`--no-follow-tags`, a
-  branch refspec only)
-- Confirmed: `kobo status` does not read as the app (`status.go` is
-  unchanged and uses `gh`)
-- Confirmed: no change to pull requests opened outside kobo
-- Confirmed: nothing removes `tovrleaf/kobo-app-test`
+- Confirmed: kobo does not merge, approve or turn on auto-merge. The
+  `ghapp` package calls only the installation, token and pulls
+  endpoints
+- Confirmed: no code or workflow runs `infra/protect-main.sh`.
+  `infra/README.md` says to run it by hand
+- Confirmed: no code creates the app
+- Confirmed: no tags are pushed as the app (`--no-follow-tags`, the
+  branch as the only refspec, `TestPushSkipsTags`)
+- Confirmed: `kobo status` does not read as the app. `status.go` is
+  unchanged and uses `gh`
+- Confirmed: nothing changes for pull requests opened outside kobo
+- Confirmed: nothing touches `tovrleaf/kobo-app-test`
 
 ## Issues Found
 
-- `cmd/kobo/push.go` `appFor`: a repository with no `origin` remote
-  fails with "the GitHub App is not set up: no origin remote". Unlike
-  every other setup message, it does not point to the docs
-  (requirement 9)
-- `internal/ghapp/ghapp.go` `Push`: `cmd.Env` is `os.Environ()` plus
-  `OPENKATA_APP_TOKEN`, so a local `pre-push` hook gets the token in
-  its environment and could log it (requirement 3)
-- `web/docs/architecture/kobo/status.svg`: the step from Building to
-  Verifying is labeled "make ci passes". In
-  `internal/factory/verify.go:481-489` the stage turns to verifying
-  when the build ends, and `make ci` runs inside verification. The
-  step to Verified is labeled "verifier passes", but every source must
-  pass: `make ci`, the verifier and the reviewer
+- `make ci` fails: the `<title>` of `web/docs/architecture/kobo/task.svg`
+  and the alt text at `web/docs/architecture/kobo.md:231-235` differ. The
+  title was updated in commit c60f250 ("Claude and GitHub as parts of
+  the task"), but the alt text was not. The alt text should take the
+  title's wording
+- `infra/protect-main.sh:6-7`: `REPO` and `NAME` are not `readonly`,
+  against the bash style rule
+- Commit c60f250 says the one-task figure now shows Claude and GitHub.
+  That is true of the SVG, but the commit left the page's alt text
+  behind, so `make ci` fails
 - `docs/adr/0013-adopt-kobo-vocabulary.md:14` still says "You review
-  and merge the pull request". It is an ADR's context, which may be
-  meant to stay as written (requirement 16)
-- `infra/protect-main.sh` sets
-  `require_extra_approval_for_unattributed_changes: true`, which the
-  spec does not ask for. I could not confirm that the rulesets API
-  accepts this parameter. If it does not, the script fails when it
-  runs
+  and merge the pull request". It is the context of an accepted ADR,
+  which records the state when it was written, so this report does not
+  count it against requirement 16
+- When the app check fails at the start of `kobo run`, `fail` sets the
+  stage to failed, so `kobo status` shows "failed" rather than
+  "verified" until the next run. `run.Verified` is kept, and the next
+  run goes straight to the pull request step, which is how this report
+  reads "keeps its verified state" in requirement 9
 
 ## Beyond the Spec
 
-- `scripts/ci.sh`: the writing check skips `specs/*/brief.md`: not
-  checked. Suggest: split out, or accept
-- `internal/factory/number.go` `Reserve`: a number counts as reserved
-  once the push works, and a failed fetch or upstream step is only a
-  warning: not checked. Suggest: accept
-- `kobo push` refuses `main` and a detached HEAD, and prints the
-  branch's pull request: not checked. Suggest: accept
-- `web/docs/architecture/kobo/vm.svg` is deleted, and `task.svg`
-  replaces it: not checked. Suggest: accept
-- `infra/README.md` gets a section about `protect-main.sh`: not
-  checked. Suggest: accept
-- `kobo.md` gets new prose sections ("Spec numbers", "`kobo status`",
-  "Verification and review") around the figures: not checked.
+- `scripts/ci.sh`: leaves `specs/*/brief.md` out of the clear-writing
+  check (commit c17c113): not checked. Suggest: split out, or accept
+- `infra/README.md`: a new "Branch protection" section on
+  `protect-main.sh`: not checked. Suggest: accept
+- `web/docs/contributing/conventions.md`: now says the ruleset allows
+  only merge commits and refuses a rebase merge: not checked. Suggest:
+  accept
+- `kobo push` prints the branch's pull request URL after it pushes:
+  not checked. Suggest: accept
+- `factory.Reserve` now counts the number as reserved once the push
+  works, and a later fetch or upstream failure is only a warning
+  (commit 0b4f456): not checked. Suggest: accept
+- `ghapp.App.Push` passes `--no-verify`, which skips the pre-push
+  hook: not checked. Suggest: add to the spec, since it changes how
+  kobo's pushes interact with repository hooks
+- `kobo.md` adds the sections "`kobo status`", "Spec numbers" and
+  "Verification and review", and removes `kobo/vm.svg`: not checked.
   Suggest: accept
-- `infra/protect-main.sh` sets
-  `require_extra_approval_for_unattributed_changes`: not checked.
-  Suggest: add to the spec, or remove it
-- `.agents/skills/kobo-plan/CHANGELOG.md` gets an entry: not checked.
-  Suggest: accept
 
-Result: 18 of 20 requirements and criteria pass; 2 fail.
-The token-leak test for output, state files and job logs is missing,
-and `task.svg` does not show Claude and GitHub as parts of one task.
-
-## Round 2 fixes
-
-- `docs/adr/0013-adopt-kobo-vocabulary.md:14` is not a problem. It
-  records the context of a past decision and stays as written.
+Result: 3 of 20 checks failed: requirement 15 and two acceptance criteria.
+The `task.svg` title does not match its alt text, so `make ci` fails, and
+`protect-main.sh` does not declare its constants `readonly`.

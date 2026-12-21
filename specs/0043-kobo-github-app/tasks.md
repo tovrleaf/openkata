@@ -326,6 +326,63 @@ updates the other text that says how kobo pushes.
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 19. Fix what make ci found in round 3
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 3
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- tests failed:
+  ok  	github.com/tovrleaf/openkata/cmd/changelog	0.237s
+  ok  	github.com/tovrleaf/openkata/cmd/docs-dates	0.215s
+  ok  	github.com/tovrleaf/openkata/cmd/generate-versions	0.023s
+  ok  	github.com/tovrleaf/openkata/cmd/kobo	0.042s
+  ok  	github.com/tovrleaf/openkata/cmd/measure	1.103s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-mcp	0.014s
+  --- FAIL: TestDiagramTitlesMatchAltText (0.00s)
+      docs_embedded_test.go:193: architecture/kobo/task.svg <title> = "The host packs the files at HEAD and sends them to a VM. The builder works there with no .git and no GitHub token. The VM reaches Claude through the msb proxy, which adds the token. GitHub gets no token and no route. The files come back, and the host checks and commits. A rejected check starts a new VM, up to the task's tries.", want the alt text in architecture/kobo.md: "The host packs the files at HEAD and sends them to a VM. The builder works there with no .git and no GitHub token. The msb proxy adds the token on requests to the harness's API. The files come back, and the host checks and commits. A rejected check starts a new VM, up to the task's tries."
+  FAIL
+  FAIL	github.com/tovrleaf/openkata/cmd/openkata-web	1.036s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web/templates	0.004s
+  ok  	github.com/tovrleaf/openkata/cmd/release	0.023s
+  ok  	github.com/tovrleaf/openkata/cmd/site-version	0.016s
+  ok  	github.com/tovrleaf/openkata/cmd/stats-fetch	0.060s
+  ok  	github.com/tovrleaf/openkata/internal/analytics	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/assets	0.002s
+  ok  	github.com/tovrleaf/openkata/internal/changelog	0.555s
+  ok  	github.com/tovrleaf/openkata/internal/docsdates	0.133s
+  ok  	github.com/tovrleaf/openkata/internal/evalresults	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/evals	0.194s
+  ok  	github.com/tovrleaf/openkata/internal/exclude	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/factory	1.718s
+  ok  	github.com/tovrleaf/openkata/internal/ghapp	0.244s
+  ok  	github.com/tovrleaf/openkata/internal/gittest	0.002s
+  ok  	github.com/tovrleaf/openkata/internal/measurements	0.121s
+  ok  	github.com/tovrleaf/openkata/internal/sandbox	1.176s
+  ok  	github.com/tovrleaf/openkata/internal/settings	0.002s
+  ok  	github.com/tovrleaf/openkata/internal/siteversion	0.027s
+  ok  	github.com/tovrleaf/openkata/internal/versionindex	0.001s
+  ok  	github.com/tovrleaf/openkata/scripts	1.071s
+  ?   	github.com/tovrleaf/openkata/web/docs	[no test files]
+  ?   	github.com/tovrleaf/openkata/web/static	[no test files]
+  FAIL
+  
+  Failed: tests. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 20. Fix what the verifier found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 3, in `specs/0043-kobo-github-app/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-21, task 1: feat(settings): add factory.github_app.app_id

@@ -2,55 +2,46 @@
 
 ## Findings
 
-### Missing docs: the conventions page contradicts the new ruleset and push rules
-
-- **Where**: `web/docs/contributing/conventions.md:100` and
-  `web/docs/contributing/conventions.md:110`
-- **What**: The page still says "Merge with a merge commit, or
-  rebase". It also says the one push exception is `make push YES=1`
-  when an agent opens a pull request. `infra/protect-main.sh` now sets
-  `allowed_merge_methods: ["merge"]`, so GitHub refuses a rebase merge
-  on `main`. AGENTS.md now lets `kobo number`, `kobo run` and
-  `kobo push` push as the app. Once a kobo pull request is open, it
-  says to push with `kobo push`, never `make push`. A contributor who
-  follows the conventions page picks a merge method the ruleset
-  refuses, and pushes a kobo branch with `make push`. That push is
-  made with their own key, which `kobo.md` says makes their approval
-  stop counting.
-- **Fix**: Say that pull requests merge with a merge commit only. Add
-  the kobo pushes to the exception, as AGENTS.md lists them.
+None.
 
 ## Suggestions
 
-- `web/docs/architecture/kobo.md`: "The GitHub App" says that an
-  `insteadOf` rule for `https://github.com/` would rewrite the push,
-  and that kobo stops on it. It would not: the push URL is
-  `https://x-access-token@github.com/...`, which that prefix does not
-  match. `TestCheckRewrite` ("user form") asserts that kobo lets such
-  a rule through. Name a rule that does match, such as one for
-  `https://x-access-token@github.com/`, or say that the userinfo in the
-  URL keeps the common rule from matching.
-- `web/docs/architecture/kobo.md`: the YAML example under "The
-  settings" lists every `factory` key except `github_app`. Add
-  `github_app: { app_id: ... }` so the example matches `openkata.yaml`.
-- `cmd/kobo/number.go:36`: `loadApp` runs before `Reserve`. So
-  `kobo number` on a numbered branch now fails when the app is not
-  set up, though it pushes nothing. Load the app
-  lazily inside the push function, or check for a numbered branch
-  first.
-- `internal/ghapp/ghapp.go:1160`: `OPENKATA_APP_TOKEN` is in the
-  environment of the whole `git push`, so any `pre-push` hook in the
-  repository sees the token. That conflicts with the claim in
-  `kobo.md` that the token never reaches a log. Consider
-  `--no-verify`, or say in the docs that hooks run with the token.
-- `infra/protect-main.sh:467`: check that the API accepts
-  `require_extra_approval_for_unattributed_changes`. I could not
-  confirm it is a documented `pull_request` rule parameter. An unknown
-  key may make the POST or PUT fail with 422.
-- `infra/protect-main.sh`: the old script blocked force pushes and
-  deletions. The ruleset has no `non_fast_forward` or `deletion` rule.
-  The `pull_request` rule blocks most direct pushes, but listing both
-  rules states the intent and keeps it if the PR rule changes.
+- `internal/factory/pr.go:882`: `AppPublisher.Push` returns an error
+  when the fetch from `origin` fails after the push succeeded. The pull
+  request then does not open, and the error says "pushing" though the
+  push went out. `Reserve` treats the same fetch failure as a warning
+  (`internal/factory/number.go:699`). Treat it the same way here, so
+  that an `origin` the host cannot fetch from does not block the pull
+  request.
+- `cmd/kobo/number.go:108`: `kobo number` now loads and checks the app
+  before `Reserve` looks at the branch. On a branch that has a number
+  already, which needs no push, it still fails when the app is not set
+  up. Check the app only when a push is coming, or say in the usage
+  text that the app is always needed.
+- `cmd/kobo/run.go:149`: no test shows that `kobo run` stops before any
+  VM work when the app is not set up, or that a verified run resumes at
+  the pull request step once the app is set up, as `kobo.md` says.
+  `TestPushAndNumberStopWithoutApp` covers `push` and `number` only.
+- `internal/ghapp/ghapp_test.go`: the push tests push to a local bare
+  repository, so the credential helper that hands git the token never
+  runs. A test that runs `git credential fill` with the same
+  environment would pin it. By hand, the helper answers with the token
+  and the empty `credential.helper` resets URL-scoped helpers too.
+- `cmd/kobo/push.go:213`: `kobo push` cannot force-push, so a branch
+  rebased after review cannot be pushed as the app. If that is on
+  purpose, say so in the "The GitHub App" section of `kobo.md`.
+- `web/docs/architecture/kobo.md:150`, `:164` and
+  `web/docs/contributing/conventions.md:101`: new prose lines run past
+  80 characters, against the markdown-style rule.
+- `web/docs/architecture/kobo.md`: the branch also adds the `kobo
+  status`, "Spec numbers" and "Verification and review" sections and
+  four new diagrams, and swaps `vm.svg` for `task.svg`. These do not
+  relate to the GitHub App. They read well, but a separate pull request
+  would keep this one focused. The same goes for the `brief.md`
+  exclusion in `scripts/ci.sh`.
+- `.agents/skills/kobo-plan/CHANGELOG.md:10`: the new line describes a
+  change to existing behaviour, so it belongs under "Changed", not
+  "Added".
 
-One docs finding: the conventions page contradicts the new merge
-ruleset and push rules. The GitHub App code is sound and its tests pass.
+The GitHub App push and pull request path is sound, and its tests
+pass: no blocking findings, eight suggestions.
