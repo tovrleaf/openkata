@@ -77,16 +77,16 @@ func TestFollowStartsMainBinary(t *testing.T) {
 	}
 }
 
-func TestFollowWarnsWhenLockNotTaken(t *testing.T) {
+func TestFollowFailsWhenLockNotTaken(t *testing.T) {
 	dir := gitRepo(t)
 	a, _ := fakeApprover()
 	a.running = func(string) bool { return false }
 	var out, errOut bytes.Buffer
-	if code := a.follow(dir, &out, &errOut); code != 0 {
+	if code := a.follow(dir, &out, &errOut); code != 1 {
 		t.Fatalf("code = %d", code)
 	}
-	if !strings.Contains(errOut.String(), "warning") {
-		t.Errorf("stderr = %q", errOut.String())
+	if !strings.Contains(errOut.String(), "did not start") || strings.Contains(out.String(), "watch") {
+		t.Errorf("stdout = %q, stderr = %q", out.String(), errOut.String())
 	}
 }
 

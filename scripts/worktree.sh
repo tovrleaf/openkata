@@ -233,7 +233,7 @@ open_space() {
       && hc label "${t%%:*}" "openkata.worktree=${dir}"; } >/dev/null \
       || echo "worktree: warning: could not label ${t%%:*}" >&2
   done
-  hc send "${run_t}" "${root}/bin/kobo status --watch" >/dev/null \
+  hc send "${run_t}" "$(printf %q "${root}/bin/kobo") status --watch" >/dev/null \
     || echo "worktree: warning: could not start kobo status" >&2
 
   if [[ -n "${space}" ]] \

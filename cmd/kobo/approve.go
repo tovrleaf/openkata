@@ -105,8 +105,11 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 		deadline := time.Now().Add(a.wait)
 		for !a.running(state) {
 			if !time.Now().Before(deadline) {
-				fmt.Fprintln(stderr, "warning: kobo run has not taken its lock yet")
-				break
+				logPath := filepath.Join(state, "run.log")
+				fmt.Fprintln(stderr, "error: kobo run did not start. The end of run.log:")
+				stderr.Write(logTail(logPath, 2000))
+				fmt.Fprintf(stderr, "The log is %s. Start the build with: kobo run\n", logPath)
+				return 1
 			}
 			time.Sleep(a.poll)
 		}
@@ -160,4 +163,18 @@ func startRun(dir, bin string) (string, error) {
 		return "", err
 	}
 	return log, cmd.Process.Release()
+}
+
+// logTail returns the last n bytes of the file at path.
+func logTail(path string, n int64) []byte {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.Size() > n {
+		f.Seek(info.Size()-n, io.SeekStart)
+	}
+	data, _ := io.ReadAll(f)
+	return data
 }

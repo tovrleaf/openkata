@@ -111,6 +111,9 @@ var (
 	held   = map[string]*os.File{}
 )
 
+// lockWait is how long lockRun retries while another process holds the lock.
+var lockWait = time.Second
+
 // lockRun takes the run lock of state for this process, and keeps it
 // until the process ends. It returns false when another process has it.
 func lockRun(state string) (bool, error) {
@@ -126,12 +129,21 @@ func lockRun(state string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	// A Running check holds a shared lock for a moment: retry a short
+	// time before the lock counts as taken by another run.
+	var err2 error
+	for end := time.Now().Add(lockWait); ; time.Sleep(10 * time.Millisecond) {
+		err2 = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err2 == nil || !errors.Is(err2, syscall.EWOULDBLOCK) || !time.Now().Before(end) {
+			break
+		}
+	}
+	if err2 != nil {
 		f.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err2, syscall.EWOULDBLOCK) {
 			return false, nil
 		}
-		return false, err
+		return false, err2
 	}
 	held[state] = f
 	return true, nil

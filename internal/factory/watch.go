@@ -84,6 +84,9 @@ func Watch(ctx context.Context, state string, out io.Writer, color bool, poll ti
 			return err
 		}
 		defer f.Close()
+		if info, err := f.Stat(); err == nil && info.Size() < offset {
+			offset = 0
+		}
 		if _, err := f.Seek(offset, io.SeekStart); err != nil {
 			return err
 		}
