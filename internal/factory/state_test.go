@@ -193,3 +193,43 @@ func TestStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestStartLogOffset(t *testing.T) {
+	state := filepath.Join(t.TempDir(), "kobo")
+	r, err := Start(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.LogOffset != 0 {
+		t.Errorf("LogOffset = %d with no run.log, want 0", r.LogOffset)
+	}
+
+	state2 := filepath.Join(t.TempDir(), "kobo")
+	os.MkdirAll(state2, 0o755)
+	os.WriteFile(filepath.Join(state2, RunLog), []byte("older run\n"), 0o644)
+	r2, err := Start(state2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r2.LogOffset != 10 {
+		t.Errorf("LogOffset = %d, want 10", r2.LogOffset)
+	}
+	back, _ := LoadRun(state2)
+	if back.LogOffset != 10 {
+		t.Errorf("run.json log_offset = %d, want 10", back.LogOffset)
+	}
+}
+
+func TestRunPullRequestOmittedWhenEmpty(t *testing.T) {
+	state := t.TempDir()
+	(&Run{Stage: StageDone}).Save(state)
+	data, _ := os.ReadFile(filepath.Join(state, runFile))
+	if strings.Contains(string(data), "pull_request") || !strings.Contains(string(data), `"log_offset": 0`) {
+		t.Errorf("run.json = %s", data)
+	}
+	(&Run{Stage: StageDone, PullRequest: "https://x/pull/1"}).Save(state)
+	back, _ := LoadRun(state)
+	if back.PullRequest != "https://x/pull/1" {
+		t.Errorf("PullRequest = %q", back.PullRequest)
+	}
+}

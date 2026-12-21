@@ -8,7 +8,7 @@ docs.
 ## Tasks
 
 ### 1. The run's log offset and pull request
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `run.json` records where the run starts in `run.log` and
   the pull request it opened
 - **Boundary**: `internal/factory/state.go` and its test
@@ -204,3 +204,5 @@ docs.
 - **Verify**: `make ci ONLY=writing`
 
 ## Progress Log
+
+- 2026-12-21, task 1: feat(factory): record the log offset and pull request in run.json

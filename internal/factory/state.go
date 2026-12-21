@@ -36,6 +36,11 @@ type Run struct {
 	// Verified is the commit that passed verification. A run that
 	// resumes on it goes straight to the pull request.
 	Verified string `json:"verified,omitempty"`
+	// LogOffset is the size of run.log when this run started. kobo
+	// watch reads the run's lines from there.
+	LogOffset int64 `json:"log_offset"`
+	// PullRequest is the URL of the pull request the run opened.
+	PullRequest string `json:"pull_request,omitempty"`
 }
 
 // ErrLimit is returned when the usage limit stops the run: a build, a
@@ -55,6 +60,10 @@ type Job struct {
 const (
 	runFile  = "run.json"
 	jobsFile = "jobs.jsonl"
+
+	// RunLog is the file in the state folder that holds the output of
+	// kobo run.
+	RunLog = "run.log"
 )
 
 // LoadRun reads run.json from state, or returns nil when there is none.
@@ -163,6 +172,9 @@ func Start(state string) (*Run, error) {
 		return nil, fmt.Errorf("a run is in progress for this work item (process %d)", pid)
 	}
 	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid()}
+	if info, err := os.Stat(filepath.Join(state, RunLog)); err == nil {
+		r.LogOffset = info.Size()
+	}
 	if old != nil {
 		r.Round, r.Verified = old.Round, old.Verified
 		for id, n := range old.Tries {
