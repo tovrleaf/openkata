@@ -10,7 +10,8 @@ Kōbō (工房, workshop) is the factory of this repository. You give it an
 idea and plan the work with an agent. After you approve the plan,
 apprentices build it in disposable sandboxes, a sparring partner checks
 it against the spec, and a reviewer judges the code. At the end you get
-a pull request to review and merge.
+a pull request, opened as a GitHub App. You approve it and turn on
+auto-merge.
 
 The binary is `kobo`. It handles state, git, VMs and GitHub. The method
 lives in the local skills `kobo-start`, `kobo-plan`, `kobo-build`,
@@ -44,7 +45,8 @@ tasks. You merge.](kobo/path.svg)
    `spec.md`, `design.md` and `tasks.md`, and runs the [risk
    tests](#risk-tests). When it makes the spec folder, `kobo number`
    reserves the spec number. It checks every local and remote branch,
-   then renames the branch to `feature/NNNN-<slug>` and pushes it.
+   then renames the branch to `feature/NNNN-<slug>` and pushes it as
+   the [GitHub App](#the-github-app).
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,
    commits the folder and starts `kobo run` in the background. From
@@ -65,9 +67,13 @@ tasks. You merge.](kobo/path.svg)
 6. **Pull request.** A PR writer VM writes the description with
    `kobo-pr`. It lists the reviewer's suggestions under "Review notes",
    and it adds a changelog fragment when AGENTS.md asks for one. The
-   host checks the description, runs `make push YES=1` and opens the
-   pull request with `gh`.
-7. **Merge.** You review and merge. `kobo` never merges.
+   host checks the description, pushes the branch as the app and opens
+   the pull request as the app.
+7. **Approve and merge.** You read the pull request, approve it and
+   turn on auto-merge. GitHub merges when the `build` check passes, and
+   the merge deploys. `kobo` never merges.
+
+## `kobo status`
 
 `kobo status` lists every keiko with its branch, its phase, its last
 commit, its pull request, and the jobs, time and tokens it used. The
@@ -75,10 +81,16 @@ phases are planning, approved, building, verifying, verified, failed,
 pull request open and merged. Below the table, it says why each failed
 run stopped.
 
+![A work item moves from planning to approved, building, verifying,
+verified, pull request open and merged. A stopped run is failed, a
+side branch of building and verifying. A running build or verification
+comes first.](kobo/status.svg)
+
 ## Your two decisions
 
-You decide twice: when you approve the plan and when you merge the
-pull request. Everything between runs without you.
+You decide twice: when you approve the plan and when you approve the
+pull request and turn on auto-merge. Everything between runs without
+you. The merge gate is your approval plus auto-merge.
 
 Approval comes after the risk tests, so a plan you approve has already
 met the assumptions it depends on. A run that stops, on a usage limit
@@ -95,9 +107,65 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo number` | reserves the next spec number by pushing the renamed branch |
 | `kobo approve` | checks the plan, marks it Implementing, commits it and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
+| `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
 | `kobo status` | lists every keiko with its phase, pull request and totals |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
 | `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
+
+## The GitHub App
+
+kobo pushes and opens its pull requests as a GitHub App, so that you
+can approve them. GitHub does not let the author of a pull request
+approve it. The ruleset on `main` then requires one approval, and a
+push made after your approval needs a new one. The app has no full
+login: it holds only the permissions below.
+
+To make the app:
+
+1. Make a GitHub App with the permissions Contents, Pull requests and
+   Workflows, each read and write. Give it no webhook.
+2. Install it on the repository.
+3. Put its private key in `~/.config/openkata/github-app.pem` with mode
+   600.
+4. Put its ID under `factory.github_app` in `openkata.yaml`.
+
+kobo finds the installation for the repository of `origin` and mints an
+installation token when it needs one. The token stays in memory.
+It never goes into a VM, a file, a command line, a log or a report.
+
+The code never names the app, so any app ID works.
+
+Every push to a work item's branch must be the app's. A push made with
+your own key makes your approval stop counting. So these pushes go
+through the app: the push of `kobo number`, the push of `kobo run`
+before it opens the pull request, and `kobo push`. Run `kobo push`
+for commits you make after the pull request opened. It pushes only the
+current branch, never tags.
+
+kobo pushes to `https://x-access-token@github.com/<owner>/<repo>.git`.
+`origin` stays as it is, and the branch tracks `origin/<branch>`. A git
+`insteadOf` rule for `https://github.com/` would rewrite that push to
+SSH, and it would go out as you. So kobo checks for such a rule before
+it pushes. If it finds one, it stops and names the rule.
+
+When the app is not set up, or the key or the installation is missing,
+the command stops and says what is missing. It never falls back to
+your login. A `kobo run` that stops this way keeps its verified state.
+Run it again to go back to the pull request step.
+
+`infra/protect-main.sh` sets the ruleset on `main`. Run it by hand.
+
+## Spec numbers
+
+![The command scans the specs folders and every local and remote branch
+name. It takes the highest number plus one and renames the branch. It
+pushes as the GitHub App. A taken name goes back to the next number.](kobo/number.svg)
+
+`kobo number` reserves the next spec number. It lists the spec folders
+and every local and remote branch name. It takes the highest number
+plus one, renames the branch and pushes it as the app. A name that is taken
+sends it back to the next number. The pushed branch is the
+reservation, so no other work item takes the number.
 
 ## The settings
 
@@ -136,6 +204,9 @@ The Claude token is read from `CLAUDE_CODE_OAUTH_TOKEN`, then from
 
 ## Concurrency
 
+![Bars for 1, 2, 3 and 5 tasks at once. The steps for 18 specs fall from
+135 to 89, 82 and 79, which saves 34%, 39% and 41%.](kobo/concurrency.svg)
+
 Two tasks build at once by default. On 2026-12-14 the tasks of 18
 earlier specs went through a simulation. A task started when every task
 it depends on was done, and every task took the same time:
@@ -154,10 +225,11 @@ host, so going past 3 gains little.
 
 ## What goes into a VM
 
-![The host sends a VM the files at HEAD with their links and modes, and
-gets the workspace back. The VM has no .git, no remote and no token.
-The msb proxy adds the token on requests to the harness's
-API.](kobo/vm.svg)
+![The host packs the files at HEAD and sends them to a VM. The builder
+works there with no .git and no GitHub token. The msb proxy adds the
+token on requests to the harness's API. The files come back, and the
+host checks and commits. A rejected check starts a new VM, up to the
+task's tries.](kobo/task.svg)
 
 Every job runs in a fresh microsandbox VM.
 No host folder is mounted. The host packs the files into a tar, and
@@ -200,6 +272,30 @@ and `templ` in a snapshot, whose name is a hash of the image and both
 lists of steps. A change to a pin builds a new snapshot and leaves the
 old one on disk. `kobo snapshots --prune` removes the old ones. It
 waits for no build: while `kobo run` runs in any worktree, it refuses.
+
+## Verification and review
+
+![The verifier and the reviewer each start in a fresh VM at the same
+time. The verifier gets spec.md, the diff, the code, the make ci
+summary and the commit log, and never tasks.md or design.md. It writes
+validation-report.md, and each failed requirement becomes a fix task.
+The reviewer gets the diff, the code, AGENTS.md and rules, and never
+the spec folder. It writes review-report.md, and each finding becomes
+a fix task.](kobo/verify.svg)
+
+The verifier and the reviewer start at the same time, each in a fresh
+VM.
+
+| | Verifier (kumite) | Reviewer |
+|---|---|---|
+| Asks | does the code meet the spec? | is the code good on its own merits? |
+| Follows | the `spec-validator` profile and `kobo-verify` | the `kobo-review` skill, with no profile |
+| Gets | `spec.md`, the diff, the code, the `make ci` summary, the commit log | the diff, the code, `AGENTS.md`, `rules/` |
+| Never gets | `tasks.md`, `design.md` | the spec folder |
+| Writes | `validation-report.md` | `review-report.md` |
+| Becomes a task | each failed requirement | each finding |
+
+Run them by hand with `/kobo-verify-spec` and `/kobo-review-code`.
 
 ## The profiles
 

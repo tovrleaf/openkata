@@ -237,7 +237,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 12. The kobo docs page
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo.md` describes the app, the new merge gate, and holds
   the six figures
 - **Boundary**: `web/docs/architecture/kobo.md`,
@@ -297,3 +297,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 13: docs(kobo): say that kobo pushes as the GitHub App
 
 - 2026-12-21, task 11: docs(kobo): add the status figure
+
+- 2026-12-21, task 12: docs(kobo): describe the GitHub App and add the six figures
