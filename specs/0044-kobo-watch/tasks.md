@@ -294,6 +294,22 @@ docs.
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 16. Fix what the verifier found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 3, in `specs/0044-kobo-watch/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 17. Fix what the reviewer found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 3, in `specs/0044-kobo-watch/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-21, task 1: feat(factory): record the log offset and pull request in run.json

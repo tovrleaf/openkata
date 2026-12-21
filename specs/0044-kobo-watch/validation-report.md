@@ -5,172 +5,180 @@
 ### `kobo watch`
 
 - [x] 1. Follows the current run from where it started in `run.log`,
-  then each new line: verified by `Watch` in
-  `internal/factory/watch.go` (reads from `run.LogOffset`, prints whole
-  lines only), `Start` setting `LogOffset` in
-  `internal/factory/state.go`, and `TestWatch` and `TestStartLogOffset`
-- [x] 2. Colors red, green, yellow and bold by what the line says, only
-  on a terminal without `NO_COLOR`: verified by `paintRules` and
-  `Paint` in `internal/factory/watch.go`, `useColor` in
-  `cmd/kobo/watch.go` and `TestPaint`. The patterns match the real
-  messages (`The %s found %d problems`, `found no problem`, `Opened`,
-  `is built and verified`, `runs again`, `did not apply`,
-  `Waiting for`, `Building %s:`, `Round %d:`)
-- [x] 3. Prints a colored result line when the run ends. Exits 0 for
-  `done`, 1 otherwise: verified by `Watch` and `Result`, `TestWatch`,
-  `TestResult` and `TestWatchFailedAfterEnd`
-- [x] 4. With no run running, prints the last result and exits with its
-  code. A work item that never ran gets a message and exit 1: verified
-  by `Watch` (lock free, so one read), `TestWatchFailedAfterEnd` and
+  then each new line: verified by `internal/factory/watch.go`
+  (`Watch` reads from `run.LogOffset` and polls).
+  `internal/factory/state.go` `Start` records the log size as
+  `LogOffset`. Tests: `TestWatch` and `TestStartLogOffset`
+- [x] 2. Colors red, green, yellow, bold or plain by what the line
+  says, and only on a terminal with `NO_COLOR` unset: verified by
+  `paintRules` in `internal/factory/watch.go`, `useColor` in
+  `cmd/kobo/watch.go`, and `TestPaint`. The patterns match the real
+  output strings in `verify.go`, `schedule.go` and `pr.go`
+- [x] 3. Prints a last result line in color and exits 0 for `done`, 1
+  otherwise: verified by `Watch` and `Result` in
+  `internal/factory/watch.go`, with `TestWatch`, `TestResult` and
+  `TestWatchFailedAfterEnd`
+- [x] 4. With no run running, prints the last result and exits with
+  its code. A work item that never ran says so and exits 1: verified
+  by `Watch` (one read when `Running` is false) and
   `TestWatchNeverRan`
-- [x] 5. Ctrl+c stops the watch, not the run: verified by
-  `signal.NotifyContext` in `cmd/kobo/watch.go` and the run's own
-  session (`Setsid` in `startRun`, `cmd/kobo/approve.go`)
+- [x] 5. Ctrl+c stops the watch, never the run: verified by
+  `signal.NotifyContext` in `cmd/kobo/watch.go` (returns 130). The run
+  is a separate `setsid` process, started by `startRun` in
+  `cmd/kobo/approve.go`
 
 ### `kobo status --watch`
 
-- [x] 6. Clears the screen and redraws every 10 seconds with the time on
-  top. Ctrl+c stops it, and plain `kobo status` is unchanged: verified
-  by `runStatus`, `watchStatus` and `watchInterval` in
-  `cmd/kobo/status.go`, `TestWatchStatusTwoRounds`,
-  `TestWatchStatusStopsOnCancel` and `TestRunStatusUnknownArg`
+- [x] 6. Clears the screen, shows the time read and redraws every 10
+  s. Ctrl+c stops it, and plain `kobo status` works as before:
+  verified by `watchStatus` and `watchInterval` in
+  `cmd/kobo/status.go`, with `TestWatchStatusTwoRounds` and
+  `TestWatchStatusStopsOnCancel`
 
 ### `kobo new` in Herdr
 
-- [x] 7. Three named panes: `planner` on the right, `kobo run` at the
-  top left with `<main>/bin/kobo status --watch` typed in, `shell` at
-  the bottom left, untouched: verified by reading `open_space` in
-  `scripts/worktree.sh`. There is no Herdr in this VM, so it was not
-  run. The spec leaves the live check for after the merge
-- [x] 8. About 40/60, resized while the new space is shown, then the
-  first space is shown again. A failed resize warns and goes on:
-  verified by reading `resize_to` and `open_space`. Not run, as for 7
-- [x] 9. Labels `openkata.pane` (`planner`, `kobo-run`, `shell`) and
-  `openkata.worktree` on each terminal: verified by the `hc label` loop
-  in `open_space`. `Terminal` in `internal/herdr/herdr.go` finds panes
-  by both labels (`TestTerminal`)
-- [x] 10. `scripts/worktree.sh new` keeps two panes: verified by `new`
-  calling `open_two`
+- [x] 7. Three named panes: `planner` on the right, and `kobo run`
+  top left with `<main>/bin/kobo status --watch` typed in. `shell` sits
+  bottom left and gets nothing typed in: verified by `open_space` in
+  `scripts/worktree.sh` (`space.new`, two `pane.split`,
+  `pane.rename`, `hc send` only to `run_t`). `cmd/kobo/new.go` calls
+  `worktree.sh open`. Checked by reading only: the VM has no Herdr
+- [x] 8. About 40/60 sizing while the space is shown, then the
+  previous space is shown again. A failed resize warns and goes on:
+  verified by `resize_to` (42% and 58% limits) and the
+  `space.select` calls in `open_space`
+- [x] 9. Labels `openkata.pane` and `openkata.worktree` on each
+  terminal, and kobo finds panes by them: verified by the `hc label`
+  loop in `open_space`, and `Terminal` in `internal/herdr/herdr.go`.
+  Test: `internal/herdr/herdr_test.go`
+- [x] 10. `worktree.sh new` keeps two panes: verified by `new` calling
+  `open_two` in `scripts/worktree.sh`
 
 ### `kobo approve`
 
-- [x] 11. Builds `bin/kobo` in the main checkout with
-  `go build -o bin/kobo ./cmd/kobo/` and starts the run with it. A
-  failed build prints Go's output, exits 1, starts no run and says the
-  plan is approved and committed, and how to start the run. `--no-run`
-  skips the build: verified by `defaultApprover`, `follow` and
-  `runApprove` in `cmd/kobo/approve.go`, `TestFollowBuildFails` and
-  `TestFollowStartsMainBinary`
-- [x] 12. Waits up to 10 seconds for the run's lock: verified by the
-  wait loop in `follow` and `TestFollowWarnsWhenLockNotTaken`
-- [x] 13. In Herdr, interrupts the `kobo run` pane and types
-  `<main>/bin/kobo watch`. Without the pane it prints
-  `Follow it with: kobo watch`. It never prints `tail -f`: verified by
-  `follow`, `TestFollowSwitchesPane`, `TestFollowFromSubfolder` and
+- [x] 11. Builds `bin/kobo` in the main checkout and starts the run
+  with it. A failed build prints Go's output, exits 1 and starts no
+  run. It says that the plan is approved and committed.
+  `--no-run` skips the build: verified by `defaultApprover`,
+  `follow` and `runApprove` in `cmd/kobo/approve.go`, with
+  `TestFollowBuildFails` and `TestFollowStartsMainBinary`
+- [x] 12. Waits up to 10 s for the run's lock: verified by the
+  `a.running` loop in `follow` (`wait: 10 * time.Second`), with
+  `TestFollowFailsWhenLockNotTaken`
+- [x] 13. Finds the `kobo run` pane, sends ctrl+c, then types
+  `<main>/bin/kobo watch`. Without the pane it prints `Follow it with:
+  kobo watch`. It never prints `tail -f`: verified by `follow`, with
+  `TestFollowSwitchesPane`, `TestFollowFromSubfolder` and
   `TestFollowWithoutTerminal`
 
 ### `kobo run`
 
-- [x] 14. When a run ends, it sends the planner pane the spec folder,
-  the result (the URL for `done`, `run.Stopped` for `failed`) and the
-  path of `run.log`: verified by the deferred `notifyPlanner` in
-  `build` (`cmd/kobo/run.go`), set after `factory.Start`, so it runs
-  after `fail` saves the stage. `verifyAndOpen` stores the URL in
-  `run.PullRequest`. `TestNotifyPlanner` covers `done` and `failed`
-- [x] 15. A failed send is a warning in the run's output and changes
-  nothing else. Outside Herdr, or with no planner pane, nothing is sent
-  or said: verified by `notifyPlanner`, `Notify` in
-  `internal/herdr/herdr.go` (no pane returns nil),
-  `TestNotifyPlanner/failed_send`, `TestNotifyPlanner/outside_Herdr`
-  and `TestNotifyNoPlanner`
+- [x] 14. At the end, sends the spec folder, the result (the PR URL
+  for `done`, the reason for `failed`) and the `run.log` path to the
+  `planner` pane with `hc send`: verified by the deferred
+  `notifyPlanner` in `cmd/kobo/run.go`. `verifyAndOpen` stores
+  `run.PullRequest`, and `Notify` is in `internal/herdr/herdr.go`.
+  Test: `TestNotifyPlanner` (done and failed)
+- [x] 15. A failed send is only a warning. Outside Herdr, or with no
+  planner pane, nothing is sent or printed: verified by
+  `notifyPlanner`, which does not touch the return value, and by
+  `Notify` returning nil for no pane. Tests: the `failed send` and
+  `outside Herdr` subtests
 
 ### `kobo number`
 
-- [x] 16. Renames the space whose folder is the worktree to the new
-  branch. A failure warns, and the number is still the last line:
-  verified by `renameSpace` in `cmd/kobo/number.go`, `RenameSpace` in
-  `internal/herdr/herdr.go`, `TestRenameSpaceRenames`,
+- [x] 16. Renames the space whose folder is the worktree. On failure
+  it warns and the number stays the last line: verified by
+  `renameSpace` in `cmd/kobo/number.go`, which writes the warning to
+  stderr before the number goes to stdout, and by `RenameSpace` in
+  `internal/herdr/herdr.go`. Tests: `TestRenameSpaceRenames`,
   `TestRenameSpaceFailureWarns` and `TestRenameSpaceOutsideHerdr`
 
 ### Docs
 
 - [x] 17. `HERDR.md`, `web/docs/architecture/kobo.md` and `AGENTS.md`
-  describe the three panes, `kobo watch`, `kobo status --watch`, the
-  result message and the build in `kobo approve`: verified by reading
-  the three diffs. `AGENTS.md` now names all five: the three Herdr
-  panes, `--watch`, `kobo watch`, the result sent to the planner pane
-  and the build of `bin/kobo`
+  cover the three panes, `kobo watch`, `kobo status --watch`, the
+  result message and the build in approve: verified in the diff.
+  `AGENTS.md` mentions the panes without naming them. The other two
+  files name them
 - [x] 18. The `kobo-plan` skill says the `kobo run` pane follows the
-  run, the result arrives as a message from kobo run, and the planner
-  tells the user the result and the next step: verified by
-  `.agents/skills/kobo-plan/SKILL.md:122-126`
+  run, the result comes as a message from kobo run, and the planner
+  tells the user the result and the next step: verified in
+  `.agents/skills/kobo-plan/SKILL.md`, with a CHANGELOG entry
 
 ### Acceptance Criteria
 
-- [x] `go test ./...` covers the colors, the exit codes and the start of
-  the current run in `run.log`, with a run the test writes: verified by
-  `TestPaint`, `TestResult`, `TestWatch`, `TestWatchFailedAfterEnd`,
-  `TestWatchNeverRan` and `TestStartLogOffset`.
-  `go test ./cmd/kobo/ ./internal/factory/ ./internal/herdr/` passes
-- [x] Tests cover the result message for `done` and `failed`, and that
-  a failed send only warns: verified by `TestNotifyPlanner`
-- [x] Tests cover `kobo approve`: a failed build starts no run, and the
-  run starts with the main checkout's `bin/kobo`: verified by
+- [x] `go test ./...` covers the colors of `kobo watch`, its exit codes
+  and the start of the current run: `TestPaint`, `TestResult`,
+  `TestWatch*` and `TestStartLogOffset`. I ran `go test ./cmd/kobo/
+  ./internal/factory/ ./internal/herdr/` and all passed
+- [x] Tests cover the `kobo run` message for `done` and `failed`, and
+  that a failed send gives only a warning: `TestNotifyPlanner`
+- [x] Tests cover `kobo approve`: a failed build starts no run, and
+  the run uses the main checkout's `bin/kobo`:
   `TestFollowBuildFails` and `TestFollowStartsMainBinary`
-- [x] Herdr calls go through one small package that tests replace:
-  verified by `internal/herdr/herdr.go` (`Runner`, `Herdr.Run`). The
-  tests in `cmd/kobo` and `internal/herdr` use fakes and no Herdr
+- [x] Herdr calls go through one replaceable package:
+  `internal/herdr` (`Runner`), plus `herdrAvailable` and
+  `approver.available` in `cmd/kobo`. No test needs Herdr
 - [ ] `scripts/worktree.sh` follows the bash style rule and passes
-  `shellcheck`: FAILED, because it could not be checked. `shellcheck`
-  is not in this VM, and the network policy blocks the download from
-  github.com. `make ci` does not run it. Commits `763a855` and
-  `2766e4f` say the builder VM lacked it too, so it has never run on
-  this script. `bash -n scripts/worktree.sh` passes, no line is over
-  80 characters, and the script uses `[[ ]]` and braced variables
-- [x] `make ci` passes: verified by `/job/ci.md`, where every check is
-  `ok`
+  `shellcheck`: FAILED. `scripts/worktree.sh:236` is 82 characters,
+  over the 80-character limit in `rules/bash-style/RULE.md:26`.
+  `shellcheck` was not run: it is not installed in this VM or in the
+  builder VMs (the commit messages say so), and `make ci` does not run
+  it. So the criterion is unproven. Also, `open_space` uses
+  `A && B || C` in the resize step (`resize_to ... && resize_to ... ||
+  echo`), which shellcheck reports as SC2015
+- [x] `make ci` passes: `/job/ci.md` shows every check `ok`
 
 ## Out of Scope Verified
 
-- Confirmed: the 40/60 split is set once in `open_space`. Nothing
-  resizes the panes when the window changes
-- Confirmed: no message outside Herdr. `notifyPlanner` returns early
-  when `herdrAvailable` is false, and there is no desktop notification
-- Confirmed: `kobo watch` takes no arguments and reads only `run.json`
-  and `run.log`. `kobo eval` is unchanged
-- Confirmed: there is no migration for spaces made earlier.
-  `worktree.sh` changes only how a new space is opened
-- Confirmed: no signal handler for `SIGKILL`. `Watch` ends when the
-  lock is freed (`Running`)
+- Confirmed: there is no layout that follows the window size. The
+  split is set once, in `open_space`
+- Confirmed: there is no message outside Herdr (no desktop
+  notification). `notifyPlanner` returns early when Herdr is not
+  available
+- Confirmed: `kobo watch` for `kobo eval` was not built. The eval code
+  is unchanged
+- Confirmed: no code migrates old spaces. `open_space` runs only from
+  `kobo new`
+- Confirmed: nothing handles `SIGKILL`. `Watch` ends when `Running`
+  reports the lock free
 
 ## Issues Found
 
-- `run.json` records `LogOffset` in `factory.Start`
-  (`internal/factory/state.go:175`), but `kobo run` writes to `run.log`
-  before that, such as the settings warnings in `build`
-  (`cmd/kobo/run.go:111-113`). `kobo watch` does not show those lines
-  of the current run. A run that fails before `Start`, such as on
-  "the plan is not ready", leaves the old `run.json`, so `kobo watch`
-  shows the last run's result. `kobo approve` prints a warning after
-  10 seconds in that case (`cmd/kobo/approve.go:108`)
-- `web/docs/architecture/kobo.md:113` says `kobo status --watch` redraws
-  "every few seconds". Requirement 6 and the usage text say 10 seconds
+- `scripts/worktree.sh:236`: line over 80 characters, and shellcheck
+  was never run (see the failed criterion above)
+- `cmd/kobo/approve.go:104-113`: a run that takes its lock and ends
+  within one 100 ms poll can be missed. One example is a run that
+  fails at once on `settings.Load`, which now happens after `Start`.
+  Then `kobo approve` reports "kobo run did not start" and exits 1,
+  although the run started and failed. The log tail it prints shows
+  the real reason. Requirement 12 does not cover this case, so it is
+  not counted as a failure
 
 ## Beyond the Spec
 
-- `HERDR.md` adds a section "The result of a run": the result is typed
-  into the planner pane, so the user should not type there while a run
-  ends. Not checked. Suggest: accept
-- `kobo approve` prints `Following the run in the kobo run pane.` and
-  warns when switching the pane fails (`cmd/kobo/approve.go:120-128`).
-  Not checked. Suggest: accept
-- `kobo status --watch` keeps going when a read fails, and prints the
-  error (`watchStatus`, `cmd/kobo/status.go`). Not checked. Suggest:
-  accept
+- `lockRun` in `internal/factory/state.go` retries for up to a second
+  (`lockWait`), so a `Running` check does not block a new run: not
+  checked. Suggest: accept
+- `kobo approve` exits 1 and prints the end of `run.log` when the run
+  does not take its lock within 10 s, and does not switch the pane:
+  not checked. Suggest: add to the spec
+- `Watch` starts again at offset 0 when `run.log` is shorter than the
+  recorded offset: not checked. Suggest: accept
+- `kobo run` now calls `factory.Start` before it loads the settings
+  and checks the plan, so those failures are recorded as `failed`
+  (`cmd/kobo/run.go`): not checked. Suggest: add to the spec
+- `kobo status` with an unknown argument prints the usage and exits 2:
+  not checked. Suggest: accept
+- `HERDR.md` has a new section, "The result of a run", which warns
+  that the message is typed into the planner pane: not checked.
+  Suggest: accept
+- `internal/herdr` accepts two JSON shapes from `hc ls` (a list, or an
+  object with `terminals`), and skips terminals that are not live: not
+  checked. Suggest: accept
 - `specs/0044-kobo-watch/review-report.md` and `validation-report.md`
-  of round 1 are committed. Not checked. Suggest: accept
-
----
+  from earlier rounds are in the diff: not checked. Suggest: accept
 
 Result: all 18 requirements and 5 of 6 acceptance criteria pass.
-One fails: `shellcheck` could not be run on `scripts/worktree.sh`.
+One fails: `worktree.sh` breaks the 80-column limit, and shellcheck was never run.

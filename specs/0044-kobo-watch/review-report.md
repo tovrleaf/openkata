@@ -2,74 +2,47 @@
 
 ## Findings
 
-### Bug: approve's lock polling can make the new run refuse to start
+### Weak test: the run lock's retry has no test
 
-- **Where**: `cmd/kobo/approve.go:106` (the loop that calls
-  `a.running`), with `internal/factory/state.go:152` and
-  `internal/factory/state.go:163`
-- **What**: `factory.Running` checks the lock by taking a shared
-  `flock` on `.lock` for a moment. `kobo approve` now calls it every
-  100 ms while the `kobo run` it just started is still setting up. If
-  one of those checks holds the shared lock at the moment `Start` calls
-  `lockRun`, the `LOCK_EX|LOCK_NB` call returns `EWOULDBLOCK`. `Start`
-  then fails with "a run is in progress for this work item (process
-  0)", or with the PID of an earlier run. The run exits, approve warns
-  after 10 s that the lock was not taken, and nothing is built. The
-  window is short, but this branch makes the check happen right at the
-  moment the run takes its lock. `kobo watch` (every 500 ms) and
-  `kobo status --watch` (every 10 s) make the same collision possible
-  when a user resumes a run with `kobo run`.
-- **Fix**: have `lockRun` retry `LOCK_EX|LOCK_NB` a few times over a
-  short interval before it reports that another run holds the lock.
-  Another fix is to have `Running` read the lock without taking it,
-  for example by checking that the PID in `run.json` is alive while
-  `.lock` exists.
-
-### Bug: kobo watch shows an old result when the new run fails before it starts
-
-- **Where**: `cmd/kobo/approve.go:104-125`, `internal/factory/watch.go:66-75`
-- **What**: `kobo run` can exit before `factory.Start` writes
-  `run.json`. This happens when `openkata.yaml` fails to load, when
-  `CheckApproved` refuses, or when `Start` refuses as in the finding
-  above. `follow` prints a warning to stderr after 10 s, but it still
-  sends `kobo watch` to the kobo run pane. On a first run, `kobo watch`
-  prints "This work item has not run yet." On a resumed item, it
-  prints the earlier run's lines from that run's `log_offset`, then
-  "The run ended: it failed: <earlier reason>". In both cases the
-  pane hides the real error, which is only in `run.log`. The planner
-  also gets no message, because `notifyPlanner` is deferred only after
-  `Start`.
-- **Fix**: when the lock is not taken before the deadline, do not
-  switch the pane. Print the tail of `run.log` and the path to it
-  instead. Another fix is to let `kobo watch` show the log from the
-  size it had before approve started the run.
+- **Where**: `internal/factory/state.go:132`
+- **What**: `lockRun` now retries for `lockWait` while another
+  process holds the lock. The retry is there for the shared lock of a
+  `Running` check, from `kobo approve` or `kobo watch`. Without it,
+  `kobo run` could refuse to start. No test covers it. `TestWatch` takes the
+  lock in-process through `held`, and the `follow` tests replace
+  `running` with a fake. Remove the loop and every test still passes.
+  Yet `kobo run` would then fail with "a run is in progress" when
+  `kobo watch` polls just as it locks.
+- **Fix**: Set `lockWait` short in a state test. Hold a `LOCK_SH`
+  on the lock file for less than `lockWait`, and check that `Start`
+  succeeds. Add a second case where the lock stays held
+  past `lockWait`, and check that `Start` refuses.
 
 ## Suggestions
 
-- `scripts/worktree.sh`: `hc send "${run_t}" "${root}/bin/kobo status
-  --watch"` does not quote the path for the shell, so a checkout path
-  with a space breaks the command. `approve.go` quotes it with
-  `shellQuote`; do the same here, for example with `printf %q`.
-- `internal/herdr/herdr.go:19`: `PaneShell` is never used in Go code.
-  Drop it, or keep it only if it documents the label that
-  `worktree.sh` sets.
-- `internal/factory/watch.go`: no test covers the context-cancel path
-  that returns 130, or the exit code that `runWatch` passes on. A short
-  test with a cancelled context and a held lock would cover it.
-- `internal/factory/watch.go`: if `run.log` is shorter than
-  `log_offset` because someone truncated or removed it, the `Seek` goes
-  past the end and the watch prints nothing until the run ends.
-  Resetting `offset` to 0 when the file is shorter than `offset` would
-  handle this.
-- `internal/factory/state.go:176`: `LogOffset` is set in `Start`, so
-  any output `kobo run` writes before `Start` is never shown by
-  `kobo watch`, such as settings warnings. This is acceptable, but
-  approve could record the offset before it starts the process.
-- `cmd/kobo/approve.go`: each approve builds `bin/kobo` in the main
-  checkout. If two work items are approved at the same moment, both
-  builds write the same file. It is rare, but building to a temp file
-  and renaming it into place would avoid a half-written binary.
+- `cmd/kobo/approve.go:103`: a run that takes the lock and fails
+  between two polls is never seen as running. One example is
+  `openkata.yaml` failing to load, outside Herdr where
+  `notifyPlanner` returns at once. `kobo approve` then prints
+  "kobo run did not start", exits 1 and leaves the pane on
+  `kobo status --watch`, even though the run started and failed.
+  The log tail shows the real error, but the message is wrong.
+  Checking whether `run.json` has a new PID, or a stage past the
+  start, would tell the two cases apart.
+- `cmd/kobo/run.go:293`: `run.Stopped` can hold newlines, as in
+  "the plan is not ready:\n  ...". `hc send` pastes the text and
+  presses Enter, so a multi-line message may reach Claude in
+  pieces. Joining the lines before sending would avoid that.
+- `internal/herdr/herdr.go:19`: `PaneShell` is never used in Go. The
+  only label set to "shell" comes from `scripts/worktree.sh`.
+- `internal/herdr/herdr.go:61`: the `terminal` fallback in `listed`
+  and the object form in `parseList` cover output shapes of `hc ls`
+  that no code here shows to exist. Keep them only if `hc` really
+  prints them.
+- `cmd/kobo/status.go:76`: `--watch` writes read errors to stderr
+  right after clearing the screen. The next clear erases them after
+  10 seconds, so a lasting error just flickers. Printing it under the
+  time line on stdout would keep it in view.
 
-Two bugs block the PR, both in starting and following a run: a rare
-lock race that keeps the run from starting, and an old result shown
-when the run fails before it starts.
+One finding: the lock-retry change is untested. The rest of the code
+is sound, and the tests pass.
