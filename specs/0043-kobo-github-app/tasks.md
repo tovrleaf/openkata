@@ -221,7 +221,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 11. The status figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `status.svg` shows the phases of `kobo status`
 - **Boundary**: `web/docs/architecture/kobo/status.svg` (new)
 - **Key files**: `internal/factory/status.go` (`phase`),
@@ -295,3 +295,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 10: docs(web): add the verification figure of kobo
 
 - 2026-12-21, task 13: docs(kobo): say that kobo pushes as the GitHub App
+
+- 2026-12-21, task 11: docs(kobo): add the status figure
