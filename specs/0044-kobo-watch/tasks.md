@@ -91,7 +91,7 @@ docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 5. `kobo run` sends its result
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A run that ends sends its result to the planner pane
 - **Boundary**: `cmd/kobo/run.go`, `cmd/kobo/run_test.go`
 - **Key files**: `specs/0044-kobo-watch/design.md` (`kobo run`),
@@ -212,3 +212,5 @@ docs.
 - 2026-12-21, task 4: feat(kobo): add --watch to kobo status
 
 - 2026-12-21, task 3: feat(kobo): add kobo watch to follow a run in color
+
+- 2026-12-21, task 5: feat(kobo): send the result of kobo run to the planner pane

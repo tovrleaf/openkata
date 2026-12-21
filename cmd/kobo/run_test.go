@@ -13,6 +13,7 @@ import (
 
 	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/factory"
+	hdr "github.com/tovrleaf/openkata/internal/herdr"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
@@ -95,9 +96,9 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	rounds := 0
 	verify := func(context.Context) error { rounds++; return nil }
 	opened := 0
-	openPR := func(_ context.Context, committed func(string) error) error {
+	openPR := func(_ context.Context, committed func(string) error) (string, error) {
 		opened++
-		return committed("fragment-commit")
+		return "https://example.test/pull/1", committed("fragment-commit")
 	}
 
 	var out strings.Builder
@@ -108,7 +109,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 		t.Errorf("rounds %d, pull requests %d, output %q; want no round and one pull request", rounds, opened, out.String())
 	}
 	saved, err := factory.LoadRun(state)
-	if err != nil || saved.Stage != factory.StageDone || saved.Verified != "fragment-commit" {
+	if err != nil || saved.Stage != factory.StageDone || saved.Verified != "fragment-commit" || saved.PullRequest != "https://example.test/pull/1" {
 		t.Errorf("run.json = %+v, %v; want done, verified at the fragment commit", saved, err)
 	}
 
@@ -127,4 +128,72 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", failed, openPR, io.Discard); !errors.Is(err, factory.ErrLimit) || opened != 2 {
 		t.Errorf("verifyAndOpen() = %v after %d pull requests, want ErrLimit and none more", err, opened)
 	}
+}
+
+// fakeHerdr answers hc ls and hc get with one planner terminal, and
+// records the text of hc send.
+func fakeHerdr(sent *[]string, sendErr error) hdr.Herdr {
+	return hdr.Herdr{Run: func(name string, args ...string) ([]byte, error) {
+		switch {
+		case len(args) > 0 && args[0] == "ls":
+			return []byte(`[{"id":"t1","live":true}]`), nil
+		case len(args) > 0 && args[0] == "get":
+			return []byte(`{"labels":{"openkata.pane":"planner","openkata.worktree":"/wt"}}`), nil
+		case len(args) > 0 && args[0] == "send":
+			*sent = append(*sent, args[len(args)-1])
+			return nil, sendErr
+		}
+		return nil, nil
+	}}
+}
+
+func TestNotifyPlanner(t *testing.T) {
+	herdrAvailable = func() bool { return true }
+	t.Cleanup(func() { herdrAvailable = hdr.Available })
+
+	state := t.TempDir()
+	log := filepath.Join(state, "run.log")
+	tests := []struct {
+		name string
+		run  factory.Run
+		want string
+	}{
+		{"done", factory.Run{Stage: factory.StageDone, PullRequest: "https://example.test/pull/9"},
+			"kobo run of specs/0007-demo ended: the pull request is open: https://example.test/pull/9. Log: " + log},
+		{"failed", factory.Run{Stage: factory.StageFailed, Stopped: "task 3 failed its last try"},
+			"kobo run of specs/0007-demo ended: it failed: task 3 failed its last try. Log: " + log},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			run := tt.run
+			if err := run.Save(state); err != nil {
+				t.Fatal(err)
+			}
+			var sent []string
+			var out strings.Builder
+			notifyPlanner(fakeHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+			if len(sent) != 1 || sent[0] != tt.want || out.Len() != 0 {
+				t.Errorf("sent %q, output %q; want %q and no output", sent, out.String(), tt.want)
+			}
+		})
+	}
+
+	t.Run("failed send", func(t *testing.T) {
+		var sent []string
+		var out strings.Builder
+		notifyPlanner(fakeHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
+		if !strings.Contains(out.String(), "warning: sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
+			t.Errorf("output %q, want a warning with the error", out.String())
+		}
+	})
+
+	t.Run("outside Herdr", func(t *testing.T) {
+		herdrAvailable = func() bool { return false }
+		var sent []string
+		var out strings.Builder
+		notifyPlanner(fakeHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+		if len(sent) != 0 || out.Len() != 0 {
+			t.Errorf("sent %q, output %q; want neither", sent, out.String())
+		}
+	})
 }

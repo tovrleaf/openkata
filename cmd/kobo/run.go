@@ -18,6 +18,7 @@ import (
 	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/factory"
 	"github.com/tovrleaf/openkata/internal/ghapp"
+	hdr "github.com/tovrleaf/openkata/internal/herdr"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
@@ -140,6 +141,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	defer func() { notifyPlanner(hdr.Herdr{}, root, spec.Dir, state, stdout) }()
 	fail := func(why error) error {
 		run.Stage, run.Stopped = factory.StageFailed, why.Error()
 		run.Save(state)
@@ -216,14 +218,13 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	rounds := func(ctx context.Context) error {
 		return factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
 	}
-	openPR := func(ctx context.Context, committed func(head string) error) error {
+	openPR := func(ctx context.Context, committed func(head string) error) (string, error) {
 		pr, err := newPullRequest(vms, s, app, root, spec.Dir)
 		if err != nil {
-			return err
+			return "", err
 		}
 		pr.Committed = committed
-		_, err = pr.Open(ctx)
-		return err
+		return pr.Open(ctx)
 	}
 	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
 		return limited(err)
@@ -237,7 +238,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 // step's committed hook records its fragment commit as verified, since
 // the fragment changes nothing that was checked.
 func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir string,
-	rounds func(context.Context) error, openPR func(context.Context, func(head string) error) error, stdout io.Writer) error {
+	rounds func(context.Context) error, openPR func(context.Context, func(head string) error) (string, error), stdout io.Writer) error {
 	g := factory.Git{Dir: root}
 	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {
@@ -258,15 +259,42 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 	if err := run.Save(state); err != nil {
 		return err
 	}
-	err = openPR(ctx, func(head string) error {
+	url, err := openPR(ctx, func(head string) error {
 		run.Verified = head
 		return run.Save(state)
 	})
 	if err != nil {
 		return err
 	}
+	run.PullRequest = url
 	run.Stage = factory.StageDone
 	return run.Save(state)
+}
+
+// herdrAvailable reports whether kobo runs in the Herdr app. Tests
+// replace it.
+var herdrAvailable = hdr.Available
+
+// notifyPlanner sends the result of the run to the work item's planner
+// pane, when kobo runs in Herdr. A failed send is a warning: it changes
+// neither the run's error nor its result.
+func notifyPlanner(hd hdr.Herdr, root, specDir, state string, out io.Writer) {
+	if !herdrAvailable() {
+		return
+	}
+	run, err := factory.LoadRun(state)
+	if err == nil && run == nil {
+		err = errors.New("no run state")
+	}
+	if err != nil {
+		fmt.Fprintf(out, "warning: sending the result to the planner: %v\n", err)
+		return
+	}
+	text, _ := factory.Result(run)
+	msg := fmt.Sprintf("kobo run of %s ended: %s. Log: %s", specDir, text, filepath.Join(state, factory.RunLog))
+	if err := hd.Notify(root, msg); err != nil {
+		fmt.Fprintf(out, "warning: sending the result to the planner: %v\n", err)
+	}
 }
 
 // newPullRequest sets up the PR writer, with the toolchain so that it
