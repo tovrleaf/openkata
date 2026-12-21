@@ -229,10 +229,10 @@ host, so going past 3 gains little.
 ## What goes into a VM
 
 ![The host packs the files at HEAD and sends them to a VM. The builder
-works there with no .git and no GitHub token. The msb proxy adds the
-token on requests to the harness's API. The files come back, and the
-host checks and commits. A rejected check starts a new VM, up to the
-task's tries.](kobo/task.svg)
+works there with no .git and no GitHub token. The VM reaches Claude
+through the msb proxy, which adds the token. GitHub gets no token and
+no route. The files come back, and the host checks and commits. A
+rejected check starts a new VM, up to the task's tries.](kobo/task.svg)
 
 Every job runs in a fresh microsandbox VM.
 No host folder is mounted. The host packs the files into a tar, and

@@ -327,7 +327,10 @@ updates the other text that says how kobo pushes.
 - **Verify**: The tests of the packages you change
 
 ### 19. Fix what make ci found in round 3
-- **Status**: Pending
+- **Status**: Done
+- **Note**: Fixed by the user. The alt text of `task.svg` in `kobo.md`
+  now matches its title, and `protect-main.sh` marks its constants
+  `readonly`
 - **Goal**: Fix what make ci found in round 3
 - **Boundary**: `*`
 - **Depends**: None
@@ -376,7 +379,10 @@ updates the other text that says how kobo pushes.
   ```
 
 ### 20. Fix what the verifier found in round 3
-- **Status**: Pending
+- **Status**: Done
+- **Note**: Fixed by the user. The alt text of `task.svg` in `kobo.md`
+  now matches its title, and `protect-main.sh` marks its constants
+  `readonly`
 - **Goal**: Fix what the verifier found in round 3, in `specs/0043-kobo-github-app/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None

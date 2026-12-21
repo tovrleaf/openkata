@@ -3,8 +3,8 @@
 # It updates the ruleset by name, or creates it, so it can run again.
 set -euo pipefail
 
-REPO="${REPO:-tovrleaf/openkata}"
-NAME="main: require build"
+readonly REPO="${REPO:-tovrleaf/openkata}"
+readonly NAME="main: require build"
 
 body="$(cat <<'JSON'
 {
