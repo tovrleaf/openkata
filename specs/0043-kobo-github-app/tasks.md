@@ -62,7 +62,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./internal/ghapp/...`
 
 ### 3. The factory pushes through a function
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The factory's pushes and pull requests go through the app,
   and its messages describe the new merge gate
 - **Boundary**: `internal/factory/pr.go`, `internal/factory/pr_test.go`,
@@ -279,3 +279,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 5: feat(infra): set the main ruleset that requires approval
 
 - 2026-12-21, task 2: feat(ghapp): add the package that acts as the GitHub App
+
+- 2026-12-21, task 3: feat(factory): push through a function as the GitHub App

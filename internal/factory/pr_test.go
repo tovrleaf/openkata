@@ -58,7 +58,7 @@ type fakeGitHub struct {
 }
 
 func (g *fakeGitHub) PRFor(branch string) (*PR, error) { return g.open, nil }
-func (g *fakeGitHub) Push() error {
+func (g *fakeGitHub) Push(branch string) error {
 	g.pushes++
 	g.headAtPush, _ = Git{g.dir}.Run("rev-parse", "HEAD")
 	return g.pushErr

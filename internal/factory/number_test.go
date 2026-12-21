@@ -35,6 +35,14 @@ func specOn(t *testing.T, work, branch, folder string, push bool) {
 	git(t, work, "checkout", "-q", "main")
 }
 
+// pushTo returns a PushFunc that pushes to the bare test remote.
+func pushTo(work, remote string) PushFunc {
+	return func(args ...string) error {
+		_, err := Git{work}.Run(append([]string{"push", remote}, args...)...)
+		return err
+	}
+}
+
 func TestNextNumber(t *testing.T) {
 	work, _ := withRemote(t)
 	if n, err := NextNumber(Git{work}); err != nil || n != 1 {
@@ -61,7 +69,7 @@ func TestReserve(t *testing.T) {
 	git(t, work, "checkout", "-q", "-b", "feature/demo", "main")
 
 	var out strings.Builder
-	n, name, err := Reserve(Git{work}, "origin", &out)
+	n, name, err := Reserve(Git{work}, "origin", pushTo(work, "origin"), &out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +87,7 @@ func TestReserve(t *testing.T) {
 	}
 
 	// Once numbered, the branch keeps its number.
-	n, again, err := Reserve(Git{work}, "origin", &out)
+	n, again, err := Reserve(Git{work}, "origin", pushTo(work, "origin"), &out)
 	if err != nil || n != 5 || again != name {
 		t.Errorf("Reserve() again = %d, %q, %v, want 5, %q", n, again, err, name)
 	}
@@ -97,7 +105,7 @@ func TestReserveTakenName(t *testing.T) {
 	git(t, work, "checkout", "-q", "-b", "feature/demo", "main")
 
 	var out strings.Builder
-	n, name, err := Reserve(Git{work}, "origin", &out)
+	n, name, err := Reserve(Git{work}, "origin", pushTo(work, "origin"), &out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,11 +119,11 @@ func TestReserveTakenName(t *testing.T) {
 
 func TestReserveRefuses(t *testing.T) {
 	work, _ := withRemote(t)
-	if _, _, err := Reserve(Git{work}, "origin", &strings.Builder{}); err == nil || !strings.Contains(err.Error(), "want <type>/<slug>") {
+	if _, _, err := Reserve(Git{work}, "origin", pushTo(work, "origin"), &strings.Builder{}); err == nil || !strings.Contains(err.Error(), "want <type>/<slug>") {
 		t.Errorf("Reserve() on main = %v, want an error", err)
 	}
 	git(t, work, "checkout", "-q", "-b", "feature/demo")
-	if _, _, err := Reserve(Git{work}, "nowhere", &strings.Builder{}); err == nil {
+	if _, _, err := Reserve(Git{work}, "nowhere", pushTo(work, "origin"), &strings.Builder{}); err == nil {
 		t.Error("Reserve() with no such remote succeeded")
 	}
 	if got := git(t, work, "branch", "--show-current"); got != "feature/demo" {
@@ -133,7 +141,7 @@ func TestReserveFailedPush(t *testing.T) {
 	}
 	git(t, work, "checkout", "-q", "-b", "feature/hooked")
 	var out strings.Builder
-	if _, _, err := Reserve(Git{work}, "origin", &out); err == nil {
+	if _, _, err := Reserve(Git{work}, "origin", pushTo(work, "origin"), &out); err == nil {
 		t.Fatal("Reserve() succeeded against a remote that rejects pushes")
 	}
 	if got := git(t, work, "branch", "--show-current"); got != "feature/hooked" {
