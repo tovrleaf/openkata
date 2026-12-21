@@ -272,6 +272,41 @@ updates the other text that says how kobo pushes.
     changelog entry under Unreleased
 - **Verify**: `make ci`
 
+### 14. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- writing failed:
+  specs/0043-kobo-github-app/brief.md:6: long (45 words), tangled (3 clauses) | Flow: the user plans and grills the spec, agents write the code and review it locally, kobo opens the PR as the app, the user reads it, approves it and enables auto-merge, and GitHub merges once the build check passes, which deploys. kobo never merges.
+  specs/0043-kobo-github-app/brief.md:6: long (55 words), tangled (3 clauses), long aside in parentheses (weak) | Why: kobo stops acting with the user's full gh login (the app is installed on this one repo, with contents and pull request permissions and short-lived tokens), and the ruleset 'main: require build' can then require one approval and approval of the last push, so a push after the approval waits for a new one.
+  specs/0043-kobo-github-app/brief.md:6: long (57 words), tangled (3 clauses) | Also update kobo's docs (web/docs/architecture/kobo.md and its diagrams) to match /Users/niko.kivela/.agent/diagrams/kobo-workshop.html: the merge gate becomes approve plus auto-merge, and add what the page has and the docs lack: how a spec number is reserved, the phases of kobo status, and the verifier and reviewer side by side.
+  
+  Failed: writing. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 15. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0043-kobo-github-app/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 16. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0043-kobo-github-app/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-21, task 1: feat(settings): add factory.github_app.app_id
