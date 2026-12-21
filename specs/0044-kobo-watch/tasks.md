@@ -135,7 +135,7 @@ docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 7. `kobo number` renames the space
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo number` renames the work item's Herdr space to the
   numbered branch
 - **Boundary**: `cmd/kobo/number.go`, `cmd/kobo/number_test.go` (new)
@@ -216,3 +216,5 @@ docs.
 - 2026-12-21, task 5: feat(kobo): send the result of kobo run to the planner pane
 
 - 2026-12-21, task 6: feat(kobo): build kobo and switch the pane in kobo approve
+
+- 2026-12-21, task 7: feat(kobo): rename the Herdr space in kobo number
