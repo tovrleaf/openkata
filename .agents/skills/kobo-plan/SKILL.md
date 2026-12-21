@@ -119,6 +119,12 @@ risk test results. When the user approves it, and only then, run
 `Implementing` and commits the spec folder. It also copies the brief
 into the folder as `brief.md`, so the branch holds it.
 
+After approval, the `kobo run` pane follows the run. The result of the
+run comes to this session as a message from kobo run. When it comes,
+tell the user the result and the next step. If the run passed, the
+next step is to approve the pull request. If it failed, say what
+failed and how to resume.
+
 If `kobo approve` refuses the plan, fix what it lists, and ask the user
 again when the fix changes the plan.
 

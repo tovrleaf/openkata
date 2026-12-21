@@ -168,7 +168,7 @@ docs.
 - **Verify**: `bash -n scripts/worktree.sh && shellcheck scripts/worktree.sh`
 
 ### 9. The planner learns about the pane and the result
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The `kobo-plan` skill tells the planner what happens after
   `kobo approve`
 - **Boundary**: `.agents/skills/kobo-plan/SKILL.md` (`7. Approve`),
@@ -218,3 +218,5 @@ docs.
 - 2026-12-21, task 6: feat(kobo): build kobo and switch the pane in kobo approve
 
 - 2026-12-21, task 7: feat(kobo): rename the Herdr space in kobo number
+
+- 2026-12-21, task 9: docs(kobo-plan): tell the planner about the pane and the result
