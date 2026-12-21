@@ -77,7 +77,7 @@ docs.
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
 ### 4. `kobo status --watch`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo status --watch` redraws the table every 10 seconds
 - **Boundary**: `cmd/kobo/status.go`, `cmd/kobo/status_test.go` (new)
 - **Key files**: `specs/0044-kobo-watch/design.md`
@@ -208,3 +208,5 @@ docs.
 - 2026-12-21, task 1: feat(factory): record the log offset and pull request in run.json
 
 - 2026-12-21, task 2: feat(kobo): add the herdr package for Herdr calls
+
+- 2026-12-21, task 4: feat(kobo): add --watch to kobo status
