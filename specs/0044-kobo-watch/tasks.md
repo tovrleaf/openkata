@@ -204,7 +204,7 @@ docs.
 - **Verify**: `make ci ONLY=writing`
 
 ### 11. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None
@@ -299,3 +299,5 @@ docs.
 - 2026-12-21, task 8: feat(scripts): open work items with three named panes
 
 - 2026-12-21, task 10: docs(kobo): describe kobo watch and the Herdr panes
+
+- 2026-12-21, task 11: test(kobo): rename the planner fake in run_test.go

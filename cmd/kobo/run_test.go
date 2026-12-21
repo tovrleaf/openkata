@@ -130,9 +130,9 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	}
 }
 
-// fakeHerdr answers hc ls and hc get with one planner terminal, and
+// fakePlannerHerdr answers hc ls and hc get with one planner terminal, and
 // records the text of hc send.
-func fakeHerdr(sent *[]string, sendErr error) hdr.Herdr {
+func fakePlannerHerdr(sent *[]string, sendErr error) hdr.Herdr {
 	return hdr.Herdr{Run: func(name string, args ...string) ([]byte, error) {
 		switch {
 		case len(args) > 0 && args[0] == "ls":
@@ -171,7 +171,7 @@ func TestNotifyPlanner(t *testing.T) {
 			}
 			var sent []string
 			var out strings.Builder
-			notifyPlanner(fakeHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+			notifyPlanner(fakePlannerHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
 			if len(sent) != 1 || sent[0] != tt.want || out.Len() != 0 {
 				t.Errorf("sent %q, output %q; want %q and no output", sent, out.String(), tt.want)
 			}
@@ -181,7 +181,7 @@ func TestNotifyPlanner(t *testing.T) {
 	t.Run("failed send", func(t *testing.T) {
 		var sent []string
 		var out strings.Builder
-		notifyPlanner(fakeHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
+		notifyPlanner(fakePlannerHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
 		if !strings.Contains(out.String(), "warning: sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
 			t.Errorf("output %q, want a warning with the error", out.String())
 		}
@@ -191,7 +191,7 @@ func TestNotifyPlanner(t *testing.T) {
 		herdrAvailable = func() bool { return false }
 		var sent []string
 		var out strings.Builder
-		notifyPlanner(fakeHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+		notifyPlanner(fakePlannerHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
 		if len(sent) != 0 || out.Len() != 0 {
 			t.Errorf("sent %q, output %q; want neither", sent, out.String())
 		}
