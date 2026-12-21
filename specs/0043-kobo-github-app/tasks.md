@@ -131,7 +131,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `shellcheck infra/protect-main.sh`
 
 ### 6. The path figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `path.svg` shows the path with the new merge gate
 - **Boundary**: `web/docs/architecture/kobo/path.svg`
 - **Key files**: `web/docs/contributing/conventions.md` (Diagrams),
@@ -281,3 +281,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 2: feat(ghapp): add the package that acts as the GitHub App
 
 - 2026-12-21, task 3: feat(factory): push through a function as the GitHub App
+
+- 2026-12-21, task 6: docs(kobo): show the merge gate in the path figure
