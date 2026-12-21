@@ -48,8 +48,15 @@ Inside a worktree, do not create another one.
 3. Tell the user the space's name, which is the branch. Planning goes
    on in that session. Do not do it in this one too.
 
+The space has three panes. The planner is on the right. The top left
+pane runs `kobo status --watch` while you plan, and `kobo watch` after
+the user runs `kobo approve`. The bottom left pane is a shell for the
+user: never type into it.
+
 After the user approves the plan with `kobo approve`, `kobo run`
-builds the work and opens the pull request.
+builds the work and opens the pull request. When the run ends, it
+sends its result to the planner pane. Tell the user the result and
+what to do next.
 The [Kōbō](web/docs/architecture/kobo.md) page describes each step.
 
 ### Other work

@@ -184,7 +184,7 @@ docs.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py .agents/skills/kobo-plan/SKILL.md`
 
 ### 10. Docs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs describe the three panes, `kobo watch`, `kobo
   status --watch`, the result message and the build in `kobo approve`
 - **Boundary**: `HERDR.md`, `web/docs/architecture/kobo.md`, `AGENTS.md`
@@ -222,3 +222,5 @@ docs.
 - 2026-12-21, task 9: docs(kobo-plan): tell the planner about the pane and the result
 
 - 2026-12-21, task 8: feat(scripts): open work items with three named panes
+
+- 2026-12-21, task 10: docs(kobo): describe kobo watch and the Herdr panes

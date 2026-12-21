@@ -71,8 +71,9 @@ skill. After you approve the plan with `kobo approve`, `kobo run`
 builds each task in a microsandbox VM and commits it on the host. It
 then runs `make ci`, the verifier and the reviewer, and opens the
 pull request. `kobo number`, `kobo run` and `kobo push` push as the
-GitHub App. `kobo status` lists the work items, and `kobo eval`
-runs a skill's evals. The method lives in the `kobo-*` skills in
+GitHub App. `kobo status` lists the work items, `kobo watch`
+follows a run and shows its result, and `kobo eval` runs a skill's
+evals. The method lives in the `kobo-*` skills in
 `.agents/skills/`. See
 [`web/docs/architecture/kobo.md`](web/docs/architecture/kobo.md).
 

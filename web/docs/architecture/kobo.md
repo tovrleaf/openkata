@@ -106,10 +106,12 @@ The job runs again after 30 seconds, then after 2 minutes.
 |---|---|
 | `kobo new "<idea>"` | makes the keiko's branch and worktree |
 | `kobo number` | reserves the next spec number by pushing the renamed branch |
-| `kobo approve` | checks the plan, marks it Implementing, commits it and starts `kobo run` |
+| `kobo approve` | checks the plan, marks it Implementing, builds `bin/kobo`, commits the plan and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
 | `kobo status` | lists every keiko with its phase, pull request and totals |
+| `kobo status --watch` | shows the same table again every few seconds |
+| `kobo watch` | follows the run in color and exits with its result |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
 | `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
 
@@ -327,10 +329,23 @@ same checks by hand, as `AGENTS.md` describes.
 
 ## Herdr is optional
 
-`kobo` works without Herdr. Inside the Herdr app,
-`kobo new` also opens a space for the worktree, with a Claude session
-on the brief. Without it, `kobo new` prints the worktree, the brief and
-the command to start planning.
+`kobo` works without Herdr. Inside the Herdr app, `kobo new` also
+opens a space for the worktree, with three panes:
+
+- `planner` on the right: Claude on the brief.
+- `kobo run` at the top left: it shows `kobo status --watch` while you
+  plan. After `kobo approve`, it shows `kobo watch`.
+- `shell` at the bottom left: a shell for you. kobo never types into it.
+
+When a run ends, passed or failed, it sends a message to the `planner`
+pane. The message names the spec folder and the result. For a pull
+request it gives the URL. For a failure it gives the reason and the
+path of `run.log`. A message that cannot be sent is a warning and
+changes nothing else.
+
+Without Herdr, `kobo new` prints the worktree, the brief and the
+command to start planning. `kobo approve` then prints `Follow it with:
+kobo watch`.
 
 ## Risk tests
 
