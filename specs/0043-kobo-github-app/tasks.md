@@ -86,7 +86,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 4. The commands use the app
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo run`, `kobo number` and the new `kobo push` act as
   the app, and stop without it
 - **Boundary**: `cmd/kobo/run.go`, `cmd/kobo/run_test.go`,
@@ -283,3 +283,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 3: feat(factory): push through a function as the GitHub App
 
 - 2026-12-21, task 6: docs(kobo): show the merge gate in the path figure
+
+- 2026-12-21, task 4: feat(kobo): act as the GitHub App in run, number and push

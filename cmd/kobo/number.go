@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -17,7 +18,8 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: kobo number\n\n"+
 			"Gives the current work item the next spec number: renames its\n"+
-			"branch to <type>/NNNN-<slug> and pushes it. Prints the number.")
+			"branch to <type>/NNNN-<slug> and pushes it as the\n"+
+			"GitHub App. Prints the number.")
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -31,7 +33,20 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	n, _, err := factory.Reserve(factory.Git{Dir: cwd}, "origin", stderr)
+	app, root, err := loadApp(cwd, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
+	g := factory.Git{Dir: root}
+	push := func(args ...string) error {
+		token, err := app.Token(context.Background())
+		if err != nil {
+			return err
+		}
+		return app.Push(g, token, args...)
+	}
+	n, _, err := factory.Reserve(factory.Git{Dir: cwd}, "origin", push, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
