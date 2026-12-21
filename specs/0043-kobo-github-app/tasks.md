@@ -273,7 +273,10 @@ updates the other text that says how kobo pushes.
 - **Verify**: `make ci`
 
 ### 14. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
+- **Note**: Closed by the user. The only failure was the writing check
+  on `brief.md`, which holds the user's words. `scripts/ci.sh` now
+  leaves `specs/*/brief.md` out of that check
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None

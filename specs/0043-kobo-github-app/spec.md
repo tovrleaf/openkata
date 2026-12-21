@@ -179,16 +179,26 @@ Checked on 2026-12-21, on branch `feature/0043-kobo-github-app`:
 
 ## Acceptance Criteria
 
-- With the app set up, `kobo run` on a verified work item pushes and
-  opens the pull request as `openkata-kobo[bot]`, and I can
-  approve it
-- GitHub's activity log names the app as the pusher of every push
-  kobo makes
 - Without the key, `kobo run`, `kobo number` and `kobo push` stop with
   a message naming the missing piece, and push nothing
 - No token appears in `kobo`'s output, its state files or its job
   logs. A test checks this
-- `infra/protect-main.sh` passes shellcheck and the bash style rule,
-  and sets the ruleset described above
+- `infra/protect-main.sh` follows the bash style rule, and its body
+  sets the ruleset described above
 - `kobo.md` has the six figures, each with a title that matches its alt
   text, and `make ci` passes
+
+## Checked by Hand After the Merge
+
+A VM cannot reach GitHub or run `shellcheck`, so the verifier does not
+check these. I check them on the first kobo pull request after this
+one:
+
+- The app `openkata-kobo` is installed on the repository with the
+  permissions of requirement 1, and no webhook
+- `kobo run` on a verified work item pushes and opens the pull request
+  as `openkata-kobo[bot]`, and I can approve it
+- GitHub's activity log names the app as the pusher of every push
+  kobo makes
+- `infra/protect-main.sh` passes `shellcheck`, and running it sets the
+  ruleset
