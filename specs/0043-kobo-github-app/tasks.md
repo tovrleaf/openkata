@@ -24,7 +24,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./internal/settings/...`
 
 ### 2. The `ghapp` package
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One package mints the app's token, opens a pull request
   and pushes as the app, with the standard library only
 - **Boundary**: `internal/ghapp/` (new) and its tests
@@ -277,3 +277,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 1: feat(settings): add factory.github_app.app_id
 
 - 2026-12-21, task 5: feat(infra): set the main ruleset that requires approval
+
+- 2026-12-21, task 2: feat(ghapp): add the package that acts as the GitHub App
