@@ -390,7 +390,10 @@ updates the other text that says how kobo pushes.
 - **Verify**: The tests of the packages you change
 
 ### 21. Fix what the reviewer found in round 4
-- **Status**: Pending
+- **Status**: Done
+- **Note**: Fixed by the user. The `Reserve` tests push to the bare
+  remote by its path, so they fail when the fetch after the push is
+  gone
 - **Goal**: Fix what the reviewer found in round 4, in `specs/0043-kobo-github-app/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
