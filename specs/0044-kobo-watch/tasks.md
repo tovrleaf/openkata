@@ -24,7 +24,7 @@ docs.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 2. The `herdr` package
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One package makes every Herdr call kobo needs, with a
   runner that tests replace
 - **Boundary**: `internal/herdr/` (new) and its tests
@@ -206,3 +206,5 @@ docs.
 ## Progress Log
 
 - 2026-12-21, task 1: feat(factory): record the log offset and pull request in run.json
+
+- 2026-12-21, task 2: feat(kobo): add the herdr package for Herdr calls
