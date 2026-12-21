@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="kb-path" viewBox="0 0 440 700" width="503" role="img" aria-labelledby="kb-path-title">
-  <title id="kb-path-title">A keiko starts as an idea. kobo new gives it a branch, you plan it with an agent and approve the plan. Then kobo run builds, verifies and opens a pull request, and a failed check goes back to the build as fix tasks. You merge.</title>
+<svg xmlns="http://www.w3.org/2000/svg" id="kb-path" viewBox="0 0 440 870" width="503" role="img" aria-labelledby="kb-path-title">
+  <title id="kb-path-title">A keiko starts as an idea. kobo new gives it a branch, you plan it with an agent and approve the plan. Then kobo run builds, verifies and opens a pull request, and a failed check goes back to the build as fix tasks. You approve it and turn on auto-merge.</title>
   <style>
     #kb-path { font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
     #kb-path .box { fill: var(--color-surface-raised, #fff); stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
@@ -41,31 +41,39 @@
   <text class="strong" x="190" y="180">Plan, with you</text>
   <text class="note" x="190" y="198">spec, tasks, risk tests</text>
 
-  <rect class="choice" x="90" y="240" width="200" height="52" rx="3"/>
-  <text class="strong" x="190" y="262">1. You approve</text>
-  <text class="note" x="190" y="280">kobo approve</text>
+  <rect class="box" x="90" y="240" width="200" height="52" rx="3"/>
+  <text class="strong" x="190" y="262">kobo number</text>
+  <text class="note" x="190" y="280">spec number, pushed as the app</text>
 
-  <rect class="frame" x="60" y="306" width="370" height="248" rx="6"/>
-  <text class="note endtext" x="420" y="326">kobo run, unattended</text>
+  <rect class="choice" x="90" y="322" width="200" height="52" rx="3"/>
+  <text class="strong" x="190" y="344">1. You approve</text>
+  <text class="note" x="190" y="362">kobo approve</text>
 
-  <rect class="box" x="90" y="322" width="200" height="52" rx="3"/>
-  <text class="strong" x="190" y="344">Build</text>
-  <text class="note" x="190" y="362">uchi-deshi, a VM per task</text>
+  <rect class="frame" x="60" y="388" width="370" height="248" rx="6"/>
+  <text class="note endtext" x="420" y="408">kobo run, unattended</text>
 
   <rect class="box" x="90" y="404" width="200" height="52" rx="3"/>
-  <text class="strong" x="190" y="426">Verify</text>
-  <text class="note" x="190" y="444">evals, make ci, kumite, review</text>
+  <text class="strong" x="190" y="426">Build</text>
+  <text class="note" x="190" y="444">uchi-deshi, a VM per task</text>
 
   <rect class="box" x="90" y="486" width="200" height="52" rx="3"/>
-  <text class="strong" x="190" y="508">Pull request</text>
-  <text class="note" x="190" y="526">PR writer VM, push, gh</text>
+  <text class="strong" x="190" y="508">Verify</text>
+  <text class="note" x="190" y="526">evals, make ci, kumite, review</text>
 
-  <rect class="choice" x="90" y="568" width="200" height="52" rx="3"/>
-  <text class="strong" x="190" y="590">2. You merge</text>
-  <text class="note" x="190" y="608">on GitHub</text>
+  <rect class="box" x="90" y="568" width="200" height="52" rx="3"/>
+  <text class="strong" x="190" y="590">Pull request</text>
+  <text class="note" x="190" y="608">opened as the GitHub App</text>
 
-  <rect class="end" x="130" y="650" width="120" height="36" rx="18"/>
-  <text x="190" y="673">Merged</text>
+  <rect class="choice" x="90" y="650" width="200" height="52" rx="3"/>
+  <text class="strong" x="190" y="672">2. You approve</text>
+  <text class="note" x="190" y="690">and turn on auto-merge</text>
+
+  <rect class="box" x="90" y="732" width="200" height="52" rx="3"/>
+  <text class="strong" x="190" y="754">GitHub merges</text>
+  <text class="note" x="190" y="772">when build passes</text>
+
+  <rect class="end" x="130" y="814" width="120" height="36" rx="18"/>
+  <text x="190" y="837">Deployed</text>
 
   <path class="edge" d="M190,46 V76" marker-end="url(#kb-path-arrow)"/>
   <path class="edge" d="M190,128 V158" marker-end="url(#kb-path-arrow)"/>
@@ -73,11 +81,13 @@
   <path class="edge" d="M190,292 V322" marker-end="url(#kb-path-arrow)"/>
   <path class="edge" d="M190,374 V404" marker-end="url(#kb-path-arrow)"/>
   <path class="edge" d="M190,456 V486" marker-end="url(#kb-path-arrow)"/>
-  <text class="note start" x="198" y="475">pass</text>
   <path class="edge" d="M190,538 V568" marker-end="url(#kb-path-arrow)"/>
+  <text class="note start" x="198" y="557">pass</text>
   <path class="edge" d="M190,620 V650" marker-end="url(#kb-path-arrow)"/>
+  <path class="edge" d="M190,702 V732" marker-end="url(#kb-path-arrow)"/>
+  <path class="edge" d="M190,784 V814" marker-end="url(#kb-path-arrow)"/>
 
-  <path class="edge" d="M290,430 H350 V348 H290" marker-end="url(#kb-path-arrow)"/>
-  <text class="note start" x="358" y="386">fail:</text>
-  <text class="note start" x="358" y="402">fix tasks</text>
+  <path class="edge" d="M290,512 H350 V430 H290" marker-end="url(#kb-path-arrow)"/>
+  <text class="note start" x="358" y="468">fail:</text>
+  <text class="note start" x="358" y="484">fix tasks</text>
 </svg>

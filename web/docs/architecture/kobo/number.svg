@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="kb-number" viewBox="0 0 440 470" width="503" role="img" aria-labelledby="kb-number-title">
+  <title id="kb-number-title">The command scans the specs folders and every local and remote branch name. It takes the highest number plus one and renames the branch. It pushes as the GitHub App. A taken name goes back to the next number.</title>
+  <style>
+    #kb-number { font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    #kb-number .box { fill: var(--color-surface-raised, #fff); stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
+    #kb-number .end { fill: var(--color-surface, #fcfcfc); stroke: var(--color-ink, #0a0a0a); stroke-width: 1.25; }
+    #kb-number .choice { fill: var(--color-surface-raised, #fff); stroke: var(--color-accent-muted, #4a7fa5); stroke-width: 1.5; }
+    #kb-number .edge { fill: none; stroke: var(--color-ink-muted, #6b6b6b); stroke-width: 1.25; }
+    #kb-number .head { fill: var(--color-ink-muted, #6b6b6b); }
+    #kb-number text { fill: var(--color-ink, #0a0a0a); text-anchor: middle; }
+    #kb-number .note { fill: var(--color-ink-muted, #6b6b6b); font-size: 12px; }
+    #kb-number .strong { font-weight: 600; }
+    #kb-number .start { text-anchor: start; }
+    #kb-number .endtext { text-anchor: end; }
+    @media (prefers-color-scheme: dark) {
+      #kb-number .box { fill: var(--color-surface-raised, #2a2a3e); stroke: var(--color-ink-muted, #a0a0a0); }
+      #kb-number .end { fill: var(--color-surface, #1a1a2e); stroke: var(--color-ink, #f0eeeb); }
+      #kb-number .choice { fill: var(--color-surface-raised, #2a2a3e); stroke: var(--color-accent-muted, #5a9fd4); }
+      #kb-number .edge { stroke: var(--color-ink-muted, #a0a0a0); }
+      #kb-number .head { fill: var(--color-ink-muted, #a0a0a0); }
+      #kb-number text { fill: var(--color-ink, #f0eeeb); }
+      #kb-number .note { fill: var(--color-ink-muted, #a0a0a0); }
+    }
+  </style>
+  <defs>
+    <marker id="kb-number-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="40" y="10" width="360" height="56" rx="3"/>
+  <text class="strong" x="220" y="34">Scan the numbers in use</text>
+  <text class="note" x="220" y="54">specs/ folders, local and remote branches</text>
+  <path class="edge" d="M220,66 V100" marker-end="url(#kb-number-arrow)"/>
+
+  <rect class="box" x="40" y="100" width="360" height="56" rx="3"/>
+  <text class="strong" x="220" y="124">Take the highest number plus one</text>
+  <text class="note" x="220" y="144">the next free number</text>
+  <path class="edge" d="M220,156 V190" marker-end="url(#kb-number-arrow)"/>
+
+  <rect class="box" x="40" y="190" width="360" height="56" rx="3"/>
+  <text class="strong" x="220" y="214">Rename the branch</text>
+  <text class="note" x="220" y="234">type/NNNN-slug</text>
+  <path class="edge" d="M220,246 V280" marker-end="url(#kb-number-arrow)"/>
+
+  <rect class="choice" x="40" y="280" width="360" height="56" rx="3"/>
+  <text class="strong" x="220" y="304">Push as the GitHub App</text>
+  <text class="note" x="220" y="324">the push reserves the number</text>
+  <path class="edge" d="M220,336 V370" marker-end="url(#kb-number-arrow)"/>
+  <text class="note start" x="228" y="358">accepted</text>
+
+  <rect class="end" x="60" y="370" width="320" height="44" rx="22"/>
+  <text x="220" y="397">Number reserved</text>
+
+  <path class="edge" d="M400,308 H420 V128 H400" marker-end="url(#kb-number-arrow)"/>
+  <text class="note" x="220" y="440">A taken name goes back to the next number.</text>
+</svg>

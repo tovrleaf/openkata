@@ -1,0 +1,6 @@
+Plan this work item. Read .agents/skills/kobo-plan/SKILL.md and
+follow it.
+
+The idea, in the user's words:
+
+kobo opens its pull requests as a GitHub App, so the user can approve them on GitHub. Flow: the user plans and grills the spec, agents write the code and review it locally, kobo opens the PR as the app, the user reads it, approves it and enables auto-merge, and GitHub merges once the build check passes, which deploys. kobo never merges. Why: kobo stops acting with the user's full gh login (the app is installed on this one repo, with contents and pull request permissions and short-lived tokens), and the ruleset 'main: require build' can then require one approval and approval of the last push, so a push after the approval waits for a new one. Today the user authors every kobo PR and GitHub never lets the author approve. Commits stay authored by the user on the host. Also update kobo's docs (web/docs/architecture/kobo.md and its diagrams) to match /Users/niko.kivela/.agent/diagrams/kobo-workshop.html: the merge gate becomes approve plus auto-merge, and add what the page has and the docs lack: how a spec number is reserved, the phases of kobo status, and the verifier and reviewer side by side. The page is from 2026-12-14 and older than the code, so the code wins where they differ.

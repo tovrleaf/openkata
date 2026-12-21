@@ -55,13 +55,17 @@ func NextNumber(g Git) (int, error) {
 	return highest + 1, nil
 }
 
+// PushFunc pushes with git push arguments, to the remote that the
+// caller picked. kobo number passes one that pushes as the GitHub App.
+type PushFunc func(args ...string) error
+
 // Reserve gives the current branch, <type>/<slug>, the next spec
 // number: it fetches from remote, renames the branch to
-// <type>/NNNN-<slug> and pushes it. The pushed branch is the
+// <type>/NNNN-<slug> and pushes it with push. The pushed branch is the
 // reservation. The push fails when remote has the name already, and
 // then Reserve tries the next number. A branch that has a number keeps
 // it. Reserve returns the number and the branch name.
-func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
+func Reserve(g Git, remote string, push PushFunc, out io.Writer) (int, string, error) {
 	branch, err := g.Run("branch", "--show-current")
 	if err != nil {
 		return 0, "", err
@@ -110,10 +114,19 @@ func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
 			return 0, "", err
 		}
 		if taken == "" {
-			_, err := g.Run("push", "-q", "-u", "--force-with-lease=refs/heads/"+name+":", remote, name)
+			err := push("-q", "--force-with-lease=refs/heads/"+name+":", name)
 			if err == nil {
-				fmt.Fprintf(out, "Reserved %04d: pushed %s to %s.\n", n, name, remote)
+				// The push succeeded, so the number is reserved even if
+				// the steps below fail.
 				reserved = true
+				fmt.Fprintf(out, "Reserved %04d: pushed %s to %s.\n", n, name, remote)
+				// The push did not go to remote, so fetch the branch
+				// and set the upstream here.
+				if _, err := g.Run("fetch", "-q", remote, "+refs/heads/"+name+":refs/remotes/"+remote+"/"+name); err != nil {
+					fmt.Fprintf(out, "Warning: could not fetch %s: %v\n", name, err)
+				} else if err := setUpstream(g, remote, name); err != nil {
+					fmt.Fprintf(out, "Warning: could not set the upstream of %s: %v\n", name, err)
+				}
 				return n, name, nil
 			}
 			if taken, lsErr := g.Run("ls-remote", "--heads", remote, "refs/heads/"+name); lsErr != nil || taken == "" {
@@ -124,4 +137,15 @@ func Reserve(g Git, remote string, out io.Writer) (int, string, error) {
 		fmt.Fprintf(out, "%s is taken on %s; trying the next number.\n", name, remote)
 	}
 	return 0, "", fmt.Errorf("no free number after %d tries; the branch is still %s", numberTries, branch)
+}
+
+// setUpstream makes branch track the same branch on remote. It writes
+// the config, since git branch -u refuses a remote branch that the
+// remote's fetch refspec does not map.
+func setUpstream(g Git, remote, branch string) error {
+	if _, err := g.Run("config", "branch."+branch+".remote", remote); err != nil {
+		return err
+	}
+	_, err := g.Run("config", "branch."+branch+".merge", "refs/heads/"+branch)
+	return err
 }

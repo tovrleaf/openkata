@@ -19,6 +19,7 @@ var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
 	"approve":   runApprove,
 	"status":    runStatus,
 	"run":       runRun,
+	"push":      runPush,
 	"snapshots": runSnapshots,
 }
 
@@ -34,6 +35,8 @@ Commands:
         check the approved plan, mark the spec Implementing and commit it
   run
         build and verify the approved plan in VMs, then open its pull request
+  push
+        push the current branch as the GitHub App
   status
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>

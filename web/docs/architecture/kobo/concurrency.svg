@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="kb-concurrency" viewBox="0 0 440 196" width="503" role="img" aria-labelledby="kb-concurrency-title">
+  <title id="kb-concurrency-title">Bars for 1, 2, 3 and 5 tasks at once. The steps for 18 specs fall from 135 to 89, 82 and 79, which saves 34%, 39% and 41%.</title>
+  <style>
+    #kb-concurrency { font-family: var(--font-body, system-ui, sans-serif); font-size: 14px; }
+    #kb-concurrency .bar { fill: var(--color-accent-muted, #4a7fa5); }
+    #kb-concurrency .base { fill: var(--color-ink-muted, #6b6b6b); }
+    #kb-concurrency text { fill: var(--color-ink, #0a0a0a); }
+    #kb-concurrency .label { text-anchor: end; }
+    #kb-concurrency .value { text-anchor: start; }
+    #kb-concurrency .note { fill: var(--color-ink-muted, #6b6b6b); font-size: 12px; text-anchor: start; }
+    @media (prefers-color-scheme: dark) {
+      #kb-concurrency .bar { fill: var(--color-accent-muted, #5a9fd4); }
+      #kb-concurrency .base { fill: var(--color-ink-muted, #a0a0a0); }
+      #kb-concurrency text { fill: var(--color-ink, #f0eeeb); }
+      #kb-concurrency .note { fill: var(--color-ink-muted, #a0a0a0); }
+    }
+  </style>
+
+  <text class="label" x="76" y="34">1 at once</text>
+  <rect class="base" x="86" y="16" width="260" height="26" rx="2"/>
+  <text class="value" x="354" y="34">135 steps</text>
+
+  <text class="label" x="76" y="76">2 at once</text>
+  <rect class="bar" x="86" y="58" width="171.4" height="26" rx="2"/>
+  <text class="value" x="265" y="76">89 steps, 34% saved</text>
+
+  <text class="label" x="76" y="118">3 at once</text>
+  <rect class="bar" x="86" y="100" width="157.9" height="26" rx="2"/>
+  <text class="value" x="252" y="118">82 steps, 39% saved</text>
+
+  <text class="label" x="76" y="160">5 at once</text>
+  <rect class="bar" x="86" y="142" width="152.1" height="26" rx="2"/>
+  <text class="value" x="246" y="160">79 steps, 41% saved</text>
+
+  <text class="note" x="86" y="186">Steps to build the tasks of 18 specs</text>
+</svg>

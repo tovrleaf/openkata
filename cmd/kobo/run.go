@@ -17,6 +17,7 @@ import (
 
 	"github.com/tovrleaf/openkata/internal/evals"
 	"github.com/tovrleaf/openkata/internal/factory"
+	"github.com/tovrleaf/openkata/internal/ghapp"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 	"github.com/tovrleaf/openkata/internal/settings"
 )
@@ -145,6 +146,10 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return why
 	}
 
+	app, err := appFor(root, s)
+	if err != nil {
+		return fail(err)
+	}
 	if err := sandbox.CheckMsb(); err != nil {
 		return fail(err)
 	}
@@ -212,7 +217,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
 	}
 	openPR := func(ctx context.Context, committed func(head string) error) error {
-		pr, err := newPullRequest(vms, s, root, spec.Dir)
+		pr, err := newPullRequest(vms, s, app, root, spec.Dir)
 		if err != nil {
 			return err
 		}
@@ -266,7 +271,7 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 
 // newPullRequest sets up the PR writer, with the toolchain so that it
 // can check a changelog fragment.
-func newPullRequest(vms vmSetup, s settings.Settings, root, specDir string) (*factory.PullRequest, error) {
+func newPullRequest(vms vmSetup, s settings.Settings, app *ghapp.App, root, specDir string) (*factory.PullRequest, error) {
 	role := s.Factory.Roles.PRWriter
 	vm, err := vms.vm(role.Harness)
 	if err != nil {
@@ -278,7 +283,7 @@ func newPullRequest(vms vmSetup, s settings.Settings, root, specDir string) (*fa
 		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
 			Trailer: "Assisted-by: " + agentName(vm.Harness.Name()) + ":" + role.Model},
 		CheckText: factory.ClearWriting,
-		GitHub:    factory.GHPublisher{GH: factory.GH{Dir: root}, Out: vms.out},
+		GitHub:    factory.AppPublisher{GH: factory.GH{Dir: root}, App: app},
 		Tries:     s.Factory.TaskTries,
 	}, nil
 }

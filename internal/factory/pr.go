@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -12,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/tovrleaf/openkata/internal/ghapp"
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
 
@@ -24,8 +24,8 @@ const fragmentDir = ".changes/"
 // Publisher pushes a branch and opens its pull request.
 type Publisher interface {
 	GitHub
-	// Push pushes the branch, with make push YES=1.
-	Push() error
+	// Push pushes the branch as the GitHub App.
+	Push(branch string) error
 	// Create opens a pull request from branch to main and returns its URL.
 	Create(branch, title, bodyFile string) (string, error)
 }
@@ -67,7 +67,7 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 	if pr, err := p.GitHub.PRFor(branch); err != nil {
 		return "", err
 	} else if pr != nil && pr.State == "OPEN" {
-		p.printf("%s already has a pull request, %s. Push new commits with make push.\n", branch, pr.URL)
+		p.printf("%s already has a pull request, %s. Push new commits with kobo push.\n", branch, pr.URL)
 		return pr.URL, nil
 	}
 
@@ -92,14 +92,14 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 		if err := os.WriteFile(bodyFile, []byte(body), 0o644); err != nil {
 			return "", err
 		}
-		if err := p.GitHub.Push(); err != nil {
+		if err := p.GitHub.Push(branch); err != nil {
 			return "", fmt.Errorf("pushing %s: %w", branch, err)
 		}
 		url, err := p.GitHub.Create(branch, title, bodyFile)
 		if err != nil {
 			return "", fmt.Errorf("opening the pull request: %w", err)
 		}
-		p.printf("Opened %s. Review and merge it; kobo never merges.\n", url)
+		p.printf("Opened %s. Approve it and turn on auto-merge; kobo never merges.\n", url)
 		return url, nil
 	}
 	return "", fmt.Errorf("the pull request description failed its checks %d times:\n%s", tries, feedback)
@@ -317,34 +317,42 @@ func ClearWriting(dir, file string) (string, error) {
 	return string(out), err
 }
 
-// GHPublisher pushes with make push YES=1 and opens pull requests with
-// the gh CLI, in Dir.
-type GHPublisher struct {
+// AppPublisher pushes and opens pull requests as the GitHub App. It
+// reads pull requests with the gh CLI, in Dir. It mints a token for
+// each call, which lasts an hour.
+type AppPublisher struct {
 	GH
-	Out io.Writer
+	App *ghapp.App
 }
 
-// Push runs make push YES=1.
-func (g GHPublisher) Push() error {
-	cmd := exec.Command("make", "-s", "push", "YES=1")
-	cmd.Dir = g.Dir
-	cmd.Stdout, cmd.Stderr = g.Out, g.Out
-	return cmd.Run()
+// Push pushes the branch to the app's push URL, then fetches it from
+// origin and sets it as the upstream.
+func (a AppPublisher) Push(branch string) error {
+	ctx := context.Background()
+	token, err := a.App.Token(ctx)
+	if err != nil {
+		return err
+	}
+	g := Git{a.Dir}
+	if err := a.App.Push(g, token, branch); err != nil {
+		return err
+	}
+	if _, err := g.Run("fetch", "-q", "origin", "+refs/heads/"+branch+":refs/remotes/origin/"+branch); err != nil {
+		return err
+	}
+	return setUpstream(g, "origin", branch)
 }
 
-// Create runs gh pr create.
-func (g GHPublisher) Create(branch, title, bodyFile string) (string, error) {
-	cmd := exec.Command("gh", "pr", "create", "--base", "main", "--head", branch,
-		"--title", title, "--body-file", bodyFile)
-	cmd.Dir = g.Dir
-	var out, errOut bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errOut
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("gh pr create: %w: %s", err, strings.TrimSpace(errOut.String()))
+// Create opens the pull request from branch to main as the app.
+func (a AppPublisher) Create(branch, title, bodyFile string) (string, error) {
+	body, err := os.ReadFile(bodyFile)
+	if err != nil {
+		return "", err
 	}
-	lines := strings.Fields(out.String())
-	if len(lines) == 0 {
-		return "", fmt.Errorf("gh pr create printed no URL")
+	ctx := context.Background()
+	token, err := a.App.Token(ctx)
+	if err != nil {
+		return "", err
 	}
-	return lines[len(lines)-1], nil
+	return a.App.CreatePR(ctx, token, branch, title, string(body))
 }

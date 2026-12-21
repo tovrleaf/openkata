@@ -1,27 +1,69 @@
 #!/usr/bin/env bash
-# Configure branch protection for main using gh CLI.
+# Set the ruleset "main: require build" on main with the gh CLI.
+# It updates the ruleset by name, or creates it, so it can run again.
 set -euo pipefail
 
-REPO="tovrleaf/openkata"
+readonly REPO="${REPO:-tovrleaf/openkata}"
+readonly NAME="main: require build"
 
-echo "Enabling branch protection on main..."
-gh api \
-  --method PUT \
-  "repos/${REPO}/branches/main/protection" \
-  --input - <<'EOF'
+body="$(cat <<'JSON'
 {
-  "required_pull_request_reviews": null,
-  "enforce_admins": true,
-  "required_status_checks": null,
-  "restrictions": null,
-  "allow_force_pushes": false,
-  "allow_deletions": false
+  "name": "main: require build",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ],
+  "rules": [
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "require_last_push_approval": true,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": ["merge"]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          {"context": "build", "integration_id": 15368}
+        ]
+      }
+    }
+  ]
 }
-EOF
+JSON
+)"
+
+id="$(gh api "repos/${REPO}/rulesets" \
+  --jq ".[] | select(.name == \"${NAME}\") | .id")"
+
+if [[ -n "${id}" ]]; then
+  echo "Updating ruleset ${id}..."
+  gh api --method PUT "repos/${REPO}/rulesets/${id}" \
+    --input - <<<"${body}" >/dev/null
+else
+  echo "Creating ruleset..."
+  id="$(gh api --method POST "repos/${REPO}/rulesets" \
+    --input - --jq '.id' <<<"${body}")"
+fi
 
 echo ""
-echo "=== Done ==="
-echo "Main branch is now protected:"
-echo "  - Direct pushes blocked"
-echo "  - Force pushes blocked"
-echo "  - No review required (solo project)"
+echo "=== Ruleset ${id} ==="
+gh api "repos/${REPO}/rulesets/${id}" \
+  --jq '{id, name, enforcement, bypass_actors, rules}'

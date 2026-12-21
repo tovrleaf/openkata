@@ -7,6 +7,10 @@ factory:
   task_tries: 3
   verification_rounds: 3
   job_timeout: 30m
+  # The GitHub App that pushes and opens pull requests. Its private key
+  # lives in ~/.config/openkata/github-app.pem, never in this file.
+  github_app:
+    app_id: 6324720
   roles:
     # The planner runs on the host, and the reviewer in the verifier's
     # VM, so neither has a harness of its own.

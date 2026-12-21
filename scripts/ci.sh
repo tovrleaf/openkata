@@ -56,7 +56,8 @@ tool() {
 changed_text() {
   git diff --name-only --diff-filter=ACMR "${merge_base}" -- \
     '*.md' '*.markdown' '*.mdx' '*.txt' '*.templ' ':!*/evals/*' \
-    ':!specs/*/validation-report.md' ':!specs/*/review-report.md'
+    ':!specs/*/validation-report.md' ':!specs/*/review-report.md' \
+    ':!specs/*/brief.md'
 }
 
 check_subjects() { tool changelog check-commits "${range}"; }
