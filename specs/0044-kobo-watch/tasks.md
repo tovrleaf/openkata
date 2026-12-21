@@ -203,6 +203,81 @@ docs.
   - `make ci` passes
 - **Verify**: `make ci ONLY=writing`
 
+### 11. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- tests failed:
+  # github.com/tovrleaf/openkata/cmd/kobo [github.com/tovrleaf/openkata/cmd/kobo.test]
+  cmd/kobo/run_test.go:135:6: fakeHerdr redeclared in this block
+  	cmd/kobo/approve_test.go:93:6: other declaration of fakeHerdr
+  cmd/kobo/run_test.go:174:35: not enough arguments in call to fakeHerdr
+  	have (*[]string, nil)
+  	want (string, bool, *[]string)
+  cmd/kobo/run_test.go:184:34: not enough arguments in call to fakeHerdr
+  	have (*[]string, error)
+  	want (string, bool, *[]string)
+  cmd/kobo/run_test.go:194:34: not enough arguments in call to fakeHerdr
+  	have (*[]string, nil)
+  	want (string, bool, *[]string)
+  ok  	github.com/tovrleaf/openkata/cmd/changelog	0.089s
+  ok  	github.com/tovrleaf/openkata/cmd/docs-dates	0.080s
+  ok  	github.com/tovrleaf/openkata/cmd/generate-versions	0.026s
+  FAIL	github.com/tovrleaf/openkata/cmd/kobo [build failed]
+  ok  	github.com/tovrleaf/openkata/cmd/measure	1.074s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-mcp	0.011s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web	0.966s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web/templates	0.004s
+  ok  	github.com/tovrleaf/openkata/cmd/release	0.020s
+  ok  	github.com/tovrleaf/openkata/cmd/site-version	0.014s
+  ok  	github.com/tovrleaf/openkata/cmd/stats-fetch	0.069s
+  ok  	github.com/tovrleaf/openkata/internal/analytics	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/assets	0.005s
+  ok  	github.com/tovrleaf/openkata/internal/changelog	0.507s
+  ok  	github.com/tovrleaf/openkata/internal/docsdates	0.117s
+  ok  	github.com/tovrleaf/openkata/internal/evalresults	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/evals	0.196s
+  ok  	github.com/tovrleaf/openkata/internal/exclude	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/factory	1.862s
+  ok  	github.com/tovrleaf/openkata/internal/ghapp	0.315s
+  ok  	github.com/tovrleaf/openkata/internal/gittest	0.004s
+  ok  	github.com/tovrleaf/openkata/internal/herdr	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/measurements	0.131s
+  ok  	github.com/tovrleaf/openkata/internal/sandbox	1.178s
+  ok  	github.com/tovrleaf/openkata/internal/settings	0.005s
+  ok  	github.com/tovrleaf/openkata/internal/siteversion	0.032s
+  ok  	github.com/tovrleaf/openkata/internal/versionindex	0.001s
+  ok  	github.com/tovrleaf/openkata/scripts	1.075s
+  ?   	github.com/tovrleaf/openkata/web/docs	[no test files]
+  ?   	github.com/tovrleaf/openkata/web/static	[no test files]
+  FAIL
+  
+  Failed: tests. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 12. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0044-kobo-watch/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 13. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0044-kobo-watch/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-21, task 1: feat(factory): record the log offset and pull request in run.json
