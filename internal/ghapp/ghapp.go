@@ -280,6 +280,8 @@ func (a *App) Push(g Runner, token string, args ...string) error {
 
 // CheckRewrite fails when a url.<base>.insteadOf or pushInsteadOf rule
 // would rewrite pushURL, which could push as the user and not the app.
+// It matches by plain prefix for both kinds of rule. Git takes the
+// longest match, so this is stricter, which is safe. Keep it so.
 func CheckRewrite(g Runner, pushURL string) error {
 	out, err := g.RunIn(nil, nil, "config", "--get-regexp", `^url\..*\.(push)?insteadof$`)
 	if err != nil {

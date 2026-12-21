@@ -116,16 +116,17 @@ func Reserve(g Git, remote string, push PushFunc, out io.Writer) (int, string, e
 		if taken == "" {
 			err := push("-q", "--force-with-lease=refs/heads/"+name+":", name)
 			if err == nil {
+				// The push succeeded, so the number is reserved even if
+				// the steps below fail.
+				reserved = true
+				fmt.Fprintf(out, "Reserved %04d: pushed %s to %s.\n", n, name, remote)
 				// The push did not go to remote, so fetch the branch
 				// and set the upstream here.
 				if _, err := g.Run("fetch", "-q", remote, "+refs/heads/"+name+":refs/remotes/"+remote+"/"+name); err != nil {
-					return 0, "", err
+					fmt.Fprintf(out, "Warning: could not fetch %s: %v\n", name, err)
+				} else if err := setUpstream(g, remote, name); err != nil {
+					fmt.Fprintf(out, "Warning: could not set the upstream of %s: %v\n", name, err)
 				}
-				if err := setUpstream(g, remote, name); err != nil {
-					return 0, "", err
-				}
-				fmt.Fprintf(out, "Reserved %04d: pushed %s to %s.\n", n, name, remote)
-				reserved = true
 				return n, name, nil
 			}
 			if taken, lsErr := g.Run("ls-remote", "--heads", remote, "refs/heads/"+name); lsErr != nil || taken == "" {
