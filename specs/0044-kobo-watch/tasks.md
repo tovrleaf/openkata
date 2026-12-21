@@ -110,7 +110,7 @@ docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 6. `kobo approve` builds kobo and switches the pane
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo approve` builds `bin/kobo` in the main checkout,
   starts the run with it, waits for its lock, and points the
   `kobo run` pane at `kobo watch`
@@ -214,3 +214,5 @@ docs.
 - 2026-12-21, task 3: feat(kobo): add kobo watch to follow a run in color
 
 - 2026-12-21, task 5: feat(kobo): send the result of kobo run to the planner pane
+
+- 2026-12-21, task 6: feat(kobo): build kobo and switch the pane in kobo approve

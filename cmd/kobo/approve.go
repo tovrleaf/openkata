@@ -8,8 +8,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/tovrleaf/openkata/internal/factory"
+	hd "github.com/tovrleaf/openkata/internal/herdr"
 )
 
 // runApprove runs kobo approve with args.
@@ -45,22 +47,93 @@ func runApprove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "Start the build with: kobo run")
 		return 0
 	}
-	log, err := startRun(cwd)
+	return defaultApprover().follow(cwd, stdout, stderr)
+}
+
+// approver holds the steps of kobo approve after the approval, so tests
+// replace them.
+type approver struct {
+	build     func(main string) ([]byte, error)
+	start     func(dir, bin string) (string, error)
+	running   func(state string) bool
+	herdr     hd.Herdr
+	available func() bool
+	wait      time.Duration
+	poll      time.Duration
+	pause     time.Duration
+}
+
+func defaultApprover() approver {
+	return approver{
+		build: func(main string) ([]byte, error) {
+			cmd := exec.Command("go", "build", "-o", "bin/kobo", "./cmd/kobo/")
+			cmd.Dir = main
+			return cmd.CombinedOutput()
+		},
+		start:     startRun,
+		running:   factory.Running,
+		available: hd.Available,
+		wait:      10 * time.Second,
+		poll:      100 * time.Millisecond,
+		pause:     300 * time.Millisecond,
+	}
+}
+
+// follow builds kobo in the main checkout, starts the run with that
+// binary, waits for its lock and points the kobo run pane at kobo watch.
+func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
+	common, err := factory.Git{Dir: cwd}.Run("rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
+	main := filepath.Dir(common)
+	if out, err := a.build(main); err != nil {
+		stderr.Write(out)
+		fmt.Fprintf(stderr, "error: building kobo: %v\n"+
+			"The plan is approved and committed. Start the build with: kobo run\n", err)
+		return 1
+	}
+	bin := filepath.Join(main, "bin", "kobo")
+	if _, err := a.start(cwd, bin); err != nil {
 		fmt.Fprintf(stderr, "error: starting kobo run: %v\nStart it with: kobo run\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "Building in the background. Follow it with kobo status, or:\n  tail -f %s\n", log)
+	fmt.Fprintln(stdout, "Building in the background.")
+	if state, err := factory.StateDir(cwd); err == nil {
+		deadline := time.Now().Add(a.wait)
+		for !a.running(state) {
+			if !time.Now().Before(deadline) {
+				fmt.Fprintln(stderr, "warning: kobo run has not taken its lock yet")
+				break
+			}
+			time.Sleep(a.poll)
+		}
+	}
+	var herr error
+	if a.available() {
+		var term string
+		if term, herr = a.herdr.Terminal(cwd, hd.PaneRun); herr == nil && term != "" {
+			if herr = a.herdr.Interrupt(term); herr == nil {
+				time.Sleep(a.pause)
+				herr = a.herdr.Send(term, shellQuote(bin)+" watch")
+			}
+			if herr == nil {
+				fmt.Fprintln(stdout, "Following the run in the kobo run pane.")
+				return 0
+			}
+		}
+	}
+	if herr != nil {
+		fmt.Fprintf(stderr, "warning: switching the kobo run pane: %v\n", herr)
+	}
+	fmt.Fprintln(stdout, "Follow it with: kobo watch")
 	return 0
 }
 
 // startRun starts kobo run in dir as a process of its own session, so it
-// goes on when the terminal closes. It returns the log file.
-func startRun(dir string) (string, error) {
-	self, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
+// goes on when the terminal closes. It returns the log file. bin is the kobo binary to run.
+func startRun(dir, bin string) (string, error) {
 	state, err := factory.StateDir(dir)
 	if err != nil {
 		return "", err
@@ -74,7 +147,7 @@ func startRun(dir string) (string, error) {
 		return "", err
 	}
 	defer f.Close()
-	cmd := exec.Command(self, "run")
+	cmd := exec.Command(bin, "run")
 	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = f, f
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
