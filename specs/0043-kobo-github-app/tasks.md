@@ -185,7 +185,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 9. The spec number figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `number.svg` shows how `kobo number` reserves a number
 - **Boundary**: `web/docs/architecture/kobo/number.svg` (new)
 - **Key files**: `internal/factory/number.go`,
@@ -289,3 +289,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 7: docs(kobo): add the one-task figure
 
 - 2026-12-21, task 8: docs(kobo): add the concurrency figure
+
+- 2026-12-21, task 9: docs(kobo): add the spec number figure
