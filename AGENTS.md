@@ -70,7 +70,8 @@ item's branch and worktree, and you plan it with the `kobo-plan`
 skill. After you approve the plan with `kobo approve`, `kobo run`
 builds each task in a microsandbox VM and commits it on the host. It
 then runs `make ci`, the verifier and the reviewer, and opens the
-pull request. `kobo status` lists the work items, and `kobo eval`
+pull request. `kobo number`, `kobo run` and `kobo push` push as the
+GitHub App. `kobo status` lists the work items, and `kobo eval`
 runs a skill's evals. The method lives in the `kobo-*` skills in
 `.agents/skills/`. See
 [`web/docs/architecture/kobo.md`](web/docs/architecture/kobo.md).
@@ -152,10 +153,14 @@ commit workflow.
 - `kobo number` renames the work item's branch to
   `<type>/NNNN-<slug>` and pushes it, which reserves the spec
   number. The user has authorized the agent to run it once, when
-  planning makes the spec folder. It pushes only that branch
-- `kobo run` runs `make push YES=1` once, when it opens the
-  pull request of a work item that passed verification. The user
-  approved that run with `kobo approve`
+  planning makes the spec folder. It pushes only that branch, as
+  the GitHub App
+- `kobo run` pushes the branch as the GitHub App once, when it
+  opens the pull request of a work item that passed verification.
+  The user approved that push with `kobo approve`
+- `kobo push` pushes the current branch as the GitHub App. Once a
+  kobo branch's pull request is open, push the branch with
+  `kobo push`, never `make push`
 
 ## Skills and rules
 

@@ -256,7 +256,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/... && make ci ONLY=templates,tests`
 
 ### 13. The other text
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Agent instructions say that kobo pushes as the app
 - **Boundary**: `AGENTS.md` (Git, The factory),
   `.agents/skills/kobo-plan/SKILL.md`,
@@ -293,3 +293,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 9: docs(kobo): add the spec number figure
 
 - 2026-12-21, task 10: docs(web): add the verification figure of kobo
+
+- 2026-12-21, task 13: docs(kobo): say that kobo pushes as the GitHub App
