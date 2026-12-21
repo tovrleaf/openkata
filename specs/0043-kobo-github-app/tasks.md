@@ -111,7 +111,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go build -o bin/kobo ./cmd/kobo/ && go test ./cmd/kobo/...`
 
 ### 5. The ruleset script
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: One script sets the ruleset that requires my approval
 - **Boundary**: `infra/protect-main.sh`, `infra/README.md`
 - **Key files**: `specs/0043-kobo-github-app/notes/approval.md`,
@@ -275,3 +275,5 @@ updates the other text that says how kobo pushes.
 ## Progress Log
 
 - 2026-12-21, task 1: feat(settings): add factory.github_app.app_id
+
+- 2026-12-21, task 5: feat(infra): set the main ruleset that requires approval

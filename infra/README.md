@@ -74,3 +74,24 @@ make deploy-mcp      # MCP server (TODO)
 3. Attach inline policy to the role:
    - Paste contents of [iam-ci-policy.json](iam-ci-policy.json)
    - Name: `openkata-deploy`
+
+## Branch protection
+
+[protect-main.sh](protect-main.sh) sets the ruleset
+`main: require build` on `main`. It finds the ruleset by name and
+updates it, or creates it, so it can run again. The ruleset requires:
+
+- the `build` check from GitHub Actions
+- one approval, and approval of the last push
+- extra approval for unattributed changes
+- merge commits only
+
+Repository admins can bypass it, always.
+
+Run it by hand with an admin `gh` login. No workflow runs it:
+
+```bash
+./infra/protect-main.sh
+```
+
+It prints the ruleset's ID and rules when it is done.
