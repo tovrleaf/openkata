@@ -97,8 +97,8 @@ visible in the history, so they can be filtered and reviewed.
 
 ## Pull requests and merging
 
-Pull requests are never squash-merged. Merge with a merge commit, or
-rebase. Squashing replaces many described commits with one, and loses
+Pull requests are never squash-merged. Merge with a merge commit only: the
+ruleset on `main` refuses a rebase merge. Squashing replaces many described commits with one, and loses
 the reasoning of each step, its spec reference and its trailers.
 
 Agents are asked to follow three rules about git:
@@ -107,8 +107,10 @@ Agents are asked to follow three rules about git:
 - Do not force push without first explaining what it will do.
 - Committing is fine when asked, but pushing is a separate action.
 
-The one exception: an agent may run `make push YES=1` when it opens a
-new pull request.
+The exceptions: an agent may run `make push YES=1` when it opens a
+new pull request. The kobo factory pushes as the GitHub App with
+`kobo number`, `kobo run` and `kobo push`. Once a kobo pull request is
+open, push its branch with `kobo push`, never `make push`.
 
 [Releasing a new version of the site](release-site.md) lists the checks
 to run before you push.

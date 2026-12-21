@@ -145,8 +145,9 @@ current branch, never tags.
 
 kobo pushes to `https://x-access-token@github.com/<owner>/<repo>.git`.
 `origin` stays as it is, and the branch tracks `origin/<branch>`. A git
-`insteadOf` rule for `https://github.com/` would rewrite that push to
-SSH, and it would go out as you. So kobo checks for such a rule before
+`insteadOf` rule for `https://x-access-token@github.com/` would rewrite
+that push to SSH, and it would go out as you. The user name in the URL
+keeps the common rule for `https://github.com/` from matching. So kobo checks for such a rule before
 it pushes. If it finds one, it stops and names the rule.
 
 When the app is not set up, or the key or the installation is missing,
@@ -180,6 +181,7 @@ factory:
   task_tries: 3           # tries for each task
   verification_rounds: 3  # rounds of verification
   job_timeout: 30m
+  github_app: { app_id: ... }  # the app that pushes
   roles:
     planner:   { model: claude-opus-5-5 }
     builder:   { harness: claude-code, model: claude-sonnet-5-5 }
