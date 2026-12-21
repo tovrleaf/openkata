@@ -2,47 +2,36 @@
 
 ## Findings
 
-### Weak test: the run lock's retry has no test
-
-- **Where**: `internal/factory/state.go:132`
-- **What**: `lockRun` now retries for `lockWait` while another
-  process holds the lock. The retry is there for the shared lock of a
-  `Running` check, from `kobo approve` or `kobo watch`. Without it,
-  `kobo run` could refuse to start. No test covers it. `TestWatch` takes the
-  lock in-process through `held`, and the `follow` tests replace
-  `running` with a fake. Remove the loop and every test still passes.
-  Yet `kobo run` would then fail with "a run is in progress" when
-  `kobo watch` polls just as it locks.
-- **Fix**: Set `lockWait` short in a state test. Hold a `LOCK_SH`
-  on the lock file for less than `lockWait`, and check that `Start`
-  succeeds. Add a second case where the lock stays held
-  past `lockWait`, and check that `Start` refuses.
+None.
 
 ## Suggestions
 
-- `cmd/kobo/approve.go:103`: a run that takes the lock and fails
-  between two polls is never seen as running. One example is
-  `openkata.yaml` failing to load, outside Herdr where
-  `notifyPlanner` returns at once. `kobo approve` then prints
-  "kobo run did not start", exits 1 and leaves the pane on
-  `kobo status --watch`, even though the run started and failed.
-  The log tail shows the real error, but the message is wrong.
-  Checking whether `run.json` has a new PID, or a stage past the
-  start, would tell the two cases apart.
-- `cmd/kobo/run.go:293`: `run.Stopped` can hold newlines, as in
-  "the plan is not ready:\n  ...". `hc send` pastes the text and
-  presses Enter, so a multi-line message may reach Claude in
-  pieces. Joining the lines before sending would avoid that.
-- `internal/herdr/herdr.go:19`: `PaneShell` is never used in Go. The
-  only label set to "shell" comes from `scripts/worktree.sh`.
-- `internal/herdr/herdr.go:61`: the `terminal` fallback in `listed`
-  and the object form in `parseList` cover output shapes of `hc ls`
-  that no code here shows to exist. Keep them only if `hc` really
-  prints them.
-- `cmd/kobo/status.go:76`: `--watch` writes read errors to stderr
-  right after clearing the screen. The next clear erases them after
-  10 seconds, so a lasting error just flickers. Printing it under the
-  time line on stdout would keep it in view.
+- `cmd/kobo/new.go:19`: `herdr()` repeats what the new
+  `herdr.Available` checks, and `run.go` now holds `herdrAvailable`
+  for the same test. `kobo new` could use `herdrAvailable` too, so
+  one place decides whether kobo runs in Herdr.
+- `cmd/kobo/run.go:118`: `notifyPlanner` is deferred in `build`, but
+  no test shows that a failure on an early path, such as a missing
+  `tasks.md`, ends as `failed` in `run.json` and sends that result. A
+  test of `build` that fails after `factory.Start` would cover the
+  move of `Start` above `settings.Load`.
+- `cmd/kobo/approve.go:154`: the `StageDone` branch of `reportEnded`
+  has no test. Only the failed branch is tested.
+- `cmd/kobo/approve.go:128`: after `hc interrupt`, `kobo status
+  --watch` can still be in `factory.Status`, which calls `gh`. That
+  call can take longer than the 300 ms pause, so `hc send` may type
+  `kobo watch` while the old command still runs. The tty most likely
+  keeps the typed text for the shell, but it would be safer to wait
+  for the prompt, or for the pane's process to end.
+- `scripts/worktree.sh:208`: if `space.new` answers with no
+  `terminal`, `json_field` fails under `set -e` and the script exits
+  with a Python traceback instead of a `die` message. The next line
+  handles a missing pane with `die`, and this line could do the same.
+- `internal/factory/state.go:135`: `lockRun` now waits up to a second
+  before it reports a run in progress. That is needed for `Running`'s
+  shared lock, but a comment on `Start` could say that a refused
+  start takes a second.
 
-One finding: the lock-retry change is untested. The rest of the code
-is sound, and the tests pass.
+Summary: no findings. The tests pass. The watch, notify and
+three-pane changes hold up, with a few suggestions on duplication and
+test coverage.
