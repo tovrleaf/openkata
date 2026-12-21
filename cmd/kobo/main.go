@@ -18,6 +18,7 @@ var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
 	"number":    runNumber,
 	"approve":   runApprove,
 	"status":    runStatus,
+	"watch":     runWatch,
 	"run":       runRun,
 	"push":      runPush,
 	"snapshots": runSnapshots,
@@ -37,7 +38,9 @@ Commands:
         build and verify the approved plan in VMs, then open its pull request
   push
         push the current branch as the GitHub App
-  status
+  watch
+        follow the current run in color, and exit with its result
+  status [--watch]
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>
         run a skill's eval scenarios in microsandbox VMs

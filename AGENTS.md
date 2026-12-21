@@ -66,13 +66,17 @@ refuses a withdrawn spec.
 ## The factory
 
 `kobo` turns an idea into a pull request. `kobo new` makes a work
-item's branch and worktree, and you plan it with the `kobo-plan`
-skill. After you approve the plan with `kobo approve`, `kobo run`
+item's branch and a worktree with three Herdr panes, and you plan
+it with the `kobo-plan` skill. `kobo approve` builds `bin/kobo` in
+the main checkout and starts the run. When the run ends, `kobo run`
+sends its result to the planner pane. The run
 builds each task in a microsandbox VM and commits it on the host. It
 then runs `make ci`, the verifier and the reviewer, and opens the
 pull request. `kobo number`, `kobo run` and `kobo push` push as the
-GitHub App. `kobo status` lists the work items, and `kobo eval`
-runs a skill's evals. The method lives in the `kobo-*` skills in
+GitHub App. `kobo status` lists the work items, and `--watch`
+redraws the list. `kobo watch`
+follows a run and shows its result, and `kobo eval` runs a skill's
+evals. The method lives in the `kobo-*` skills in
 `.agents/skills/`. See
 [`web/docs/architecture/kobo.md`](web/docs/architecture/kobo.md).
 

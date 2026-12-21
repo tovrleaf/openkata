@@ -36,6 +36,11 @@ type Run struct {
 	// Verified is the commit that passed verification. A run that
 	// resumes on it goes straight to the pull request.
 	Verified string `json:"verified,omitempty"`
+	// LogOffset is the size of run.log when this run started. kobo
+	// watch reads the run's lines from there.
+	LogOffset int64 `json:"log_offset"`
+	// PullRequest is the URL of the pull request the run opened.
+	PullRequest string `json:"pull_request,omitempty"`
 }
 
 // ErrLimit is returned when the usage limit stops the run: a build, a
@@ -55,6 +60,10 @@ type Job struct {
 const (
 	runFile  = "run.json"
 	jobsFile = "jobs.jsonl"
+
+	// RunLog is the file in the state folder that holds the output of
+	// kobo run.
+	RunLog = "run.log"
 )
 
 // LoadRun reads run.json from state, or returns nil when there is none.
@@ -102,6 +111,9 @@ var (
 	held   = map[string]*os.File{}
 )
 
+// lockWait is how long lockRun retries while another process holds the lock.
+var lockWait = time.Second
+
 // lockRun takes the run lock of state for this process, and keeps it
 // until the process ends. It returns false when another process has it.
 func lockRun(state string) (bool, error) {
@@ -117,12 +129,21 @@ func lockRun(state string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	// A Running check holds a shared lock for a moment: retry a short
+	// time before the lock counts as taken by another run.
+	var err2 error
+	for end := time.Now().Add(lockWait); ; time.Sleep(10 * time.Millisecond) {
+		err2 = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err2 == nil || !errors.Is(err2, syscall.EWOULDBLOCK) || !time.Now().Before(end) {
+			break
+		}
+	}
+	if err2 != nil {
 		f.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err2, syscall.EWOULDBLOCK) {
 			return false, nil
 		}
-		return false, err
+		return false, err2
 	}
 	held[state] = f
 	return true, nil
@@ -163,6 +184,9 @@ func Start(state string) (*Run, error) {
 		return nil, fmt.Errorf("a run is in progress for this work item (process %d)", pid)
 	}
 	r := &Run{Stage: StageBuilding, Tries: map[string]int{}, PID: os.Getpid()}
+	if info, err := os.Stat(filepath.Join(state, RunLog)); err == nil {
+		r.LogOffset = info.Size()
+	}
 	if old != nil {
 		r.Round, r.Verified = old.Round, old.Verified
 		for id, n := range old.Tries {

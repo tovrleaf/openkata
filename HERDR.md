@@ -28,7 +28,7 @@ Inside a worktree, do not create another one.
 ### A new feature
 
 1. Build `kobo` in the main checkout, if `bin/kobo` is missing or
-   older than main:
+   older than main. `kobo approve` builds it again for the run:
 
    ```bash
    go build -o bin/kobo ./cmd/kobo/
@@ -48,8 +48,16 @@ Inside a worktree, do not create another one.
 3. Tell the user the space's name, which is the branch. Planning goes
    on in that session. Do not do it in this one too.
 
-After the user approves the plan with `kobo approve`, `kobo run`
-builds the work and opens the pull request.
+The space has three panes. The planner is on the right. The top left
+pane runs `kobo status --watch` while you plan, and `kobo watch` after
+the user runs `kobo approve`. The bottom left pane is a shell for the
+user: never type into it.
+
+After the user approves the plan with `kobo approve`, which builds
+`bin/kobo` and starts the run, `kobo run`
+builds the work and opens the pull request. When the run ends, it
+sends its result to the planner pane. Tell the user the result and
+what to do next.
 The [Kōbō](web/docs/architecture/kobo.md) page describes each step.
 
 ### Other work
@@ -83,3 +91,9 @@ It removes the worktree, deletes the branch and closes the space. It
 stops if the worktree has uncommitted changes or the branch isn't
 merged. For a feature started with `kobo`, give the branch's name
 after `kobo number` renamed it, such as `feature/NNNN-<slug>`.
+
+## The result of a run
+
+When `kobo run` ends, it types its result into the planner pane and
+presses Enter. If you are typing in that pane at that moment, the
+result mixes with your text. Wait for the run to end before you type.

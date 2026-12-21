@@ -9,8 +9,12 @@
 #
 #   scripts/worktree.sh open <worktree-dir> <brief-file> [model]
 #     For a worktree that exists, such as one kobo new made: links in
-#     the local files and opens its Herdr space, as new does. Claude
-#     starts with the model, when one is given.
+#     the local files and opens its Herdr space with three panes. The
+#     planner, on the right, is Claude on the brief, started with the
+#     model when one is given. At the top left is the kobo run pane, a
+#     shell with kobo status --watch typed into it. At the bottom left
+#     is a shell for the user. The left column takes about 40% of the
+#     width, and the kobo run pane about 60% of its height.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
@@ -82,19 +86,16 @@ new() {
   [[ ! -e "${dir}" ]] || die "${dir} exists"
 
   git -C "${root}" worktree add -b "${branch}" "${dir}" main
-  open_space "${dir}" "${brief}"
+  open_two "${dir}" "${brief}"
 }
 
-# Links in the local files and opens the worktree's space: a shell
-# left, Claude right, started with the brief
-open_space() {
-  local dir="$1" brief="$2" model="${3:-}" branch name f out pane split
+# Links in the local files and marks the worktree as trusted
+prepare() {
+  local dir="$1" brief="$2" f
   [[ -f "${brief}" ]] || die "no brief file ${brief}"
   [[ "${dir}" == "${root}/.worktrees/"* && -d "${dir}" ]] \
     || die "${dir} isn't a worktree under ${root}/.worktrees/"
   command -v herdr-app >/dev/null || die "herdr-app isn't on PATH"
-  branch="$(git -C "${dir}" branch --show-current)"
-  name="${dir#"${root}/.worktrees/"}"
 
   for f in "${LINKS[@]}"; do
     # A second open finds the links there. ln -s onto a link to a folder
@@ -109,32 +110,146 @@ open_space() {
       || echo "/${f}" >> "${common}/info/exclude"
   done
   trust "${dir}" true
+}
 
-  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
-    --folder "${dir}" --focus false)"
-  # space.new answers with the terminal; the split needs its pane
-  pane="$(herdr-app ls | python3 -c '
+# The pane of a terminal, from herdr-app ls
+pane_of() { # pane_of <terminal>
+  herdr-app ls | python3 -c '
 import json, sys
-t = json.loads(sys.argv[1])["terminal"]
 for s in json.load(sys.stdin)["spaces"]:
     for tab in s["tabs"]:
         for x in tab["terminals"]:
-            if x["terminal"] == t: print(x["pane"]); sys.exit()
-sys.exit(1)' "${out}")" || die "no pane for the new space: ${out}"
-  # Herdr starts programs without the user's shell profile, so pass on
-  # CLAUDE_CONFIG_DIR or Claude uses another login and trust list
-  split="$(python3 - "${pane}" "${brief}" "${model}" <<'EOF'
+            if x["terminal"] == sys.argv[1]: print(x["pane"]); sys.exit()
+sys.exit(1)' "$1"
+}
+
+# A JSON field of the text on stdin
+json_field() { # json_field <field>
+  python3 -c '
+import json, sys
+print(json.load(sys.stdin)[sys.argv[1]])' "$1"
+}
+
+# The pane.split request, as JSON. With a brief it starts Claude.
+# Herdr starts programs without the user's shell profile, so pass on
+# CLAUDE_CONFIG_DIR or Claude uses another login and trust list.
+split_args() { # split_args <direction> <pane> [<brief> <model>]
+  python3 - "$@" <<'EOF'
 import json, os, sys
-pane, brief, model = sys.argv[1:]
-claude = ["claude", *(["--model", model] if model else []),
-          open(brief).read().rstrip()]
-cfg = os.environ.get("CLAUDE_CONFIG_DIR")
-argv = ["/usr/bin/env", f"CLAUDE_CONFIG_DIR={cfg}", *claude] if cfg \
-    else claude
-print(json.dumps({"direction": "right", "pane": pane, "argv": argv}))
+direction, pane, *rest = sys.argv[1:]
+req = {"direction": direction, "pane": pane}
+if rest:
+    brief, model = rest
+    claude = ["claude", *(["--model", model] if model else []),
+              open(brief).read().rstrip()]
+    cfg = os.environ.get("CLAUDE_CONFIG_DIR")
+    req["argv"] = ["/usr/bin/env", f"CLAUDE_CONFIG_DIR={cfg}", *claude] \
+        if cfg else claude
+print(json.dumps(req))
 EOF
-)"
-  herdr-app do pane.split "${split}" >/dev/null
+}
+
+# Opens the worktree's space as two panes: a shell left, Claude right,
+# started with the brief
+open_two() {
+  local dir="$1" brief="$2" branch name out pane
+  prepare "${dir}" "${brief}"
+  branch="$(git -C "${dir}" branch --show-current)"
+  name="${dir#"${root}/.worktrees/"}"
+  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
+    --folder "${dir}" --focus false)"
+  # space.new answers with the terminal; the split needs its pane
+  pane="$(pane_of "$(json_field terminal <<<"${out}")")" \
+    || die "no pane for the new space: ${out}"
+  herdr-app do pane.split "$(split_args right "${pane}" "${brief}" "")" \
+    >/dev/null
+  echo "worktree: ${dir} on ${branch}, Herdr space \"${branch}\""
+}
+
+# Moves the border of a pane by 40 px a step until its size is reached:
+# at most 42% of the two panes' columns, or at least 58% of their rows.
+# Fails when a step fails or the size doesn't change in a second.
+# resize_to <terminal> <pane> left|down <other terminal>
+resize_to() {
+  local term="$1" pane="$2" dir="$3" other="$4" field=columns
+  local i j a b na nb done_
+  [[ "${dir}" == down ]] && field=rows
+  for ((i = 0; i < 30; i++)); do
+    a="$(hc get "${term}" --json | json_field "${field}")"
+    b="$(hc get "${other}" --json | json_field "${field}")"
+    if [[ "${dir}" == left ]]; then
+      ((a * 100 <= (a + b) * 42)) && return 0
+    else
+      ((a * 100 >= (a + b) * 58)) && return 0
+    fi
+    herdr-app do pane.resize \
+      "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"amount\":40}" \
+      >/dev/null || return 1
+    done_=0
+    for ((j = 0; j < 10; j++)); do
+      sleep 0.1
+      na="$(hc get "${term}" --json | json_field "${field}")"
+      nb="$(hc get "${other}" --json | json_field "${field}")"
+      if [[ "${na}" != "${a}" || "${nb}" != "${b}" ]]; then
+        done_=1
+        break
+      fi
+    done
+    ((done_)) || return 1
+  done
+  return 1
+}
+
+# Opens the worktree's space as the work item layout: kobo run top
+# left, the shell below it and the planner on the right
+open_space() {
+  local dir="$1" brief="$2" model="${3:-}" branch name out shown space
+  local run_t run_p plan_t plan_p sh_t sh_p t
+  prepare "${dir}" "${brief}"
+  branch="$(git -C "${dir}" branch --show-current)"
+  name="${dir#"${root}/.worktrees/"}"
+
+  shown="$(herdr-app status 2>/dev/null | json_field space)" || shown=""
+  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
+    --folder "${dir}" --focus false)"
+  space="$(json_field space <<<"${out}")" || space=""
+  run_t="$(json_field terminal <<<"${out}")"
+  run_p="$(pane_of "${run_t}")" || die "no pane for the new space: ${out}"
+  out="$(herdr-app do pane.split \
+    "$(split_args right "${run_p}" "${brief}" "${model}")")"
+  plan_t="$(json_field terminal <<<"${out}")"
+  plan_p="$(json_field pane <<<"${out}")"
+  out="$(herdr-app do pane.split "$(split_args down "${run_p}")")"
+  sh_t="$(json_field terminal <<<"${out}")"
+  sh_p="$(json_field pane <<<"${out}")"
+
+  for t in "${run_p}:kobo run" "${plan_p}:planner" "${sh_p}:shell"; do
+    herdr-app do pane.rename \
+      "{\"pane\":\"${t%%:*}\",\"name\":\"${t#*:}\"}" >/dev/null \
+      || echo "worktree: warning: could not name pane ${t%%:*}" >&2
+  done
+  for t in "${run_t}:kobo-run" "${plan_t}:planner" "${sh_t}:shell"; do
+    { hc label "${t%%:*}" "openkata.pane=${t#*:}" \
+      && hc label "${t%%:*}" "openkata.worktree=${dir}"; } >/dev/null \
+      || echo "worktree: warning: could not label ${t%%:*}" >&2
+  done
+  local watch_cmd
+  watch_cmd="$(printf %q "${root}/bin/kobo") status --watch"
+  hc send "${run_t}" "${watch_cmd}" >/dev/null \
+    || echo "worktree: warning: could not start kobo status" >&2
+
+  if [[ -n "${space}" ]] \
+    && herdr-app do space.select "{\"id\":\"${space}\"}" >/dev/null; then
+    if ! { resize_to "${run_t}" "${run_p}" left "${plan_t}" \
+      && resize_to "${run_t}" "${run_p}" down "${sh_t}"; }; then
+      echo "worktree: warning: could not resize the panes" >&2
+    fi
+    if [[ -n "${shown}" ]]; then
+      herdr-app do space.select "{\"id\":\"${shown}\"}" >/dev/null || true
+    fi
+  else
+    echo "worktree: warning: could not show the space to resize" >&2
+  fi
   echo "worktree: ${dir} on ${branch}, Herdr space \"${branch}\""
 }
 

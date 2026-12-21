@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/tovrleaf/openkata/internal/factory"
+	hdr "github.com/tovrleaf/openkata/internal/herdr"
 )
 
 // runNumber runs kobo number with args. It prints the number alone on
@@ -46,11 +47,28 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 		}
 		return app.Push(g, token, args...)
 	}
-	n, _, err := factory.Reserve(factory.Git{Dir: cwd}, "origin", push, stderr)
+	n, branch, err := factory.Reserve(factory.Git{Dir: cwd}, "origin", push, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
+	worktree := cwd
+	if top, err := (factory.Git{Dir: cwd}).Run("rev-parse", "--show-toplevel"); err == nil && top != "" {
+		worktree = top
+	}
+	renameSpace(hdr.Herdr{}, worktree, branch, stderr)
 	fmt.Fprintf(stdout, "%04d\n", n)
 	return 0
+}
+
+// renameSpace renames the work item's Herdr space to the numbered
+// branch, when kobo runs in Herdr. A failed rename is a warning: the
+// number is reserved either way.
+func renameSpace(hd hdr.Herdr, worktree, branch string, stderr io.Writer) {
+	if !herdrAvailable() {
+		return
+	}
+	if err := hd.RenameSpace(worktree, branch); err != nil {
+		fmt.Fprintf(stderr, "warning: renaming the Herdr space: %v\n", err)
+	}
 }

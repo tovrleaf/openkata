@@ -193,3 +193,78 @@ func TestStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestStartLogOffset(t *testing.T) {
+	state := filepath.Join(t.TempDir(), "kobo")
+	r, err := Start(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.LogOffset != 0 {
+		t.Errorf("LogOffset = %d with no run.log, want 0", r.LogOffset)
+	}
+
+	state2 := filepath.Join(t.TempDir(), "kobo")
+	os.MkdirAll(state2, 0o755)
+	os.WriteFile(filepath.Join(state2, RunLog), []byte("older run\n"), 0o644)
+	r2, err := Start(state2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r2.LogOffset != 10 {
+		t.Errorf("LogOffset = %d, want 10", r2.LogOffset)
+	}
+	back, _ := LoadRun(state2)
+	if back.LogOffset != 10 {
+		t.Errorf("run.json log_offset = %d, want 10", back.LogOffset)
+	}
+}
+
+func TestRunPullRequestOmittedWhenEmpty(t *testing.T) {
+	state := t.TempDir()
+	(&Run{Stage: StageDone}).Save(state)
+	data, _ := os.ReadFile(filepath.Join(state, runFile))
+	if strings.Contains(string(data), "pull_request") || !strings.Contains(string(data), `"log_offset": 0`) {
+		t.Errorf("run.json = %s", data)
+	}
+	(&Run{Stage: StageDone, PullRequest: "https://x/pull/1"}).Save(state)
+	back, _ := LoadRun(state)
+	if back.PullRequest != "https://x/pull/1" {
+		t.Errorf("PullRequest = %q", back.PullRequest)
+	}
+}
+
+func TestStartLockRetry(t *testing.T) {
+	old := lockWait
+	lockWait = 300 * time.Millisecond
+	defer func() { lockWait = old }()
+
+	share := func(state string) *os.File {
+		os.MkdirAll(state, 0o755)
+		f, err := os.OpenFile(filepath.Join(state, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB); err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+
+	freed := filepath.Join(t.TempDir(), "kobo")
+	f := share(freed)
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		f.Close()
+	}()
+	if _, err := Start(freed); err != nil {
+		t.Errorf("Start() with a lock freed within lockWait = %v", err)
+	}
+
+	kept := filepath.Join(t.TempDir(), "kobo")
+	g := share(kept)
+	defer g.Close()
+	if _, err := Start(kept); err == nil || !strings.Contains(err.Error(), "in progress") {
+		t.Errorf("Start() with a lock held past lockWait = %v", err)
+	}
+}
