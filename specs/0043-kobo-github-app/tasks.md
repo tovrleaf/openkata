@@ -151,7 +151,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 7. The one-task figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `task.svg` shows one task from files in to a commit on the
   host, and replaces `vm.svg`
 - **Boundary**: `web/docs/architecture/kobo/task.svg` (new)
@@ -285,3 +285,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 6: docs(kobo): show the merge gate in the path figure
 
 - 2026-12-21, task 4: feat(kobo): act as the GitHub App in run, number and push
+
+- 2026-12-21, task 7: docs(kobo): add the one-task figure
