@@ -171,7 +171,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 8. The concurrency figure
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `concurrency.svg` shows the concurrency table as bars
 - **Boundary**: `web/docs/architecture/kobo/concurrency.svg` (new)
 - **Key files**: `web/docs/architecture/kobo.md` (Concurrency),
@@ -287,3 +287,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 4: feat(kobo): act as the GitHub App in run, number and push
 
 - 2026-12-21, task 7: docs(kobo): add the one-task figure
+
+- 2026-12-21, task 8: docs(kobo): add the concurrency figure
