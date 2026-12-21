@@ -108,7 +108,10 @@ Checked on 2026-12-21, on branch `feature/0044-kobo-watch`:
     committed, and how to start the run. `--no-run` skips the build too
 12. After it starts the run, `kobo approve` waits up to 10 seconds for
     the run to hold its lock. So `kobo watch` never reads the last
-    run's result as this one's
+    run's result as this one's. A run that takes its lock and ends
+    between two checks has started: `run.json` shows its process ID.
+    `kobo approve` then reports the run's result, not that it did not
+    start
 13. In Herdr, `kobo approve` looks for the work item's `kobo run`
     pane. It stops what runs there with ctrl+c, then types `<main
     checkout>/bin/kobo watch` into it. Without the pane it prints
@@ -201,14 +204,15 @@ Checked on 2026-12-21, on branch `feature/0044-kobo-watch`:
   run is started with the main checkout's `bin/kobo`
 - The Herdr calls go through one small package that tests replace, so
   no test needs Herdr
-- `scripts/worktree.sh` follows the bash style rule and passes
-  `shellcheck`
+- `scripts/worktree.sh` follows the bash style rule
 - `make ci` passes
 
 ## Checked by Hand After the Merge
 
-A VM has no Herdr, so the verifier does not check these. I check them
-on the first work item after this one:
+A VM has no Herdr and no `shellcheck`, so the verifier does not check
+these. I check them on the first work item after this one:
+
+- `shellcheck scripts/worktree.sh` passes
 
 - `kobo new` opens the space with the three named panes in place, at
   about 40/60, and goes back to the space I was in

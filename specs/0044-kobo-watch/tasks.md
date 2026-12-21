@@ -299,16 +299,27 @@ docs.
 - **Goal**: Fix what the verifier found in round 3, in `specs/0044-kobo-watch/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
-- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
-- **Verify**: The tests of the packages you change
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one. That includes:
+  - No line of `scripts/worktree.sh` is over 80 characters
+  - The resize step of `open_space` uses `if`, not `A && B || C`
+  - `shellcheck` is now checked by hand after the merge, so the
+    report's shellcheck item needs nothing more
+- **Verify**: `bash -n scripts/worktree.sh` and `awk 'length > 80' scripts/worktree.sh` prints nothing
 
 ### 17. Fix what the reviewer found in round 3
 - **Status**: Pending
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0044-kobo-watch/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
-- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
-- **Verify**: The tests of the packages you change
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one. That includes:
+  - A test in `internal/factory/state_test.go` covers the lock retry:
+    `Start` succeeds when a shared lock is freed within `lockWait`, and
+    refuses when it is held longer
+  - `kobo approve` meets spec requirement 12. A run can take its lock
+    and end between two checks. `kobo approve` then reads the run's
+    process ID and stage from `run.json`, and reports its result, not
+    that it did not start. A test in `cmd/kobo/approve_test.go` covers it
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
 ## Progress Log
 
