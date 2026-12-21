@@ -311,7 +311,7 @@ updates the other text that says how kobo pushes.
 - **Verify**: The tests of the packages you change
 
 ### 17. Fix what the verifier found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 2, in `specs/0043-kobo-github-app/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -357,3 +357,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 15: fix(ghapp): push no tags and fix the path figure text
 
 - 2026-12-21, task 16: fix(kobo): keep a reserved number when the fetch fails
+
+- 2026-12-21, task 17: fix(kobo): fix what the verifier found in round 2

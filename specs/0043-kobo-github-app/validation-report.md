@@ -202,3 +202,8 @@
 Result: 18 of 20 requirements and criteria pass; 2 fail.
 The token-leak test for output, state files and job logs is missing,
 and `task.svg` does not show Claude and GitHub as parts of one task.
+
+## Round 2 fixes
+
+- `docs/adr/0013-adopt-kobo-vocabulary.md:14` is not a problem. It
+  records the context of a past decision and stays as written.

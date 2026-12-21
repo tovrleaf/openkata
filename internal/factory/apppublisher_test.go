@@ -107,3 +107,40 @@ func TestAppPublisherCreate(t *testing.T) {
 		t.Errorf("missing body file: %v", err)
 	}
 }
+
+func TestAppPublisherLeaksNoToken(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	body := filepath.Join(t.TempDir(), "pr.md")
+	if err := os.WriteFile(body, []byte("The body.\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	u, err := pub.Create("feat", "A title", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(u, "ghs_secret") {
+		t.Errorf("token in the pull request URL %q", u)
+	}
+	// A failed push must not carry the token in its error either.
+	pub.App.PushURL = filepath.Join(t.TempDir(), "missing.git")
+	if err := pub.Push("feat"); err == nil || strings.Contains(err.Error(), "ghs_secret") {
+		t.Errorf("push error %v", err)
+	}
+	// No file in the repository, its .git or the job state holds it.
+	err = filepath.WalkDir(work, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, rerr := os.ReadFile(p)
+		if rerr == nil && strings.Contains(string(b), "ghs_secret") {
+			t.Errorf("token in %s", p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

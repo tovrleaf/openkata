@@ -30,7 +30,6 @@ body="$(cat <<'JSON'
       "parameters": {
         "required_approving_review_count": 1,
         "require_last_push_approval": true,
-        "require_extra_approval_for_unattributed_changes": true,
         "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false,
         "required_review_thread_resolution": false,

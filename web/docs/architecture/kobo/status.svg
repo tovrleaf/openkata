@@ -38,11 +38,11 @@
   <rect class="choice" x="20" y="160" width="150" height="34" rx="3"/>
   <text x="95" y="182">Building</text>
   <path class="edge" d="M95,194 V220" marker-end="url(#kb-status-arrow)"/>
-  <text class="note start" x="105" y="211">make ci passes</text>
+  <text class="note start" x="105" y="211">build ends</text>
   <rect class="choice" x="20" y="220" width="150" height="34" rx="3"/>
   <text x="95" y="242">Verifying</text>
   <path class="edge" d="M95,254 V280" marker-end="url(#kb-status-arrow)"/>
-  <text class="note start" x="105" y="271">verifier passes</text>
+  <text class="note start" x="105" y="271">all checks pass</text>
   <rect class="box" x="20" y="280" width="150" height="34" rx="3"/>
   <text x="95" y="302">Verified</text>
   <path class="edge" d="M95,314 V340" marker-end="url(#kb-status-arrow)"/>

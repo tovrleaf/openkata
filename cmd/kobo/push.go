@@ -18,7 +18,7 @@ import (
 func appFor(root string, s settings.Settings) (*ghapp.App, error) {
 	origin, err := factory.Git{Dir: root}.Run("remote", "get-url", "origin")
 	if err != nil {
-		return nil, fmt.Errorf("%w: no origin remote", ghapp.ErrNotSetUp)
+		return nil, ghapp.NoOrigin()
 	}
 	app, err := ghapp.FromSettings(s.Factory.GitHubApp.AppID, origin)
 	if err != nil {

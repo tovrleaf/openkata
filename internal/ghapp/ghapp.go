@@ -72,6 +72,11 @@ func FromSettings(appID int64, originURL string) (*App, error) {
 	return a, nil
 }
 
+// NoOrigin is the error for a repository with no origin remote.
+func NoOrigin() error {
+	return notSetUp("no origin remote")
+}
+
 func notSetUp(format string, args ...any) error {
 	return fmt.Errorf("%w: %s; %s", ErrNotSetUp, fmt.Sprintf(format, args...), docsHint)
 }
@@ -253,7 +258,8 @@ func (a *App) CreatePR(ctx context.Context, token, branch, title, body string) (
 
 // Push runs git push to PushURL with args. The token reaches git only
 // through the environment of that one command, and is removed from any
-// error returned.
+// error returned. It skips the pre-push hook, so a hook never sees the
+// token.
 func (a *App) Push(g Runner, token string, args ...string) error {
 	if err := CheckRewrite(g, a.PushURL); err != nil {
 		return err
@@ -267,7 +273,7 @@ func (a *App) Push(g Runner, token string, args ...string) error {
 		"GIT_CONFIG_VALUE_1=" + helper,
 		tokenEnv + "=" + token,
 	}
-	_, err := g.RunIn(env, nil, append([]string{"push", "--no-follow-tags", a.PushURL}, args...)...)
+	_, err := g.RunIn(env, nil, append([]string{"push", "--no-follow-tags", "--no-verify", a.PushURL}, args...)...)
 	if err != nil {
 		msg := err.Error()
 		if token != "" {

@@ -269,7 +269,7 @@ func TestPush(t *testing.T) {
 					sawToken = true
 				}
 			}
-			if c[1] != "--no-follow-tags" || c[2] != bare || c[3] != "feat" {
+			if c[1] != "--no-follow-tags" || c[2] != "--no-verify" || c[3] != bare || c[4] != "feat" {
 				t.Errorf("push args %v", c)
 			}
 		}

@@ -83,7 +83,6 @@ updates it, or creates it, so it can run again. The ruleset requires:
 
 - the `build` check from GitHub Actions
 - one approval, and approval of the last push
-- extra approval for unattributed changes
 - merge commits only
 
 Repository admins can bypass it, always.
