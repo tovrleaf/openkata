@@ -233,14 +233,17 @@ open_space() {
       && hc label "${t%%:*}" "openkata.worktree=${dir}"; } >/dev/null \
       || echo "worktree: warning: could not label ${t%%:*}" >&2
   done
-  hc send "${run_t}" "$(printf %q "${root}/bin/kobo") status --watch" >/dev/null \
+  local watch_cmd
+  watch_cmd="$(printf %q "${root}/bin/kobo") status --watch"
+  hc send "${run_t}" "${watch_cmd}" >/dev/null \
     || echo "worktree: warning: could not start kobo status" >&2
 
   if [[ -n "${space}" ]] \
     && herdr-app do space.select "{\"id\":\"${space}\"}" >/dev/null; then
-    resize_to "${run_t}" "${run_p}" left "${plan_t}" \
-      && resize_to "${run_t}" "${run_p}" down "${sh_t}" \
-      || echo "worktree: warning: could not resize the panes" >&2
+    if ! { resize_to "${run_t}" "${run_p}" left "${plan_t}" \
+      && resize_to "${run_t}" "${run_p}" down "${sh_t}"; }; then
+      echo "worktree: warning: could not resize the panes" >&2
+    fi
     if [[ -n "${shown}" ]]; then
       herdr-app do space.select "{\"id\":\"${shown}\"}" >/dev/null || true
     fi

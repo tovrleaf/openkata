@@ -295,7 +295,7 @@ docs.
 - **Verify**: The tests of the packages you change
 
 ### 16. Fix what the verifier found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 3, in `specs/0044-kobo-watch/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -352,3 +352,5 @@ docs.
 - 2026-12-21, task 14: fix(kobo): start the run before the settings and plan checks
 
 - 2026-12-21, task 15: fix(kobo): fix what the reviewer found in round 2
+
+- 2026-12-21, task 16: fix(scripts): keep worktree.sh lines under 80 characters
