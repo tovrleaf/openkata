@@ -1,0 +1,206 @@
+# Tasks: kobo watch and the Work Item's Herdr Space
+
+Tasks 1 and 2 lay the ground: the run's state and the `herdr` package.
+Tasks 3–8 build one command each and can run side by side once their
+ground is done. Task 9 updates the planning skill, and task 10 the
+docs.
+
+## Tasks
+
+### 1. The run's log offset and pull request
+- **Status**: Pending
+- **Goal**: `run.json` records where the run starts in `run.log` and
+  the pull request it opened
+- **Boundary**: `internal/factory/state.go` and its test
+- **Key files**: `specs/0044-kobo-watch/design.md` (The run's state),
+  `cmd/kobo/approve.go` (`startRun`)
+- **Depends**: None
+- **Done when**:
+  - `Run` has `LogOffset int64` (`log_offset`) and `PullRequest string`
+    (`pull_request`, omitted when empty)
+  - `factory.RunLog` is `"run.log"`
+  - `Start` sets `LogOffset` to the size of `run.log` in the state
+    folder, and to 0 when there is none. Tests cover both
+- **Verify**: `go test ./internal/factory/...`
+
+### 2. The `herdr` package
+- **Status**: Pending
+- **Goal**: One package makes every Herdr call kobo needs, with a
+  runner that tests replace
+- **Boundary**: `internal/herdr/` (new) and its tests
+- **Key files**: `specs/0044-kobo-watch/design.md` (`internal/herdr`),
+  `specs/0044-kobo-watch/notes/layout.md`,
+  `specs/0044-kobo-watch/notes/result-message.md`,
+  `specs/0044-kobo-watch/notes/space-rename.md`, `cmd/kobo/new.go`
+  (`herdr`), `scripts/worktree.sh` (`space_of`)
+- **Depends**: None
+- **Done when**:
+  - `Available`, `Terminal`, `Send`, `Interrupt`, `RenameSpace` and
+    `Notify` work as the design says, with the label constants there
+  - Tests use a fake runner and the JSON shapes in the notes. They
+    cover these cases:
+    - a terminal found by both labels
+    - a terminal with only one of them, which is not found
+    - no terminal found
+    - a space found by its folder and renamed, and no space found
+    - a runner error
+    - `Notify` with no planner, which sends nothing
+  - The tests run no `hc` or `herdr-app`
+- **Verify**: `go test ./internal/herdr/...`
+
+### 3. `kobo watch`
+- **Status**: Pending
+- **Goal**: `kobo watch` follows the current run in color and exits
+  with its result
+- **Boundary**: `internal/factory/watch.go` (new) and its test,
+  `cmd/kobo/watch.go` (new) and its test, `cmd/kobo/main.go`
+  (`commands`, `usage`)
+- **Key files**: `specs/0044-kobo-watch/design.md` (`kobo watch`),
+  `specs/0044-kobo-watch/spec.md` (requirements 1–5),
+  `internal/factory/state.go` (`Running`, `LoadRun`),
+  `internal/factory/schedule.go`, `internal/factory/verify.go` and
+  `internal/factory/pr.go` (the lines a run prints)
+- **Depends**: 1
+- **Done when**:
+  - `Paint` colors the lines of requirement 2, red first, and returns
+    the line as it is when color is off. A table test covers each
+    color with lines the run prints today
+  - `Result` gives the text and code of `done`, `failed` and any other
+    stage
+  - `Watch` prints only the lines after `LogOffset`, and lines written
+    while it runs. It holds a part line until its newline comes, and
+    returns once the run's lock is free. A test holds the lock in the test
+    process, writes lines, frees it, and checks the output and the code
+  - A work item that never ran prints the message and gives 1
+  - `kobo watch` is in `commands` and `usage`, and `usage` lists
+    `status [--watch]`
+- **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
+
+### 4. `kobo status --watch`
+- **Status**: Pending
+- **Goal**: `kobo status --watch` redraws the table every 10 seconds
+- **Boundary**: `cmd/kobo/status.go`, `cmd/kobo/status_test.go` (new)
+- **Key files**: `specs/0044-kobo-watch/design.md`
+  (`kobo status --watch`), `internal/factory/status.go`
+- **Depends**: None
+- **Done when**:
+  - `--watch` clears the screen and prints the time line and the table
+    each round. A test runs two rounds with a fake reader and no wait
+  - Without `--watch` the output is as before, and an unknown argument
+    still prints the usage and gives 2
+- **Verify**: `go test ./cmd/kobo/...`
+
+### 5. `kobo run` sends its result
+- **Status**: Pending
+- **Goal**: A run that ends sends its result to the planner pane
+- **Boundary**: `cmd/kobo/run.go`, `cmd/kobo/run_test.go`
+- **Key files**: `specs/0044-kobo-watch/design.md` (`kobo run`),
+  `specs/0044-kobo-watch/notes/result-message.md`,
+  `internal/herdr/`, `internal/factory/watch.go` (`Result`)
+- **Depends**: 1, 2, 3
+- **Done when**:
+  - `verifyAndOpen` stores the pull request's URL in
+    `run.PullRequest` before it saves `done`
+  - After `Start`, a deferred `notifyPlanner` sends the one-line text
+    of the design. Tests with a fake `herdr.Herdr` check the text for
+    `done` and `failed`
+  - A failed send writes a warning to the run's output and changes
+    neither the error nor the result. Outside Herdr nothing is sent or
+    printed. Tests cover both
+- **Verify**: `go test ./cmd/kobo/...`
+
+### 6. `kobo approve` builds kobo and switches the pane
+- **Status**: Pending
+- **Goal**: `kobo approve` builds `bin/kobo` in the main checkout,
+  starts the run with it, waits for its lock, and points the
+  `kobo run` pane at `kobo watch`
+- **Boundary**: `cmd/kobo/approve.go`, `cmd/kobo/approve_test.go`
+  (new)
+- **Key files**: `specs/0044-kobo-watch/design.md` (`kobo approve`),
+  `specs/0044-kobo-watch/notes/pane-switch.md`, `internal/herdr/`,
+  `cmd/kobo/new.go` (`shellQuote`)
+- **Depends**: 1, 2
+- **Done when**:
+  - A failed build prints Go's output and the message of the design,
+    starts no run, and gives 1. A test checks this with a fake build
+  - The run starts with `<main checkout>/bin/kobo`. A test checks the
+    path given to the start function
+  - Approve waits for the run's lock up to 10 seconds, then warns and
+    goes on
+  - In Herdr with a `kobo-run` terminal, it interrupts it and sends the
+    quoted `kobo watch` command. Otherwise it prints `Follow it with:
+    kobo watch`. Tests with a fake `herdr.Herdr` cover both. The text
+    no longer says `tail -f`
+  - `--no-run` builds nothing and starts nothing
+- **Verify**: `go test ./cmd/kobo/...`
+
+### 7. `kobo number` renames the space
+- **Status**: Pending
+- **Goal**: `kobo number` renames the work item's Herdr space to the
+  numbered branch
+- **Boundary**: `cmd/kobo/number.go`, `cmd/kobo/number_test.go` (new)
+- **Key files**: `specs/0044-kobo-watch/design.md` (`kobo number`),
+  `specs/0044-kobo-watch/notes/space-rename.md`, `internal/herdr/`
+- **Depends**: 2
+- **Done when**:
+  - In Herdr, after `Reserve`, it calls `RenameSpace` with the
+    worktree's folder and the new branch
+  - A failed rename warns on stderr, and the number is still the last
+    line of stdout. A test with a fake `herdr.Herdr` checks this
+- **Verify**: `go test ./cmd/kobo/...`
+
+### 8. The work item layout in `scripts/worktree.sh`
+- **Status**: Pending
+- **Goal**: `worktree.sh open` makes the three named, labelled panes at
+  about 40/60, and types `kobo status --watch` into the `kobo run`
+  pane
+- **Boundary**: `scripts/worktree.sh`
+- **Key files**: `specs/0044-kobo-watch/design.md`
+  (`scripts/worktree.sh open`), `specs/0044-kobo-watch/notes/layout.md`,
+  `rules/bash-style/RULE.md`
+- **Depends**: None
+- **Done when**:
+  - `open` follows steps 1–9 of the design. `new` still makes the two
+    panes
+  - The header comment describes the three panes of `open`
+  - The script follows the bash style rule, and `bash -n` and
+    `shellcheck` pass
+- **Verify**: `bash -n scripts/worktree.sh && shellcheck scripts/worktree.sh`
+
+### 9. The planner learns about the pane and the result
+- **Status**: Pending
+- **Goal**: The `kobo-plan` skill tells the planner what happens after
+  `kobo approve`
+- **Boundary**: `.agents/skills/kobo-plan/SKILL.md` (`7. Approve`),
+  `.agents/skills/kobo-plan/CHANGELOG.md`
+- **Key files**: `specs/0044-kobo-watch/spec.md` (requirement 18)
+- **Depends**: None
+- **Done when**:
+  - Step 7 says that the `kobo run` pane follows the run, and that the
+    run's result arrives in this session as a message from kobo run.
+    When it does, the planner tells the user the result and the next
+    step: approve the pull request, or what failed and how to resume
+  - The changelog has an entry for it
+- **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py .agents/skills/kobo-plan/SKILL.md`
+
+### 10. Docs
+- **Status**: Pending
+- **Goal**: The docs describe the three panes, `kobo watch`, `kobo
+  status --watch`, the result message and the build in `kobo approve`
+- **Boundary**: `HERDR.md`, `web/docs/architecture/kobo.md`, `AGENTS.md`
+  (`The factory`)
+- **Key files**: `specs/0044-kobo-watch/spec.md` (requirement 17),
+  `cmd/kobo/main.go` (`usage`)
+- **Depends**: 3, 4, 5, 6, 7, 8
+- **Done when**:
+  - `HERDR.md`, under A new feature, describes the three panes and
+    what runs in each
+  - The command table of `kobo.md` lists `kobo watch` and `kobo status
+    --watch`, and says that `kobo approve` builds `bin/kobo`. The
+    section Herdr is optional describes the panes and the result
+    message
+  - `AGENTS.md` names `kobo watch` in The factory
+  - `make ci` passes
+- **Verify**: `make ci ONLY=writing`
+
+## Progress Log
