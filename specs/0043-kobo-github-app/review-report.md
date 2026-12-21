@@ -2,64 +2,55 @@
 
 ## Findings
 
-### Bug: a fetch failure after a successful reserve push gives the number back locally
+### Missing docs: the conventions page contradicts the new ruleset and push rules
 
-- **Where**: `internal/factory/number.go:117`
-- **What**: `Reserve` now pushes the numbered branch, then fetches it
-  and sets the upstream before it sets `reserved = true`. If the push
-  succeeds and that fetch or the `git config` call fails (a network
-  drop, say), `Reserve` returns an error. The deferred rename then
-  turns the local branch back into `<type>/<slug>`, but the remote
-  already holds `<type>/NNNN-<slug>`. The next `kobo number` finds
-  the name taken and reserves N+1. Number N is left behind on GitHub
-  as an orphan branch that no work item owns.
-- **Fix**: Set `reserved = true` as soon as the push succeeds. Then
-  report a fetch or upstream failure as a warning, or return it
-  without renaming the branch back.
-
-### Weak test: `AppPublisher` has no test
-
-- **Where**: `internal/factory/pr.go:704`
-- **What**: `AppPublisher.Push` replaces `make push YES=1` with three
-  steps: an app push, a fetch from `origin` and a hand-written
-  upstream config. `AppPublisher.Create` replaces `gh pr create` by
-  reading the body file and calling `CreatePR`. No test runs either
-  method. `pr_test.go` uses `fakeGitHub`. `ghapp_test.go` tests
-  `App.Push` and `App.CreatePR` only. A wrong fetch refspec, a
-  missing upstream after `kobo push`/`kobo run`, or an unread body
-  file would all still pass. `kobo push` (`pushBranch`) is tested
-  only on the paths that refuse to push.
-- **Fix**: Add a test that builds an `AppPublisher` with an `App`
-  pointing at a bare repo as `PushURL` and an `httptest` API. It
-  should check that `Push` leaves `@{upstream}` at `origin/<branch>`
-  and that `Create` sends the body file's contents.
+- **Where**: `web/docs/contributing/conventions.md:100` and
+  `web/docs/contributing/conventions.md:110`
+- **What**: The page still says "Merge with a merge commit, or
+  rebase". It also says the one push exception is `make push YES=1`
+  when an agent opens a pull request. `infra/protect-main.sh` now sets
+  `allowed_merge_methods: ["merge"]`, so GitHub refuses a rebase merge
+  on `main`. AGENTS.md now lets `kobo number`, `kobo run` and
+  `kobo push` push as the app. Once a kobo pull request is open, it
+  says to push with `kobo push`, never `make push`. A contributor who
+  follows the conventions page picks a merge method the ruleset
+  refuses, and pushes a kobo branch with `make push`. That push is
+  made with their own key, which `kobo.md` says makes their approval
+  stop counting.
+- **Fix**: Say that pull requests merge with a merge commit only. Add
+  the kobo pushes to the exception, as AGENTS.md lists them.
 
 ## Suggestions
 
-- `cmd/kobo/number.go`: `loadApp` runs before `Reserve`, so
-  `kobo number` on a branch that already has a number now fails when
-  the app is not set up, though it would push nothing. Load the app
+- `web/docs/architecture/kobo.md`: "The GitHub App" says that an
+  `insteadOf` rule for `https://github.com/` would rewrite the push,
+  and that kobo stops on it. It would not: the push URL is
+  `https://x-access-token@github.com/...`, which that prefix does not
+  match. `TestCheckRewrite` ("user form") asserts that kobo lets such
+  a rule through. Name a rule that does match, such as one for
+  `https://x-access-token@github.com/`, or say that the userinfo in the
+  URL keeps the common rule from matching.
+- `web/docs/architecture/kobo.md`: the YAML example under "The
+  settings" lists every `factory` key except `github_app`. Add
+  `github_app: { app_id: ... }` so the example matches `openkata.yaml`.
+- `cmd/kobo/number.go:36`: `loadApp` runs before `Reserve`. So
+  `kobo number` on a numbered branch now fails when the app is not
+  set up, though it pushes nothing. Load the app
   lazily inside the push function, or check for a numbered branch
   first.
-- `internal/ghapp/ghapp.go`: the token stays in the environment of
-  the whole `git push`, so a `pre-push` hook can read
-  `OPENKATA_APP_TOKEN`. Think about mentioning this in the docs. You
-  could also run the push with `--no-verify` or `core.hooksPath`
-  cleared, if hooks do not matter here.
-- `internal/ghapp/ghapp.go`: `CheckRewrite` uses a plain prefix match
-  for `insteadOf` and `pushInsteadOf` together. That is a little
-  stricter than git's longest-match rule, which is safe. Add a comment
-  saying so, so that no one "fixes" it later.
-- `web/docs/architecture/kobo.md`: the branch also adds new sections
-  and diagrams that have nothing to do with the GitHub App: the
-  `kobo status` diagram, the concurrency chart, "Verification and
-  review", and the swap of `vm.svg` for `task.svg`. Think about
-  moving them to their own pull request, to keep this one focused.
-- `infra/protect-main.sh`: the ruleset body repeats the name that
-  `NAME` holds. Build the body from `NAME`, for example with `jq`, so
-  the two cannot drift apart.
-- `.agents/skills/kobo-plan/SKILL.md`: the rewrapped bullet ends a
-  line early, at "Then make". Rewrap the paragraph.
+- `internal/ghapp/ghapp.go:1160`: `OPENKATA_APP_TOKEN` is in the
+  environment of the whole `git push`, so any `pre-push` hook in the
+  repository sees the token. That conflicts with the claim in
+  `kobo.md` that the token never reaches a log. Consider
+  `--no-verify`, or say in the docs that hooks run with the token.
+- `infra/protect-main.sh:467`: check that the API accepts
+  `require_extra_approval_for_unattributed_changes`. I could not
+  confirm it is a documented `pull_request` rule parameter. An unknown
+  key may make the POST or PUT fail with 422.
+- `infra/protect-main.sh`: the old script blocked force pushes and
+  deletions. The ruleset has no `non_fast_forward` or `deletion` rule.
+  The `pull_request` rule blocks most direct pushes, but listing both
+  rules states the intent and keeps it if the PR rule changes.
 
-Two findings: a reserve that loses its number when the fetch after a
-push fails, and the new `AppPublisher` with no tests.
+One docs finding: the conventions page contradicts the new merge
+ruleset and push rules. The GitHub App code is sound and its tests pass.
