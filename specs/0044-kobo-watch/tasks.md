@@ -49,7 +49,7 @@ docs.
 - **Verify**: `go test ./internal/herdr/...`
 
 ### 3. `kobo watch`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo watch` follows the current run in color and exits
   with its result
 - **Boundary**: `internal/factory/watch.go` (new) and its test,
@@ -210,3 +210,5 @@ docs.
 - 2026-12-21, task 2: feat(kobo): add the herdr package for Herdr calls
 
 - 2026-12-21, task 4: feat(kobo): add --watch to kobo status
+
+- 2026-12-21, task 3: feat(kobo): add kobo watch to follow a run in color
