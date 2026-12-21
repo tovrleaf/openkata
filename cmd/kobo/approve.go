@@ -95,6 +95,10 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	bin := filepath.Join(main, "bin", "kobo")
+	var before *factory.Run
+	if state, err := factory.StateDir(cwd); err == nil {
+		before, _ = factory.LoadRun(state)
+	}
 	if _, err := a.start(cwd, bin); err != nil {
 		fmt.Fprintf(stderr, "error: starting kobo run: %v\n"+
 			"The plan is approved and committed. Start it with: kobo run\n", err)
@@ -105,6 +109,10 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 		deadline := time.Now().Add(a.wait)
 		for !a.running(state) {
 			if !time.Now().Before(deadline) {
+				if run, err := factory.LoadRun(state); err == nil && run != nil &&
+					(before == nil || run.PID != before.PID) {
+					return reportEnded(run, stdout, stderr)
+				}
 				logPath := filepath.Join(state, "run.log")
 				fmt.Fprintln(stderr, "error: kobo run did not start. The end of run.log:")
 				stderr.Write(logTail(logPath, 2000))
@@ -137,6 +145,21 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, "Follow it with: kobo watch")
 	return 0
+}
+
+// reportEnded reports a run that took its lock and ended before the
+// lock check saw it. run.json holds its process ID and result.
+func reportEnded(run *factory.Run, stdout, stderr io.Writer) int {
+	fmt.Fprintf(stdout, "kobo run started (process %d) and ended at stage %s.\n", run.PID, run.Stage)
+	if run.Stage != factory.StageFailed {
+		fmt.Fprintln(stdout, "Follow it with: kobo watch")
+		return 0
+	}
+	if run.Stopped != "" {
+		fmt.Fprintf(stderr, "It stopped: %s\n", run.Stopped)
+	}
+	fmt.Fprintln(stderr, "See run.log, or start the build again with: kobo run")
+	return 1
 }
 
 // startRun starts kobo run in dir as a process of its own session, so it

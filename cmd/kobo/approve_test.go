@@ -90,6 +90,29 @@ func TestFollowFailsWhenLockNotTaken(t *testing.T) {
 	}
 }
 
+func TestFollowRunEndedBetweenChecks(t *testing.T) {
+	dir := gitRepo(t)
+	state, err := factory.StateDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	(&factory.Run{Stage: factory.StageDone, PID: 111}).Save(state)
+	a, _ := fakeApprover()
+	a.running = func(string) bool { return false }
+	a.start = func(d, bin string) (string, error) {
+		return "", (&factory.Run{Stage: factory.StageFailed, PID: 222, Stopped: "no config"}).Save(state)
+	}
+	var out, errOut bytes.Buffer
+	if code := a.follow(dir, &out, &errOut); code != 1 {
+		t.Fatalf("code = %d", code)
+	}
+	if strings.Contains(errOut.String(), "did not start") ||
+		!strings.Contains(out.String(), "process 222") ||
+		!strings.Contains(errOut.String(), "no config") {
+		t.Errorf("stdout = %q, stderr = %q", out.String(), errOut.String())
+	}
+}
+
 // fakeHerdr answers hc ls and hc get with one kobo-run terminal for
 // worktree, and records the other calls.
 func fakeHerdr(worktree string, withTerminal bool, calls *[]string) hd.Herdr {

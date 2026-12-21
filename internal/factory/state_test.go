@@ -233,3 +233,38 @@ func TestRunPullRequestOmittedWhenEmpty(t *testing.T) {
 		t.Errorf("PullRequest = %q", back.PullRequest)
 	}
 }
+
+func TestStartLockRetry(t *testing.T) {
+	old := lockWait
+	lockWait = 300 * time.Millisecond
+	defer func() { lockWait = old }()
+
+	share := func(state string) *os.File {
+		os.MkdirAll(state, 0o755)
+		f, err := os.OpenFile(filepath.Join(state, lockFile), os.O_CREATE|os.O_RDWR, 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB); err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+
+	freed := filepath.Join(t.TempDir(), "kobo")
+	f := share(freed)
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		f.Close()
+	}()
+	if _, err := Start(freed); err != nil {
+		t.Errorf("Start() with a lock freed within lockWait = %v", err)
+	}
+
+	kept := filepath.Join(t.TempDir(), "kobo")
+	g := share(kept)
+	defer g.Close()
+	if _, err := Start(kept); err == nil || !strings.Contains(err.Error(), "in progress") {
+		t.Errorf("Start() with a lock held past lockWait = %v", err)
+	}
+}

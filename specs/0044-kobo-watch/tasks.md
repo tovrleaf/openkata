@@ -307,7 +307,7 @@ docs.
 - **Verify**: `bash -n scripts/worktree.sh` and `awk 'length > 80' scripts/worktree.sh` prints nothing
 
 ### 17. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0044-kobo-watch/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -354,3 +354,5 @@ docs.
 - 2026-12-21, task 15: fix(kobo): fix what the reviewer found in round 2
 
 - 2026-12-21, task 16: fix(scripts): keep worktree.sh lines under 80 characters
+
+- 2026-12-21, task 17: fix(kobo): report a run that ended before approve saw its lock
