@@ -110,7 +110,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
 | `kobo status` | lists every keiko with its phase, pull request and totals |
-| `kobo status --watch` | shows the same table again every few seconds |
+| `kobo status --watch` | shows the same table again every 10 seconds |
 | `kobo watch` | follows the run in color and exits with its result |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
 | `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |

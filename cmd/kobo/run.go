@@ -107,32 +107,6 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := factory.CheckApproved(factory.Git{Dir: root}, spec); err != nil {
 		return err
 	}
-	s, warnings, err := settings.Load(root, sandbox.Names())
-	for _, w := range warnings {
-		fmt.Fprintf(stderr, "warning: %s\n", w)
-	}
-	if err != nil {
-		return err
-	}
-	o.apply(&s.Factory)
-	role := s.Factory.Roles.Builder
-	h, err := sandbox.Lookup(role.Harness)
-	if err != nil {
-		return err
-	}
-	tasksFile := filepath.Join(spec.Dir, "tasks.md")
-	data, err := os.ReadFile(filepath.Join(root, tasksFile))
-	if err != nil {
-		return err
-	}
-	plan, err := factory.ParseTasks(data)
-	if err != nil {
-		return err
-	}
-	if problems := plan.Check(); len(problems) > 0 {
-		return errors.New("the plan is not ready:\n  " + strings.Join(problems, "\n  "))
-	}
-
 	state, err := factory.StateDir(dir)
 	if err != nil {
 		return err
@@ -146,6 +120,32 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		run.Stage, run.Stopped = factory.StageFailed, why.Error()
 		run.Save(state)
 		return why
+	}
+
+	s, warnings, err := settings.Load(root, sandbox.Names())
+	for _, w := range warnings {
+		fmt.Fprintf(stderr, "warning: %s\n", w)
+	}
+	if err != nil {
+		return fail(err)
+	}
+	o.apply(&s.Factory)
+	role := s.Factory.Roles.Builder
+	h, err := sandbox.Lookup(role.Harness)
+	if err != nil {
+		return fail(err)
+	}
+	tasksFile := filepath.Join(spec.Dir, "tasks.md")
+	data, err := os.ReadFile(filepath.Join(root, tasksFile))
+	if err != nil {
+		return fail(err)
+	}
+	plan, err := factory.ParseTasks(data)
+	if err != nil {
+		return fail(err)
+	}
+	if problems := plan.Check(); len(problems) > 0 {
+		return fail(errors.New("the plan is not ready:\n  " + strings.Join(problems, "\n  ")))
 	}
 
 	app, err := appFor(root, s)
