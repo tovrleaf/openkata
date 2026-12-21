@@ -35,7 +35,8 @@ only kata word outside the docs.
 ![A keiko starts as an idea. kobo new gives it a branch, you plan it
 with an agent and approve the plan. Then kobo run builds, verifies and
 opens a pull request, and a failed check goes back to the build as fix
-tasks. You merge.](kobo/path.svg)
+tasks. You approve it and turn on
+auto-merge.](kobo/path.svg)
 
 1. **Start.** `kobo new "<idea>"` makes the branch `feature/<slug>`
    and a worktree for it in `.worktrees/<slug>`, from `main`. A keiko

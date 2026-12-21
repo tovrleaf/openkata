@@ -295,7 +295,7 @@ updates the other text that says how kobo pushes.
   ```
 
 ### 15. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0043-kobo-github-app/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -337,3 +337,5 @@ updates the other text that says how kobo pushes.
 - 2026-12-21, task 11: docs(kobo): add the status figure
 
 - 2026-12-21, task 12: docs(kobo): describe the GitHub App and add the six figures
+
+- 2026-12-21, task 15: fix(ghapp): push no tags and fix the path figure text

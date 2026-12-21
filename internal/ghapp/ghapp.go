@@ -267,7 +267,7 @@ func (a *App) Push(g Runner, token string, args ...string) error {
 		"GIT_CONFIG_VALUE_1=" + helper,
 		tokenEnv + "=" + token,
 	}
-	_, err := g.RunIn(env, nil, append([]string{"push", a.PushURL}, args...)...)
+	_, err := g.RunIn(env, nil, append([]string{"push", "--no-follow-tags", a.PushURL}, args...)...)
 	if err != nil {
 		msg := err.Error()
 		if token != "" {

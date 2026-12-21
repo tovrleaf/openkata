@@ -269,7 +269,7 @@ func TestPush(t *testing.T) {
 					sawToken = true
 				}
 			}
-			if c[1] != bare || c[2] != "feat" {
+			if c[1] != "--no-follow-tags" || c[2] != bare || c[3] != "feat" {
 				t.Errorf("push args %v", c)
 			}
 		}
@@ -282,6 +282,29 @@ func TestPush(t *testing.T) {
 	err := a.Push(g, "ghs_secret", "feat")
 	if err == nil || strings.Contains(err.Error(), "ghs_secret") || !strings.Contains(err.Error(), "<token>") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestPushSkipsTags(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "gitconfig")
+	if err := os.WriteFile(cfg, []byte("[push]\n\tfollowTags = true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", cfg)
+	t.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+	bare := filepath.Join(t.TempDir(), "r.git")
+	git(t, t.TempDir(), "init", "-q", "--bare", bare)
+	work := t.TempDir()
+	git(t, work, "init", "-q", "-b", "feat")
+	git(t, work, "commit", "-q", "--allow-empty", "-m", "x")
+	git(t, work, "tag", "-a", "-m", "v1", "v1")
+
+	a := &App{PushURL: bare}
+	if err := a.Push(&gitRunner{dir: work}, "tok", "feat"); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := exec.Command("git", "-C", bare, "tag").Output(); len(out) != 0 {
+		t.Fatalf("tags pushed: %s", out)
 	}
 }
 
