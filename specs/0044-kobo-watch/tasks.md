@@ -271,7 +271,7 @@ docs.
 - **Verify**: The tests of the packages you change
 
 ### 13. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0044-kobo-watch/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -303,3 +303,5 @@ docs.
 - 2026-12-21, task 11: test(kobo): rename the planner fake in run_test.go
 
 - 2026-12-21, task 12: fix(kobo): fix what the verifier found in round 1
+
+- 2026-12-21, task 13: fix(kobo): fix what the reviewer found in round 1

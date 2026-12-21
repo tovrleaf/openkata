@@ -106,7 +106,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 |---|---|
 | `kobo new "<idea>"` | makes the keiko's branch and worktree |
 | `kobo number` | reserves the next spec number by pushing the renamed branch |
-| `kobo approve` | checks the plan, marks it Implementing, builds `bin/kobo`, commits the plan and starts `kobo run` |
+| `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
 | `kobo status` | lists every keiko with its phase, pull request and totals |

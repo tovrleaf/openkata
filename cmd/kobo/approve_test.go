@@ -3,12 +3,14 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/tovrleaf/openkata/internal/factory"
 	hd "github.com/tovrleaf/openkata/internal/herdr"
 )
 
@@ -123,6 +125,29 @@ func TestFollowSwitchesPane(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "Following the run in the kobo run pane.") {
 		t.Errorf("stdout = %q", out.String())
+	}
+}
+
+func TestFollowFromSubfolder(t *testing.T) {
+	dir := gitRepo(t)
+	top, err := factory.Git{Dir: dir}.Run("rev-parse", "--show-toplevel")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(dir, "specs", "0044-x")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := fakeApprover()
+	var calls []string
+	a.herdr = fakeHerdr(top, true, &calls)
+	a.available = func() bool { return true }
+	var out, errOut bytes.Buffer
+	if code := a.follow(sub, &out, &errOut); code != 0 {
+		t.Fatalf("code = %d: %s", code, errOut.String())
+	}
+	if len(calls) != 2 || calls[0] != "hc interrupt t1" {
+		t.Errorf("calls = %q", calls)
 	}
 }
 

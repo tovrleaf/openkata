@@ -91,3 +91,9 @@ It removes the worktree, deletes the branch and closes the space. It
 stops if the worktree has uncommitted changes or the branch isn't
 merged. For a feature started with `kobo`, give the branch's name
 after `kobo number` renamed it, such as `feature/NNNN-<slug>`.
+
+## The result of a run
+
+When `kobo run` ends, it types its result into the planner pane and
+presses Enter. If you are typing in that pane at that moment, the
+result mixes with your text. Wait for the run to end before you type.

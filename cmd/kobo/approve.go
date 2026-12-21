@@ -96,7 +96,8 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 	}
 	bin := filepath.Join(main, "bin", "kobo")
 	if _, err := a.start(cwd, bin); err != nil {
-		fmt.Fprintf(stderr, "error: starting kobo run: %v\nStart it with: kobo run\n", err)
+		fmt.Fprintf(stderr, "error: starting kobo run: %v\n"+
+			"The plan is approved and committed. Start it with: kobo run\n", err)
 		return 1
 	}
 	fmt.Fprintln(stdout, "Building in the background.")
