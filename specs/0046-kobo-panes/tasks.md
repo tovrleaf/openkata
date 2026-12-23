@@ -145,6 +145,22 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
   --changed HEAD HERDR.md web/docs/architecture/kobo.md
   .agents/skills/kobo-plan/SKILL.md .changes/0046-kobo-panes.md`
 
+### 6. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0046-kobo-panes/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 7. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0046-kobo-panes/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 1: fix(herdr): find a pane by its labels with hc ls
