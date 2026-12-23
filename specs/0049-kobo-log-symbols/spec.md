@@ -82,14 +82,14 @@ Checked on 2026-12-23, on branch `feature/0049-kobo-log-symbols`:
    | `↻` | `The pull request description failed a check, try N of M.` |
    | `★` | `<spec> is built and verified, in round N.`, `<spec> passed verification at this commit, so the pull request is next.` |
    | `→` | `Opened <url>. …`, `<branch> already has a pull request, <url>. …` |
-   | `⚠` | every warning: settings, removing old VMs, sending the result to the planner, saving the run state, writing the job log, the reviewer turned off |
+   | `⚠` | every warning: settings, removing old VMs, sending the result to the planner, saving the run state, writing the job log, the reviewer turned off. Also `Removed N VMs a stopped run left.` |
 
 3. The warnings and the error are kobo run's own lines in `run.log`,
    so they lose their words: `⚠ <text>` and `✗ <error>`. A flag error
    that stops kobo run before it starts keeps `error: `, as in the
    other kobo commands
-4. `Removed N VMs a stopped run left.` gets no symbol. Lines of other
-   packages, the snapshot lines and the eval output, stay as they are
+4. Lines of other packages, the snapshot lines and the eval output,
+   stay as they are
 
 ### Colors
 

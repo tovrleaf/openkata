@@ -26,3 +26,8 @@
 - **Which symbols for the skipped verification of a resumed run, and
   for the reviewer turned off?** `★` green and `⚠` yellow, as drafted.
   Nothing changed. No branch is left open
+- **After round 3: what does `Removed N VMs a stopped run left.` get?**
+  `⚠`, yellow. The spec gave it no symbol, but the docs said every line
+  has one. So the fixes of rounds 2 and 3 went back and forth. A run
+  that left VMs was killed, which is worth noticing. Requirement 2
+  gives the line `⚠`, and requirement 4 no longer names it

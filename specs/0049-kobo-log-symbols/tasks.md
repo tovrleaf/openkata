@@ -286,6 +286,10 @@ the Kōbō page.
 - **Depends**: None
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
+- **Details**: The planner settled the finding: `kobo run` writes
+  `⚠ Removed N VMs a stopped run left.` with `factory.SymWarn`, as spec
+  requirement 2 now says. Add the line to a test of `cmd/kobo`, and make
+  the `⚠` row of the Kōbō page's symbol table name it
 
 ## Progress Log
 
