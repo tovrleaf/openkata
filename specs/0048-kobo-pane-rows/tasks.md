@@ -148,7 +148,7 @@ and 3. Task 4 updates the docs.
 - **Verify**: The tests of the packages you change
 
 ### 6. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0048-kobo-pane-rows/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -166,3 +166,5 @@ and 3. Task 4 updates the docs.
 - 2026-12-23, task 4: docs(kobo): describe the pane rows and the two commands per checkout
 
 - 2026-12-23, task 5: fix(kobo): keep the left column under half and fix two lines
+
+- 2026-12-23, task 6: docs(kobo): say why four review suggestions stay open

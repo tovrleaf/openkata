@@ -52,3 +52,15 @@ One small bug in the column sizing. Otherwise the status filter,
 `WatchAll` and the resize logic read well, and the tests pass
 (`internal/factory`, `cmd/kobo` and `scripts`, with `-race` on the
 new watch tests).
+
+## Round 1 follow-up
+
+The bug and the 86-character comment line are fixed in task 5.
+`notes/borders.md` ships in the spec folder.
+
+These suggestions are not problems for now:
+
+- The row step size stays as it is. Windows over 140 rows are rare.
+- The quiet column warning stays. The message is accurate.
+- Runs that start and end between two polls are rare at 500 ms.
+- Keying by state folder gives no gain until branches are renamed.
