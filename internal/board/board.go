@@ -5,6 +5,7 @@ package board
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 )
@@ -76,6 +77,9 @@ func eqPtr[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
+// ErrNoItem says that the board has no item with the ID.
+var ErrNoItem = errors.New("board: no item")
+
 // Sync makes the item with the given ID match want and returns the
 // number of writes. It writes only what differs. A field that want
 // leaves out stays as it is, and so does the body when want.Body is
@@ -93,7 +97,7 @@ func Sync(ctx context.Context, c Client, id string, want Card) (int, error) {
 		}
 	}
 	if cur == nil {
-		return 0, fmt.Errorf("board: no item %s", id)
+		return 0, fmt.Errorf("%w: %s", ErrNoItem, id)
 	}
 	wrote := 0
 	if want.Title != cur.Title || (want.Body != nil && !eqPtr(want.Body, cur.Body)) {

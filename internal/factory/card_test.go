@@ -254,3 +254,20 @@ func TestItemStatusClosedPRWithoutRun(t *testing.T) {
 		t.Errorf("Phase = %q, want %q", s.Phase, PhaseFailed)
 	}
 }
+
+func TestSyncCardDropsGoneCard(t *testing.T) {
+	dir, b, out := syncDir(t), &boardtest.Fake{}, &bytes.Buffer{}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	b.Cards = nil
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if out.Len() != 0 || len(b.Cards) != 1 {
+		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
+	}
+	// Without create, a card that is back on the board is found by its Spec.
+	state, _ := StateDir(dir)
+	os.WriteFile(filepath.Join(state, "card"), []byte("gone\n"), 0o644)
+	SyncCard(dir, b, fakeGH{}, false, out)
+	if out.Len() != 0 || len(b.Cards) != 1 {
+		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
+	}
+}

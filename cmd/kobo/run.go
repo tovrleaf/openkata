@@ -116,18 +116,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return err
 	}
 	defer func() { notifyPlanner(hdr.Herdr{}, root, spec.Dir, state, stdout) }()
-	fail := func(why error) error {
-		run.Stage, run.Stopped = factory.StageFailed, why.Error()
-		run.Save(state)
-		verified := run.Verified != "" && run.Verified == headOf(root)
-		commitUsage(root, spec.Dir, state, stderr)
-		if verified {
-			// The usage commit changes nothing that was checked.
-			run.Verified = headOf(root)
-			run.Save(state)
-		}
-		return why
-	}
+	fail := func(why error) error { return failRun(run, root, spec.Dir, state, why, stderr) }
 	run.OnSave = func(*factory.Run) { syncBoard(root, false, stderr) }
 
 	s, warnings, err := settings.Load(root, sandbox.Names())
@@ -429,4 +418,20 @@ func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
 			fmt.Fprintf(out, "writing the job log: %v\n", err)
 		}
 	}
+}
+
+// failRun records why the run stopped and commits the usage. A run that
+// had passed verification keeps its Verified commit across the usage
+// commit, so the next kobo run does not verify again.
+func failRun(run *factory.Run, root, specDir, state string, why error, stderr io.Writer) error {
+	run.Stage, run.Stopped = factory.StageFailed, why.Error()
+	run.Save(state)
+	verified := run.Verified != "" && run.Verified == headOf(root)
+	commitUsage(root, specDir, state, stderr)
+	if verified {
+		// The usage commit changes nothing that was checked.
+		run.Verified = headOf(root)
+		run.Save(state)
+	}
+	return why
 }

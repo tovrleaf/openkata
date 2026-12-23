@@ -3,6 +3,7 @@ package factory
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -124,30 +125,38 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 	idPath := filepath.Join(state, cardFile)
 	data, _ := os.ReadFile(idPath)
 	id := strings.TrimSpace(string(data))
-	if id == "" {
-		items, err := b.Items(ctx)
-		if err != nil {
+	for retry := true; ; retry = false {
+		if id == "" {
+			items, err := b.Items(ctx)
+			if err != nil {
+				return err
+			}
+			if it, ok := board.Find(items, n); ok {
+				id = it.ID
+			}
+		}
+		if id == "" {
+			if !create {
+				fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
+				return nil
+			}
+			line := "Spec folder: " + spec.Dir
+			if id, err = b.Create(ctx, want.Title, line); err != nil {
+				return err
+			}
+		}
+		if err := os.WriteFile(idPath, []byte(id+"\n"), 0o644); err != nil {
 			return err
 		}
-		if it, ok := board.Find(items, n); ok {
-			id = it.ID
+		_, err = board.Sync(ctx, b, id, want)
+		if errors.Is(err, board.ErrNoItem) && retry {
+			// The card is gone: forget its ID and look again.
+			os.Remove(idPath)
+			id = ""
+			continue
 		}
-	}
-	if id == "" {
-		if !create {
-			fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
-			return nil
-		}
-		line := "Spec folder: " + spec.Dir
-		if id, err = b.Create(ctx, want.Title, line); err != nil {
-			return err
-		}
-	}
-	if err := os.WriteFile(idPath, []byte(id+"\n"), 0o644); err != nil {
 		return err
 	}
-	_, err = board.Sync(ctx, b, id, want)
-	return err
 }
 
 // ViewPR asks gh for the state of the pull request at url.
