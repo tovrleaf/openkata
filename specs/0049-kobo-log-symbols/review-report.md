@@ -2,40 +2,46 @@
 
 ## Findings
 
-### Bug: the factory package's tests do not compile
+### Bug: the removed-VMs line uses the pull request symbol
 
-- **Where**: `internal/factory/verify_test.go:452` and
-  `internal/factory/schedule_test.go:302`
-- **What**: Both files are in `package factory`, and each declares a
-  `wantLines` helper with a different signature: `(t, got, want
-  []string)` in `schedule_test.go` and `(t, got []string, want
-  ...string)` in `verify_test.go`. `go test ./internal/factory/` fails
-  with `wantLines redeclared in this block` and `too many arguments in
-  call to wantLines`. So none of the package's tests run, including
-  the new tests for the schedule, verify, PR and VM lines.
-- **Fix**: Keep one helper. The variadic form in `verify_test.go`
-  checks that each line is present, and `schedule_test.go` checks the
-  exact sequence, so rename the schedule helper (for example to
-  `wantExactLines`) and update its callers in `schedule_test.go`.
+- **Where**: `cmd/kobo/run.go:172`
+- **What**: When a stopped run left VMs behind, `kobo run` writes
+  `→ Removed 2 VMs a stopped run left.`, and `kobo watch` paints it
+  green. `SymNext` in `internal/factory/symbols.go:28` and the table in
+  `web/docs/architecture/kobo.md` both say `→` means a pull request
+  hand-off. A reader of the log sees a cleanup note marked as a
+  pull request step, and the table has no row that explains it. The
+  reverse also happens. The "so the pull request is next" line at
+  `cmd/kobo/run.go:248` uses `★`, though the `SymNext` comment gives
+  `→` to "the pull request that is next".
+- **Fix**: Write the removed-VMs line with `SymWarn` or `SymOK`, or with
+  no symbol. Then make the `SymNext` comment and the doc table match
+  the lines that use `→` and `★`.
 
 ## Suggestions
 
-- `web/docs/architecture/kobo.md`: the new section says each line of
-  `kobo run`'s log starts with a symbol. Some lines still have none:
-  `Removed %d VMs a stopped run left.` (`cmd/kobo/run.go:172`) and the
-  job log warning in `evalLog` (`cmd/kobo/run.go:398`). That warning
-  has neither `⚠` nor `warning:`, so `kobo watch` shows it plain. Give
-  it `factory.SymWarn`, as `VM.log` now does.
-- `cmd/kobo/run.go:64` and `cmd/kobo/run.go:69`: these still print
-  `error:`, while the error from `build` now prints `✗`. They render
-  red either way, but one form would be more consistent.
-- `cmd/kobo/run_test.go:100`: the check that the planner message has
-  no symbol lists only five of the ten symbols. Building the set from
-  the `factory.Sym*` constants would cover all of them.
-- `internal/factory/schedule.go:294`: `taskf` scans the whole plan for
-  the widest task number on every line. You could compute the width
-  once when `Schedule` starts.
+- `cmd/kobo/run.go`: the `● Building …`, `⏸ Waiting for the usage
+  limit …`, `⚠` settings warning and removed-VMs lines have no test of
+  their text. A small test of `build`'s output, or a helper that
+  formats these lines, would keep them from drifting from the table.
+- `internal/factory/watch.go`: `kobo watch` on a `run.log` written by
+  an older `kobo run` now shows almost every line plain, because the
+  old lines have no symbols. That is fine for new runs. A note in the
+  changelog fragment would save a confused moment for anyone who
+  watches a run that started before the upgrade.
+- `cmd/kobo/run_test.go:181`: the planner-message check counts any `!`
+  in the message as a symbol. A future result text with an
+  exclamation mark would fail this test for no real reason. Checking
+  only the first rune, or leaving `SymError` out of `syms`, would be
+  tighter.
+- `internal/factory/schedule.go:234`: `taskf` scans every task of the
+  plan for each line it writes. That is cheap for real plans, but
+  working out the width once, when `Schedule` starts, would be
+  clearer.
+- `web/docs/architecture/kobo.md`: the `✓` row says "a reviewer found
+  no problem". The verifier writes that line too. The line for the
+  committed changelog fragment also uses `✓`. The row could name all
+  three.
 
-The branch's log symbols and colours look right, but the duplicate
-`wantLines` helper stops `internal/factory`'s tests from compiling, and
-that has to be fixed first.
+One finding: the `→` symbol marks a VM cleanup line, which goes against
+its own definition and the documented table. Tests and vet pass.
