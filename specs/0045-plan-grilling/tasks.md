@@ -8,7 +8,7 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 ## Tasks
 
 ### 1. Fix the shellcheck warnings
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `shellcheck -S warning` passes on every tracked `.sh` file
 - **Boundary**: `scripts/worktree.sh`, `scripts/security-accept.sh`,
   `infra/create-hosted-zone.sh`
@@ -142,3 +142,5 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - **Verify**: `go test ./internal/factory/...`
 
 ## Progress Log
+
+- 2026-12-23, task 1: fix(scripts): fix the shellcheck warnings

@@ -4,7 +4,6 @@
 set -euo pipefail
 
 DOMAIN="openkata.dev"
-REGION="${AWS_REGION:-eu-north-1}"
 
 echo "Creating hosted zone for ${DOMAIN}..."
 RESULT=$(aws route53 create-hosted-zone \

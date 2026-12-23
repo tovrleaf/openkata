@@ -156,12 +156,12 @@ open_two() {
   prepare "${dir}" "${brief}"
   branch="$(git -C "${dir}" branch --show-current)"
   name="${dir#"${root}/.worktrees/"}"
-  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
+  out="$(herdr-app 'do' space.new --name "${branch}" --tab "${name}" \
     --folder "${dir}" --focus false)"
   # space.new answers with the terminal; the split needs its pane
   pane="$(pane_of "$(json_field terminal <<<"${out}")")" \
     || die "no pane for the new space: ${out}"
-  herdr-app do pane.split "$(split_args right "${pane}" "${brief}" "")" \
+  herdr-app 'do' pane.split "$(split_args right "${pane}" "${brief}" "")" \
     >/dev/null
   echo "worktree: ${dir} on ${branch}, Herdr space \"${branch}\""
 }
@@ -182,7 +182,7 @@ resize_to() {
     else
       ((a * 100 >= (a + b) * 58)) && return 0
     fi
-    herdr-app do pane.resize \
+    herdr-app 'do' pane.resize \
       "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"amount\":40}" \
       >/dev/null || return 1
     done_=0
@@ -210,21 +210,21 @@ open_space() {
   name="${dir#"${root}/.worktrees/"}"
 
   shown="$(herdr-app status 2>/dev/null | json_field space)" || shown=""
-  out="$(herdr-app do space.new --name "${branch}" --tab "${name}" \
+  out="$(herdr-app 'do' space.new --name "${branch}" --tab "${name}" \
     --folder "${dir}" --focus false)"
   space="$(json_field space <<<"${out}")" || space=""
   run_t="$(json_field terminal <<<"${out}")"
   run_p="$(pane_of "${run_t}")" || die "no pane for the new space: ${out}"
-  out="$(herdr-app do pane.split \
+  out="$(herdr-app 'do' pane.split \
     "$(split_args right "${run_p}" "${brief}" "${model}")")"
   plan_t="$(json_field terminal <<<"${out}")"
   plan_p="$(json_field pane <<<"${out}")"
-  out="$(herdr-app do pane.split "$(split_args down "${run_p}")")"
+  out="$(herdr-app 'do' pane.split "$(split_args down "${run_p}")")"
   sh_t="$(json_field terminal <<<"${out}")"
   sh_p="$(json_field pane <<<"${out}")"
 
   for t in "${run_p}:kobo run" "${plan_p}:planner" "${sh_p}:shell"; do
-    herdr-app do pane.rename \
+    herdr-app 'do' pane.rename \
       "{\"pane\":\"${t%%:*}\",\"name\":\"${t#*:}\"}" >/dev/null \
       || echo "worktree: warning: could not name pane ${t%%:*}" >&2
   done
@@ -239,13 +239,13 @@ open_space() {
     || echo "worktree: warning: could not start kobo status" >&2
 
   if [[ -n "${space}" ]] \
-    && herdr-app do space.select "{\"id\":\"${space}\"}" >/dev/null; then
+    && herdr-app 'do' space.select "{\"id\":\"${space}\"}" >/dev/null; then
     if ! { resize_to "${run_t}" "${run_p}" left "${plan_t}" \
       && resize_to "${run_t}" "${run_p}" down "${sh_t}"; }; then
       echo "worktree: warning: could not resize the panes" >&2
     fi
     if [[ -n "${shown}" ]]; then
-      herdr-app do space.select "{\"id\":\"${shown}\"}" >/dev/null || true
+      herdr-app 'do' space.select "{\"id\":\"${shown}\"}" >/dev/null || true
     fi
   else
     echo "worktree: warning: could not show the space to resize" >&2
@@ -278,7 +278,7 @@ remove() {
   fi
   # Last, and said first: closing ends its terminals, maybe this one
   echo "worktree: closing Herdr space ${space} (a session in it ends too)"
-  out="$(herdr-app do space.close \
+  out="$(herdr-app 'do' space.close \
     "{\"id\":\"${space}\",\"confirmed\":true}" 2>&1)" || true
   # Herdr can accept a close and leave the space open: look again
   sleep 2
