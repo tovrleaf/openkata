@@ -19,10 +19,11 @@ const (
 	SymError = "!"
 	// SymRound starts a line that opens a round or a step of work.
 	SymRound = "●"
-	// SymDone marks a work item built and verified.
+	// SymDone marks a work item built and verified, including the line
+	// that says the pull request is next.
 	SymDone = "★"
-	// SymNext marks a hand-off: an opened pull request, or the pull
-	// request that is next.
+	// SymNext marks a pull request that is open, or that the branch
+	// already had.
 	SymNext = "→"
 	// SymWarn marks a warning that does not stop the run.
 	SymWarn = "⚠"
