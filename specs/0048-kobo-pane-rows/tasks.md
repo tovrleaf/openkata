@@ -8,7 +8,7 @@ and 3. Task 4 updates the docs.
 ## Tasks
 
 ### 1. Size the left column from the end panes
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The left column gets at least 78 columns. Its panes get 5
   rows, about a third and the rest. Only the status and shell panes
   move borders
@@ -144,3 +144,5 @@ and 3. Task 4 updates the docs.
 - 2026-12-23, task 2: feat(kobo): drop LAST COMMIT and list only the worktree's item
 
 - 2026-12-23, task 3: feat(kobo): follow every run with kobo watch in the main checkout
+
+- 2026-12-23, task 1: fix(worktree): size the left column from the end panes
