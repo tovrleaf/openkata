@@ -141,7 +141,7 @@ the Kōbō page.
 - **Verify**: `make ci ONLY=writing,tests`
 
 ### 6. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None
@@ -240,3 +240,5 @@ the Kōbō page.
 - 2026-12-23, task 3: feat(kobo): start verifier, PR writer and VM lines with symbols
 
 - 2026-12-23, task 4: feat(kobo): write kobo run's own lines with symbols
+
+- 2026-12-23, task 6: fix(factory): rename the verify test helper to hasLines

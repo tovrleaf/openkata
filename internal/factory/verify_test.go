@@ -448,8 +448,8 @@ func (s *syncBuffer) lines() []string {
 	return strings.Split(strings.TrimSuffix(s.b.String(), "\n"), "\n")
 }
 
-// wantLines checks that each line is in the output, whole.
-func wantLines(t *testing.T, got []string, want ...string) {
+// hasLines checks that each line is in the output, whole.
+func hasLines(t *testing.T, got []string, want ...string) {
 	t.Helper()
 	for _, w := range want {
 		found := false
@@ -470,7 +470,7 @@ func TestVerifyRoundLinesPass(t *testing.T) {
 	if _, err := v.Verify(context.Background(), 1); err != nil {
 		t.Fatal(err)
 	}
-	wantLines(t, out.lines(), "● Round 1: make ci.", "✓ make ci passed.",
+	hasLines(t, out.lines(), "● Round 1: make ci.", "✓ make ci passed.",
 		"✓ The verifier found no problem.", "✓ The reviewer found no problem.")
 }
 
@@ -484,7 +484,7 @@ func TestVerifyRoundLinesFail(t *testing.T) {
 	}
 	log := filepath.Join(v.State, "ci-round-2.log")
 	got := out.lines()
-	wantLines(t, got, "● Round 2: make ci.", "✗ make ci failed. See "+log+".",
+	hasLines(t, got, "● Round 2: make ci.", "✗ make ci failed. See "+log+".",
 		"● Round 2: the eval of skills/demo.")
 	for _, name := range []string{"verifier", "reviewer"} {
 		ok := false
@@ -505,5 +505,5 @@ func TestVerifyReviewerOffLine(t *testing.T) {
 	if _, err := v.Verify(context.Background(), 1); err != nil {
 		t.Fatal(err)
 	}
-	wantLines(t, out.lines(), "⚠ The reviewer is turned off in openkata.yaml, so it does not run.")
+	hasLines(t, out.lines(), "⚠ The reviewer is turned off in openkata.yaml, so it does not run.")
 }

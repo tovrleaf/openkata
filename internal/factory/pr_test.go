@@ -371,7 +371,7 @@ func TestPRLines(t *testing.T) {
 	if _, err := p.Open(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	wantLines(t, strings.Split(buf.String(), "\n"),
+	hasLines(t, strings.Split(buf.String(), "\n"),
 		"● Writing the pull request description, try 1.",
 		"↻ The pull request description failed a check, try 1 of 3.",
 		"● Writing the pull request description, try 2.",
@@ -389,6 +389,6 @@ func TestPRAlreadyOpenLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	branch := git(t, dir, "branch", "--show-current")
-	wantLines(t, strings.Split(buf.String(), "\n"),
+	hasLines(t, strings.Split(buf.String(), "\n"),
 		"→ "+branch+" already has a pull request, https://github.com/o/r/pull/3. Push new commits with kobo push.")
 }
