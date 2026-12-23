@@ -35,7 +35,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: `go test ./internal/herdr/...`
 
 ### 2. Warn when kobo run or kobo approve finds no pane
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A missing planner or watch pane is a warning, and `kobo
   approve` uses the `watch` pane, or the `kobo-run` pane of an older
   work item
@@ -150,3 +150,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - 2026-12-23, task 1: fix(herdr): find a pane by its labels with hc ls
 
 - 2026-12-23, task 3: feat(kobo): color the table of kobo status
+
+- 2026-12-23, task 2: fix(kobo): warn when kobo approve finds no watch pane

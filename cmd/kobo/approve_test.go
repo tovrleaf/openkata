@@ -113,19 +113,19 @@ func TestFollowRunEndedBetweenChecks(t *testing.T) {
 	}
 }
 
-// fakeHerdr answers hc ls and hc get with one kobo-run terminal for
-// worktree, and records the other calls.
-func fakeHerdr(worktree string, withTerminal bool, calls *[]string) hd.Herdr {
+// fakeHerdr answers hc ls with one terminal t1 when the pane filter is
+// pane and the worktree is worktree, in the shape of notes/hc-ls.md. It
+// records the other calls.
+func fakeHerdr(worktree, pane string, calls *[]string) hd.Herdr {
 	return hd.Herdr{Run: func(name string, args ...string) ([]byte, error) {
 		line := name + " " + strings.Join(args, " ")
-		switch {
-		case line == "hc ls --json":
-			if withTerminal {
-				return []byte(`[{"id":"t1"}]`), nil
+		if name == "hc" && len(args) > 0 && args[0] == "ls" {
+			want := "hc ls --json --label openkata.pane=" + pane +
+				" --label openkata.worktree=" + worktree
+			if line == want {
+				return []byte(`{"terminals":[{"address":"t1","state":"live"}]}`), nil
 			}
-			return []byte(`[]`), nil
-		case line == "hc get t1 --json":
-			return []byte(`{"labels":{"openkata.pane":"kobo-run","openkata.worktree":"` + worktree + `"}}`), nil
+			return []byte(`{"terminals":[]}`), nil
 		}
 		*calls = append(*calls, line)
 		return nil, nil
@@ -136,7 +136,7 @@ func TestFollowSwitchesPane(t *testing.T) {
 	dir := gitRepo(t)
 	a, _ := fakeApprover()
 	var calls []string
-	a.herdr = fakeHerdr(dir, true, &calls)
+	a.herdr = fakeHerdr(dir, hd.PaneWatch, &calls)
 	a.available = func() bool { return true }
 	var out, errOut bytes.Buffer
 	if code := a.follow(dir, &out, &errOut); code != 0 {
@@ -146,7 +146,7 @@ func TestFollowSwitchesPane(t *testing.T) {
 		!strings.HasPrefix(calls[1], "hc send t1 ") || !strings.HasSuffix(calls[1], "/bin/kobo watch") {
 		t.Errorf("calls = %q", calls)
 	}
-	if !strings.Contains(out.String(), "Following the run in the kobo run pane.") {
+	if !strings.Contains(out.String(), "Following the run in the kobo watch pane.") {
 		t.Errorf("stdout = %q", out.String())
 	}
 }
@@ -163,7 +163,7 @@ func TestFollowFromSubfolder(t *testing.T) {
 	}
 	a, _ := fakeApprover()
 	var calls []string
-	a.herdr = fakeHerdr(top, true, &calls)
+	a.herdr = fakeHerdr(top, hd.PaneWatch, &calls)
 	a.available = func() bool { return true }
 	var out, errOut bytes.Buffer
 	if code := a.follow(sub, &out, &errOut); code != 0 {
@@ -178,13 +178,42 @@ func TestFollowWithoutTerminal(t *testing.T) {
 	dir := gitRepo(t)
 	a, _ := fakeApprover()
 	var calls []string
-	a.herdr = fakeHerdr(dir, false, &calls)
+	a.herdr = fakeHerdr(dir, "none", &calls)
 	a.available = func() bool { return true }
 	var out, errOut bytes.Buffer
 	if code := a.follow(dir, &out, &errOut); code != 0 {
 		t.Fatalf("code = %d", code)
 	}
-	if len(calls) != 0 || !strings.Contains(out.String(), "Follow it with: kobo watch") {
-		t.Errorf("calls = %q, stdout = %q", calls, out.String())
+	if len(calls) != 0 || !strings.Contains(out.String(), "Follow it with: kobo watch") ||
+		!strings.Contains(errOut.String(), "warning: no kobo watch pane for "+dir) {
+		t.Errorf("calls = %q, stdout = %q, stderr = %q", calls, out.String(), errOut.String())
+	}
+}
+
+func TestFollowOutsideHerdr(t *testing.T) {
+	dir := gitRepo(t)
+	a, _ := fakeApprover()
+	a.available = func() bool { return false }
+	var out, errOut bytes.Buffer
+	if code := a.follow(dir, &out, &errOut); code != 0 {
+		t.Fatalf("code = %d", code)
+	}
+	if errOut.Len() != 0 || !strings.Contains(out.String(), "Follow it with: kobo watch") {
+		t.Errorf("stdout = %q, stderr = %q", out.String(), errOut.String())
+	}
+}
+
+func TestFollowFallsBackToRunPane(t *testing.T) {
+	dir := gitRepo(t)
+	a, _ := fakeApprover()
+	var calls []string
+	a.herdr = fakeHerdr(dir, hd.PaneRun, &calls)
+	a.available = func() bool { return true }
+	var out, errOut bytes.Buffer
+	if code := a.follow(dir, &out, &errOut); code != 0 {
+		t.Fatalf("code = %d: %s", code, errOut.String())
+	}
+	if len(calls) != 2 || calls[0] != "hc interrupt t1" || errOut.Len() != 0 {
+		t.Errorf("calls = %q, stderr = %q", calls, errOut.String())
 	}
 }

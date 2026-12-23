@@ -126,22 +126,30 @@ func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 	if top, err := (factory.Git{Dir: cwd}).Run("rev-parse", "--show-toplevel"); err == nil && top != "" {
 		worktree = top
 	}
-	var herr error
 	if a.available() {
 		var term string
-		if term, herr = a.herdr.Terminal(worktree, hd.PaneRun); herr == nil && term != "" {
+		var herr error
+		// The watch pane is new. Work items made before it have a kobo-run pane.
+		for _, pane := range []string{hd.PaneWatch, hd.PaneRun} {
+			if term, herr = a.herdr.Terminal(worktree, pane); herr != nil || term != "" {
+				break
+			}
+		}
+		if herr == nil && term != "" {
 			if herr = a.herdr.Interrupt(term); herr == nil {
 				time.Sleep(a.pause)
 				herr = a.herdr.Send(term, shellQuote(bin)+" watch")
 			}
 			if herr == nil {
-				fmt.Fprintln(stdout, "Following the run in the kobo run pane.")
+				fmt.Fprintln(stdout, "Following the run in the kobo watch pane.")
 				return 0
 			}
 		}
-	}
-	if herr != nil {
-		fmt.Fprintf(stderr, "warning: switching the kobo run pane: %v\n", herr)
+		if herr != nil {
+			fmt.Fprintf(stderr, "warning: switching the kobo watch pane: %v\n", herr)
+		} else if term == "" {
+			fmt.Fprintf(stderr, "warning: no kobo watch pane for %s\n", worktree)
+		}
 	}
 	fmt.Fprintln(stdout, "Follow it with: kobo watch")
 	return 0

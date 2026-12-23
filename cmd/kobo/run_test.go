@@ -130,15 +130,17 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	}
 }
 
-// fakePlannerHerdr answers hc ls and hc get with one planner terminal, and
+// fakePlannerHerdr answers hc ls with one planner terminal, and
 // records the text of hc send.
-func fakePlannerHerdr(sent *[]string, sendErr error) hdr.Herdr {
+func fakePlannerHerdr(sent *[]string, sendErr error, noPlanner ...bool) hdr.Herdr {
+	noPlanner0 := len(noPlanner) > 0 && noPlanner[0]
 	return hdr.Herdr{Run: func(name string, args ...string) ([]byte, error) {
 		switch {
 		case len(args) > 0 && args[0] == "ls":
-			return []byte(`[{"id":"t1","live":true}]`), nil
-		case len(args) > 0 && args[0] == "get":
-			return []byte(`{"labels":{"openkata.pane":"planner","openkata.worktree":"/wt"}}`), nil
+			if noPlanner0 {
+				return []byte(`{"terminals":[]}`), nil
+			}
+			return []byte(`{"terminals":[{"address":"t1","state":"live"}]}`), nil
 		case len(args) > 0 && args[0] == "send":
 			*sent = append(*sent, args[len(args)-1])
 			return nil, sendErr
@@ -184,6 +186,16 @@ func TestNotifyPlanner(t *testing.T) {
 		notifyPlanner(fakePlannerHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
 		if !strings.Contains(out.String(), "warning: sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
 			t.Errorf("output %q, want a warning with the error", out.String())
+		}
+	})
+
+	t.Run("no planner pane", func(t *testing.T) {
+		var sent []string
+		var out strings.Builder
+		notifyPlanner(fakePlannerHerdr(&sent, nil, true), "/wt", "specs/0007-demo", state, &out)
+		want := "warning: sending the result to the planner: no planner pane for /wt\n"
+		if len(sent) != 0 || out.String() != want {
+			t.Errorf("sent %q, output %q; want %q", sent, out.String(), want)
 		}
 	})
 
