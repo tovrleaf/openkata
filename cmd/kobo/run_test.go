@@ -178,7 +178,8 @@ func TestNotifyPlanner(t *testing.T) {
 			var sent []string
 			var out strings.Builder
 			notifyPlanner(fakePlannerHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
-			if len(sent) == 1 && strings.ContainsAny(sent[0], "●⏸★⚠✗") {
+			syms := factory.SymStart + factory.SymRetry + factory.SymOK + factory.SymFail + factory.SymPause + factory.SymError + factory.SymRound + factory.SymDone + factory.SymNext + factory.SymWarn
+			if len(sent) == 1 && strings.ContainsAny(sent[0], syms) {
 				t.Errorf("planner message %q has a symbol", sent[0])
 			}
 			if len(sent) != 1 || sent[0] != tt.want || out.Len() != 0 {

@@ -61,12 +61,12 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 		}
 	})
 	if bad != "" {
-		fmt.Fprintf(stderr, "error: --%s must be 1 or more\n", bad)
+		fmt.Fprintf(stderr, "%s --%s must be 1 or more\n", factory.SymFail, bad)
 		return 2
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
-		fmt.Fprintf(stderr, "error: %v\n", err)
+		fmt.Fprintf(stderr, "%s %v\n", factory.SymFail, err)
 		return 1
 	}
 	if err := build(cwd, o, stdout, stderr); err != nil {
@@ -169,7 +169,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if n, err := sandbox.RemoveNamed(ctx, sandbox.OSExecutor{}, vms.prefix); err != nil {
 		fmt.Fprintf(stderr, "%s removing old VMs: %v\n", factory.SymWarn, err)
 	} else if n > 0 {
-		fmt.Fprintf(stdout, "Removed %d VMs a stopped run left.\n", n)
+		fmt.Fprintf(stdout, "%s Removed %d VMs a stopped run left.\n", factory.SymNext, n)
 	}
 
 	b := &factory.Builder{

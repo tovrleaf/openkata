@@ -220,7 +220,7 @@ the Kōbō page.
 - **Verify**: The tests of the packages you change
 
 ### 8. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0049-kobo-log-symbols/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -244,3 +244,5 @@ the Kōbō page.
 - 2026-12-23, task 6: fix(factory): rename the verify test helper to hasLines
 
 - 2026-12-23, task 7: fix(factory): add the missing log warning symbol and tests
+
+- 2026-12-23, task 8: fix(kobo): give the last plain log lines a symbol
