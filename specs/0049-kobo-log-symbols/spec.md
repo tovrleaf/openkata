@@ -22,30 +22,17 @@ Checked on 2026-12-23, on branch `feature/0049-kobo-log-symbols`:
   the current run's lines of it (`Watch` in
   `internal/factory/watch.go`)
 - The lines come from:
-  - the scheduler, `Scheduler.printf` in `internal/factory/schedule.go`:
-    `task %s: try %d of %d: %s`, `task %s: committed`, `task %s: failed
-    its last try`, `task %s: a check failed; it runs again`, `task %s:
-    did not apply to the new HEAD; it runs again on it`, `task %s:
-    stopped by the usage limit%s`, `task %s: %v`, `task %s used its %d
-    tries in an earlier run, so it starts again from try 1` and `saving
-    the run state: %v`
-  - the verifier, `Verifier.printf` in `internal/factory/verify.go`:
-    `Round %d: make ci.`, `make ci passed.`, `make ci failed. See %s.`,
-    `The %s found %d problems. See %s.`, `The %s found no problem.`,
-    `Round %d: the eval of %s.` and `The reviewer is turned off in
-    openkata.yaml, so it does not run.`
-  - the pull request writer, `PullRequest.printf` in
-    `internal/factory/pr.go`: `Writing the pull request description,
-    try %d.`, `The pull request description failed a check, try %d of
-    %d.`, `Committed the changelog fragment.`, `Opened %s. ...` and `%s
-    already has a pull request, %s. ...`
-  - the VM, `VM.printf` in `internal/factory/vm.go`: `The %s hit a rate
-    limit. Trying again in %s.` and `writing the job log: %v`
-  - `cmd/kobo/run.go`: `Building %s: ...`, `Waiting for the usage limit
-    to reset at %s.`, `Removed %d VMs a stopped run left.`, `%s passed
-    verification at this commit, ...`, `%s is built and verified, in
-    round %d.`, `warning: ...` lines, and `error: %v` when the run
-    stops
+  - the scheduler: `Scheduler.printf` in `internal/factory/schedule.go`
+    writes the task lines, such as `task %s: committed`
+  - the verifier: `Verifier.printf` in `internal/factory/verify.go`
+    writes the round lines, such as `Round %d: make ci.`
+  - the pull request writer: `PullRequest.printf` in
+    `internal/factory/pr.go`, such as `Opened %s. ...`
+  - the VM: `VM.printf` in `internal/factory/vm.go`, such as `The %s hit
+    a rate limit. Trying again in %s.`
+  - `cmd/kobo/run.go`: the run lines, such as `Building %s: ...`. Its
+    `warning: ...` lines and the `error: %v` that stops the run go to
+    stderr, which is `run.log` too
   - other packages that also serve other commands: the snapshot lines of
     `internal/sandbox/snapshot.go`, and the output of the evals the
     verifier runs
@@ -152,8 +139,8 @@ Checked on 2026-12-23, on branch `feature/0049-kobo-log-symbols`:
 
 - **Each symbol is one column wide in a Herdr pane** (`width.md`). A
   script in a Herdr terminal wrote each symbol and read the cursor
-  column back. **Passed**: each symbol of the set is one column wide,
-  and `⏳`, the control, is two. kobo never writes U+FE0F, the emoji
+  column back. **Passed**: each symbol of the set is one column wide.
+  `⏳`, the control, is two. kobo never writes U+FE0F, the emoji
   variation selector, after a symbol
 
 ## Acceptance Criteria

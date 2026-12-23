@@ -1,9 +1,9 @@
 # Tasks: Symbols in kobo run's Log
 
 Task 1 adds the symbols and makes `Paint` color by them. Tasks 2, 3
-and 4 can then run side by side. Task 2 changes the task lines, task 3
-the lines of the verifier, the pull request writer and the VM, and
-task 4 the lines of `cmd/kobo/run.go`. Task 5 describes the symbols on
+and 4 can then run side by side. Task 2 changes the task lines. Task 3
+changes the lines of the verifier, the pull request writer and the VM.
+Task 4 changes the lines of `cmd/kobo/run.go`. Task 5 describes the symbols on
 the Kōbō page.
 
 ## Tasks
@@ -21,11 +21,11 @@ the Kōbō page.
 - **Done when**:
   - `symbols.go` holds one exported constant for each symbol of spec
     requirements 1 and 2: `▶`, `↻`, `✓`, `✗`, `⏸`, `!`, `●`, `★`, `→`
-    and `⚠`, each a single rune with no U+FE0F after it, with a comment
-    that says when each is used
-  - `Paint` colors a line by its first rune, as requirement 5 says:
-    red for `✗` and `!`, green for `✓`, `★` and `→`, yellow for `↻`,
-    `⏸` and `⚠`, bold for `●`, and plain for `▶`
+    and `⚠`. Each is a single rune with no U+FE0F after it. A comment
+    says when each is used
+  - `Paint` colors a line by its first rune, as requirement 5 says. `✗`
+    and `!` are red. `✓`, `★` and `→` are green. `↻`, `⏸` and `⚠` are
+    yellow. `●` is bold, and `▶` is plain
   - A line with no symbol is red when it starts with `error:`, yellow
     when it starts with `warning:`, and plain otherwise. No other word
     colors a line (requirement 6)
@@ -49,8 +49,8 @@ the Kōbō page.
     texts of the table in requirement 1, written with the constants of
     task 1. The `▶` line is `▶ <id>  try <n>/<tries>  <whole title>`
   - The id is padded with spaces on the right to the widest task
-    number of `s.Plan`, so with tasks 1 to 12, task 6 is written
-    `✓ 6   committed`
+    number of `s.Plan`. With tasks 1 to 12, task 6 is written `✓ 6
+    committed`, with three spaces after the 6
   - `⏸ <id>  usage limit until <time>` drops ` until <time>` when the
     limit has no time
   - `saving the run state: <err>` is written as `⚠ saving the run
@@ -107,10 +107,12 @@ the Kōbō page.
   `specs/0049-kobo-log-symbols/spec.md`
 - **Depends**: 1
 - **Done when**:
-  - kobo run writes `● Building <spec>: …`, `⏸ Waiting for the usage
-    limit to reset at <time>.`, `★ <spec> is built and verified, in
-    round N.` and `★ <spec> passed verification at this commit, so the
-    pull request is next.`
+  - kobo run writes these lines:
+    - `● Building <spec>: …`
+    - `⏸ Waiting for the usage limit to reset at <time>.`
+    - `★ <spec> is built and verified, in round N.`
+    - `★ <spec> passed verification at this commit, so the pull
+      request is next.`
   - Its warnings are `⚠ <text>`: the settings warnings, `⚠ removing old
     VMs: <err>` and `⚠ sending the result to the planner: <err>`
   - When `build` returns an error, kobo run writes `✗ <err>`. A flag
@@ -130,9 +132,9 @@ the Kōbō page.
 - **Key files**: `specs/0049-kobo-log-symbols/spec.md`
 - **Depends**: None
 - **Done when**:
-  - A section `## The run's log` has one table: each symbol, its color
-    in `kobo watch` and what it means, for the task lines and the
-    round and run lines of spec requirements 1 and 2
+  - A section `## The run's log` has one table of the symbols of spec
+    requirements 1 and 2. It gives each symbol's color in `kobo watch`
+    and what it means
   - It says that a task line gives the task's number, and that lines
     from other commands, such as the eval output, have no symbol
   - The `kobo watch` row of the commands table links to the section
@@ -228,7 +230,7 @@ the Kōbō page.
 - **Verify**: The tests of the packages you change
 
 ### 9. Fix what make ci found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 2
 - **Boundary**: `*`
 - **Depends**: None
@@ -288,3 +290,7 @@ the Kōbō page.
 - 2026-12-23, task 7: fix(factory): add the missing log warning symbol and tests
 
 - 2026-12-23, task 8: fix(kobo): give the last plain log lines a symbol
+
+- 2026-12-23, task 9: the planner shortened the long lines of spec.md
+  and tasks.md that the writing check flagged. The builder may not
+  change the approved spec
