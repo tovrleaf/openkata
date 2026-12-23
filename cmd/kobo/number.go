@@ -58,7 +58,7 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 		worktree = top
 	}
 	renameSpace(hdr.Herdr{}, worktree, branch, stderr)
-	syncBoard(cwd, false, stderr)
+	syncBoard(cwd, true, stderr)
 	fmt.Fprintf(stdout, "%04d\n", n)
 	return 0
 }

@@ -163,6 +163,64 @@ func TestSyncCardWithoutSpecFolder(t *testing.T) {
 	}
 }
 
+// TestSyncCardEachPhase syncs one card through every phase of the
+// table and checks its Status on the fake board.
+func TestSyncCardEachPhase(t *testing.T) {
+	merged := &PR{Number: 3, State: "MERGED", URL: "https://x/3", MergedAt: "2026-12-20T10:00:00Z"}
+	open := &PR{Number: 3, State: "OPEN", URL: "https://x/3"}
+	run := func(stage string) func(*testing.T, string, string) {
+		return func(t *testing.T, dir, state string) {
+			r := &Run{Stage: stage}
+			if err := r.Save(state); err != nil {
+				t.Fatal(err)
+			}
+			if stage == StageBuilding || stage == StageVerifying {
+				if ok, err := lockRun(state); !ok || err != nil {
+					t.Fatalf("lockRun = %v, %v", ok, err)
+				}
+			}
+		}
+	}
+	cases := []struct {
+		name, want string
+		pr         *PR
+		setup      func(*testing.T, string, string)
+	}{
+		{"planning", "Planning", nil, func(*testing.T, string, string) {}},
+		{"approved", "Planning", nil, func(t *testing.T, dir, _ string) {
+			p := filepath.Join(dir, "specs", "0007-demo", "spec.md")
+			data, _ := os.ReadFile(p)
+			os.WriteFile(p, []byte(strings.Replace(string(data), "status: Draft", "status: Implementing", 1)), 0o644)
+		}},
+		{"building", "Building", nil, run(StageBuilding)},
+		{"verifying", "Verifying", nil, run(StageVerifying)},
+		{"verified", "Verifying", nil, run(StageVerified)},
+		{"failed", "Failed", nil, run(StageFailed)},
+		{"pull request open", "Pull request", open, run(StageDone)},
+		{"merged", "Done", merged, run(StageDone)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir, b, out := syncDir(t), &boardtest.Fake{}, &bytes.Buffer{}
+			state, _ := StateDir(dir)
+			gh := fakeGH{}
+			if c.pr != nil {
+				gh["feature/0007-demo"] = c.pr
+			}
+			// The card exists in Planning before the phase changes.
+			SyncCard(dir, b, fakeGH{}, true, out)
+			if len(b.Cards) != 1 || b.Cards[0].Status != "Planning" {
+				t.Fatalf("cards = %+v, out = %q", b.Cards, out)
+			}
+			c.setup(t, dir, state)
+			SyncCard(dir, b, gh, false, out)
+			if len(b.Cards) != 1 || b.Cards[0].Status != c.want || out.Len() != 0 {
+				t.Errorf("Status = %q, want %q, cards = %d, out = %q", b.Cards[0].Status, c.want, len(b.Cards), out)
+			}
+		})
+	}
+}
+
 func TestWantedCardRoundsCost(t *testing.T) {
 	u := &Usage{Jobs: 1, Cost: 1.23456}
 	c := WantedCard(ItemStatus{Phase: PhasePlanning}, Spec{Number: "0007", Dir: "specs/0007-x"}, "", u, "")
