@@ -22,7 +22,10 @@ func (f *fake) run(name string, args ...string) ([]byte, error) {
 	if e, ok := f.err[key]; ok {
 		return nil, e
 	}
-	return []byte(f.answers[key]), nil
+	if a, ok := f.answers[key]; ok {
+		return []byte(a), nil
+	}
+	return []byte(`{"terminals":[]}`), nil
 }
 
 func (f *fake) sent() []call {
@@ -35,14 +38,23 @@ func (f *fake) sent() []call {
 	return out
 }
 
-const lsJSON = `[{"id":"t1"},{"id":"t2"},{"id":"t3"}]`
+const lsPrefix = "hc ls --json --label openkata.pane="
+
+func lsKey(pane, worktree string) string {
+	return lsPrefix + pane + " --label openkata.worktree=" + worktree
+}
+
+func lsOut(address, state string) string {
+	return `{"hidden_finished":0,"terminals":[{"address":"` + address +
+		`","agent":"claude-code","cwd":"/w/a","state":"` + state +
+		`","status":"working","turn":0,"where":"feature/x / x"}]}`
+}
 
 func terminals() *fake {
 	return &fake{answers: map[string]string{
-		"hc ls --json":     lsJSON,
-		"hc get t1 --json": `{"labels":{"openkata.pane":"planner"}}`,
-		"hc get t2 --json": `{"labels":{"openkata.worktree":"/w/a"}}`,
-		"hc get t3 --json": `{"labels":{"openkata.pane":"planner","openkata.worktree":"/w/a","herdr.space":"s1"}}`,
+		lsKey("planner", "/w/a"): lsOut("t155", "live"),
+		lsKey("planner", "/w/b"): `{"hidden_finished":0,"terminals":[]}`,
+		lsKey("watch", "/w/a"):   lsOut("t156", "finished"),
 	}}
 }
 
@@ -50,10 +62,10 @@ func TestTerminal(t *testing.T) {
 	tests := []struct {
 		name, worktree, pane, want string
 	}{
-		{"both labels", "/w/a", "planner", "t3"},
-		{"only the pane label", "/w/b", "planner", ""},
-		{"only the worktree label", "/w/a", "kobo-run", ""},
-		{"no terminal", "/w/z", "shell", ""},
+		{"found", "/w/a", "planner", "t155"},
+		{"empty list", "/w/b", "planner", ""},
+		{"not live", "/w/a", "watch", ""},
+		{"no answer", "/w/z", "shell", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -66,13 +78,23 @@ func TestTerminal(t *testing.T) {
 	}
 }
 
-func TestTerminalObjectList(t *testing.T) {
+func TestTerminalArgs(t *testing.T) {
+	f := terminals()
+	if _, err := (Herdr{Run: f.run}).Terminal("/w/a", "planner"); err != nil {
+		t.Fatal(err)
+	}
+	want := call{"hc", "ls --json --label openkata.pane=planner --label openkata.worktree=/w/a"}
+	if len(f.calls) != 1 || f.calls[0] != want {
+		t.Errorf("calls %v, want only %v", f.calls, want)
+	}
+}
+
+func TestTerminalFirstLive(t *testing.T) {
 	f := &fake{answers: map[string]string{
-		"hc ls --json":     `{"terminals":[{"id":"t9"},{"id":"t8","live":false}]}`,
-		"hc get t9 --json": `{"labels":{"openkata.pane":"shell","openkata.worktree":"/w"}}`,
+		lsKey("shell", "/w"): `{"terminals":[{"address":"t1","state":"finished"},{"address":"t2","state":"live"},{"address":"t3","state":"live"}]}`,
 	}}
 	got, err := Herdr{Run: f.run}.Terminal("/w", "shell")
-	if err != nil || got != "t9" {
+	if err != nil || got != "t2" {
 		t.Errorf("got %q, %v", got, err)
 	}
 }
@@ -80,14 +102,15 @@ func TestTerminalObjectList(t *testing.T) {
 func TestTerminalErrors(t *testing.T) {
 	boom := errors.New("boom")
 	f := terminals()
-	f.err = map[string]error{"hc ls --json": boom}
+	f.err = map[string]error{lsKey("planner", "/w/a"): boom}
 	if _, err := (Herdr{Run: f.run}).Terminal("/w/a", "planner"); !errors.Is(err, boom) {
 		t.Errorf("ls error: got %v", err)
 	}
 	f = terminals()
-	f.err = map[string]error{"hc get t1 --json": boom}
-	if _, err := (Herdr{Run: f.run}).Terminal("/w/a", "planner"); !errors.Is(err, boom) {
-		t.Errorf("get error: got %v", err)
+	f.answers[lsKey("planner", "/w/a")] = "not json"
+	_, err := Herdr{Run: f.run}.Terminal("/w/a", "planner")
+	if err == nil || !strings.Contains(err.Error(), "hc ls") {
+		t.Errorf("bad json: got %v", err)
 	}
 }
 
@@ -153,15 +176,16 @@ func TestNotify(t *testing.T) {
 	if err := (Herdr{Run: f.run}).Notify("/w/a", "done"); err != nil {
 		t.Fatal(err)
 	}
-	if s := f.sent(); len(s) != 1 || s[0].args != "send t3 done" {
+	if s := f.sent(); len(s) != 1 || s[0].args != "send t155 done" {
 		t.Errorf("sent %v", s)
 	}
 }
 
 func TestNotifyNoPlanner(t *testing.T) {
 	f := terminals()
-	if err := (Herdr{Run: f.run}).Notify("/w/none", "done"); err != nil {
-		t.Fatal(err)
+	err := Herdr{Run: f.run}.Notify("/w/none", "done")
+	if err == nil || err.Error() != "no planner pane for /w/none" {
+		t.Fatalf("got %v", err)
 	}
 	if s := f.sent(); len(s) != 0 {
 		t.Errorf("sent %v, want nothing", s)
@@ -171,7 +195,7 @@ func TestNotifyNoPlanner(t *testing.T) {
 func TestNotifyError(t *testing.T) {
 	boom := errors.New("boom")
 	f := terminals()
-	f.err = map[string]error{"hc send t3 done": boom}
+	f.err = map[string]error{"hc send t155 done": boom}
 	if err := (Herdr{Run: f.run}).Notify("/w/a", "done"); !errors.Is(err, boom) {
 		t.Errorf("got %v", err)
 	}

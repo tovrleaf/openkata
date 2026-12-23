@@ -111,7 +111,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
-| `kobo status` | lists every keiko with its phase, pull request and totals |
+| `kobo status` | lists every keiko with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
 | `kobo status --watch` | shows the same table again every 10 seconds |
 | `kobo watch` | follows the run in color and exits with its result |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
@@ -332,18 +332,27 @@ same checks by hand, as `AGENTS.md` describes.
 ## Herdr is optional
 
 `kobo` works without Herdr. Inside the Herdr app, `kobo new` also
-opens a space for the worktree, with three panes:
+opens a space for the worktree, with four panes:
 
 - `planner` on the right: Claude on the brief.
-- `kobo run` at the top left: it shows `kobo status --watch` while you
-  plan. After `kobo approve`, it shows `kobo watch`.
+- `kobo status` at the top left: it shows `kobo status --watch`.
+- `kobo watch` at the middle left: `kobo approve` starts `kobo watch`
+  in it, which follows the run.
 - `shell` at the bottom left: a shell for you. kobo never types into it.
+
+Work items made before this change have a `kobo run` pane in place of
+the `kobo watch` pane. `kobo approve` uses it.
 
 When a run ends, passed or failed, it sends a message to the `planner`
 pane. The message names the spec folder and the result. For a pull
 request it gives the URL. For a failure it gives the reason and the
 path of `run.log`. A message that cannot be sent is a warning and
 changes nothing else.
+
+kobo finds a pane by the labels of its terminal. When it finds no
+`planner` pane, `kobo run` warns and sends nothing. When `kobo approve`
+finds no `watch` pane, it warns and prints `Follow it with: kobo watch`.
+Neither warning changes the run.
 
 Without Herdr, `kobo new` prints the worktree, the brief and the
 command to start planning. `kobo approve` then prints `Follow it with:

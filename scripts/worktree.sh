@@ -9,12 +9,17 @@
 #
 #   scripts/worktree.sh open <worktree-dir> <brief-file> [model]
 #     For a worktree that exists, such as one kobo new made: links in
-#     the local files and opens its Herdr space with three panes. The
+#     the local files and opens its Herdr space with four panes. The
 #     planner, on the right, is Claude on the brief, started with the
-#     model when one is given. At the top left is the kobo run pane, a
-#     shell with kobo status --watch typed into it. At the bottom left
-#     is a shell for the user. The left column takes about 40% of the
-#     width, and the kobo run pane about 60% of its height.
+#     model when one is given. The left column has three panes, from
+#     the top: kobo status, with kobo status --watch typed into it,
+#     kobo watch, and a shell for the user. The left column takes at
+#     most 42% of the columns, and each left pane at least a quarter
+#     of its rows. kobo status colors its table on a terminal when
+#     NO_COLOR is empty: failed red, building and verifying yellow,
+#     verified and pull request open green, merged dim. kobo warns
+#     when it finds no planner or watch pane. If the resize fails,
+#     this script warns and goes on.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
@@ -166,45 +171,79 @@ open_two() {
   echo "worktree: ${dir} on ${branch}, Herdr space \"${branch}\""
 }
 
-# Moves the border of a pane by 40 px a step until its size is reached:
-# at most 42% of the two panes' columns, or at least 58% of their rows.
-# Fails when a step fails or the size doesn't change in a second.
-# resize_to <terminal> <pane> left|down <other terminal>
-resize_to() {
-  local term="$1" pane="$2" dir="$3" other="$4" field=columns
-  local i j a b na nb done_
-  [[ "${dir}" == down ]] && field=rows
-  for ((i = 0; i < 30; i++)); do
-    a="$(hc get "${term}" --json | json_field "${field}")"
-    b="$(hc get "${other}" --json | json_field "${field}")"
-    if [[ "${dir}" == left ]]; then
-      ((a * 100 <= (a + b) * 42)) && return 0
-    else
-      ((a * 100 >= (a + b) * 58)) && return 0
-    fi
-    herdr-app 'do' pane.resize \
-      "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"amount\":40}" \
-      >/dev/null || return 1
-    done_=0
-    for ((j = 0; j < 10; j++)); do
-      sleep 0.1
-      na="$(hc get "${term}" --json | json_field "${field}")"
-      nb="$(hc get "${other}" --json | json_field "${field}")"
-      if [[ "${na}" != "${a}" || "${nb}" != "${b}" ]]; then
-        done_=1
-        break
-      fi
-    done
-    ((done_)) || return 1
+# The size of a terminal, from hc get
+# size_of <terminal> cols|rows
+size_of() {
+  hc get "$1" --json | json_field "$2"
+}
+
+# Moves a border one step of 40 px, and waits up to a second for the
+# size of the terminal to change. Fails when a step fails or the size
+# stays.
+# step <pane> <direction> <terminal> cols|rows
+step() {
+  local pane="$1" dir="$2" term="$3" field="$4" before now j
+  before="$(size_of "${term}" "${field}")" || return 1
+  herdr-app 'do' pane.resize \
+    "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"px\":40}" \
+    >/dev/null || return 1
+  for ((j = 0; j < 10; j++)); do
+    sleep 0.1
+    now="$(size_of "${term}" "${field}")" || return 1
+    [[ "${now}" != "${before}" ]] && return 0
   done
   return 1
 }
 
-# Opens the worktree's space as the work item layout: kobo run top
-# left, the shell below it and the planner on the right
+# Gives the left column at most 42% of the columns, by steps left on
+# the status pane.
+# resize_cols <status terminal> <status pane> <planner terminal>
+resize_cols() {
+  local term="$1" pane="$2" other="$3" i a b
+  for ((i = 0; i < 30; i++)); do
+    a="$(size_of "${term}" cols)" || return 1
+    b="$(size_of "${other}" cols)" || return 1
+    ((a * 100 <= (a + b) * 42)) && return 0
+    step "${pane}" left "${term}" cols || return 1
+  done
+  return 1
+}
+
+# Sizes the three left panes in rows, checking after each step. Steps
+# up on the status pane until it has a third of the column's rows. Then
+# steps down on the watch pane while it has under 30%, or up while it
+# has over 37%. Each pane keeps at least a quarter of the rows.
+# resize_rows <status t> <status p> <watch t> <watch p> <shell t>
+resize_rows() {
+  local st="$1" sp="$2" wt="$3" wp="$4" ht="$5" i a b c total
+  for ((i = 0; i < 30; i++)); do
+    a="$(size_of "${st}" rows)" && b="$(size_of "${wt}" rows)" \
+      && c="$(size_of "${ht}" rows)" || return 1
+    total=$((a + b + c))
+    ((a * 100 <= total * 34)) && break
+    step "${sp}" up "${st}" rows || return 1
+  done
+  for ((i = 0; i < 30; i++)); do
+    a="$(size_of "${st}" rows)" && b="$(size_of "${wt}" rows)" \
+      && c="$(size_of "${ht}" rows)" || return 1
+    total=$((a + b + c))
+    if ((b * 100 < total * 30)); then
+      step "${wp}" down "${wt}" rows || return 1
+    elif ((b * 100 > total * 37)); then
+      step "${wp}" up "${wt}" rows || return 1
+    else
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Opens the worktree's space as the work item layout: three panes in
+# the left column (kobo status, kobo watch and a shell) and the planner
+# on the right
 open_space() {
   local dir="$1" brief="$2" model="${3:-}" branch name out shown space
-  local run_t run_p plan_t plan_p sh_t sh_p t
+  local st_t st_p plan_t plan_p w_t w_p sh_t sh_p t
   prepare "${dir}" "${brief}"
   branch="$(git -C "${dir}" branch --show-current)"
   name="${dir#"${root}/.worktrees/"}"
@@ -213,37 +252,42 @@ open_space() {
   out="$(herdr-app 'do' space.new --name "${branch}" --tab "${name}" \
     --folder "${dir}" --focus false)"
   space="$(json_field space <<<"${out}")" || space=""
-  run_t="$(json_field terminal <<<"${out}")"
-  run_p="$(pane_of "${run_t}")" || die "no pane for the new space: ${out}"
+  st_t="$(json_field terminal <<<"${out}")"
+  st_p="$(pane_of "${st_t}")" || die "no pane for the new space: ${out}"
   out="$(herdr-app 'do' pane.split \
-    "$(split_args right "${run_p}" "${brief}" "${model}")")"
+    "$(split_args right "${st_p}" "${brief}" "${model}")")"
   plan_t="$(json_field terminal <<<"${out}")"
   plan_p="$(json_field pane <<<"${out}")"
-  out="$(herdr-app 'do' pane.split "$(split_args down "${run_p}")")"
+  out="$(herdr-app 'do' pane.split "$(split_args down "${st_p}")")"
+  w_t="$(json_field terminal <<<"${out}")"
+  w_p="$(json_field pane <<<"${out}")"
+  out="$(herdr-app 'do' pane.split "$(split_args down "${w_p}")")"
   sh_t="$(json_field terminal <<<"${out}")"
   sh_p="$(json_field pane <<<"${out}")"
 
-  for t in "${run_p}:kobo run" "${plan_p}:planner" "${sh_p}:shell"; do
+  for t in "${st_p}:kobo status" "${w_p}:kobo watch" "${sh_p}:shell" \
+    "${plan_p}:planner"; do
     herdr-app 'do' pane.rename \
       "{\"pane\":\"${t%%:*}\",\"name\":\"${t#*:}\"}" >/dev/null \
       || echo "worktree: warning: could not name pane ${t%%:*}" >&2
   done
-  for t in "${run_t}:kobo-run" "${plan_t}:planner" "${sh_t}:shell"; do
+  for t in "${st_t}:status" "${w_t}:watch" "${sh_t}:shell" \
+    "${plan_t}:planner"; do
     { hc label "${t%%:*}" "openkata.pane=${t#*:}" \
       && hc label "${t%%:*}" "openkata.worktree=${dir}"; } >/dev/null \
       || echo "worktree: warning: could not label ${t%%:*}" >&2
   done
-  local watch_cmd
-  watch_cmd="$(printf %q "${root}/bin/kobo") status --watch"
-  hc send "${run_t}" "${watch_cmd}" >/dev/null \
+  local status_cmd
+  status_cmd="$(printf %q "${root}/bin/kobo") status --watch"
+  hc send "${st_t}" "${status_cmd}" >/dev/null \
     || echo "worktree: warning: could not start kobo status" >&2
 
   if [[ -n "${space}" ]] \
     && herdr-app 'do' space.select "{\"id\":\"${space}\"}" >/dev/null; then
-    if ! { resize_to "${run_t}" "${run_p}" left "${plan_t}" \
-      && resize_to "${run_t}" "${run_p}" down "${sh_t}"; }; then
-      echo "worktree: warning: could not resize the panes" >&2
-    fi
+    resize_cols "${st_t}" "${st_p}" "${plan_t}" \
+      || echo "worktree: warning: could not size the columns" >&2
+    resize_rows "${st_t}" "${st_p}" "${w_t}" "${w_p}" "${sh_t}" \
+      || echo "worktree: warning: could not size the rows" >&2
     if [[ -n "${shown}" ]]; then
       herdr-app 'do' space.select "{\"id\":\"${shown}\"}" >/dev/null || true
     fi

@@ -41,14 +41,14 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 	if watch {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
-		return watchStatus(ctx, stdout, stderr, read, waitFor)
+		return watchStatus(ctx, stdout, stderr, read, useColor(), waitFor)
 	}
 	items, err := read()
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	factory.PrintStatus(stdout, items)
+	factory.PrintStatus(stdout, items, useColor())
 	return 0
 }
 
@@ -67,7 +67,7 @@ func waitFor(ctx context.Context, d time.Duration) bool {
 // watchStatus draws the status each round until ctx ends. A failed read
 // prints the error and the loop goes on.
 func watchStatus(ctx context.Context, stdout, stderr io.Writer,
-	read func() ([]factory.ItemStatus, error),
+	read func() ([]factory.ItemStatus, error), color bool,
 	wait func(context.Context, time.Duration) bool) int {
 	for {
 		items, err := read()
@@ -76,7 +76,7 @@ func watchStatus(ctx context.Context, stdout, stderr io.Writer,
 		if err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)
 		} else {
-			factory.PrintStatus(stdout, items)
+			factory.PrintStatus(stdout, items, color)
 		}
 		if ctx.Err() != nil || !wait(ctx, watchInterval) {
 			return 0

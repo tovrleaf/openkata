@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Says that the `kobo watch` pane follows the run, not the `kobo run` pane
+
 ### Added
 
 - Grills a Standard or Deep spec with `grill-with-docs`, and a Deep spec's design with `critical-thinking`. A Quick spec gets no grilling

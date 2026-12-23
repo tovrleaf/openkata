@@ -172,7 +172,7 @@ func TestStatus(t *testing.T) {
 	}
 
 	var out strings.Builder
-	PrintStatus(&out, got)
+	PrintStatus(&out, got, false)
 	for _, w := range []string{"feature/build", "building", "#12 open", "2.5k/500", "1m30s", "broken: gh: not logged in", "failed stopped: task 2 failed 3 times"} {
 		if !strings.Contains(out.String(), w) {
 			t.Errorf("PrintStatus() lacks %q:\n%s", w, out.String())

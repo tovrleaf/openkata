@@ -24,7 +24,7 @@ func TestWatchStatusTwoRounds(t *testing.T) {
 		return waits < 2
 	}
 	var out, errb bytes.Buffer
-	code := watchStatus(context.Background(), &out, &errb, read, wait)
+	code := watchStatus(context.Background(), &out, &errb, read, false, wait)
 	if code != 0 {
 		t.Fatalf("code = %d", code)
 	}
@@ -49,7 +49,7 @@ func TestWatchStatusStopsOnCancel(t *testing.T) {
 		return true
 	}
 	var out, errb bytes.Buffer
-	if code := watchStatus(ctx, &out, &errb, read, wait); code != 0 {
+	if code := watchStatus(ctx, &out, &errb, read, false, wait); code != 0 {
 		t.Fatalf("code = %d", code)
 	}
 	if reads != 1 {
