@@ -11,8 +11,9 @@ If the check fails, ignore this file and work as usual.
 ## New branches
 
 Each new branch gets its own worktree under `.worktrees/` and its own
-Herdr space. The left pane of the space is a shell for the user. The
-right pane is a new Claude session that does the work.
+Herdr space. The right pane is a new Claude session that does the
+work. A feature started with `kobo` gets more panes on the left, as
+below. Other work gets one shell pane for the user.
 
 How a branch starts depends on whether the work gets a spec:
 
@@ -48,10 +49,14 @@ Inside a worktree, do not create another one.
 3. Tell the user the space's name, which is the branch. Planning goes
    on in that session. Do not do it in this one too.
 
-The space has three panes. The planner is on the right. The top left
-pane runs `kobo status --watch` while you plan, and `kobo watch` after
-the user runs `kobo approve`. The bottom left pane is a shell for the
-user: never type into it.
+The space has four panes. The planner is on the right. The left
+column has three panes, from the top:
+
+- `kobo status` runs `kobo status --watch`.
+- `kobo watch` follows the run. `kobo approve` starts it there.
+- `shell` is for the user: never type into it.
+
+kobo warns when it finds no planner or watch pane.
 
 After the user approves the plan with `kobo approve`, which builds
 `bin/kobo` and starts the run, `kobo run`

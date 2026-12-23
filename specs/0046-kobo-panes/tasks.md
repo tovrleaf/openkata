@@ -119,7 +119,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: `bash -n scripts/worktree.sh && go test ./scripts/...`
 
 ### 5. Docs and the planning skill
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs describe the four panes, the warnings and the
   colors, and the planning skill names the `kobo watch` pane
 - **Boundary**: `HERDR.md`, `web/docs/architecture/kobo.md`,
@@ -154,3 +154,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - 2026-12-23, task 2: fix(kobo): warn when kobo approve finds no watch pane
 
 - 2026-12-23, task 4: fix(scripts): open four panes in the work item space
+
+- 2026-12-23, task 5: docs(kobo): describe the four panes, warnings and colors

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Says that the `kobo watch` pane follows the run, not the `kobo run` pane
+
 ### Added
 
 - Plans a work item from its brief with spec-workflow phases 1–3
