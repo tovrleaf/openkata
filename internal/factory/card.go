@@ -133,11 +133,6 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 	}
 	if id == "" {
 		if !create {
-			// Before kobo approve a work item has no card yet: say nothing.
-			if branch, err := (Git{dir}).Run("branch", "--show-current"); err != nil ||
-				itemStatus(dir, branch, gh).Phase == PhasePlanning {
-				return nil
-			}
 			fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
 			return nil
 		}
