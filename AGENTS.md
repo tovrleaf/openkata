@@ -165,6 +165,10 @@ commit workflow.
 - `kobo push` pushes the current branch as the GitHub App. Once a
   kobo branch's pull request is open, push the branch with
   `kobo push`, never `make push`
+- `/finish` pushes fixes to the branch of its pull request without
+  asking. The user authorized those pushes by invoking it. It
+  pushes a kobo branch with `kobo push`, and any other with
+  `make push YES=1`. It never force pushes
 
 ## Skills and rules
 
