@@ -90,7 +90,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
 ### 4. Four panes in the work item's space
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `worktree.sh open` makes `kobo status`, `kobo watch` and
   `shell` in the left column, and sizes them
 - **Boundary**: `scripts/worktree.sh`, `scripts/scripts_test.go`
@@ -152,3 +152,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - 2026-12-23, task 3: feat(kobo): color the table of kobo status
 
 - 2026-12-23, task 2: fix(kobo): warn when kobo approve finds no watch pane
+
+- 2026-12-23, task 4: fix(scripts): open four panes in the work item space

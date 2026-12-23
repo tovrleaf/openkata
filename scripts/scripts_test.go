@@ -389,3 +389,60 @@ func TestWorktreeOpenTwice(t *testing.T) {
 		}
 	}
 }
+
+// open makes four panes, names and labels them, types into the status
+// pane only, and sends px to pane.resize, never amount.
+func TestWorktreeOpenFourPanes(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+	wt := filepath.Join(root, ".worktrees", "x")
+	git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+	brief := filepath.Join(t.TempDir(), "brief.md")
+	os.WriteFile(brief, []byte("Plan it.\n"), 0o644)
+
+	bin, logf := t.TempDir(), filepath.Join(t.TempDir(), "log")
+	herdr := `#!/bin/sh
+echo "herdr $*" >> "$LOG"
+case "$*" in
+  "ls") echo '{"spaces":[{"tabs":[{"terminals":[{"terminal":"t1","pane":"p1"}]}]}]}' ;;
+  "status") echo '{"space":"s0"}' ;;
+  "do space.new"*) echo '{"space":"s1","terminal":"t1"}' ;;
+  "do pane.split"*)
+    n=$(grep -c pane.split "$LOG")
+    echo "{\"terminal\":\"t$((n+1))\",\"pane\":\"p$((n+1))\"}" ;;
+esac
+exit 0
+`
+	hc := "#!/bin/sh\necho \"hc $*\" >> \"$LOG\"\necho '{\"cols\":10,\"rows\":10}'\n"
+	os.WriteFile(filepath.Join(bin, "herdr-app"), []byte(herdr), 0o755)
+	os.WriteFile(filepath.Join(bin, "hc"), []byte(hc), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("LOG", logf)
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	run(t, root, "worktree.sh", "open", wt, brief)
+
+	b, _ := os.ReadFile(logf)
+	log := string(b)
+	if n := strings.Count(log, "pane.split"); n != 3 {
+		t.Errorf("%d splits, want 3:\n%s", n, log)
+	}
+	for _, want := range []string{
+		`"name":"kobo status"`, `"name":"kobo watch"`, `"name":"shell"`, `"name":"planner"`,
+		"openkata.pane=status", "openkata.pane=watch", "openkata.pane=shell", "openkata.pane=planner",
+		"openkata.worktree=" + wt, `"px":40`,
+	} {
+		if !strings.Contains(log, want) {
+			t.Errorf("log lacks %q:\n%s", want, log)
+		}
+	}
+	if strings.Contains(log, "amount") {
+		t.Errorf("log has amount:\n%s", log)
+	}
+	if n := strings.Count(log, "hc send"); n != 1 || !strings.Contains(log, "hc send t1 ") {
+		t.Errorf("want one hc send, to t1:\n%s", log)
+	}
+}
