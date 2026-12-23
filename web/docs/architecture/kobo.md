@@ -137,7 +137,7 @@ Only a line that starts with `error:` is red, and one that starts with
 | `⏸` | yellow | a rate limit or the usage limit made the run wait |
 | `★` | green | the work is built and verified |
 | `→` | green | the pull request is open, or the branch already had one |
-| `⚠` | yellow | a warning: the run goes on |
+| `⚠` | yellow | a warning: the run goes on, such as a run that removed the VMs a stopped run left |
 
 ## The GitHub App
 

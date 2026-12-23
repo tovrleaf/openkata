@@ -280,7 +280,7 @@ the Kōbō page.
 - **Verify**: The tests of the packages you change
 
 ### 13. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0049-kobo-log-symbols/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -320,3 +320,5 @@ the Kōbō page.
 - 2026-12-23, task 11: fix(factory): match the arrow comment to the lines that use it
 
 - 2026-12-23, task 12: fix(factory): test more task lines with a two-digit plan
+
+- 2026-12-23, task 13: fix(kobo): start the stale-VM line with the warning symbol

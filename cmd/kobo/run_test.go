@@ -226,3 +226,11 @@ func TestRunStopLine(t *testing.T) {
 		t.Errorf("runRun() = %d, %q; want 1 and a ✗ line", code, stderr.String())
 	}
 }
+
+// The line about stale VMs starts with the ⚠ symbol.
+func TestRemovedLine(t *testing.T) {
+	want := "⚠ Removed 2 VMs a stopped run left.\n"
+	if got := removedLine(2); got != want {
+		t.Errorf("removedLine(2) = %q, want %q", got, want)
+	}
+}

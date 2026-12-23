@@ -169,7 +169,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if n, err := sandbox.RemoveNamed(ctx, sandbox.OSExecutor{}, vms.prefix); err != nil {
 		fmt.Fprintf(stderr, "%s removing old VMs: %v\n", factory.SymWarn, err)
 	} else if n > 0 {
-		fmt.Fprintf(stdout, "Removed %d VMs a stopped run left.\n", n)
+		fmt.Fprint(stdout, removedLine(n))
 	}
 
 	b := &factory.Builder{
@@ -398,4 +398,9 @@ func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
 			fmt.Fprintf(out, "%s writing the job log: %v\n", factory.SymWarn, err)
 		}
 	}
+}
+
+// removedLine is the log line for the VMs that a stopped run left.
+func removedLine(n int) string {
+	return fmt.Sprintf("%s Removed %d VMs a stopped run left.\n", factory.SymWarn, n)
 }
