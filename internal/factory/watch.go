@@ -23,7 +23,7 @@ const (
 )
 
 // symbolCodes maps the first rune of a line to its color. A line with
-// no symbol is plain, unless textCodes colors it.
+// no symbol is plain.
 var symbolCodes = map[rune]string{
 	[]rune(SymFail)[0]:  ansiRed,
 	[]rune(SymError)[0]: ansiRed,

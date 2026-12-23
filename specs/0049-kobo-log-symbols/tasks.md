@@ -272,7 +272,7 @@ the Kōbō page.
 - **Verify**: The tests of the packages you change
 
 ### 12. Fix what the verifier found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 3, in `specs/0049-kobo-log-symbols/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -318,3 +318,5 @@ the Kōbō page.
 - 2026-12-23, task 10: fix(kobo): keep the flag error prefix and plain VM cleanup line
 
 - 2026-12-23, task 11: fix(factory): match the arrow comment to the lines that use it
+
+- 2026-12-23, task 12: fix(factory): test more task lines with a two-digit plan

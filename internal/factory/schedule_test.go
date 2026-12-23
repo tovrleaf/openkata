@@ -359,12 +359,15 @@ func TestScheduleLinesPadTaskNumberOnEachLine(t *testing.T) {
 	for i := 1; i <= 10; i++ {
 		specs = append(specs, fmt.Sprintf("%d:None:f%d.go", i, i))
 	}
+	until := time.Date(2026, 12, 23, 15, 4, 0, 0, time.Local)
 	for _, tt := range []struct {
 		outcome AttemptResult
 		want    string
 	}{
 		{AttemptResult{Outcome: Failed}, "↻ 1   a check failed"},
 		{AttemptResult{Outcome: Limited}, "⏸ 1   usage limit"},
+		{AttemptResult{Outcome: Limited, Until: until}, "⏸ 1   usage limit until " + until.Format("15:04 Mon")},
+		{AttemptResult{Outcome: Conflict}, "↻ 1   did not apply to the new HEAD"},
 		{AttemptResult{Outcome: Stopped, Err: errors.New("changed a link")}, "! 1   changed a link"},
 	} {
 		got := scheduleLines(t, planOf(t, specs...), map[string][]AttemptResult{"1": {tt.outcome}}, 3)
@@ -375,5 +378,25 @@ func TestScheduleLinesPadTaskNumberOnEachLine(t *testing.T) {
 	got := scheduleLines(t, planOf(t, specs...), map[string][]AttemptResult{"1": {{Outcome: Failed}, {Outcome: Failed}, {Outcome: Failed}}}, 3)
 	if !slices.Contains(got, "✗ 1   failed its last try") {
 		t.Errorf("lines %q lack the ✗ line", got)
+	}
+}
+
+// The line for tries used in an earlier run pads the number too.
+func TestScheduleFreshTriesPadTaskNumber(t *testing.T) {
+	var specs []string
+	for i := 1; i <= 10; i++ {
+		specs = append(specs, fmt.Sprintf("%d:None:f%d.go", i, i))
+	}
+	r := newRecorder()
+	s := scheduler(planOf(t, specs...), r)
+	s.Run.Tries = map[string]int{"1": 3}
+	var out strings.Builder
+	s.Out = &out
+	if err := s.Schedule(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := "↻ 1   used its 3 tries in an earlier run; starts again from try 1\n"
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("output = %q", out.String())
 	}
 }
