@@ -213,6 +213,22 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
   passes on the changed lines
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py --changed HEAD web/docs/architecture/kobo.md AGENTS.md .agents/skills/kobo-plan/SKILL.md web/docs/contributing/conventions.md .changes/0047-kobo-board.md`
 
+### 12. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0047-kobo-board/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 13. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0047-kobo-board/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p
