@@ -48,7 +48,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/sandbox/ -run 'Parse|Result' ./internal/factory/ -run 'Job|VM'`
 
 ### 3. Compute the usage and write `usage.json`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The figures of every job of a work item, as a file and as
   the text of the card's fields
 - **Boundary**: `internal/factory/usage.go` (new) and its test
@@ -216,3 +216,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p
+
+- 2026-12-23, task 3: feat(kobo): compute the usage and write usage.json
