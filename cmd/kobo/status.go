@@ -15,9 +15,10 @@ import (
 const watchInterval = 10 * time.Second
 
 const statusUsage = "Usage: kobo status [--watch]\n\n" +
-	"Lists every work item: its phase, pull request, jobs, time,\n" +
-	"tokens and last commit. It changes nothing. --watch redraws the\n" +
-	"table every 10 seconds until you stop it."
+	"Lists a work item's phase, pull request, jobs, time and tokens.\n" +
+	"In the main checkout it lists every work item. In a work item's\n" +
+	"worktree it lists only that item. It changes nothing. --watch\n" +
+	"redraws the table every 10 seconds until you stop it."
 
 // runStatus runs kobo status with args. It changes nothing.
 func runStatus(args []string, stdout, stderr io.Writer) int {
