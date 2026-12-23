@@ -124,7 +124,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 7. Sync the card from `number`, `approve` and `status`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The commands that run on the host keep the card up to date
 - **Boundary**: `cmd/kobo/board_client.go` (new) and its test,
   `cmd/kobo/number.go` and its test, `cmd/kobo/approve.go` and its
@@ -226,3 +226,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 4: feat(board): add the GitHub Projects board client
 
 - 2026-12-23, task 6: feat(factory): sync a work item's card from its state
+
+- 2026-12-23, task 7: feat(kobo): sync the board card from number, approve and status
