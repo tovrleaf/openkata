@@ -88,8 +88,8 @@ check_badges() {
   fi
 }
 
-# shellcheck runs on every tracked .sh file. Without it the check is
-# skipped, except in the pull request build, which sets CI.
+# Every tracked .sh file goes through shellcheck. Without shellcheck the
+# check is skipped, except in the pull request build, which sets CI.
 check_scripts() {
   local tool="${SHELLCHECK:-shellcheck}" files=() file
   if ! command -v "${tool}" >/dev/null; then
