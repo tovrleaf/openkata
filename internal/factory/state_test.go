@@ -1,9 +1,11 @@
 package factory
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"syscall"
 	"testing"
@@ -70,7 +72,8 @@ func TestJobs(t *testing.T) {
 	if jobs, err := Jobs(state); jobs != nil || err != nil {
 		t.Fatalf("Jobs() with no file = %v, %v", jobs, err)
 	}
-	j := Job{Role: "builder", Task: "3", Start: at, Seconds: 90, Tokens: sandbox.Tokens{Input: 10, Output: 5}, Result: "done"}
+	j := Job{Role: "builder", Task: "3", Start: at, Seconds: 90, Tokens: sandbox.Tokens{Input: 10, Output: 5}, Result: "done",
+		Cost: 0.5, Models: map[string]sandbox.ModelUsage{"claude-opus-5-5": {Tokens: sandbox.Tokens{Input: 10}, Cost: 0.5}}}
 	if err := AddJob(state, j); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +87,7 @@ func TestJobs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(jobs) != 2 || jobs[0] != j || jobs[1].Role != "verifier" {
+	if len(jobs) != 2 || !reflect.DeepEqual(jobs[0], j) || jobs[1].Role != "verifier" {
 		t.Errorf("Jobs() = %+v", jobs)
 	}
 }
@@ -266,5 +269,21 @@ func TestStartLockRetry(t *testing.T) {
 	defer g.Close()
 	if _, err := Start(kept); err == nil || !strings.Contains(err.Error(), "in progress") {
 		t.Errorf("Start() with a lock held past lockWait = %v", err)
+	}
+}
+
+func TestJobOmitsEmptyCostAndModels(t *testing.T) {
+	data, err := json.Marshal(Job{Role: "builder"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "cost_usd") || strings.Contains(string(data), "models") {
+		t.Errorf("Job without figures = %s, want no cost_usd or models", data)
+	}
+	state := t.TempDir()
+	os.WriteFile(filepath.Join(state, jobsFile), []byte(`{"role":"builder","start":"2026-01-02T03:04:05Z","seconds":1,"tokens":{"Input":1,"Output":2,"CacheWrite":3,"CacheRead":4},"result":"done"}`+"\n"), 0o644)
+	jobs, err := Jobs(state)
+	if err != nil || len(jobs) != 1 || jobs[0].Cost != 0 || jobs[0].Models != nil {
+		t.Errorf("Jobs(old line) = %+v, %v", jobs, err)
 	}
 }

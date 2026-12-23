@@ -130,6 +130,8 @@ func (m *VM) runOnce(ctx context.Context, role, task string, job sandbox.Job) (*
 	if r, perr := m.Harness.ParseResult(res.Stdout); perr == nil {
 		a.Agent = &r
 		a.logged.Tokens = r.Tokens
+		a.logged.Cost = r.Cost
+		a.logged.Models = r.Models
 		if until, limited := m.Harness.UsageLimit(r, m.now()); limited {
 			a.record("usage limit")
 			return nil, &LimitReached{Role: role, Until: until}

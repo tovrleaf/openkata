@@ -28,7 +28,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/factory/ -run 'Number|Reserve' ./cmd/kobo/ -run Number`
 
 ### 2. Read the cost and the models from `claude -p`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Each job records its cost at list price and its tokens and
   cost for each model
 - **Boundary**: `internal/sandbox/harness.go`,
@@ -214,3 +214,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py --changed HEAD web/docs/architecture/kobo.md AGENTS.md .agents/skills/kobo-plan/SKILL.md web/docs/contributing/conventions.md .changes/0047-kobo-board.md`
 
 ## Progress Log
+
+- 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p

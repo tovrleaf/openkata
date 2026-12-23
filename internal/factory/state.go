@@ -55,6 +55,10 @@ type Job struct {
 	Seconds float64        `json:"seconds"`
 	Tokens  sandbox.Tokens `json:"tokens"`
 	Result  string         `json:"result"`
+	// Cost is the list-price cost in USD, and Models the tokens and cost
+	// of each model. Lines written before they existed read as zero.
+	Cost   float64                       `json:"cost_usd,omitempty"`
+	Models map[string]sandbox.ModelUsage `json:"models,omitempty"`
 }
 
 const (
