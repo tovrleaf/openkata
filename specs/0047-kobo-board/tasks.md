@@ -262,7 +262,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: The tests of the packages you change
 
 ### 18. Write non-whole numbers to the board, and no cost when none is known
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The card's Token cost reaches the board, and stays empty
   when no job recorded a cost
 - **Boundary**: `internal/board/gh.go` and its test,
@@ -313,3 +313,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 16: fix(kobo): hint at kobo board add for a numbered item with no card
 
 - 2026-12-23, task 17: fix(kobo): date seeded spec numbers - and test the status sync
+
+- 2026-12-23, task 18: fix(kobo): write non-whole numbers to the board

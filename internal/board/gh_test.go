@@ -128,7 +128,8 @@ func TestGHWrites(t *testing.T) {
 	}{
 		{"title", func() error { return g.SetTitle(ctx, "PVTI_1", "t2", "b2") }, "updateProjectV2DraftIssue"},
 		{"status", func() error { return g.SetField(ctx, "PVTI_1", "Status", Option("Done")) }, "singleSelectOptionId:$v"},
-		{"number", func() error { return g.SetField(ctx, "PVTI_1", "Spec", Number(47)) }, "number:$v"},
+		{"number", func() error { return g.SetField(ctx, "PVTI_1", "Spec", Number(47)) }, "number:47"},
+		{"fraction", func() error { return g.SetField(ctx, "PVTI_1", "Spec", Number(0.42)) }, "number:0.42"},
 		{"text", func() error { return g.SetField(ctx, "PVTI_1", "Branch", Text("x")) }, "text:$v"},
 		{"date", func() error { return g.SetField(ctx, "PVTI_1", "Start date", Date("2026-12-23")) }, "date:$v"},
 		{"clear", func() error { return g.ClearField(ctx, "PVTI_1", "Branch") }, "clearProjectV2ItemFieldValue"},
@@ -145,7 +146,7 @@ func TestGHWrites(t *testing.T) {
 		}
 	}
 	l := readLog(t, log)
-	for _, want := range []string{"field=F_status", "v=o2", "field=F_spec", "v=47", "field=F_start"} {
+	for _, want := range []string{"field=F_status", "v=o2", "field=F_spec", "field=F_start"} {
 		if !strings.Contains(l, want) {
 			t.Errorf("log lacks %q", want)
 		}

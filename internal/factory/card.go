@@ -72,9 +72,11 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 	}
 	if usage != nil && usage.Jobs > 0 {
 		c.Fields["Tokens"] = board.Number(float64(usage.Tokens.Sum()))
-		c.Fields["Token cost (USD)"] = board.Number(math.Round(usage.Cost*100) / 100)
-		if m := ModelsText(*usage); m != "" {
-			c.Fields["Models"] = board.Text(m)
+		if usage.Cost > 0 {
+			c.Fields["Token cost (USD)"] = board.Number(math.Round(usage.Cost*100) / 100)
+			if m := ModelsText(*usage); m != "" {
+				c.Fields["Models"] = board.Text(m)
+			}
 		}
 	}
 	if spec.Status == "Withdrawn" {

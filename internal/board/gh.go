@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"strconv"
@@ -286,13 +287,18 @@ func (g *GH) SetField(ctx context.Context, id, field string, v Value) error {
 	if err != nil {
 		return err
 	}
-	var key, gtype, val, flag string
-	flag = "-f"
+	var key, gtype, val, literal string
 	switch {
 	case v.Text != nil && f.Type == "TEXT":
 		key, gtype, val = "text", "String!", *v.Text
 	case v.Number != nil && f.Type == "NUMBER":
-		key, gtype, val, flag = "number", "Float!", strconv.FormatFloat(*v.Number, 'f', -1, 64), "-F"
+		// gh -F sends only whole numbers as JSON numbers, so a
+		// fraction would go as a string. A literal in the query is
+		// always a number.
+		if math.IsNaN(*v.Number) || math.IsInf(*v.Number, 0) {
+			return fmt.Errorf("board: field %q cannot take %v", field, *v.Number)
+		}
+		key, literal = "number", strconv.FormatFloat(*v.Number, 'f', -1, 64)
 	case v.Date != nil && f.Type == "DATE":
 		key, gtype, val = "date", "Date!", *v.Date
 	case v.Option != nil && f.Type == "SINGLE_SELECT":
@@ -304,9 +310,17 @@ func (g *GH) SetField(ctx context.Context, id, field string, v Value) error {
 	default:
 		return fmt.Errorf("board: field %q is %s and does not take that value", field, f.Type)
 	}
-	q := fmt.Sprintf(`mutation($project:ID!,$item:ID!,$field:ID!,$v:%s){
-updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,value:{%s:$v}}){ projectV2Item{ id } }}`, gtype, key)
-	_, err = g.gh(ctx, q, "-f", "project="+m.project, "-f", "item="+id, "-f", "field="+f.ID, flag, "v="+val)
+	vars := []string{"-f", "project=" + m.project, "-f", "item=" + id, "-f", "field=" + f.ID}
+	decl, value := "", "$v"
+	if literal != "" {
+		value = literal
+	} else {
+		decl = fmt.Sprintf(",$v:%s", gtype)
+		vars = append(vars, "-f", "v="+val)
+	}
+	q := fmt.Sprintf(`mutation($project:ID!,$item:ID!,$field:ID!%s){
+updateProjectV2ItemFieldValue(input:{projectId:$project,itemId:$item,fieldId:$field,value:{%s:%s}}){ projectV2Item{ id } }}`, decl, key, value)
+	_, err = g.gh(ctx, q, vars...)
 	return err
 }
 

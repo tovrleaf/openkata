@@ -231,3 +231,16 @@ func TestWantedCardRoundsCost(t *testing.T) {
 		t.Errorf("cost = %v, want 1.23", got)
 	}
 }
+
+func TestWantedCardNoCost(t *testing.T) {
+	u := &Usage{Jobs: 2, Tokens: UsageTokens{Input: 10}}
+	c := WantedCard(ItemStatus{Phase: PhasePlanning}, Spec{Number: "0007", Dir: "specs/0007-x"}, "", u, "")
+	for _, name := range []string{"Token cost (USD)", "Models"} {
+		if _, ok := c.Fields[name]; ok {
+			t.Errorf("field %q is set, want it left out when no cost is known", name)
+		}
+	}
+	if _, ok := c.Fields["Tokens"]; !ok {
+		t.Error("Tokens is missing")
+	}
+}
