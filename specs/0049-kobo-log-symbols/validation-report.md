@@ -2,117 +2,117 @@
 
 ## Requirements Check
 
-- [x] R1 task line format `<symbol> <id>  <text>`, with the number
-  padded to the widest number of the plan: verified by `taskf` in
-  `internal/factory/schedule.go:233-244`, which reads `s.Plan` on each
-  call. `cmd/kobo/run.go` sets `sched.Plan` again each round, so a fix
-  task can widen it. Tested by `TestScheduleLinesPadTaskNumber`
-- [x] R1 `▶ <id>  try N/M  <title>` with the whole title:
-  `schedule.go:113`, `TestScheduleLines`
-- [x] R1 `↻` a check failed, did not apply to the new HEAD, used its
-  tries in an earlier run: `schedule.go:97,163,168`,
-  `TestScheduleLines`, `TestScheduleFreshTriesAfterFailedRun`
-- [x] R1 `✓ committed`, `✗ failed its last try`, `⏸ usage limit[ until
-  15:04 Mon]`, `! <error>`: `schedule.go:152-180`, `TestScheduleLines`
-  (with a time and without one)
-- [x] R2 `●` lines (Building, Round N: make ci, Round N: the eval of,
-  Writing the pull request description): `cmd/kobo/run.go:208`,
-  `verify.go:211,291`, `pr.go:136`. Tested by `TestVerifyRoundLines*`
-  and `TestPRLines`
-- [x] R2 `✓` lines (make ci passed, found no problem, Committed the
-  changelog fragment): `verify.go:154,227`, `pr.go:196`, tested
-- [x] R2 `✗` lines (make ci failed, found N problems, the error that
-  stops the run): `verify.go:151,232`, `run.go:69,73`, tested by
-  `TestVerifyRoundLinesFail` and `TestRunStopLine`
-- [x] R2 `⏸` lines (rate limit, waiting for the usage limit):
-  `vm.go:104`, `run.go:187`, `TestVMRunRetriesRateLimit`
-- [x] R2 `↻` pull request description failed a check: `pr.go:83`,
+- [x] Req 1, task line format `<symbol> <id>  <text>`, with the
+  number padded on the right to the widest task number of the plan:
+  verified by `Scheduler.taskf` in `internal/factory/schedule.go`,
+  which uses `%-*s` and two spaces. It reads `s.Plan` on each call, so
+  a fix task added to the plan widens the number. Tests:
+  `TestScheduleLinesPadTaskNumber` and
+  `TestScheduleLinesPadTaskNumberOnEachLine` in
+  `internal/factory/schedule_test.go`
+- [x] Req 1, `▶` line `▶ 6  try 1/3  <whole title>`: verified by
+  `schedule.go` (`taskf(SymStart, ..., "try %d/%d  %s", ...)`, title
+  not cut) and `TestScheduleLines`
+- [x] Req 1, `↻ a check failed`, `↻ did not apply to the new HEAD`,
+  `↻ used its N tries in an earlier run; starts again from try 1`:
+  verified by `schedule.go`, `TestScheduleLines`,
+  `TestScheduleLinesPadTaskNumberOnEachLine` and
+  `TestScheduleFreshTriesPadTaskNumber`
+- [x] Req 1, `✓ committed`, `✗ failed its last try`: verified by
+  `schedule.go` and the same tests
+- [x] Req 1, `⏸ usage limit` with or without `until 15:04 Mon`:
+  verified by `schedule.go` (`untilText`) and tests "usage limit" and
+  "usage limit with a time"
+- [x] Req 1, `! <error>`: verified by `schedule.go`
+  (`taskf(SymError, id, "%v", ...)`) and test "stopped try"
+- [x] Req 2, `●` lines (Building, Round N make ci, Round N eval,
+  Writing the PR description): verified by `cmd/kobo/run.go:208`,
+  `internal/factory/verify.go:211,291` and `internal/factory/pr.go:136`.
+  Tests: `TestVerifyRoundLinesPass`, `TestVerifyRoundLinesFail` and
   `TestPRLines`
-- [x] R2 `★` lines: `run.go:248,253`, `TestVerifyAndOpenResumes`
-- [x] R2 `→` lines (Opened, already has a pull request): `pr.go:70,102`,
-  `TestPRLines`, `TestPRAlreadyOpenLine`
-- [x] R2 `⚠` for every warning (settings, removing old VMs, sending to
-  the planner, saving the run state, the job log in `vm.go` and
-  `run.go`, reviewer turned off): `run.go:127,170,290,296,398`,
-  `schedule.go:221`, `vm.go:45`, `verify.go:127`
-- [x] R3 warnings and the stop error lose `warning: ` and `error: `; a
-  flag error keeps `error: `: `run.go:64` keeps it, `TestRunFlags`
-  checks it
-- [x] R4 `Removed N VMs a stopped run left.` has no symbol:
-  `run.go:172`. Snapshot and eval output were not changed (no diff in
-  `internal/sandbox` or `internal/evals`)
-- [x] R5 `Paint` colors by the first rune (red `✗ !`, green `✓ ★ →`,
-  yellow `↻ ⏸ ⚠`, bold `●`, plain `▶` and no symbol):
-  `internal/factory/watch.go:28-62`, `TestPaint`. Word matching is
-  gone
-- [x] R6 a line with no symbol is red after `error:` and yellow after
-  `warning:`: `watch.go:50-54`, `TestPaint`
-- [x] R7 without color, `Paint` returns the line as it is:
-  `watch.go:45-47`
-- [x] R8 the planner message and `Result` have no symbol: unchanged
-  in the diff, and `TestNotifyPlanner` checks for no symbol
-- [x] R9 `The run ended: …` is unchanged: `watch.go:146`, no diff
-- [x] R10 `## The run's log` section with one table of symbol, color
-  and meaning, and the `kobo watch` row links to it:
-  `web/docs/architecture/kobo.md` (diff lines 851-880)
-- [x] R11 changelog fragment: the spec says the pull request writer
-  adds it, so it is not expected on the branch yet. Not present in
-  `.changes/`, as expected
-- [ ] AC: `go test ./internal/factory/...` compares each task line of
-  requirement 1 with a plan whose widest number has two digits:
-  FAILED: the "did not apply to the new HEAD" line and the "used its
-  N tries in an earlier run" line are tested only with one-digit
-  plans (`TestScheduleLines` conflict case,
-  `internal/factory/schedule_test.go:436-439`;
-  `TestScheduleFreshTriesAfterFailedRun`, `schedule_test.go:284`).
-  `TestScheduleLinesPadTaskNumberOnEachLine` (`schedule_test.go:473`)
-  covers only the failed, usage limit, stopped, last try, start and
-  committed lines. The `⏸` line with a time is also tested only with
-  a one-digit plan
-- [x] AC: the verifier, pull request writer and VM lines of R2 are
-  compared: `TestVerifyRoundLinesPass`, `TestVerifyRoundLinesFail`,
-  `TestVerifyReviewerOffLine`, `TestPRLines`, `TestPRAlreadyOpenLine`,
+- [x] Req 2, `✓` lines (make ci passed, found no problem, committed
+  the changelog fragment): verified by `verify.go:154,227`,
+  `pr.go:196` and the same tests
+- [x] Req 2, `✗` lines (make ci failed, found N problems, the error
+  that stops the run): verified by `verify.go:151,232`,
+  `cmd/kobo/run.go:69,73`, `TestVerifyRoundLinesFail` and
+  `TestRunStopLine`
+- [x] Req 2, `⏸` lines (rate limit, waiting for the usage limit):
+  verified by `internal/factory/vm.go:104`, `cmd/kobo/run.go:187` and
   `TestVMRunRetriesRateLimit`
-- [x] AC: `TestPaint` makes `↻ 3  a check failed` yellow:
-  `watch_test.go:814`
-- [x] AC: `TestPaint` covers each symbol of R5, a plain line, and the
-  `error:` and `warning:` lines: `watch_test.go:809-838`
-- [x] AC: `go test ./cmd/kobo/...` covers the `⚠` warning of a failed
-  send, both `★` lines, the `✗` stop line, and a planner message with
-  no symbol: `run_test.go` (`TestNotifyPlanner`,
-  `TestVerifyAndOpenResumes`, `TestRunStopLine`)
-- [x] AC: `make ci` passes: `/job/ci.md` shows every check ok. I also
-  ran `go test ./internal/factory/... ./cmd/kobo/...`, and it passed
+- [x] Req 2, `↻` PR description failed a check: verified by
+  `pr.go:83` and `TestPRLines`
+- [x] Req 2, `★` lines (built and verified, passed verification at
+  this commit): verified by `cmd/kobo/run.go:248,253` and
+  `TestVerifyAndOpenResumes`
+- [x] Req 2, `→` lines (Opened, already has a pull request): verified
+  by `pr.go:70,102`, `TestPRLines` and `TestPRAlreadyOpenLine`
+- [x] Req 2, `⚠` for every warning (settings, removing old VMs, the
+  planner send, the run state, the job log, the reviewer turned off)
+  and `Removed N VMs a stopped run left.`: verified by
+  `cmd/kobo/run.go:127,170,290,296,398,405`, `schedule.go:221`,
+  `vm.go:45` and `verify.go:127`. Tests: `TestNotifyPlanner`,
+  `TestVerifyReviewerOffLine` and `TestRemovedLine`. A grep finds no
+  `warning:` prefix left in `run.go` or in the factory's run lines
+- [x] Req 3, warnings and the stop error lose `warning: ` and
+  `error: `, and a flag error keeps `error: `: verified by
+  `cmd/kobo/run.go:64` (flag error unchanged) and `:69,73` (`✗`).
+  `TestRunFlags` expects `error: --concurrency ...`
+- [x] Req 4, other packages' lines stay as they are: no change to
+  `internal/sandbox/` or the eval output in the diff
+- [x] Req 5, `Paint` colors by first rune: verified by `symbolCodes`
+  and `Paint` in `internal/factory/watch.go`. The regex rules are
+  gone. `TestPaint` covers each symbol and a plain line
+- [x] Req 6, `error:` red and `warning:` yellow on lines with no
+  symbol: verified by `watch.go` (`strings.HasPrefix`) and `TestPaint`
+- [x] Req 7, no color prints the line as is: `Paint` returns `line`
+  when `color` is false (`watch.go`)
+- [x] Req 8, planner message and `Result` stay plain: `Result` and
+  the `msg` in `notifyPlanner` are unchanged. `TestNotifyPlanner`
+  checks that the message has no symbol
+- [x] Req 9, `The run ended: …` unchanged: `watch.go:146` is not in the
+  diff
+- [x] Req 10, `## The run's log` section with one table of symbol,
+  color and meaning, linked from the `kobo watch` row: verified in
+  `web/docs/architecture/kobo.md`. Each color matches req 5
+- [x] Req 11, changelog fragment: the spec gives this to the pull
+  request writer, which runs after verification. It is not on the
+  branch yet. `.changes/0049-kobo-log-symbols.md` is absent, as
+  expected at this stage
+- [x] AC: `go test ./internal/factory/...` compares each task line
+  with a two-digit plan, and the verifier, PR writer and VM lines:
+  verified by the tests above. Run here: `ok`
+- [x] AC: `TestPaint` makes `↻ 3  a check failed` yellow (`33`)
+- [x] AC: `TestPaint` covers each symbol of req 5, a plain line, and
+  `error:` and `warning:`
+- [x] AC: `go test ./cmd/kobo/...` covers the `⚠` planner warning,
+  both `★` lines, the `✗` stop line and the plain planner message.
+  Run here: `ok`
+- [x] AC: `make ci` passes: `/job/ci.md` reports every check `ok`
 
 ## Out of Scope Verified
 
-- Confirmed: `kobo status`, `kobo eval`, `kobo snapshots` and `kobo
-  approve` output was not changed (no diff in `status.go`,
-  `approve.go`, `cmd/kobo/eval*`, `cmd/kobo/snapshots*`)
-- Confirmed: the job log (`jobs.jsonl`) and the run state formats were
-  not changed
-- Confirmed: no color support was added for old runs' word lines.
-  `Paint` matches no words, so a symbol-free `Waiting for…` line is
-  plain (`watch_test.go:838`)
-- Confirmed: `⏳` is not used, and no symbol is followed by U+FE0F
-  (`internal/factory/symbols.go`)
+- Confirmed: no symbols in `kobo status`, `kobo eval`,
+  `kobo snapshots` or `kobo approve`. `status.go`, `approve.go` and
+  `number.go` are not in the diff
+- Confirmed: the job log (`jobs.jsonl`) format and the run state are
+  unchanged
+- Confirmed: no code reads lines from older runs in color
 
 ## Issues Found
 
-- Some task lines lack a two-digit width test, as in the failed
-  acceptance item above (`internal/factory/schedule_test.go:436-439`,
-  `schedule_test.go:284`)
-- Stale comment: `internal/factory/watch.go:25-26` says a line with no
-  symbol is plain "unless textCodes colors it". No `textCodes` exists,
-  and `Paint` checks the prefixes inline
+- None
 
 ## Beyond the Spec
 
-- `specs/0049-kobo-log-symbols/` files (`brief.md`, `notes/width.md`,
-  `review-report.md`, `validation-report.md`, spec edits): planning and
-  factory records. Not checked. Suggest: accept
-- `internal/factory/verify_test.go`: the new test helpers
-  `syncBuffer` and `hasLines`. Not checked. Suggest: accept
+- `cmd/kobo/run.go:69`: the `os.Getwd` error now starts with `✗`
+  instead of `error: `. The spec gives `✗` to "the error that stops the
+  run" and keeps `error: ` only for flag errors, so this fits a
+  reading of req 3. Suggest: accept
+- `internal/factory/symbols.go`: exported `Sym*` constants with doc
+  comments. Suggest: accept
+- `internal/factory/verify_test.go`: new `syncBuffer` and `hasLines`
+  test helpers. Suggest: accept
 
-Result: 26 of 27 requirements and acceptance criteria pass; make ci passes.
-One fails: two task lines lack a test with a two-digit task number.
+Result: every requirement and acceptance criterion is met, and the
+tests and `make ci` pass. No failures found.
