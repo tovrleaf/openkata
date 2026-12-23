@@ -65,7 +65,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/factory/ -run Usage && m="$(mktemp)" && printf 'chore(specs): record the usage of 0047\n' > "$m" && make commit-check MSG="$m"`
 
 ### 4. The board client
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A package that reads a GitHub Projects board and makes one
   card match what it should hold, with as few calls as it can
 - **Boundary**: `internal/board/` (new)
@@ -222,3 +222,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 1: feat(kobo): reserve numbers on specs-index
 
 - 2026-12-23, task 5: feat(kobo): add the factory.board setting
+
+- 2026-12-23, task 4: feat(board): add the GitHub Projects board client
