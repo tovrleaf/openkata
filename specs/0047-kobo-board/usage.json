@@ -1,23 +1,23 @@
 {
   "spec": 47,
-  "jobs": 42,
-  "seconds": 3115.736212457,
+  "jobs": 45,
+  "seconds": 3407.106235707,
   "tokens": {
-    "input": 1000,
-    "output": 267440,
-    "cache_write": 1501161,
-    "cache_read": 20613907
+    "input": 1102,
+    "output": 291524,
+    "cache_write": 1653815,
+    "cache_read": 23955994
   },
-  "cost_usd": 9.356421399999999,
+  "cost_usd": 11.7281588,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 268,
-        "output": 74116,
-        "cache_write": 500373,
-        "cache_read": 8566307
+        "input": 370,
+        "output": 98200,
+        "cache_write": 653027,
+        "cache_read": 11908394
       },
-      "cost_usd": 7.1996373999999985
+      "cost_usd": 9.5713748
     },
     "claude-sonnet-5-5": {
       "tokens": {
@@ -41,7 +41,7 @@
       "cost_usd": 2.156784
     },
     "make ci": {
-      "jobs": 5,
+      "jobs": 6,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -51,24 +51,24 @@
       "cost_usd": 0
     },
     "reviewer": {
-      "jobs": 5,
+      "jobs": 6,
       "tokens": {
-        "input": 148,
-        "output": 40511,
-        "cache_write": 352022,
-        "cache_read": 4949729
+        "input": 198,
+        "output": 51663,
+        "cache_write": 427279,
+        "cache_read": 6668946
       },
-      "cost_usd": 3.3953803999999996
+      "cost_usd": 4.564519799999999
     },
     "verifier": {
-      "jobs": 5,
+      "jobs": 6,
       "tokens": {
-        "input": 158,
-        "output": 42299,
-        "cache_write": 246240,
-        "cache_read": 4938625
+        "input": 210,
+        "output": 55231,
+        "cache_write": 323637,
+        "cache_read": 6561495
       },
-      "cost_usd": 3.8042569999999998
+      "cost_usd": 5.006855
     }
   },
   "notes": [
