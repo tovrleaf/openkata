@@ -100,7 +100,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/settings/...`
 
 ### 6. What a work item's card holds
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Turn a work item into the card it should have, and sync it
   under a lock
 - **Boundary**: `internal/factory/card.go` (new) and its test,
@@ -224,3 +224,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 5: feat(kobo): add the factory.board setting
 
 - 2026-12-23, task 4: feat(board): add the GitHub Projects board client
+
+- 2026-12-23, task 6: feat(factory): sync a work item's card from its state

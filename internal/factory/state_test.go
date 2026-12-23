@@ -287,3 +287,18 @@ func TestJobOmitsEmptyCostAndModels(t *testing.T) {
 		t.Errorf("Jobs(old line) = %+v, %v", jobs, err)
 	}
 }
+
+func TestSaveCallsOnSave(t *testing.T) {
+	state := filepath.Join(t.TempDir(), "kobo")
+	var saw string
+	r := &Run{Stage: StageBuilding, OnSave: func(r *Run) {
+		data, _ := os.ReadFile(filepath.Join(state, runFile))
+		saw = string(data)
+	}}
+	if err := r.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(saw, `"building"`) || strings.Contains(saw, "OnSave") {
+		t.Errorf("OnSave saw %q", saw)
+	}
+}

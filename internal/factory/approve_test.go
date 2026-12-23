@@ -373,3 +373,19 @@ func TestApproveFailedCommitKeepsDraft(t *testing.T) {
 		t.Errorf("Approve() again = %v", err)
 	}
 }
+
+func TestFindSpecTitleAndReason(t *testing.T) {
+	text := "---\nstatus: Withdrawn\ndepth: Quick\n---\n\n# Web Page\n\nWithdrawn on 2026-12-19: the agent\nwas removed.\n\n## Story\n"
+	dir := workItem(t, map[string]string{"spec.md": text})
+	s, err := FindSpec(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Title != "Web Page" || s.Reason != "Withdrawn on 2026-12-19: the agent was removed." {
+		t.Errorf("Title = %q, Reason = %q", s.Title, s.Reason)
+	}
+	dir = workItem(t, map[string]string{"spec.md": specMD})
+	if s, _ = FindSpec(dir); s.Title != "Demo" || s.Reason != "" {
+		t.Errorf("Title = %q, Reason = %q", s.Title, s.Reason)
+	}
+}

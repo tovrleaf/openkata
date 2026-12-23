@@ -41,6 +41,8 @@ type Run struct {
 	LogOffset int64 `json:"log_offset"`
 	// PullRequest is the URL of the pull request the run opened.
 	PullRequest string `json:"pull_request,omitempty"`
+	// OnSave, when set, is called after each Save. It is not saved.
+	OnSave func(*Run) `json:"-"`
 }
 
 // ErrLimit is returned when the usage limit stops the run: a build, a
@@ -100,7 +102,13 @@ func (r *Run) Save(state string) error {
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, filepath.Join(state, runFile))
+	if err := os.Rename(tmp, filepath.Join(state, runFile)); err != nil {
+		return err
+	}
+	if r.OnSave != nil {
+		r.OnSave(r)
+	}
+	return nil
 }
 
 // lockFile is held, with flock, by the process that runs the work item.

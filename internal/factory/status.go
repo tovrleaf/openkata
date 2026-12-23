@@ -37,6 +37,8 @@ type PR struct {
 	Number int    `json:"number"`
 	State  string `json:"state"` // OPEN, MERGED, CLOSED
 	URL    string `json:"url"`
+	// MergedAt is the time GitHub merged the pull request, or "".
+	MergedAt string `json:"mergedAt"`
 }
 
 // GitHub finds a branch's pull request.
@@ -51,7 +53,7 @@ type GH struct{ Dir string }
 // PRFor runs gh pr list for the branch.
 func (g GH) PRFor(branch string) (*PR, error) {
 	cmd := exec.Command("gh", "pr", "list", "--head", branch, "--state", "all",
-		"--json", "number,state,url", "--limit", "1")
+		"--json", "number,state,url,mergedAt", "--limit", "1")
 	cmd.Dir = g.Dir
 	out, err := cmd.Output()
 	if err != nil {

@@ -17,6 +17,10 @@ type Spec struct {
 	Number string // NNNN
 	Status string // Draft, Implementing, Done
 	Depth  string // Quick, Standard, Deep
+	// Title is the first "# " line of spec.md, without the "# ".
+	Title string
+	// Reason is the paragraph that starts with "Withdrawn", if any.
+	Reason string
 }
 
 var frontmatterField = regexp.MustCompile(`^(status|depth):\s*(.*)$`)
@@ -46,8 +50,11 @@ func FindSpec(dir string) (Spec, error) {
 	if err != nil {
 		return Spec{}, err
 	}
-	for i, line := range strings.Split(string(data), "\n") {
+	lines := strings.Split(string(data), "\n")
+	body := 0
+	for i, line := range lines {
 		if i > 0 && line == "---" {
+			body = i + 1
 			break
 		}
 		if f := frontmatterField.FindStringSubmatch(line); f != nil {
@@ -58,7 +65,34 @@ func FindSpec(dir string) (Spec, error) {
 			}
 		}
 	}
+	s.Title, s.Reason = titleAndReason(lines[body:])
 	return s, nil
+}
+
+// titleAndReason reads the first "# " line of a spec's text, and the
+// paragraph under it that starts with "Withdrawn".
+func titleAndReason(lines []string) (title, reason string) {
+	for i, line := range lines {
+		if !strings.HasPrefix(line, "# ") {
+			continue
+		}
+		title = strings.TrimSpace(line[2:])
+		var para []string
+		for _, l := range lines[i+1:] {
+			if strings.TrimSpace(l) == "" {
+				if len(para) > 0 {
+					break
+				}
+				continue
+			}
+			if len(para) == 0 && !strings.HasPrefix(l, "Withdrawn") {
+				break
+			}
+			para = append(para, strings.TrimSpace(l))
+		}
+		return title, strings.Join(para, " ")
+	}
+	return "", ""
 }
 
 // Approve records the user's approval of the work item's plan in dir.
