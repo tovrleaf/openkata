@@ -429,3 +429,81 @@ func TestVerifyCurrentFailedEval(t *testing.T) {
 		t.Errorf("failures = %+v, want the failed eval report", failures)
 	}
 }
+
+// syncBuffer is a run output that goroutines may write to together.
+type syncBuffer struct {
+	mu sync.Mutex
+	b  strings.Builder
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) lines() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return strings.Split(strings.TrimSuffix(s.b.String(), "\n"), "\n")
+}
+
+// wantLines checks that each line is in the output, whole.
+func wantLines(t *testing.T, got []string, want ...string) {
+	t.Helper()
+	for _, w := range want {
+		found := false
+		for _, g := range got {
+			found = found || g == w
+		}
+		if !found {
+			t.Errorf("no line %q in:\n%s", w, strings.Join(got, "\n"))
+		}
+	}
+}
+
+func TestVerifyRoundLinesPass(t *testing.T) {
+	dir := verifyRepo(t)
+	v, _ := verifier(t, dir, &fakeVerifyVM{verifier: passReport, reviewer: cleanReview})
+	out := &syncBuffer{}
+	v.Out, v.Eval = out, nil
+	if _, err := v.Verify(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	wantLines(t, out.lines(), "● Round 1: make ci.", "✓ make ci passed.",
+		"✓ The verifier found no problem.", "✓ The reviewer found no problem.")
+}
+
+func TestVerifyRoundLinesFail(t *testing.T) {
+	dir := verifyRepo(t)
+	v, _ := verifier(t, dir, &fakeVerifyVM{ciExit: 1, verifier: failReport, reviewer: badReview})
+	out := &syncBuffer{}
+	v.Out = out
+	if _, err := v.Verify(context.Background(), 2); err != nil {
+		t.Fatal(err)
+	}
+	log := filepath.Join(v.State, "ci-round-2.log")
+	got := out.lines()
+	wantLines(t, got, "● Round 2: make ci.", "✗ make ci failed. See "+log+".",
+		"● Round 2: the eval of skills/demo.")
+	for _, name := range []string{"verifier", "reviewer"} {
+		ok := false
+		for _, l := range got {
+			ok = ok || (strings.HasPrefix(l, "✗ The "+name+" found ") && strings.Contains(l, " problems. See "))
+		}
+		if !ok {
+			t.Errorf("no problems line for the %s in:\n%s", name, strings.Join(got, "\n"))
+		}
+	}
+}
+
+func TestVerifyReviewerOffLine(t *testing.T) {
+	dir := verifyRepo(t)
+	v, _ := verifier(t, dir, &fakeVerifyVM{verifier: passReport})
+	out := &syncBuffer{}
+	v.Out, v.Review, v.Eval = out, false, nil
+	if _, err := v.Verify(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	wantLines(t, out.lines(), "⚠ The reviewer is turned off in openkata.yaml, so it does not run.")
+}

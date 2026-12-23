@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -101,6 +102,8 @@ func TestVMRunRetriesRateLimit(t *testing.T) {
 	m := testVM(t, sandbox.Result{})
 	vm := &seqVM{results: []sandbox.Result{{ExitCode: 1, Stdout: rateLimited}, {ExitCode: 1, Stdout: rateLimited}, {Stdout: jobDone}}}
 	m.Sandbox = vm
+	var buf strings.Builder
+	m.Out = &buf
 	a, err := m.run(context.Background(), "builder", "3", sandbox.Job{})
 	if err != nil || a.Agent == nil || a.Agent.IsError || vm.runs != 3 {
 		t.Fatalf("run() = %+v, %v after %d jobs, want the finished job after 3", a, err, vm.runs)
@@ -108,6 +111,7 @@ func TestVMRunRetriesRateLimit(t *testing.T) {
 	if jobs, _ := Jobs(m.State); len(jobs) != 2 || jobs[0].Result != "rate limited" {
 		t.Errorf("job log = %+v, want two rate limited jobs", jobs)
 	}
+	wantLines(t, strings.Split(buf.String(), "\n"), "⏸ The builder hit a rate limit. Trying again in 1ms.")
 
 	// After the last wait, the rate limit is the job's result.
 	vm = &seqVM{results: []sandbox.Result{{ExitCode: 1, Stdout: rateLimited}}}

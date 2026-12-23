@@ -67,7 +67,7 @@ the Kōbō page.
 - **Verify**: `go test ./internal/factory/ -run Schedule`
 
 ### 3. Write the round lines of the verifier, pull request writer and VM with symbols
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The lines of `verify.go`, `pr.go` and `vm.go` start with
   the symbols of spec requirement 2
 - **Boundary**: `internal/factory/verify.go`,
@@ -149,3 +149,5 @@ the Kōbō page.
 - 2026-12-23, task 1: feat(kobo): add log symbols and color lines by them
 
 - 2026-12-23, task 2: feat(kobo): write task lines with symbols
+
+- 2026-12-23, task 3: feat(kobo): start verifier, PR writer and VM lines with symbols

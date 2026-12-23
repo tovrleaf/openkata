@@ -124,7 +124,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 		wg.Add(1)
 		go run("reviewer", rJob, "review-report.md")
 	} else {
-		v.printf("The reviewer is turned off in openkata.yaml, so it does not run.\n")
+		v.printf(SymWarn + " The reviewer is turned off in openkata.yaml, so it does not run.\n")
 	}
 	wg.Wait()
 
@@ -148,10 +148,10 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 			failed = ReviewFindings(string(o.data))
 		}
 		if failed > 0 {
-			v.printf("The %s found %d problems. See %s.\n", name, failed, o.report)
+			v.printf(SymFail+" The %s found %d problems. See %s.\n", name, failed, o.report)
 			failures = append(failures, Failure{Source: "the " + name, Report: o.report})
 		} else {
-			v.printf("The %s found no problem.\n", name)
+			v.printf(SymOK+" The %s found no problem.\n", name)
 		}
 	}
 
@@ -208,7 +208,7 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 		Memory:  v.Memory, CPUs: v.CPUs,
 	}
 	start := v.now()
-	v.printf("Round %d: make ci.\n", round)
+	v.printf(SymRound+" Round %d: make ci.\n", round)
 	res, err := v.Sandbox.Run(ctx, job)
 	logged := Job{Role: "make ci", Start: start, Seconds: v.now().Sub(start).Seconds()}
 	if err != nil {
@@ -224,12 +224,12 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 	if res.ExitCode == 0 {
 		logged.Result = "passed"
 		v.log(logged)
-		v.printf("make ci passed.\n")
+		v.printf(SymOK + " make ci passed.\n")
 		return "make ci BASE=main passed:\n\n```text\n" + tail(out, 4000) + "\n```\n", nil, nil
 	}
 	logged.Result = "failed"
 	v.log(logged)
-	v.printf("make ci failed. See %s.\n", logFile)
+	v.printf(SymFail+" make ci failed. See %s.\n", logFile)
 	summary := ciFailures(out)
 	return "make ci BASE=main failed:\n\n```text\n" + summary + "\n```\n",
 		&Failure{Source: "make ci", Detail: summary}, nil
@@ -288,7 +288,7 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 			}
 			continue
 		}
-		v.printf("Round %d: the eval of %s.\n", round, dir)
+		v.printf(SymRound+" Round %d: the eval of %s.\n", round, dir)
 		passed, err := v.Eval(ctx, filepath.Join(v.Dir, dir))
 		if err != nil {
 			return nil, fmt.Errorf("the eval of %s: %w", dir, err)

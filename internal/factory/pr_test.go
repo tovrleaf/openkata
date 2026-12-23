@@ -354,3 +354,41 @@ func TestPRReportsFragmentCommit(t *testing.T) {
 		t.Errorf("Committed got %q, want [%s]", got, head)
 	}
 }
+
+func TestPRLines(t *testing.T) {
+	dir := prRepo(t)
+	vm := &fakePRVM{tries: []map[string]sandbox.File{
+		out(map[string]string{outDir + "pr.md": "Greet people\n\nNo heading."}),
+		out(map[string]string{
+			outDir + "pr.md":        goodPR,
+			outDir + "commit-msg":   "docs(changes): add the fragment of the demo\n\nIt notes the greeter.",
+			".changes/0007-demo.md": "### Added\n- Greets by name\n",
+		}),
+	}}
+	p := pullRequest(t, dir, vm, &fakeGitHub{dir: dir})
+	var buf strings.Builder
+	p.Out = &buf
+	if _, err := p.Open(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	wantLines(t, strings.Split(buf.String(), "\n"),
+		"● Writing the pull request description, try 1.",
+		"↻ The pull request description failed a check, try 1 of 3.",
+		"● Writing the pull request description, try 2.",
+		"✓ Committed the changelog fragment.",
+		"→ Opened https://github.com/o/r/pull/7. Approve it and turn on auto-merge; kobo never merges.")
+}
+
+func TestPRAlreadyOpenLine(t *testing.T) {
+	dir := prRepo(t)
+	gh := &fakeGitHub{dir: dir, open: &PR{Number: 3, State: "OPEN", URL: "https://github.com/o/r/pull/3"}}
+	p := pullRequest(t, dir, &fakePRVM{}, gh)
+	var buf strings.Builder
+	p.Out = &buf
+	if _, err := p.Open(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	branch := git(t, dir, "branch", "--show-current")
+	wantLines(t, strings.Split(buf.String(), "\n"),
+		"→ "+branch+" already has a pull request, https://github.com/o/r/pull/3. Push new commits with kobo push.")
+}
