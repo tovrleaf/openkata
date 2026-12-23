@@ -166,9 +166,10 @@ Run it again to go back to the pull request step.
 
 ## Spec numbers
 
-![The command scans the specs folders and every local and remote branch
-name. It takes the highest number plus one and renames the branch. It
-pushes as the GitHub App. A taken name goes back to the next number.](kobo/number.svg)
+![The command reads spec-numbers.txt on origin/specs-index and takes
+the highest number plus one. It pushes a new commit as the GitHub App.
+A refused push goes back to the next number. After the push it renames
+the branch.](kobo/number.svg)
 
 `kobo number` reserves the next spec number. The branch `specs-index`
 on `origin` holds one file, `spec-numbers.txt`. It shares no history
@@ -239,8 +240,8 @@ model and each role. The card's Tokens, Token cost and Models fields
 come from it.
 
 The cost is at API list prices, not what a subscription pays. It
-leaves out the planning session and the evals, because they are not
-jobs of the run.
+leaves out the planning session, which is not a job of the run. Eval
+jobs count in the tokens but not in the cost.
 
 ## The settings
 

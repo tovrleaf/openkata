@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,7 +72,7 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 	}
 	if usage != nil && usage.Jobs > 0 {
 		c.Fields["Tokens"] = board.Number(float64(usage.Tokens.Sum()))
-		c.Fields["Token cost (USD)"] = board.Number(usage.Cost)
+		c.Fields["Token cost (USD)"] = board.Number(math.Round(usage.Cost*100) / 100)
 		if m := ModelsText(*usage); m != "" {
 			c.Fields["Models"] = board.Text(m)
 		}
@@ -99,9 +100,9 @@ func syncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer)
 	if err != nil {
 		return err
 	}
-	spec, err := FindSpec(dir)
-	if err != nil {
-		return nil // no number, no card
+	spec, n, want, err := wantedFor(dir, state, gh)
+	if err != nil || n == 0 {
+		return err
 	}
 	if err := os.MkdirAll(state, 0o755); err != nil {
 		return err
@@ -117,23 +118,6 @@ func syncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer)
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 
 	ctx := context.Background()
-	branch, err := Git{dir}.Run("branch", "--show-current")
-	if err != nil {
-		return err
-	}
-	item := itemStatus(dir, branch, gh)
-	n, _ := strconv.Atoi(spec.Number)
-	started, _ := Git{dir}.Run("log", "--diff-filter=A", "--format=%cs", "--", filepath.Join(spec.Dir, "spec.md"))
-	if i := strings.LastIndex(started, "\n"); i >= 0 {
-		started = started[i+1:]
-	}
-	var usage *Usage
-	if jobs, _ := Jobs(state); len(jobs) > 0 {
-		u := ComputeUsage(n, jobs)
-		usage = &u
-	}
-	want := WantedCard(item, spec, "", usage, strings.TrimSpace(started))
-
 	idPath := filepath.Join(state, cardFile)
 	data, _ := os.ReadFile(idPath)
 	id := strings.TrimSpace(string(data))
@@ -218,4 +202,81 @@ func SyncMerged(b board.Client, view func(url string) (*PR, error), out io.Write
 			warn(err)
 		}
 	}
+}
+
+// PreviewCard gives the card that SyncCard would write for the work
+// item in dir, without touching the board.
+func PreviewCard(dir string, gh GitHub) (board.Card, error) {
+	state, err := StateDir(dir)
+	if err != nil {
+		return board.Card{}, err
+	}
+	_, n, want, err := wantedFor(dir, state, gh)
+	if err == nil && n == 0 {
+		err = fmt.Errorf("the branch has no spec number")
+	}
+	return want, err
+}
+
+// wantedFor reads the work item in dir and gives its spec, its number
+// and the card it should have. The number is 0 when the branch has none.
+// A numbered branch with no spec folder yet, as right after kobo
+// number, gets a spec made from the branch name.
+func wantedFor(dir, state string, gh GitHub) (Spec, int, board.Card, error) {
+	g := Git{dir}
+	branch, err := g.Run("branch", "--show-current")
+	if err != nil {
+		return Spec{}, 0, board.Card{}, err
+	}
+	m := numberedBranch.FindStringSubmatch(branch)
+	if m == nil {
+		return Spec{}, 0, board.Card{}, nil // no number, no card
+	}
+	spec, err := FindSpec(dir)
+	if err != nil {
+		slug := branch[strings.Index(branch, "/")+1:]
+		spec = Spec{Dir: filepath.Join("specs", slug), Number: m[1]}
+	}
+	n, _ := strconv.Atoi(spec.Number)
+	started := reservedOn(g, n)
+	if started == "" {
+		started, _ = g.Run("log", "--diff-filter=A", "--format=%cs", "--", filepath.Join(spec.Dir, "spec.md"))
+		if i := strings.LastIndex(started, "\n"); i >= 0 {
+			started = started[i+1:]
+		}
+	}
+	item := itemStatus(dir, branch, gh)
+	var usage *Usage
+	if jobs, _ := Jobs(state); len(jobs) > 0 {
+		u := ComputeUsage(n, jobs)
+		usage = &u
+	}
+	return spec, n, WantedCard(item, spec, "", usage, strings.TrimSpace(started)), nil
+}
+
+// reservedOn returns the day that number n was reserved, from
+// spec-numbers.txt on origin/specs-index, or "". When the line is not
+// in the local copy it fetches the branch once.
+func reservedOn(g Git, n int) string {
+	tracking := "refs/remotes/origin/" + numbersBranch
+	find := func() string {
+		text, err := g.Run("show", tracking+":"+numbersFile)
+		if err != nil {
+			return ""
+		}
+		entries, _ := parseNumbers(text)
+		for _, e := range entries {
+			if e.N == n && e.Date != "-" {
+				return e.Date
+			}
+		}
+		return ""
+	}
+	if d := find(); d != "" {
+		return d
+	}
+	if _, err := g.Run("fetch", "-q", "origin", "+refs/heads/"+numbersBranch+":"+tracking); err != nil {
+		return ""
+	}
+	return find()
 }

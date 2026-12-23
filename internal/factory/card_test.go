@@ -150,3 +150,23 @@ func TestSyncMerged(t *testing.T) {
 		t.Errorf("out = %q", out)
 	}
 }
+
+func TestSyncCardWithoutSpecFolder(t *testing.T) {
+	dir := workItem(t, map[string]string{})
+	b, out := &boardtest.Fake{}, &bytes.Buffer{}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if out.Len() != 0 || len(b.Cards) != 1 {
+		t.Fatalf("out = %q, cards = %d", out, len(b.Cards))
+	}
+	if c := b.Cards[0]; c.Status != "Planning" || !strings.HasPrefix(c.Title, "0007 · ") {
+		t.Errorf("card = %+v", c)
+	}
+}
+
+func TestWantedCardRoundsCost(t *testing.T) {
+	u := &Usage{Jobs: 1, Cost: 1.23456}
+	c := WantedCard(ItemStatus{Phase: PhasePlanning}, Spec{Number: "0007", Dir: "specs/0007-x"}, "", u, "")
+	if got := *c.Fields["Token cost (USD)"].Number; got != 1.23 {
+		t.Errorf("cost = %v, want 1.23", got)
+	}
+}

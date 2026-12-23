@@ -91,7 +91,11 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 	}
 	if wt := h.Worktree(num); wt != "" {
 		if dry {
-			fmt.Fprintf(stdout, "The card follows the work item in %s\n", wt)
+			card, err := factory.PreviewCard(wt, factory.GH{Dir: wt})
+			if err != nil {
+				return err
+			}
+			printCard(stdout, card)
 			return nil
 		}
 		factory.SyncCard(wt, b, factory.GH{Dir: wt}, true, stderr)
