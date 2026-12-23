@@ -256,7 +256,7 @@ the Kōbō page.
   ```
 
 ### 10. Fix what the verifier found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 2, in `specs/0049-kobo-log-symbols/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -294,3 +294,5 @@ the Kōbō page.
 - 2026-12-23, task 9: the planner shortened the long lines of spec.md
   and tasks.md that the writing check flagged. The builder may not
   change the approved spec
+
+- 2026-12-23, task 10: fix(kobo): keep the flag error prefix and plain VM cleanup line

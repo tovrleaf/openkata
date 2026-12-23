@@ -29,8 +29,8 @@ func TestRunFlags(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--concurrency", "0"}, "--concurrency must be 1 or more"},
-		{[]string{"--task-tries=-1"}, "--task-tries must be 1 or more"},
+		{[]string{"--concurrency", "0"}, "error: --concurrency must be 1 or more"},
+		{[]string{"--task-tries=-1"}, "error: --task-tries must be 1 or more"},
 		{[]string{"extra"}, "Usage: kobo run"},
 		{[]string{"--nope"}, "flag provided but not defined"},
 	}
