@@ -20,7 +20,14 @@ func gitRepo(t *testing.T) string {
 	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
 		t.Skipf("git init: %v: %s", err, out)
 	}
-	return dir
+	// git reports the real path, such as /private/var on macOS where
+	// the temp folder is under the /var link. kobo approve looks up
+	// panes by that path.
+	real, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return real
 }
 
 func fakeApprover() (*approver, *[]string) {
