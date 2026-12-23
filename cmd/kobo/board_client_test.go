@@ -78,12 +78,32 @@ func TestSyncBoardWithoutBoardRunsNoGH(t *testing.T) {
 func TestStatusSyncsBoardAndSurvivesFailure(t *testing.T) {
 	log := fakeGH(t)
 	dir := boardRepo(t, true)
+	run := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	run("checkout", "-q", "-b", "feat/0099-demo")
+	spec := filepath.Join(dir, "specs", "0099-demo")
+	if err := os.MkdirAll(spec, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	text := "---\nstatus: Draft\n---\n\n# Demo\n"
+	if err := os.WriteFile(filepath.Join(spec, "spec.md"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	t.Chdir(dir)
 	var out, errb bytes.Buffer
 	if code := runStatus(nil, &out, &errb); code != 0 {
 		t.Fatalf("code = %d, stderr %q", code, errb.String())
 	}
-	_ = log // no numbered item: nothing to sync, no error
+	if !strings.Contains(errb.String(), "warning: board:") {
+		t.Errorf("stderr = %q, want a board warning", errb.String())
+	}
+	if _, err := os.Stat(log); err != nil {
+		t.Errorf("gh did not run: %v", err)
+	}
 }
 
 func TestSyncBoardWarnsWhenGHFails(t *testing.T) {

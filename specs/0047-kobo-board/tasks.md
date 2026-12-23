@@ -254,7 +254,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: The tests of the packages you change
 
 ### 17. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0047-kobo-board/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -311,3 +311,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 15: fix(kobo): fail kobo board add on errors and hush the early card hint
 
 - 2026-12-23, task 16: fix(kobo): hint at kobo board add for a numbered item with no card
+
+- 2026-12-23, task 17: fix(kobo): date seeded spec numbers - and test the status sync

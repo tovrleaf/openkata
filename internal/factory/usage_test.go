@@ -89,3 +89,15 @@ func TestCommitUsage(t *testing.T) {
 		t.Error("committed an unchanged file")
 	}
 }
+
+func TestModelNameEmptyParts(t *testing.T) {
+	for id, want := range map[string]string{
+		"":              "",
+		"claude--x":     "X",
+		"claude-opus-5": "Opus 5",
+	} {
+		if got := modelName(id); got != want {
+			t.Errorf("modelName(%q) = %q, want %q", id, got, want)
+		}
+	}
+}

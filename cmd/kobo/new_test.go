@@ -2,15 +2,15 @@ package main
 
 import (
 	"io"
-
-	"github.com/tovrleaf/openkata/internal/board"
-	"github.com/tovrleaf/openkata/internal/board/boardtest"
-	"github.com/tovrleaf/openkata/internal/factory"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tovrleaf/openkata/internal/board"
+	"github.com/tovrleaf/openkata/internal/board/boardtest"
+	"github.com/tovrleaf/openkata/internal/factory"
 )
 
 func TestRunNewWithoutHerdr(t *testing.T) {

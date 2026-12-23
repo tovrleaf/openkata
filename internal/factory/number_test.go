@@ -86,6 +86,8 @@ func TestReserve(t *testing.T) {
 	}
 	if got := git(t, origin, "show", "specs-index:spec-numbers.txt"); !strings.Contains(got, "0004 ") {
 		t.Errorf("spec-numbers.txt = %q, want the seeded 0004", got)
+	} else if !strings.Contains(got, "0004 specs/0004-other -\n") {
+		t.Errorf("spec-numbers.txt = %q, want the seeded 0004 dated -", got)
 	} else if !strings.Contains(got, "0005 feature/0005-demo 20") {
 		t.Errorf("spec-numbers.txt = %q, want the line for 0005", got)
 	}

@@ -139,7 +139,7 @@ func parseNumbers(text string) ([]numberEntry, error) {
 
 // readNumbers returns the entries on the remote's specs-index and the
 // commit they came from. A remote with no such branch gets the entries
-// that the NextNumber scan finds, each dated today, and an empty
+// that the NextNumber scan finds, each dated - for an unknown day, and an empty
 // commit. It fetches the branch first.
 func readNumbers(g Git, remote string) ([]numberEntry, string, error) {
 	head, err := g.Run("ls-remote", "--heads", remote, "refs/heads/"+numbersBranch)
@@ -152,9 +152,8 @@ func readNumbers(g Git, remote string) ([]numberEntry, string, error) {
 			return nil, "", err
 		}
 		var entries []numberEntry
-		today := time.Now().UTC().Format("2006-01-02")
 		for n, name := range found {
-			entries = append(entries, numberEntry{n, name, today})
+			entries = append(entries, numberEntry{n, name, "-"})
 		}
 		sort.Slice(entries, func(i, j int) bool { return entries[i].N < entries[j].N })
 		return entries, "", nil
