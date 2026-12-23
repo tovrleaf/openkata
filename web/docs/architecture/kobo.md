@@ -109,7 +109,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
-| `kobo status` | lists every keiko with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty |
+| `kobo status` | lists every keiko with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
 | `kobo status --watch` | shows the same table again every 10 seconds |
 | `kobo watch` | follows the run in color and exits with its result |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |

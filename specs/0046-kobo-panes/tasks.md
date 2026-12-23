@@ -146,7 +146,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
   .agents/skills/kobo-plan/SKILL.md .changes/0046-kobo-panes.md`
 
 ### 6. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0046-kobo-panes/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -172,3 +172,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - 2026-12-23, task 4: fix(scripts): open four panes in the work item space
 
 - 2026-12-23, task 5: docs(kobo): describe the four panes, warnings and colors
+
+- 2026-12-23, task 6: docs(kobo): describe the status colors and warnings in the docs

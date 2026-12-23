@@ -15,7 +15,11 @@
 #     the top: kobo status, with kobo status --watch typed into it,
 #     kobo watch, and a shell for the user. The left column takes at
 #     most 42% of the columns, and each left pane at least a quarter
-#     of its rows.
+#     of its rows. kobo status colors its table on a terminal when
+#     NO_COLOR is empty: failed red, building and verifying yellow,
+#     verified and pull request open green, merged dim. kobo warns
+#     when it finds no planner or watch pane. If the resize fails,
+#     this script warns and goes on.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr

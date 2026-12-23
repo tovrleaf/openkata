@@ -58,6 +58,12 @@ column has three panes, from the top:
 
 kobo warns when it finds no planner or watch pane.
 
+On a terminal, `kobo status` colors its table when `NO_COLOR` is
+empty. The header is bold. A failed phase is red, building and
+verifying are yellow, verified and pull request open are green, and
+merged is dim. A pull request is green when open, magenta when merged
+and red when closed. The lines under the table are red.
+
 After the user approves the plan with `kobo approve`, which builds
 `bin/kobo` and starts the run, `kobo run`
 builds the work and opens the pull request. When the run ends, it

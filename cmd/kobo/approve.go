@@ -80,7 +80,8 @@ func defaultApprover() approver {
 }
 
 // follow builds kobo in the main checkout, starts the run with that
-// binary, waits for its lock and points the kobo run pane at kobo watch.
+// binary, waits for its lock and points the watch pane, or else the
+// kobo run pane, at kobo watch.
 func (a approver) follow(cwd string, stdout, stderr io.Writer) int {
 	common, err := factory.Git{Dir: cwd}.Run("rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
