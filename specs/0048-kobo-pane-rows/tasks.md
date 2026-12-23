@@ -117,7 +117,7 @@ and 3. Task 4 updates the docs.
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
 ### 4. Docs and changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs say what `kobo status` and `kobo watch` show in
   the main checkout and in a work item's worktree
 - **Boundary**: `HERDR.md`, `web/docs/architecture/kobo.md`,
@@ -146,3 +146,5 @@ and 3. Task 4 updates the docs.
 - 2026-12-23, task 3: feat(kobo): follow every run with kobo watch in the main checkout
 
 - 2026-12-23, task 1: fix(worktree): size the left column from the end panes
+
+- 2026-12-23, task 4: docs(kobo): describe the pane rows and the two commands per checkout

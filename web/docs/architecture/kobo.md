@@ -78,8 +78,9 @@ auto-merge.](kobo/path.svg)
 
 ## `kobo status`
 
-`kobo status` lists every keiko with its branch, its phase, its last
-commit, its pull request, and the jobs, time and tokens it used. The
+In the main checkout, `kobo status` lists every keiko with its branch,
+its phase, its pull request, and the jobs, time and tokens it used. In
+a work item's worktree, it lists only that item. The
 phases are planning, approved, building, verifying, verified, failed,
 pull request open and merged. Below the table, it says why each failed
 run stopped.
@@ -113,7 +114,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
 | `kobo status` | lists every keiko with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
 | `kobo status --watch` | shows the same table again every 10 seconds |
-| `kobo watch` | follows the run in color and exits with its result |
+| `kobo watch` | in a work item's worktree, follows its run in color and exits with its result. In the main checkout, follows every run, each line with its branch, until ctrl+c |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
 | `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
 
