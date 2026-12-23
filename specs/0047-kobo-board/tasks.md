@@ -158,7 +158,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./cmd/kobo/ -run Run ./internal/factory/ -run PullRequest`
 
 ### 9. `kobo board add`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Put one spec on the board, old or open, after a dry run
 - **Boundary**: `cmd/kobo/board.go` (new) and its test,
   `cmd/kobo/main.go` (the command table)
@@ -228,3 +228,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 6: feat(factory): sync a work item's card from its state
 
 - 2026-12-23, task 7: feat(kobo): sync the board card from number, approve and status
+
+- 2026-12-23, task 9: feat(kobo): add kobo board add

@@ -22,6 +22,7 @@ var commands = map[string]func(args []string, stdout, stderr io.Writer) int{
 	"run":       runRun,
 	"push":      runPush,
 	"snapshots": runSnapshots,
+	"board":     runBoard,
 }
 
 func usage(w io.Writer) {
@@ -44,6 +45,8 @@ Commands:
         list every work item with its phase, pull request and totals
   eval <skill-path>[/evals/scenario-N] --model <model>
         run a skill's eval scenarios in microsandbox VMs
+  board add [--dry-run] [--pr N] NNNN
+        put one spec on the project board
   snapshots [--prune]
         list the VM snapshots, and remove the ones the settings no longer use
 
