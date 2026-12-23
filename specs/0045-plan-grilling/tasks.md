@@ -97,7 +97,7 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
   `wc -l .agents/skills/kobo-plan/SKILL.md`
 
 ### 4. The changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The release notes say that `make ci` runs shellcheck and
   that the planner grills specs by depth
 - **Boundary**: `.changes/0045-plan-grilling.md` (new)
@@ -150,3 +150,5 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - 2026-12-23, task 2: feat(ci): add the scripts check to make ci
 
 - 2026-12-23, task 5: feat(kobo): check grilling.md in kobo approve
+
+- 2026-12-23, task 4: docs(changelog): add the fragment for plan grilling
