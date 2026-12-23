@@ -2,79 +2,70 @@
 
 ## Findings
 
-### Bug: `kobo status` panics on a closed pull request without a run
+### Bug: a card ID whose card is gone is never dropped
 
-- **Where**: `internal/factory/status.go:192` and
-  `internal/factory/status.go:173`
-- **What**: `phase` now returns `PhaseFailed` for a pull request in
-  state `CLOSED`, even when `run` is nil. `itemStatus` then reads
-  `run.Stopped` for every failed phase. `LoadRun` returns nil when
-  there is no `run.json`. A work item that was never run, and whose
-  branch has a closed pull request, makes `kobo status` panic.
-  `kobo status --watch`, `kobo number`, `kobo approve` and the board
-  sync panic too, through `wantedFor` → `itemStatus`. `PRFor`
-  matches by head branch with `--state all`, so a new
-  `feature/<slug>` that reuses the name of an old closed pull
-  request is enough. A test that calls `itemStatus` on `syncDir(t)`
-  with `fakeGH{"feature/0007-demo": &PR{State: "CLOSED"}}` panics
-  with a nil pointer dereference at `status.go:173`.
-  `TestSyncCardEachPhase` "closed" misses it because it saves a run
-  first.
-- **Fix**: Guard the read with `run != nil`, or set `Stopped` only
-  when the run itself failed. Add a test for a closed pull request
-  with no run.
+- **Where**: `internal/factory/card.go:125`
+- **What**: `TrySyncCard` trusts the ID in the state folder's `card`
+  file. It looks the card up by its Spec field only when that file is
+  empty. Say someone deletes the card on the board, or the board is
+  replaced. From then on, every sync of the work item fails with
+  `warning: board: board: no item <id>`. That covers `kobo status`,
+  each `kobo run` save and `kobo approve`. The card never comes back.
+  `kobo board add NNNN` cannot repair it. It sees no card for the
+  number, so it goes to the worktree path and `TrySyncCard` fails the
+  same way. Shown with a test on the fake board: sync with
+  `create=true`, empty `b.Cards`, then sync again with `create=true`.
+  The output is `warning: board: board: no item item1`, and the board
+  has 0 cards.
+- **Fix**: when `board.Sync` reports that the item does not exist,
+  remove the `card` file. Then fall back to `board.Find` by Spec, and
+  to `Create` when `create` is true.
 
-### Bug: `kobo new --card` takes issue cards that can never sync
+### Weak test: keeping `Verified` across the usage commit on failure is untested
 
-- **Where**: `internal/factory/workitem.go:159` (`FindCards`),
-  `internal/board/board.go:96` (`Sync`) and
-  `internal/board/gh.go` (`SetTitle`)
-- **What**: `FindCards` returns any Backlog card, including a card
-  for an issue or a pull request. `Items` reads those titles too.
-  `kobo new --card` keeps that card's ID. Then `kobo number` builds
-  the title `NNNN · <slug>`, which differs from the issue's title, so
-  `Sync` calls `SetTitle` first. `GH.SetTitle` fails with "item … is
-  not a draft card", and `Sync` returns before it sets Status or any
-  field. From then on, every `kobo approve`, `kobo run` save and
-  `kobo status` prints the same warning, and the card never moves.
-- **Fix**: Make `FindCards` skip cards that are not drafts, which
-  needs the content type from `Items`. Or have `Sync` go on to set the
-  fields when the title cannot be changed.
+- **Where**: `cmd/kobo/run.go:122`
+- **What**: `fail` now commits `usage.json`, which moves HEAD. It then
+  moves `run.Verified` to the new HEAD when the run had passed
+  verification at the old HEAD. That way `verifyAndOpen` skips the
+  rounds on the next `kobo run`. No test covers this. Suppose
+  `verified` were computed after `commitUsage`, or the second `Save`
+  were dropped. Every test would still pass. Each run that failed
+  after verification, for example while opening the pull request,
+  would then run the whole verification again. `TestCommitUsageOnFailure`
+  only calls `commitUsage`.
+- **Fix**: add a test that saves a run with `Verified` at HEAD, calls
+  the failure path with a job recorded, and checks that `Verified`
+  equals the new HEAD after the usage commit.
 
 ## Suggestions
 
-- `cmd/kobo/board.go`: `parseSpec` copies the frontmatter parse of
-  `factory.FindSpec` and the `titleAndReason` loop line for line.
-  Export a `factory.ParseSpec(dir, num, text)` and use it in both
-  places, so a later change to the spec format is made once.
-- `internal/board/board.go`: `Sync` reads every item of the board
-  (all pages) to find one card. `SyncMerged` and `syncItems` call it
-  once per card, after reading the board already. On a large board,
-  each `kobo status` makes many paged `gh api graphql` calls. Passing
-  the current item in, or reading the board once per sync, would cut
-  this down.
-- `internal/factory/card.go`: `reservedOn` fetches `specs-index` each
-  time a number has no dated line. Numbers seeded by the bootstrap
-  are dated `-`, so each `kobo status` fetches once per older work
-  item. Skipping the fetch when the line exists with `-` would avoid
-  that.
-- `internal/factory/card.go`: when the saved card ID points to a card
-  that was deleted from the board, `Sync` fails with "no item" on
-  every call. It never falls back to `board.Find` or makes a new card.
-  A fallback when the ID is unknown would let the card heal.
-- `cmd/kobo/run.go`: `run.OnSave` syncs the board on each save, inside
-  the run. Every sync starts a new `board.GH`, so it reads the
-  project's metadata again. With a slow `gh`, each save can wait up to
-  20 seconds per call. Consider one client for the run.
-- `cmd/kobo/board.go`: `MergedPR` reads only the last 200 merged pull
-  requests. An older spec silently gets no pull request or Merged
-  date. Say so in the output, or use `gh pr list --search` on the head
-  branch.
-- `internal/factory/number.go`: when `branch -m` fails after the push,
-  the number stays reserved but the branch keeps its old name. The
-  next `kobo number` reserves a second number. The error says so, but
-  the command could also print the exact `git branch -m` to run.
+- `cmd/kobo/board.go:187`: `parseSpec` copies `FindSpec`'s frontmatter
+  loop and `titleAndReason` line for line. Export a parser from
+  `factory` that takes the text, and use it in both places, so the two
+  cannot drift.
+- `internal/factory/number.go:80`: `NextNumber` now has no caller
+  outside its test, since `ReserveNumber` reads `spec-numbers.txt`.
+  Remove it and test `scanNumbers` directly, or say why it stays.
+- `cmd/kobo/status.go:68`: `syncItems` calls `SyncCard` for each work
+  item. Each call reads every board item again in `board.Sync`, and
+  `SyncMerged` reads them once more. It also asks `gh pr list` again
+  for each item, though `factory.Status` just did. With many work
+  items or a large board, one `kobo status` makes a lot of `gh` calls.
+  Read the items once and pass them in.
+- `internal/factory/card.go:263`: `reservedOn` runs `git fetch` on
+  every sync when the number has no dated line. This holds for every
+  number that was seeded with `-` and for work items numbered before
+  `specs-index` existed. So `kobo status` and each run stage fetch
+  from origin once for each such item.
+- `cmd/kobo/run.go`: `run.OnSave` calls `syncBoard`, which loads the
+  settings and builds a new `board.GH` on each save. Each save thus
+  reads the project's fields again. Build the client once in `build`.
+- `cmd/kobo/new.go:65`: `kobo new --card x "an idea"` drops the
+  positional idea without a word. Refuse both together, or warn.
+- `cmd/kobo/board.go:284`: `MergedPR` looks at only the last 200
+  merged pull requests, and `gitHistory.Spec` reads the local `main`,
+  which may be stale. The `--pr` flag covers the first case. A line in
+  the usage text, or a fetch of `main`, would help.
 
-Two bugs: `kobo status` panics on a closed pull request with no
-run, and `--card` can pick an issue card that never syncs. Apart from
-those, the change is sound and well tested.
+Two findings: a stale card ID that blocks a work item's board sync for
+good, and an untested step that keeps `Verified` after a failure.
