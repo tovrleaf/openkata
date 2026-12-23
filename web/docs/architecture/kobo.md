@@ -44,7 +44,9 @@ auto-merge.](kobo/path.svg)
 2. **Plan.** On the host, you plan with an agent that follows
    `kobo-plan`. It runs the phases of spec-workflow, writes
    `spec.md`, `design.md` and `tasks.md`, and runs the [risk
-   tests](#risk-tests). When it makes the spec folder, `kobo number`
+   tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
+   spec's design, and records both in `grilling.md`. `kobo approve`
+   checks that file. When it makes the spec folder, `kobo number`
    reserves the spec number. It checks every local and remote branch,
    then renames the branch to `feature/NNNN-<slug>` and pushes it as
    the [GitHub App](#the-github-app).

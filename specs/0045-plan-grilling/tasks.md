@@ -56,7 +56,7 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - **Verify**: `go test ./scripts/...`, then `make ci`
 
 ### 3. Grilling in kobo-plan
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The planner grills a Standard or Deep spec, and a Deep
   spec's design, before the plan is approved
 - **Boundary**: `.agents/skills/kobo-plan/SKILL.md`,
@@ -144,3 +144,5 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 ## Progress Log
 
 - 2026-12-23, task 1: fix(scripts): fix the shellcheck warnings
+
+- 2026-12-23, task 3: docs(kobo-plan): grill Standard and Deep specs before approval

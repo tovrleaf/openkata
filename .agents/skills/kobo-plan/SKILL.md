@@ -28,7 +28,9 @@ this skill differs.
 - Read the brief at `$(git rev-parse --git-dir)/kobo/brief.md`. It holds
   the idea in the user's words
 - If the branch has a number already, a planning session ran before.
-  Read `specs/NNNN-*/` and go on from where it stopped
+  Read `specs/NNNN-*/` and go on from where it stopped. If the folder
+  holds `grilling.md`, read it too, and go on from the last item it
+  holds
 
 ## 2. Specify
 
@@ -45,7 +47,52 @@ Follow spec-workflow phase 1, with these changes:
   spec-workflow says, and write it in the frontmatter
 - **The status** stays `Draft` until `kobo approve` changes it
 
-## 3. Find the risks (Standard and Deep)
+## 3. Grill the spec (Standard and Deep)
+
+A Quick spec gets no grilling. Skip this step for it.
+
+Grill a Standard or Deep spec with the `grill-with-docs` skill, after
+`spec.md` is written and before you find the risks. Ask one question at
+a time, and give your own answer first, as that skill says. "Grill"
+means both passes: this one on the spec, and the one on a Deep spec's
+design in step 6.
+
+- Put what the grilling decides into `spec.md`, or into `design.md` for
+  a Deep spec
+- Write no glossary entry and no ADR, though `grill-with-docs` would.
+  You write only under `specs/`. A task can turn a decision into docs
+
+### Record the grilling
+
+Record it in `specs/NNNN-slug/grilling.md` as you go, so a resumed
+session can see where it stopped. `## Spec` lists the questions on the
+spec. A Deep spec's `## Design` lists the points raised against the
+design. Each list item gives the question or point, the answer, and
+what changed in the plan. A section with no item says `None.`
+
+```markdown
+# Grilling: <title>
+
+## Spec
+
+- **Should the cache survive a restart?** No. A stale cache hid a bug
+  last time. Added requirement 4 and a rejected approach
+
+## Design
+
+- **The queue has no bound.** Defended: the producer is rate limited.
+  Nothing changed
+```
+
+Each pass ends when you have no open branch left. It also ends when the
+user says to stop. Then make the last item say so, and list the
+branches still open.
+
+`kobo approve` refuses a Standard or Deep spec without `grilling.md`,
+or whose `## Spec` section is missing or empty. For a Deep spec it
+refuses a missing or empty `## Design` too.
+
+## 4. Find the risks (Standard and Deep)
 
 Ask the user: **"What does this plan assume that nobody has seen
 work?"** Give the assumptions you found too: a tool's behaviour you
@@ -65,7 +112,7 @@ one list item each, naming its note in backticks:
 If the user and you find none, the section says `None.` A Quick spec
 has no Risks section.
 
-## 4. Run a risk test for each risk
+## 5. Run a risk test for each risk
 
 A risk test is a small experiment on the host that shows whether the
 assumption holds. Run each one with the user, before the plan is
@@ -83,11 +130,17 @@ approved:
 
 `kobo approve` refuses a risk whose note is missing.
 
-## 5. Design (Deep)
+## 6. Design (Deep)
 
 Follow spec-workflow phase 2. Use what the risk tests showed.
 
-## 6. Write tasks.md
+Then grill `design.md` with the `critical-thinking` skill, before you
+write `tasks.md`. Only a Deep spec has a design to grill. Go on until
+the user has defended each point it raised or changed the design. Put
+what the grilling decides into `design.md`, and record it in
+`grilling.md` under `## Design`, as step 3 says.
+
+## 7. Write tasks.md
 
 Follow spec-workflow phase 3. The factory builds tasks in parallel, so
 every task needs these fields:
@@ -111,7 +164,7 @@ every task needs these fields:
 - **Depends** names the tasks that must be Done first, or `None`
 - Number tasks from 1, in the order they should run
 
-## 7. Approve
+## 8. Approve
 
 Show the user the plan: the spec, the design and the tasks, with the
 risk test results. When the user approves it, and only then, run
