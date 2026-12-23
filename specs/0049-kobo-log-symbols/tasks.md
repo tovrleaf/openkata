@@ -140,6 +140,93 @@ the Kōbō page.
     HEAD web/docs/architecture/kobo.md` reports nothing
 - **Verify**: `make ci ONLY=writing,tests`
 
+### 6. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  …rate-versions	0.014s
+  ok  	github.com/tovrleaf/openkata/cmd/kobo	0.090s
+  ok  	github.com/tovrleaf/openkata/cmd/measure	1.092s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-mcp	0.014s
+  # github.com/tovrleaf/openkata/internal/factory [github.com/tovrleaf/openkata/internal/factory.test]
+  internal/factory/verify_test.go:452:6: wantLines redeclared in this block
+  	internal/factory/schedule_test.go:302:6: other declaration of wantLines
+  internal/factory/verify_test.go:473:53: too many arguments in call to wantLines
+  	have (*testing.T, []string, string, string, string, string)
+  	want (*testing.T, []string, []string)
+  internal/factory/verify_test.go:487:45: too many arguments in call to wantLines
+  	have (*testing.T, []string, string, string, string)
+  	want (*testing.T, []string, []string)
+  internal/factory/verify_test.go:508:28: cannot use "⚠ The reviewer is turned off in openkata.yaml, so it does not run." (untyped string constant) as []string value in argument to wantLines
+  internal/factory/pr_test.go:376:3: too many arguments in call to wantLines
+  	have (*testing.T, []string, string, string, string, string, string)
+  	want (*testing.T, []string, []string)
+  internal/factory/pr_test.go:393:3: cannot use "→ " + branch + " already has a pull request, https://github.com/o/r/pull/3. Push new commits with kobo push." (value of type string) as []string value in argument to wantLines
+  internal/factory/vm_test.go:114:50: cannot use "⏸ The builder hit a rate limit. Trying again in 1ms." (untyped string constant) as []string value in argument to wantLines
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web	0.986s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web/templates	0.004s
+  ok  	github.com/tovrleaf/openkata/cmd/release	0.020s
+  ok  	github.com/tovrleaf/openkata/cmd/site-version	0.016s
+  ok  	github.com/tovrleaf/openkata/cmd/stats-fetch	0.062s
+  ok  	github.com/tovrleaf/openkata/internal/analytics	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/assets	0.003s
+  ok  	github.com/tovrleaf/openkata/internal/changelog	0.499s
+  ok  	github.com/tovrleaf/openkata/internal/docsdates	0.183s
+  ok  	github.com/tovrleaf/openkata/internal/evalresults	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/evals	0.188s
+  ok  	github.com/tovrleaf/openkata/internal/exclude	0.001s
+  FAIL	github.com/tovrleaf/openkata/internal/factory [build failed]
+  ok  	github.com/tovrleaf/openkata/internal/ghapp	0.343s
+  ok  	github.com/tovrleaf/openkata/internal/gittest	0.001s
+  ok  	github.com/tovrleaf/openkata/internal/herdr	0.003s
+  ok  	github.com/tovrleaf/openkata/internal/measurements	0.137s
+  ok  	github.com/tovrleaf/openkata/internal/sandbox	1.178s
+  ok  	github.com/tovrleaf/openkata/internal/settings	0.002s
+  ok  	github.com/tovrleaf/openkata/internal/siteversion	0.021s
+  ok  	github.com/tovrleaf/openkata/internal/versionindex	0.001s
+  ok  	github.com/tovrleaf/openkata/scripts	2.335s
+  ?   	github.com/tovrleaf/openkata/web/docs	[no test files]
+  ?   	github.com/tovrleaf/openkata/web/static	[no test files]
+  FAIL
+  
+  --- writing failed:
+  specs/0049-kobo-log-symbols/spec.md:25: long (74 words), semicolon (weak) | the scheduler, ‹code› in ‹code›: ‹code›, ‹code›, `task %s: failed its last try‹code›task %s: a check failed; it runs again‹code›task %s: did not apply to the new HEAD; it runs again on it‹code›task %s: stopped by the usage limit%s‹code›task %s: %v‹code›task %s used its %d tries in an earlier run, so it starts again from try 1‹code›saving the run state: %v`
+  specs/0049-kobo-log-symbols/spec.md:37: long (42 words) | the pull request writer, ‹code› in ‹code›: `Writing the pull request description, try %d.‹code›The pull request description failed a check, try %d of %d.‹code›Committed the changelog fragment.‹code›Opened %s. ...‹code›%s already has a pull request, %s. ...`
+  specs/0049-kobo-log-symbols/spec.md:44: long (44 words) | ‹code›: ‹code›, `Waiting for the usage limit to reset at %s.‹code›Removed %d VMs a stopped run left.‹code›%s passed verification at this commit, ...‹code›%s is built and verified, in round %d.‹code›warning: ...‹code›error: %v` when the run stops
+  specs/0049-kobo-log-symbols/spec.md:155: long (28 words) | Passed: each symbol of the set is one column wide, and ‹code›, the control, is two. kobo never writes U+FE0F, the emoji variation selector, after a symbol
+  specs/0049-kobo-log-symbols/tasks.md:4: long (27 words) | Task 2 changes the task lines, task 3 the lines of the verifier, the pull request writer and the VM, and task 4 the lines of ‹code›.
+  specs/0049-kobo-log-symbols/tasks.md:22: long (44 words) | ‹code› holds one exported constant for each symbol of spec requirements 1 and 2: ‹code›, ‹code›, ‹code›, ‹code›, ‹code›, ‹code›, ‹code›, ‹code›, ‹code› and ‹code›, each a single rune with no U+FE0F after it, with a comment that says when each is used
+  specs/0049-kobo-log-symbols/tasks.md:26: long (36 words) | ‹code› colors a line by its first rune, as requirement 5 says: red for ‹code› and ‹code›, green for ‹code›, ‹code› and ‹code›, yellow for ‹code›, ‹code› and ‹code›, bold for ‹code›, and plain for ‹code›
+  specs/0049-kobo-log-symbols/tasks.md:51: long (27 words) | The id is padded with spaces on the right to the widest task number of ‹code›, so with tasks 1 to 12, task 6 is written ‹code›
+  specs/0049-kobo-log-symbols/tasks.md:110: long (32 words) | kobo run writes ‹code›, `⏸ Waiting for the usage limit to reset at .‹code›★  is built and verified, in round N.‹code›★  passed verification at this commit, so the pull request is next.`
+  specs/0049-kobo-log-symbols/tasks.md:133: long (32 words) | A section ‹code› has one table: each symbol, its color in ‹code› and what it means, for the task lines and the round and run lines of spec requirements 1 and 2
+  
+  Failed: tests writing. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 7. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0049-kobo-log-symbols/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 8. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0049-kobo-log-symbols/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 0: planned
