@@ -75,8 +75,8 @@ then runs `make ci`, the verifier and the reviewer, and opens the
 pull request. `kobo number`, `kobo run` and `kobo push` push as the
 GitHub App. `kobo number` pushes `specs-index`, not the work branch.
 With `factory.board` set, kobo keeps a card for each work item on a
-GitHub Projects board, written with your `gh` login. `kobo status` lists the work items, and `--watch`
-redraws the list. `kobo watch`
+GitHub Projects board, written with your `gh` login. `kobo status`
+lists the work items, and `--watch` redraws the list. `kobo watch`
 follows a run and shows its result, and `kobo eval` runs a skill's
 evals. The method lives in the `kobo-*` skills in
 `.agents/skills/`. See

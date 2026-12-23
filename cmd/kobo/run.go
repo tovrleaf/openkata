@@ -119,7 +119,13 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	fail := func(why error) error {
 		run.Stage, run.Stopped = factory.StageFailed, why.Error()
 		run.Save(state)
+		verified := run.Verified != "" && run.Verified == headOf(root)
 		commitUsage(root, spec.Dir, state, stderr)
+		if verified {
+			// The usage commit changes nothing that was checked.
+			run.Verified = headOf(root)
+			run.Save(state)
+		}
 		return why
 	}
 	run.OnSave = func(*factory.Run) { syncBoard(root, false, stderr) }

@@ -200,8 +200,9 @@ the board's owner and number under `factory.board` in `openkata.yaml`.
 Without that setting, kobo leaves boards alone.
 
 Each work item has one draft card, titled `NNNN · <spec title>`.
-`kobo number` and `kobo board add` create cards. The approval, each
-stage that `kobo run` saves and each `kobo status` update them. The
+`kobo approve` and `kobo board add` create cards. `kobo number` runs
+before the spec folder exists, so it makes none. Each stage that
+`kobo run` saves and each `kobo status` update them. The
 card's Status follows the phase that `kobo status` shows:
 
 | Phase | Status |
@@ -225,8 +226,7 @@ cannot reach a project that a user owns. No VM touches the board. When
 the board cannot be reached, kobo warns and goes on.
 
 `kobo new --card "<words>"` starts from a Backlog card. With exactly one
-match, kobo takes the card's title and body as the idea. Later,
-`kobo number` fills that card.
+match, kobo takes the card's title and body as the idea.
 
 `kobo board add <NNNN>` puts an older spec on the board. It adds one
 card each time it runs.

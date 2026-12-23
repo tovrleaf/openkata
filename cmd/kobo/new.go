@@ -57,7 +57,7 @@ func runNew(args []string, stdout, stderr io.Writer) int {
 	model := s.Factory.Roles.Planner.Model
 	cardID := ""
 	if *card != "" {
-		it, code := pickCard(settingsRoot(cwd), s, *card, stdout, stderr)
+		it, code := pickCard(settingsRoot(cwd), s, *card, stderr)
 		if code != 0 {
 			return code
 		}
@@ -106,7 +106,7 @@ var newBoard = func(root string, stderr io.Writer) board.Client {
 
 // pickCard finds the one Backlog card that words name. With none or
 // several it lists them, and returns a nonzero code.
-func pickCard(root string, s settings.Settings, words string, stdout, stderr io.Writer) (board.Item, int) {
+func pickCard(root string, s settings.Settings, words string, stderr io.Writer) (board.Item, int) {
 	if _, err := s.Factory.Board(); err != nil {
 		fmt.Fprintf(stderr, "error: --card needs a board: %v\n", err)
 		return board.Item{}, 2

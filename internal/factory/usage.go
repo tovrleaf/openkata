@@ -109,8 +109,6 @@ func modelName(id string) string {
 	for _, p := range parts {
 		if _, err := strconv.Atoi(p); err == nil {
 			version = append(version, p)
-		} else if len(version) == 0 {
-			family = append(family, p)
 		} else {
 			family = append(family, p)
 		}

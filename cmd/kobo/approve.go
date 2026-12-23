@@ -43,7 +43,7 @@ func runApprove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	syncBoard(cwd, false, stderr)
+	syncBoard(cwd, true, stderr)
 	if *noRun {
 		fmt.Fprintln(stdout, "Start the build with: kobo run")
 		return 0
