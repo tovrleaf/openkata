@@ -27,7 +27,7 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
   installed
 
 ### 2. The `scripts` check in make ci
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `make ci` fails on a shellcheck warning in any tracked
   `.sh` file
 - **Boundary**: `scripts/ci.sh`, `scripts/scripts_test.go`,
@@ -146,3 +146,5 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - 2026-12-23, task 1: fix(scripts): fix the shellcheck warnings
 
 - 2026-12-23, task 3: docs(kobo-plan): grill Standard and Deep specs before approval
+
+- 2026-12-23, task 2: feat(ci): add the scripts check to make ci

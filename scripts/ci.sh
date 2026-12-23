@@ -8,12 +8,12 @@
 #   ONLY  a comma-separated list of checks to run (default: all)
 #
 # The checks, in order: subjects, fragments, measurements, templates,
-# badges, build, tests, writing, messages, security. They are explained
+# badges, scripts, build, tests, writing, messages, security. They are explained
 # on web/docs/contributing/checks.md.
 set -euo pipefail
 
-all="subjects fragments measurements templates badges build tests"
-all+=" writing messages security"
+all="subjects fragments measurements templates badges scripts build"
+all+=" tests writing messages security"
 base="${BASE:-main}"
 # Spaces are dropped, so "a, b" works as "a,b".
 only="${ONLY:-}"
@@ -86,6 +86,30 @@ check_badges() {
     echo "Commit the README.md that update-readme-badges.sh wrote."
     return 1
   fi
+}
+
+# shellcheck runs on every tracked .sh file. Without it the check is
+# skipped, except in the pull request build, which sets CI.
+check_scripts() {
+  local tool="${SHELLCHECK:-shellcheck}" files=() file
+  if ! command -v "${tool}" >/dev/null; then
+    if [[ -n "${CI:-}" ]]; then
+      echo "${tool} is not installed, and the pull request build" \
+        "needs it."
+      return 1
+    fi
+    echo "Skipped: shellcheck is not installed." \
+      "The pull request build runs it."
+    return 0
+  fi
+  while IFS= read -r -d '' file; do
+    files+=("${file}")
+  done < <(git ls-files -z '*.sh')
+  if [[ ${#files[@]} -eq 0 ]]; then
+    echo "No shell scripts."
+    return 0
+  fi
+  "${tool}" -S warning "${files[@]}"
 }
 
 check_build() { go build ./...; }
