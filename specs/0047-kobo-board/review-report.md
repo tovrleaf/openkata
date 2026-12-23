@@ -2,74 +2,72 @@
 
 ## Findings
 
-### Bug: `kobo board add` exits 0 when it fails for a spec with a worktree
+### Bug: seeded spec numbers get today's date as their reservation day
 
-- **Where**: `cmd/kobo/board.go:96`
-- **What**: When the spec's work item has a worktree, `boardAdd` calls
-  `factory.SyncCard`, which turns every error into a warning line and
-  returns nothing. `boardAdd` then returns nil. So when `b.Create` or
-  `board.Sync` fails, for example because the Depth field has no
-  option that matches, or `gh` times out, `kobo board add NNNN` prints
-  a warning and exits 0. It also never prints `Added ...`, so a success
-  and a failure end the same way. The other path, for a spec with no
-  worktree, returns the error and exits 1.
-- **Fix**: Call an error-returning form of `syncCard` here, print
-  `Added <title>` when it succeeds, and return its error.
+- **Where**: `internal/factory/number.go:146` (`readNumbers`), read by
+  `reservedOn` in `internal/factory/card.go:275`
+- **What**: When `specs-index` does not exist yet, `readNumbers` seeds
+  `spec-numbers.txt` with every number that `scanNumbers` finds, and
+  dates each line `today`. `reservedOn` skips only lines dated `-`, so
+  it returns that date. `wantedFor` then uses it as the card's Start
+  date. Say work item 0045 was numbered in November and is still open
+  when the first new-style `kobo number` runs on 2026-12-23. Its card
+  shows Start date 2026-12-23, and so does the card of every other
+  work item that was open then. The fallback to the `git log` date of
+  `spec.md` never runs for them. The docs say the date is "the day it
+  was reserved". The tests already write `-` for an unknown date, and
+  `reservedOn` already skips `-`, but the seeder never writes it.
+- **Fix**: Date seeded lines `-` (or the add date of their `spec.md`)
+  so that `reservedOn` falls back to the git date. Add a test that
+  seeds a number and checks the card's Start date.
 
-### Bug: `kobo number` and `kobo status` tell the user to run `kobo board add` before `kobo approve`
+### Weak test: `kobo status` syncing the board is not tested
 
-- **Where**: `internal/factory/card.go:107`, called from
-  `cmd/kobo/number.go:61` and `cmd/kobo/status.go:78`
-- **What**: Take a work item made with `kobo new "<idea>"`, not with
-  `--card`. Right after `kobo number`, `syncBoard(cwd, false, ...)`
-  finds no card and prints `no card for NNNN: run kobo board add NNNN`.
-  `kobo status` prints the same line for each numbered work item that
-  has not been approved, and `--watch` prints it again each minute.
-  The docs say that `kobo approve` makes the card, so this advice is
-  wrong for the normal flow. A user who follows it creates the card
-  early, from a spec folder that may not exist yet.
-- **Fix**: Print nothing when a work item with no card has not been
-  approved. Keep the hint for approved work items, which should
-  already have a card.
-
-### Weak test: the worktree path of `boardAdd` has no test
-
-- **Where**: `cmd/kobo/board_test.go:22`
-- **What**: `fakeHistory.worktree` is never set in any test. So
-  neither the `--dry-run` preview through `factory.PreviewCard` nor the
-  `SyncCard` branch of `boardAdd` runs in a test. This is why the
-  exit-0-on-failure bug above is not caught.
-- **Fix**: Add tests that set `worktree` to a numbered test worktree:
-  one for the dry run, and one where the fake board fails and the
-  command must return an error.
+- **Where**: `cmd/kobo/board_client_test.go:80`
+  (`TestStatusSyncsBoardAndSurvivesFailure`)
+- **What**: The repository has no numbered work item, so the fake
+  `gh` never runs, and the test discards `log` (`_ = log`). It still
+  passes if `runStatus` never calls `syncItems`, or if `syncItems`
+  stops calling `SyncCard` or `SyncMerged`. No other test covers the
+  new `kobo status` behaviour or the `--watch` limit of one sync a
+  minute (`boardInterval`). The test's name promises both a sync and
+  surviving a failure.
+- **Fix**: Make a numbered work item, as `TestSyncBoardWarnsWhenGHFails`
+  does. Check that `gh` ran, that a `warning: board:` line was printed
+  and that `runStatus` still returns 0. Or rename the test to say
+  what it checks.
 
 ## Suggestions
 
-- `cmd/kobo/board.go:191`: `parseSpec` repeats the frontmatter loop of
-  `factory.FindSpec` and all of `titleAndReason`. Export one parser
-  that takes the text, such as `factory.ParseSpec(dir, text)`, and use
-  it in both places so they cannot drift apart.
-- `cmd/kobo/run.go:131`: `run.OnSave` runs a full board sync
-  synchronously on every `Save`. That is a `gh pr list`, settings
-  load, a fresh metadata query, two paginated item reads and the
-  writes, each allowed 20 seconds. The scheduler's loop saves after
-  each task event, so a slow or unreachable board delays the start of
-  the next task. Sync only when the stage changes, or in the
-  background.
-- `cmd/kobo/status.go:76`: `syncItems` makes `board.Sync` read every
-  item again for each work item, and `SyncMerged` reads them once more.
-  One `Items` read passed down would cut the calls a lot on a large
-  board.
-- `cmd/kobo/board.go:139`: when `Create` succeeds and `board.Sync`
-  fails before it writes the Spec field, the card has no Spec number.
-  A second `kobo board add` cannot find it and makes a duplicate. Set
-  the Spec field first, or say in the error which card was left behind.
-- `cmd/kobo/new.go:63`: `kobo new --card "x" "some idea"` throws the
-  positional idea away without a word. Refuse both together, or
-  append the idea to the card's text.
-- `cmd/kobo/board.go:121`: a spec on `main` with status Implementing is
-  shown as Done even when `MergedPR` finds no merged pull request. A
-  comment that explains why would help the reader.
+- `cmd/kobo/run.go:131`: `run.OnSave` runs a full board sync on the
+  scheduler's goroutine at every `Save`. That is several `gh` calls of
+  up to 20 seconds each, a `gh pr list`, and in `reservedOn` a
+  `git fetch` with no timeout. When the board or network is slow, the
+  build stalls between tasks. Run the sync in the background, or skip
+  it unless the stage changed.
+- `cmd/kobo/status.go:66`: `syncItems` reads the whole board, all
+  pages, at least once for each work item in `board.Sync`, then once
+  more in `SyncMerged`. Reading the items once and passing them in
+  would cut the `gh` calls a lot on a busy board.
+- `cmd/kobo/status.go:27`: the comment says `kobo status` "changes
+  only the board", but `reservedOn` can also fetch
+  `origin/specs-index`. Say so, or skip the fetch on the read path.
+- `cmd/kobo/board.go:186`: `parseSpec` repeats the frontmatter parsing
+  of `factory.FindSpec` and the logic of `factory.titleAndReason`. A
+  `factory.ParseSpec(dir, text)` that both use would keep them from
+  drifting apart.
+- `cmd/kobo/board.go:121`: with `--pr N` on an open pull request, a
+  spec with status Implementing gets phase Merged and the Status Done,
+  though the pull request is not merged. Pick the phase from the pull
+  request's state when there is one.
+- `internal/factory/card.go:268`: `reservedOn` hardcodes `origin`,
+  while `Reserve` takes the remote as a parameter.
+- `internal/factory/usage.go:117`: `modelName` panics on an empty part
+  of the model ID, such as `""` or `claude--x` (`w[:1]` on `""`). A
+  harness that reports an odd model name would crash `kobo status`.
+  Skip empty parts.
+- `cmd/kobo/new_test.go:3`: the import block mixes standard library
+  and module imports in one group. `goimports` would split them.
 
-The branch builds, vets and passes its tests. I found two bugs in
-`kobo board add` and the no-card hint, and one gap in the tests.
+Two findings, a wrong Start date on cards seeded at migration and
+an untested `kobo status` sync, plus eight suggestions.
