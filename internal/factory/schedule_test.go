@@ -280,7 +280,74 @@ func TestScheduleFreshTriesAfterFailedRun(t *testing.T) {
 	if tries["1"] != 1 || tries["2"] != 2 {
 		t.Errorf("tries = %v, want task 1 on try 1 and task 2 on try 2", tries)
 	}
-	if !strings.Contains(out.String(), "task 1 used its 3 tries") {
+	if !strings.Contains(out.String(), "↻ 1  used its 3 tries in an earlier run; starts again from try 1\n") {
 		t.Errorf("output = %q", out.String())
+	}
+}
+
+// lines runs the plan with the given outcomes and returns the log lines.
+func scheduleLines(t *testing.T, p *Plan, outcomes map[string][]AttemptResult, tries int) []string {
+	t.Helper()
+	r := newRecorder()
+	r.outcomes = outcomes
+	s := scheduler(p, r)
+	s.Concurrency = 1
+	s.Tries = tries
+	var out strings.Builder
+	s.Out = &out
+	_ = s.Schedule(context.Background())
+	return strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
+}
+
+func wantLines(t *testing.T, got, want []string) {
+	t.Helper()
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("lines:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+func TestScheduleLines(t *testing.T) {
+	p := func() *Plan { return planOf(t, "1:None:a.go") }
+	t.Run("commit and failed check", func(t *testing.T) {
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Failed}}}, 3)
+		wantLines(t, got, []string{"▶ 1  try 1/3  Task 1", "↻ 1  a check failed", "▶ 1  try 2/3  Task 1", "✓ 1  committed"})
+	})
+	t.Run("failed last try", func(t *testing.T) {
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Failed}}}, 1)
+		wantLines(t, got, []string{"▶ 1  try 1/1  Task 1", "✗ 1  failed its last try"})
+	})
+	t.Run("conflict", func(t *testing.T) {
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Conflict}}}, 3)
+		wantLines(t, got, []string{"▶ 1  try 1/3  Task 1", "↻ 1  did not apply to the new HEAD", "▶ 1  try 1/3  Task 1", "✓ 1  committed"})
+	})
+	t.Run("usage limit", func(t *testing.T) {
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Limited}}}, 3)
+		wantLines(t, got[:2], []string{"▶ 1  try 1/3  Task 1", "⏸ 1  usage limit"})
+	})
+	t.Run("usage limit with a time", func(t *testing.T) {
+		until := time.Date(2026, 12, 23, 15, 4, 0, 0, time.Local)
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Limited, Until: until}}}, 3)
+		wantLines(t, got[:2], []string{"▶ 1  try 1/3  Task 1", "⏸ 1  usage limit until " + until.Format("15:04 Mon")})
+	})
+	t.Run("stopped try", func(t *testing.T) {
+		got := scheduleLines(t, p(), map[string][]AttemptResult{"1": {{Outcome: Stopped, Err: errors.New("changed a link")}}}, 3)
+		wantLines(t, got, []string{"▶ 1  try 1/3  Task 1", "! 1  changed a link"})
+	})
+}
+
+func TestScheduleLinesPadTaskNumber(t *testing.T) {
+	var specs []string
+	for i := 1; i <= 10; i++ {
+		d := "None"
+		if i > 1 {
+			d = fmt.Sprint(i - 1)
+		}
+		specs = append(specs, fmt.Sprintf("%d:%s:a.go", i, d))
+	}
+	got := scheduleLines(t, planOf(t, specs...), nil, 3)
+	want := []string{"▶ 1   try 1/3  Task 1", "✓ 1   committed", "▶ 2   try 1/3  Task 2"}
+	wantLines(t, got[:3], want)
+	if got[len(got)-1] != "✓ 10  committed" {
+		t.Errorf("last line = %q", got[len(got)-1])
 	}
 }

@@ -36,7 +36,7 @@ the Kōbō page.
 - **Verify**: `go test ./internal/factory/ -run 'TestPaint|TestWatch'`
 
 ### 2. Write the task lines with symbols
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The scheduler writes the task lines of spec requirement 1,
   with the task number padded to the widest number of the plan
 - **Boundary**: `internal/factory/schedule.go` and
@@ -147,3 +147,5 @@ the Kōbō page.
 - 2026-12-23, task 5: docs(kobo): describe the symbols of the run's log
 
 - 2026-12-23, task 1: feat(kobo): add log symbols and color lines by them
+
+- 2026-12-23, task 2: feat(kobo): write task lines with symbols
