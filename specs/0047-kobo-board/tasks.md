@@ -279,7 +279,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/board/... ./internal/factory/ -run 'Card|Wanted'`
 
 ### 19. Fix what the reviewer found in round 4
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 4, in `specs/0047-kobo-board/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -323,3 +323,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 17: fix(kobo): date seeded spec numbers - and test the status sync
 
 - 2026-12-23, task 18: fix(kobo): write non-whole numbers to the board
+
+- 2026-12-24, task 19: fix(factory): move the card of a closed pull request to Failed

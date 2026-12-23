@@ -189,6 +189,8 @@ func phase(dir string, run *Run, running bool, pr *PR) string {
 			return PhaseMerged
 		case "OPEN":
 			return PhasePROpen
+		case "CLOSED":
+			return PhaseFailed
 		}
 	}
 	if run != nil && run.Stage == StageFailed {

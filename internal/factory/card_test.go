@@ -201,6 +201,7 @@ func TestSyncCardEachPhase(t *testing.T) {
 		{"failed", "Failed", nil, run(StageFailed)},
 		{"pull request open", "Pull request", open, run(StageDone)},
 		{"merged", "Done", merged, run(StageDone)},
+		{"closed", "Failed", &PR{Number: 3, State: "CLOSED", URL: "https://x/3"}, run(StageDone)},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
