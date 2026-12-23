@@ -354,3 +354,44 @@ func TestPRReportsFragmentCommit(t *testing.T) {
 		t.Errorf("Committed got %q, want [%s]", got, head)
 	}
 }
+
+// BeforePush runs after the writer's job is recorded and before the
+// push, so a usage commit made there holds the writer's job and is
+// what gets pushed.
+func TestPRBeforePush(t *testing.T) {
+	dir := prRepo(t)
+	git(t, dir, "config", "user.name", "t")
+	git(t, dir, "config", "user.email", "t@t")
+	vm := &fakePRVM{tries: []map[string]sandbox.File{out(map[string]string{
+		outDir + "pr.md": goodPR,
+	})}}
+	gh := &fakeGitHub{dir: dir}
+	p := pullRequest(t, dir, vm, gh)
+	p.BeforePush = func() error {
+		if gh.pushes != 0 {
+			t.Errorf("BeforePush ran after the push")
+		}
+		return CommitUsage(dir, "specs/0007-demo", p.State)
+	}
+	if _, err := p.Open(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if gh.headAtPush != git(t, dir, "rev-parse", "HEAD") {
+		t.Errorf("the usage commit is not what was pushed")
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "specs/0007-demo", UsageFile))
+	if err != nil || !strings.Contains(string(data), "pr writer") {
+		t.Fatalf("usage.json = %q, %v", data, err)
+	}
+	if got := git(t, dir, "log", "-1", "--format=%s"); got != "chore(specs): record the usage of 0007" {
+		t.Errorf("last commit = %q", got)
+	}
+
+	// A failed hook stops the run before the push.
+	gh2 := &fakeGitHub{dir: dir}
+	p2 := pullRequest(t, dir, &fakePRVM{tries: vm.tries}, gh2)
+	p2.BeforePush = func() error { return errors.New("no usage") }
+	if _, err := p2.Open(context.Background()); err == nil || gh2.pushes != 0 {
+		t.Errorf("Open() = %v after %d pushes, want an error and none", err, gh2.pushes)
+	}
+}

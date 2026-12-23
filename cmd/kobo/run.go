@@ -119,8 +119,10 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	fail := func(why error) error {
 		run.Stage, run.Stopped = factory.StageFailed, why.Error()
 		run.Save(state)
+		commitUsage(root, spec.Dir, state, stderr)
 		return why
 	}
+	run.OnSave = func(*factory.Run) { syncBoard(root, false, stderr) }
 
 	s, warnings, err := settings.Load(root, sandbox.Names())
 	for _, w := range warnings {
@@ -224,12 +226,35 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 			return "", err
 		}
 		pr.Committed = committed
+		pr.BeforePush = func() error {
+			if err := factory.CommitUsage(root, spec.Dir, state); err != nil {
+				return err
+			}
+			return committed(headOf(root))
+		}
 		return pr.Open(ctx)
 	}
 	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
 		return limited(err)
 	}
 	return nil
+}
+
+// commitUsage commits usage.json of a work item once it has a job. A
+// failure is a warning, since the run's own result matters more.
+func commitUsage(root, specDir, state string, stderr io.Writer) {
+	if jobs, _ := factory.Jobs(state); len(jobs) == 0 {
+		return
+	}
+	if err := factory.CommitUsage(root, specDir, state); err != nil {
+		fmt.Fprintf(stderr, "warning: recording the usage: %v\n", err)
+	}
+}
+
+// headOf is the HEAD commit of the repository at root.
+func headOf(root string) string {
+	head, _ := factory.Git{Dir: root}.Run("rev-parse", "HEAD")
+	return head
 }
 
 // verifyAndOpen runs the verification rounds, unless the run passed them

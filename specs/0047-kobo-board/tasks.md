@@ -141,7 +141,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./cmd/kobo/ -run 'Number|Approve|Status|Board'`
 
 ### 8. Sync and record the figures in `kobo run`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The card follows each stage of a run, and the run commits
   `usage.json` before its push and when it fails
 - **Boundary**: `cmd/kobo/run.go` and its test,
@@ -230,3 +230,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 7: feat(kobo): sync the board card from number, approve and status
 
 - 2026-12-23, task 9: feat(kobo): add kobo board add
+
+- 2026-12-23, task 8: feat(kobo): sync the card and record the usage in kobo run
