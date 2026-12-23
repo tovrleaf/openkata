@@ -156,6 +156,7 @@ func TestFindCards(t *testing.T) {
 		{ID: "1", Card: board.Card{Title: "Add Dark Mode", Status: "Backlog"}},
 		{ID: "2", Card: board.Card{Title: "Dark done", Status: "Done"}},
 		{ID: "3", Card: board.Card{Title: "Light", Status: "Backlog"}},
+		{ID: "4", Linked: true, Card: board.Card{Title: "Dark issue", Status: "Backlog"}},
 	}}
 	got, err := FindCards(context.Background(), f, "dark")
 	if err != nil || len(got) != 1 || got[0].ID != "1" {

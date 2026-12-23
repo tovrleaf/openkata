@@ -31,6 +31,9 @@ type Value struct {
 // Item is a card with its ID on the board.
 type Item struct {
 	ID string
+	// Linked is true for a card of an issue or a pull request, whose
+	// title cannot be changed from the board.
+	Linked bool
 	Card
 }
 

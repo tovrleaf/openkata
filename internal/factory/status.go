@@ -169,7 +169,7 @@ func itemStatus(dir, branch string, gh GitHub) ItemStatus {
 		}
 		s.PR = pr
 		s.Phase = phase(dir, run, Running(state), pr)
-		if s.Phase == PhaseFailed {
+		if s.Phase == PhaseFailed && run != nil {
 			s.Stopped = run.Stopped
 		}
 	}

@@ -177,9 +177,13 @@ func (g *GH) Items(ctx context.Context) ([]Item, error) {
 							EndCursor   string
 						}
 						Nodes []struct {
-							ID          string
-							IsArchived  bool
-							Content     struct{ Title, Body string }
+							ID         string
+							IsArchived bool
+							Content    struct {
+								Typename string `json:"__typename"`
+								Title    string
+								Body     string
+							}
 							FieldValues struct {
 								Nodes []struct {
 									Text   *string
@@ -200,7 +204,7 @@ func (g *GH) Items(ctx context.Context) ([]Item, error) {
 		page := r.Data.Node.Items
 		for _, n := range page.Nodes {
 			body := n.Content.Body
-			it := Item{ID: n.ID, Card: Card{
+			it := Item{ID: n.ID, Linked: n.Content.Typename == "Issue" || n.Content.Typename == "PullRequest", Card: Card{
 				Title: n.Content.Title, Body: &body, Archived: n.IsArchived,
 				Fields: map[string]Value{},
 			}}

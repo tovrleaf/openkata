@@ -245,3 +245,12 @@ func TestWantedCardNoCost(t *testing.T) {
 		t.Error("Tokens is missing")
 	}
 }
+
+func TestItemStatusClosedPRWithoutRun(t *testing.T) {
+	dir := syncDir(t)
+	gh := fakeGH{"feature/0007-demo": &PR{State: "CLOSED"}}
+	s := itemStatus(dir, "feature/0007-demo", gh)
+	if s.Phase != PhaseFailed {
+		t.Errorf("Phase = %q, want %q", s.Phase, PhaseFailed)
+	}
+}

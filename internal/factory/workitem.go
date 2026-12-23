@@ -154,7 +154,7 @@ func New(dir, idea, slug string) (WorkItem, error) {
 	return w, nil
 }
 
-// FindCards returns the cards in Backlog whose title holds words,
+// FindCards returns the draft cards in Backlog whose title holds words,
 // ignoring case.
 func FindCards(ctx context.Context, c board.Client, words string) ([]board.Item, error) {
 	items, err := c.Items(ctx)
@@ -164,7 +164,7 @@ func FindCards(ctx context.Context, c board.Client, words string) ([]board.Item,
 	want := strings.ToLower(strings.TrimSpace(words))
 	var found []board.Item
 	for _, it := range items {
-		if it.Status == "Backlog" && !it.Archived && strings.Contains(strings.ToLower(it.Title), want) {
+		if it.Status == "Backlog" && !it.Archived && !it.Linked && strings.Contains(strings.ToLower(it.Title), want) {
 			found = append(found, it)
 		}
 	}
