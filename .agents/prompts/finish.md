@@ -6,8 +6,8 @@ the fix. Alert the user only when they are needed. After the deploy
 passes, stop any server still running in the worktree, remove the
 worktree, delete the local branch and close the Herdr space.
 
-The user runs this after approving the pull request and turning on
-auto-merge. Run it inside the worktree you want to finish. Invoking
+The user runs this after approving a kobo pull request and turning
+on auto-merge, or before merging their own. Run it inside the worktree you want to finish. Invoking
 it is the request that [`HERDR.md`](../../HERDR.md) asks for before a
 worktree is removed. It also lets you push fixes to this pull
 request's branch, as [`AGENTS.md`](../../AGENTS.md) says. Closing
@@ -19,9 +19,10 @@ happens before it runs.
 The user is often away from this pane. Alert them only when they
 must act or when `/finish` stops:
 
-- a fix was pushed and the pull request needs their approval again
+- a fix was pushed and the pull request needs them again: approval
+  for a kobo one, a merge for their own
 - a failure you cannot fix, or still failing after three fixes
-- the pull request was closed, or auto-merge is off
+- the pull request was closed, or auto-merge is off on a kobo one
 - the deploy failed
 - any check in the workflow below that stops
 
@@ -56,14 +57,20 @@ a fix in progress or a wait.
    ```
 
    - `MERGED`: go to step 6.
-   - `OPEN`: go to step 3. If `autoMergeRequest` is null, alert the
-     user that auto-merge is off and watch anyway.
+   - `OPEN`: go to step 3. If it is a kobo one and
+     `autoMergeRequest` is null, alert the user that auto-merge is
+     off and watch anyway.
    - `CLOSED`, or no pull request: stop. Tell the user what you
      found and ask what to do. Do not remove anything.
 
    The pull request is a kobo one when its author is
-   `app/openkata-kobo`. Push its fixes with `kobo push`, and any
-   other with `make push YES=1`.
+   `app/openkata-kobo`. Push its fixes with `kobo push`. The user
+   approves it, and auto-merge merges it.
+
+   Any other was opened by the user. Push its fixes with
+   `make push YES=1`. GitHub does not let the user approve their own
+   pull request, so auto-merge never merges it. The user merges it
+   with the admin bypass of the ruleset on `main`.
 3. **Watch the pull request.** Tell the user once that you are
    watching it, and that you will alert them only when they are
    needed. Then repeat:
@@ -81,8 +88,9 @@ a fix in progress or a wait.
       - `mergeStateStatus` is `DIRTY`: the branch conflicts with
         `main`. Go to step 4.
       - All checks pass, and the pull request is still open after
-        your last push: it waits for the user's approval. Alert them
-        once for each push, with the pull request's URL.
+        your last push: it waits for the user. Alert them once for
+        each push, with the pull request's URL. Ask them to approve
+        a kobo one, and to merge their own with the bypass.
    3. Wait for the next change in a background command, never with
       a foreground `sleep`. `gh event listen` returns on the next
       event of the pull request:
@@ -98,7 +106,7 @@ a fix in progress or a wait.
 
       If it fails with any status but 8, which means the timeout,
       poll the state once a minute in a background loop instead.
-      Waiting for the user's approval can take hours, so there is
+      Waiting for the user can take hours, so there is
       no limit. Then go back to reading the state.
 4. **Fix the failure.** Find the cause:
    - A failed check: read its log with
@@ -110,7 +118,7 @@ a fix in progress or a wait.
    Some failures lie outside the code, such as a network error or a
    runner that died. For those, run `gh run rerun <run-id> --failed`
    once and go back to step 3. Pushing nothing keeps the user's
-   approval.
+   approval of a kobo pull request.
 
    Otherwise reproduce the failure, if you can, and fix it in the
    worktree. Keep the fix to what makes the build pass. Do not
