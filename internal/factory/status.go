@@ -71,27 +71,45 @@ func (g GH) PRFor(branch string) (*PR, error) {
 
 // ItemStatus is what kobo status shows for one work item.
 type ItemStatus struct {
-	Branch     string
-	Dir        string
-	Phase      string
-	LastCommit string // short hash and subject
-	PR         *PR
-	Jobs       int
-	Time       time.Duration
-	Tokens     sandbox.Tokens
+	Branch string
+	Dir    string
+	Phase  string
+	PR     *PR
+	Jobs   int
+	Time   time.Duration
+	Tokens sandbox.Tokens
 	// Stopped says why a failed run stopped.
 	Stopped string
 	// Problem says what could not be read, such as gh failing.
 	Problem string
 }
 
-// Status reads every work item of the repository that holds dir: each
-// linked worktree with a branch. It changes nothing. A gh failure is
-// noted on the item and does not stop the others.
+// Status reads the work items of the repository that holds dir. From the
+// main checkout it reads every linked worktree with a branch. From a
+// work item's worktree it reads only that worktree's item. It changes
+// nothing. A gh failure is noted on the item and does not stop the
+// others.
 func Status(dir string, gh GitHub) ([]ItemStatus, error) {
 	trees, err := workTrees(dir)
 	if err != nil {
 		return nil, err
+	}
+	main, err := MainCheckout(dir)
+	if err != nil {
+		return nil, err
+	}
+	if !main {
+		top, err := topLevel(dir)
+		if err != nil {
+			return nil, err
+		}
+		var own [][2]string
+		for _, w := range trees {
+			if samePath(w[0], top) {
+				own = append(own, w)
+			}
+		}
+		trees = own
 	}
 	var items []ItemStatus
 	for _, w := range trees {
@@ -147,7 +165,6 @@ func RunningItems(dir string) ([]string, error) {
 
 func itemStatus(dir, branch string, gh GitHub) ItemStatus {
 	s := ItemStatus{Branch: branch, Dir: dir, Phase: PhasePlanning}
-	s.LastCommit, _ = Git{dir}.Run("log", "-1", "--format=%h %s")
 	var notes []string
 	if state, err := StateDir(dir); err == nil {
 		run, err := LoadRun(state)
@@ -213,7 +230,7 @@ func PrintStatus(w io.Writer, items []ItemStatus, color bool) {
 		fmt.Fprintln(w, "No work items. Start one with kobo new \"<idea>\".")
 		return
 	}
-	rows := [][]string{{"BRANCH", "PHASE", "PULL REQUEST", "JOBS", "TIME", "TOKENS IN/OUT", "LAST COMMIT"}}
+	rows := [][]string{{"BRANCH", "PHASE", "PULL REQUEST", "JOBS", "TIME", "TOKENS IN/OUT"}}
 	for _, s := range items {
 		pr := "-"
 		if s.PR != nil {
@@ -224,7 +241,7 @@ func PrintStatus(w io.Writer, items []ItemStatus, color bool) {
 			tokens = count(s.Tokens.Input+s.Tokens.CacheWrite+s.Tokens.CacheRead) + "/" + count(s.Tokens.Output)
 		}
 		rows = append(rows, []string{s.Branch, s.Phase, pr, fmt.Sprint(s.Jobs),
-			s.Time.Round(time.Second).String(), tokens, s.LastCommit})
+			s.Time.Round(time.Second).String(), tokens})
 	}
 	if color {
 		writeColored(w, rows, items)

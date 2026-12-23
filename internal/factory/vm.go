@@ -42,7 +42,7 @@ func (m *VM) printf(format string, args ...any) {
 
 func (m *VM) log(j Job) {
 	if err := AddJob(m.State, j); err != nil {
-		m.printf("writing the job log: %v\n", err)
+		m.printf(SymWarn+" writing the job log: %v\n", err)
 	}
 }
 
@@ -101,7 +101,7 @@ func (m *VM) run(ctx context.Context, role, task string, job sandbox.Job) (*agen
 			return a, err
 		}
 		a.record("rate limited")
-		m.printf("The %s hit a rate limit. Trying again in %s.\n", role, wait)
+		m.printf(SymPause+" The %s hit a rate limit. Trying again in %s.\n", role, wait)
 		select {
 		case <-time.After(wait):
 		case <-ctx.Done():

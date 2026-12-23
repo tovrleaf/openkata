@@ -70,7 +70,7 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 	if pr, err := p.GitHub.PRFor(branch); err != nil {
 		return "", err
 	} else if pr != nil && pr.State == "OPEN" {
-		p.printf("%s already has a pull request, %s. Push new commits with kobo push.\n", branch, pr.URL)
+		p.printf(SymNext+" %s already has a pull request, %s. Push new commits with kobo push.\n", branch, pr.URL)
 		return pr.URL, nil
 	}
 
@@ -83,7 +83,7 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 		}
 		if why != "" {
 			feedback = why
-			p.printf("The pull request description failed a check, try %d of %d.\n", try, tries)
+			p.printf(SymRetry+" The pull request description failed a check, try %d of %d.\n", try, tries)
 			continue
 		}
 		tmp, err := os.MkdirTemp("", "kobo-pr-")
@@ -107,7 +107,7 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("opening the pull request: %w", err)
 		}
-		p.printf("Opened %s. Approve it and turn on auto-merge; kobo never merges.\n", url)
+		p.printf(SymNext+" Opened %s. Approve it and turn on auto-merge; kobo never merges.\n", url)
 		return url, nil
 	}
 	return "", fmt.Errorf("the pull request description failed its checks %d times:\n%s", tries, feedback)
@@ -141,7 +141,7 @@ func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, 
 	job.Files["/job/diff.patch"] = sandbox.Text([]byte(diff + "\n"))
 	job.Files["/job/log.txt"] = sandbox.Text([]byte(logText + "\n"))
 
-	p.printf("Writing the pull request description, try %d.\n", try)
+	p.printf(SymRound+" Writing the pull request description, try %d.\n", try)
 	res, err := p.run(ctx, "pr writer", "", job)
 	if err != nil {
 		return "", "", "", err
@@ -201,7 +201,7 @@ func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, 
 			record("stopped")
 			return "", "", "", fmt.Errorf("HEAD moved while the PR writer ran")
 		}
-		p.printf("Committed the changelog fragment.\n")
+		p.printf(SymOK + " Committed the changelog fragment.\n")
 		if p.Committed != nil {
 			head, err := g.Run("rev-parse", "HEAD")
 			if err == nil {

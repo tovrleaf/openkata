@@ -79,8 +79,9 @@ auto-merge.](kobo/path.svg)
 
 ## `kobo status`
 
-`kobo status` lists every keiko with its branch, its phase, its last
-commit, its pull request, and the jobs, time and tokens it used. The
+In the main checkout, `kobo status` lists every keiko with its branch,
+its phase, its pull request, and the jobs, time and tokens it used. In
+a work item's worktree, it lists only that item. The
 phases are planning, approved, building, verifying, verified, failed,
 pull request open and merged. Below the table, it says why each failed
 run stopped.
@@ -114,11 +115,33 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
-| `kobo status` | lists every keiko with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
+| `kobo status` | in the main checkout, lists every keiko; in a work item's worktree, lists only that item. It shows its phase, pull request and totals, with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
 | `kobo status --watch` | shows the same table again every 10 seconds |
-| `kobo watch` | follows the run in color and exits with its result |
+| `kobo watch` | in a work item's worktree, follows its run in color, as [the run's log](#the-runs-log) says, and exits with its result. In the main checkout, follows every run, each line with its branch, until ctrl+c |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |
 | `kobo snapshots` | lists the VM snapshots; `--prune` removes the ones the settings no longer use |
+
+## The run's log
+
+Each line of `kobo run`'s log starts with a symbol, one column wide.
+`kobo watch` colors the line by its symbol. A task line gives the
+task's number after the symbol, as in `✓ 6   committed`. Lines from
+other commands, such as the eval output, have no symbol and stay plain.
+Only a line that starts with `error:` is red, and one that starts with
+`warning:` is yellow.
+
+| Symbol | Color | Meaning |
+|---|---|---|
+| `▶` | plain | a try of a task starts |
+| `●` | bold | a step starts: the build, a round of `make ci` or of an eval, or the pull request description |
+| `↻` | yellow | something runs again: a task after a failed check, a task whose work did not apply to the new HEAD, or a pull request description that failed a check |
+| `✓` | green | a task is committed, `make ci` passed, or a reviewer found no problem |
+| `✗` | red | a task failed its last try, a check failed, a reviewer found problems, or the run stopped with an error |
+| `!` | red | a task's try stopped with an error |
+| `⏸` | yellow | a rate limit or the usage limit made the run wait |
+| `★` | green | the work is built and verified |
+| `→` | green | the pull request is open, or the branch already had one |
+| `⚠` | yellow | a warning: the run goes on, such as a run that removed the VMs a stopped run left |
 
 ## The GitHub App
 

@@ -169,9 +169,6 @@ func TestStatus(t *testing.T) {
 		if s.Branch == "feature/broken" && !strings.Contains(s.Problem, "not logged in") {
 			t.Errorf("feature/broken problem = %q", s.Problem)
 		}
-		if s.LastCommit == "" {
-			t.Errorf("%s has no last commit", s.Branch)
-		}
 	}
 
 	var out strings.Builder
@@ -300,5 +297,32 @@ func TestSaveCallsOnSave(t *testing.T) {
 	}
 	if !strings.Contains(saw, `"building"`) || strings.Contains(saw, "OnSave") {
 		t.Errorf("OnSave saw %q", saw)
+	}
+}
+
+func TestStatusFromWorktrees(t *testing.T) {
+	root := mainRepo(t)
+	var items []WorkItem
+	for _, slug := range []string{"one", "two"} {
+		w, err := New(root, "idea "+slug, slug)
+		if err != nil {
+			t.Fatal(err)
+		}
+		items = append(items, w)
+	}
+	for _, dir := range []string{root, items[0].Dir, items[1].Dir} {
+		if main, err := MainCheckout(dir); err != nil || main != (dir == root) {
+			t.Errorf("MainCheckout(%s) = %v, %v", dir, main, err)
+		}
+	}
+	got, err := Status(root, fakeGH{})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("Status(main) = %+v, %v, want 2 items", got, err)
+	}
+	for _, w := range items {
+		got, err := Status(w.Dir, fakeGH{})
+		if err != nil || len(got) != 1 || got[0].Branch != w.Branch {
+			t.Errorf("Status(%s) = %+v, %v, want only %s", w.Dir, got, err, w.Branch)
+		}
 	}
 }

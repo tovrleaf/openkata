@@ -52,9 +52,17 @@ Inside a worktree, do not create another one.
 The space has four panes. The planner is on the right. The left
 column has three panes, from the top:
 
-- `kobo status` runs `kobo status --watch`.
+- `kobo status` runs `kobo status --watch`. It lists only this work
+  item.
 - `kobo watch` follows the run. `kobo approve` starts it there.
 - `shell` is for the user: never type into it.
+
+The left column is at least 78 columns wide. The status pane has 5
+rows, the watch pane about a third, and the shell pane the rest.
+
+In the main checkout, `kobo status` lists every work item and `kobo
+watch` follows every run until ctrl+c. In a work item's worktree,
+`kobo status` lists only that item and `kobo watch` follows its run.
 
 kobo warns when it finds no planner or watch pane.
 

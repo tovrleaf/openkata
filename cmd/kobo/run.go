@@ -66,11 +66,11 @@ func runRun(args []string, stdout, stderr io.Writer) int {
 	}
 	cwd, err := os.Getwd()
 	if err != nil {
-		fmt.Fprintf(stderr, "error: %v\n", err)
+		fmt.Fprintf(stderr, "%s %v\n", factory.SymFail, err)
 		return 1
 	}
 	if err := build(cwd, o, stdout, stderr); err != nil {
-		fmt.Fprintf(stderr, "error: %v\n", err)
+		fmt.Fprintf(stderr, "%s %v\n", factory.SymFail, err)
 		return 1
 	}
 	return 0
@@ -121,7 +121,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 
 	s, warnings, err := settings.Load(root, sandbox.Names())
 	for _, w := range warnings {
-		fmt.Fprintf(stderr, "warning: %s\n", w)
+		fmt.Fprintf(stderr, "%s %s\n", factory.SymWarn, w)
 	}
 	if err != nil {
 		return fail(err)
@@ -164,9 +164,9 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 
 	// A run killed before its VMs ended leaves them behind.
 	if n, err := sandbox.RemoveNamed(ctx, sandbox.OSExecutor{}, vms.prefix); err != nil {
-		fmt.Fprintf(stderr, "warning: removing old VMs: %v\n", err)
+		fmt.Fprintf(stderr, "%s removing old VMs: %v\n", factory.SymWarn, err)
 	} else if n > 0 {
-		fmt.Fprintf(stdout, "Removed %d VMs a stopped run left.\n", n)
+		fmt.Fprint(stdout, removedLine(n))
 	}
 
 	b := &factory.Builder{
@@ -181,7 +181,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 			if until.IsZero() || time.Until(until) > maxWait {
 				return false
 			}
-			fmt.Fprintf(stdout, "Waiting for the usage limit to reset at %s.\n", until.Local().Format("15:04"))
+			fmt.Fprintf(stdout, "%s Waiting for the usage limit to reset at %s.\n", factory.SymPause, until.Local().Format("15:04"))
 			select {
 			case <-time.After(time.Until(until) + time.Minute):
 				return true
@@ -202,8 +202,8 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		if sched.Plan, err = factory.ParseTasks(data); err != nil {
 			return err
 		}
-		fmt.Fprintf(stdout, "Building %s: %d tasks, %d at a time, with %s %s.\n",
-			spec.Dir, len(sched.Plan.Tasks), s.Factory.Concurrency, h.Name(), role.Model)
+		fmt.Fprintf(stdout, "%s Building %s: %d tasks, %d at a time, with %s %s.\n",
+			factory.SymRound, spec.Dir, len(sched.Plan.Tasks), s.Factory.Concurrency, h.Name(), role.Model)
 		return sched.Schedule(ctx)
 	}
 	limited := func(err error) error {
@@ -242,7 +242,7 @@ func commitUsage(root, specDir, state string, stderr io.Writer) {
 		return
 	}
 	if err := factory.CommitUsage(root, specDir, state); err != nil {
-		fmt.Fprintf(stderr, "warning: recording the usage: %v\n", err)
+		fmt.Fprintf(stderr, "%s recording the usage: %v\n", factory.SymWarn, err)
 	}
 }
 
@@ -265,12 +265,12 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 		return err
 	}
 	if run.Verified != "" && run.Verified == head {
-		fmt.Fprintf(stdout, "%s passed verification at this commit, so the pull request is next.\n", specDir)
+		fmt.Fprintf(stdout, "%s %s passed verification at this commit, so the pull request is next.\n", factory.SymDone, specDir)
 	} else {
 		if err := rounds(ctx); err != nil {
 			return err
 		}
-		fmt.Fprintf(stdout, "%s is built and verified, in round %d.\n", specDir, run.Round)
+		fmt.Fprintf(stdout, "%s %s is built and verified, in round %d.\n", factory.SymDone, specDir, run.Round)
 		if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
 			return err
 		}
@@ -307,13 +307,13 @@ func notifyPlanner(hd hdr.Herdr, root, specDir, state string, out io.Writer) {
 		err = errors.New("no run state")
 	}
 	if err != nil {
-		fmt.Fprintf(out, "warning: sending the result to the planner: %v\n", err)
+		fmt.Fprintf(out, "%s sending the result to the planner: %v\n", factory.SymWarn, err)
 		return
 	}
 	text, _ := factory.Result(run)
 	msg := fmt.Sprintf("kobo run of %s ended: %s. Log: %s", specDir, text, filepath.Join(state, factory.RunLog))
 	if err := hd.Notify(root, msg); err != nil {
-		fmt.Fprintf(out, "warning: sending the result to the planner: %v\n", err)
+		fmt.Fprintf(out, "%s sending the result to the planner: %v\n", factory.SymWarn, err)
 	}
 }
 
@@ -415,7 +415,7 @@ func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
 		err := factory.AddJob(state, factory.Job{Role: j.Role, Task: skill + "/" + j.Scenario,
 			Start: j.Start, Seconds: j.Seconds, Tokens: j.Tokens, Result: j.Result})
 		if err != nil {
-			fmt.Fprintf(out, "writing the job log: %v\n", err)
+			fmt.Fprintf(out, "%s writing the job log: %v\n", factory.SymWarn, err)
 		}
 	}
 }
@@ -434,4 +434,9 @@ func failRun(run *factory.Run, root, specDir, state string, why error, stderr io
 		run.Save(state)
 	}
 	return why
+}
+
+// removedLine is the log line for the VMs that a stopped run left.
+func removedLine(n int) string {
+	return fmt.Sprintf("%s Removed %d VMs a stopped run left.\n", factory.SymWarn, n)
 }

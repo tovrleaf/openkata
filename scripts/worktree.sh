@@ -13,13 +13,16 @@
 #     planner, on the right, is Claude on the brief, started with the
 #     model when one is given. The left column has three panes, from
 #     the top: kobo status, with kobo status --watch typed into it,
-#     kobo watch, and a shell for the user. The left column takes at
-#     most 42% of the columns, and each left pane at least a quarter
-#     of its rows. kobo status colors its table on a terminal when
-#     NO_COLOR is empty: failed red, building and verifying yellow,
-#     verified and pull request open green, merged dim. kobo warns
-#     when it finds no planner or watch pane. If the resize fails,
-#     this script warns and goes on.
+#     kobo watch, and a shell for the user. The left column gets 78 to
+#     83 columns, never over half. The status pane gets 5 rows and
+#     moves the border above the watch pane. The shell pane moves the
+#     border below it, until the watch pane has 30% to 37% of the
+#     rows. The watch pane is never resized, and no step takes the
+#     watch or shell pane under 5 rows. kobo status colors its table
+#     on a terminal when NO_COLOR is empty: failed red, building and
+#     verifying yellow, verified and pull request open green, merged
+#     dim. kobo warns when it finds no planner or watch pane. If the
+#     resize fails, this script warns and goes on.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
@@ -177,60 +180,80 @@ size_of() {
   hc get "$1" --json | json_field "$2"
 }
 
-# Moves a border one step of 40 px, and waits up to a second for the
-# size of the terminal to change. Fails when a step fails or the size
-# stays.
-# step <pane> <direction> <terminal> cols|rows
+# Moves a border one step of <px> and waits up to a second for the size
+# of the terminal to change. Fails when a step fails, the size stays or
+# the size moves the other way than <grow|shrink>.
+# step <pane> <direction> <terminal> cols|rows <px> grow|shrink
 step() {
-  local pane="$1" dir="$2" term="$3" field="$4" before now j
+  local pane="$1" dir="$2" term="$3" field="$4" px="$5" want="$6"
+  local before now j
   before="$(size_of "${term}" "${field}")" || return 1
   herdr-app 'do' pane.resize \
-    "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"px\":40}" \
+    "{\"pane\":\"${pane}\",\"direction\":\"${dir}\",\"px\":${px}}" \
     >/dev/null || return 1
   for ((j = 0; j < 10; j++)); do
     sleep 0.1
     now="$(size_of "${term}" "${field}")" || return 1
-    [[ "${now}" != "${before}" ]] && return 0
+    [[ "${now}" == "${before}" ]] && continue
+    if [[ "${want}" == grow ]]; then
+      ((now > before)) && return 0
+    else
+      ((now < before)) && return 0
+    fi
+    return 1
   done
   return 1
 }
 
-# Gives the left column at most 42% of the columns, by steps left on
-# the status pane.
+# Sizes the left column: at least 78 columns, so the table of a branch
+# does not wrap, and at most one step of 40 px (5 columns) more. It
+# never takes more than half of the columns. The status pane has one
+# border, the right one, and moves it: right grows the column, left
+# shrinks it.
 # resize_cols <status terminal> <status pane> <planner terminal>
 resize_cols() {
   local term="$1" pane="$2" other="$3" i a b
   for ((i = 0; i < 30; i++)); do
     a="$(size_of "${term}" cols)" || return 1
     b="$(size_of "${other}" cols)" || return 1
-    ((a * 100 <= (a + b) * 42)) && return 0
-    step "${pane}" left "${term}" cols || return 1
+    if ((a < 78)); then
+      (((a + 5) * 2 <= a + b)) || return 1
+      step "${pane}" right "${term}" cols 40 grow || return 1
+    elif ((a > 83)); then
+      step "${pane}" left "${term}" cols 40 shrink || return 1
+    else
+      return 0
+    fi
   done
   return 1
 }
 
-# Sizes the three left panes in rows, checking after each step. Steps
-# up on the status pane until it has a third of the column's rows. Then
-# steps down on the watch pane while it has under 30%, or up while it
-# has over 37%. Each pane keeps at least a quarter of the rows.
-# resize_rows <status t> <status p> <watch t> <watch p> <shell t>
+# Sizes the three left panes in rows, checking after each step. The
+# status pane moves the border between status and watch (up shrinks
+# the status pane, down grows it) and gets 5 rows. The shell pane moves
+# the border between watch and shell (up grows the shell pane, down
+# shrinks it) until the watch pane has 30% to 37% of the column's rows.
+# The watch pane is never resized. Steps are 16 px, one row. No step
+# takes the watch or shell pane under 5 rows.
+# resize_rows <status t> <status p> <watch t> <shell t> <shell p>
 resize_rows() {
-  local st="$1" sp="$2" wt="$3" wp="$4" ht="$5" i a b c total
-  for ((i = 0; i < 30; i++)); do
+  local st="$1" sp="$2" wt="$3" ht="$4" hp="$5" i a b c total
+  for ((i = 0; i < 80; i++)); do
     a="$(size_of "${st}" rows)" && b="$(size_of "${wt}" rows)" \
       && c="$(size_of "${ht}" rows)" || return 1
     total=$((a + b + c))
-    ((a * 100 <= total * 34)) && break
-    step "${sp}" up "${st}" rows || return 1
-  done
-  for ((i = 0; i < 30; i++)); do
-    a="$(size_of "${st}" rows)" && b="$(size_of "${wt}" rows)" \
-      && c="$(size_of "${ht}" rows)" || return 1
-    total=$((a + b + c))
-    if ((b * 100 < total * 30)); then
-      step "${wp}" down "${wt}" rows || return 1
+    ((total >= 15)) || return 1
+    if ((a > 5)); then
+      step "${sp}" up "${st}" rows 16 shrink || return 1
+    elif ((a < 5)); then
+      ((b > 5)) || return 1
+      step "${sp}" down "${st}" rows 16 grow || return 1
+    elif ((b * 100 < total * 30)); then
+      ((c > 5)) || return 1
+      step "${hp}" down "${ht}" rows 16 shrink || return 1
     elif ((b * 100 > total * 37)); then
-      step "${wp}" up "${wt}" rows || return 1
+      ((b > 5)) || return 1
+      step "${hp}" up "${ht}" rows 16 grow || return 1
     else
       return 0
     fi
@@ -286,7 +309,7 @@ open_space() {
     && herdr-app 'do' space.select "{\"id\":\"${space}\"}" >/dev/null; then
     resize_cols "${st_t}" "${st_p}" "${plan_t}" \
       || echo "worktree: warning: could not size the columns" >&2
-    resize_rows "${st_t}" "${st_p}" "${w_t}" "${w_p}" "${sh_t}" \
+    resize_rows "${st_t}" "${st_p}" "${w_t}" "${sh_t}" "${sh_p}" \
       || echo "worktree: warning: could not size the rows" >&2
     if [[ -n "${shown}" ]]; then
       herdr-app 'do' space.select "{\"id\":\"${shown}\"}" >/dev/null || true

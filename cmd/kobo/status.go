@@ -19,10 +19,11 @@ const watchInterval = 10 * time.Second
 const boardInterval = time.Minute
 
 const statusUsage = "Usage: kobo status [--watch]\n\n" +
-	"Lists every work item: its phase, pull request, jobs, time,\n" +
-	"tokens and last commit. When factory.board is set, it also syncs\n" +
-	"the cards of the board. --watch redraws the table every 10\n" +
-	"seconds until you stop it, and syncs once a minute."
+	"Lists a work item's phase, pull request, jobs, time and tokens.\n" +
+	"In the main checkout it lists every work item. In a work item's\n" +
+	"worktree it lists only that item. When factory.board is set, it\n" +
+	"also syncs the cards of the board. --watch redraws the table\n" +
+	"every 10 seconds until you stop it, and syncs once a minute."
 
 // runStatus runs kobo status with args. It changes only the board.
 func runStatus(args []string, stdout, stderr io.Writer) int {

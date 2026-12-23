@@ -3,6 +3,7 @@
 package scripts
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -468,7 +469,7 @@ exit 0
 	for _, want := range []string{
 		`"name":"kobo status"`, `"name":"kobo watch"`, `"name":"shell"`, `"name":"planner"`,
 		"openkata.pane=status", "openkata.pane=watch", "openkata.pane=shell", "openkata.pane=planner",
-		"openkata.worktree=" + wt, `"px":40`,
+		"openkata.worktree=" + wt, `"px":16`,
 	} {
 		if !strings.Contains(log, want) {
 			t.Errorf("log lacks %q:\n%s", want, log)
@@ -479,5 +480,134 @@ exit 0
 	}
 	if n := strings.Count(log, "hc send"); n != 1 || !strings.Contains(log, "hc send t1 ") {
 		t.Errorf("want one hc send, to t1:\n%s", log)
+	}
+}
+
+// openSized runs worktree.sh open with a fake herdr-app and hc that keep
+// the sizes of the terminals in a file and move borders as
+// specs/0048-kobo-pane-rows/notes/borders.md shows. With wrong set,
+// every step moves the other way. It returns the output, the log and
+// the final sizes.
+func openSized(t *testing.T, wrong bool) (string, string, map[string]int) {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "init", "-q", "-b", "main")
+	git(t, root, "commit", "-q", "--allow-empty", "-m", "one")
+	wt := filepath.Join(root, ".worktrees", "x")
+	git(t, root, "worktree", "add", "-q", "-b", "feature/x", wt, "main")
+	brief := filepath.Join(t.TempDir(), "brief.md")
+	os.WriteFile(brief, []byte("Plan it.\n"), 0o644)
+
+	bin, tmp := t.TempDir(), t.TempDir()
+	logf, state := filepath.Join(tmp, "log"), filepath.Join(tmp, "state.json")
+	// Terminals: t1 status, t2 planner, t3 watch, t4 shell. Panes p1 to p4.
+	os.WriteFile(state, []byte(`{"r1":27,"r3":12,"r4":12,"c1":91,"c2":91}`), 0o644)
+	herdr := `#!/usr/bin/env python3
+import json, os, sys
+a = " ".join(sys.argv[1:])
+log = os.environ["LOG"]
+open(log, "a").write("herdr " + a + "\n")
+if a == "ls":
+    print('{"spaces":[{"tabs":[{"terminals":[{"terminal":"t1","pane":"p1"}]}]}]}')
+elif a == "status":
+    print('{"space":"s0"}')
+elif a.startswith("do space.new"):
+    print('{"space":"s1","terminal":"t1"}')
+elif a.startswith("do pane.split"):
+    n = sum(1 for l in open(log) if "pane.split" in l)
+    print(json.dumps({"terminal": "t%d" % (n + 1), "pane": "p%d" % (n + 1)}))
+elif a.startswith("do pane.resize"):
+    req = json.loads(sys.argv[3])
+    px, d, p = req["px"], req["direction"], req["pane"]
+    f = os.environ["STATE"]
+    s = json.load(open(f))
+    sign = -1 if os.environ.get("WRONG") else 1
+    if p in ("p1", "p4") and d in ("left", "right", "up", "down"):
+        if p == "p1" and d in ("left", "right"):
+            n = px // 8 * sign
+            n = -n if d == "left" else n
+            s["c1"] += n
+            s["c2"] -= n
+        elif p == "p1":
+            n = px // 16 * sign
+            n = -n if d == "up" else n
+            s["r1"] += n
+            s["r3"] -= n
+        else:
+            n = px // 16 * sign
+            n = n if d == "up" else -n
+            s["r4"] += n
+            s["r3"] -= n
+    json.dump(s, open(f, "w"))
+`
+	hc := `#!/usr/bin/env python3
+import json, os, sys
+open(os.environ["LOG"], "a").write("hc " + " ".join(sys.argv[1:]) + "\n")
+if sys.argv[1] == "get":
+    n = sys.argv[2][1:]
+    s = json.load(open(os.environ["STATE"]))
+    print(json.dumps({"cols": s.get("c" + n, 200), "rows": s.get("r" + n, 120)}))
+`
+	os.WriteFile(filepath.Join(bin, "herdr-app"), []byte(herdr), 0o755)
+	os.WriteFile(filepath.Join(bin, "hc"), []byte(hc), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("LOG", logf)
+	t.Setenv("STATE", state)
+	if wrong {
+		t.Setenv("WRONG", "1")
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	out, code := run(t, root, "worktree.sh", "open", wt, brief)
+	if code != 0 {
+		t.Errorf("open exit %d:\n%s", code, out)
+	}
+	b, _ := os.ReadFile(logf)
+	sb, _ := os.ReadFile(state)
+	sizes := map[string]int{}
+	if err := json.Unmarshal(sb, &sizes); err != nil {
+		t.Fatal(err)
+	}
+	return out, string(b), sizes
+}
+
+// open sizes the left column to 78 to 83 columns and the rows to 5 and
+// 30% to 37%, moving only the status and shell panes.
+func TestWorktreeOpenSizes(t *testing.T) {
+	out, log, s := openSized(t, false)
+	if strings.Contains(out, "could not size") {
+		t.Errorf("open warned:\n%s", out)
+	}
+	if s["c1"] < 78 || s["c1"] > 83 {
+		t.Errorf("left column has %d columns, want 78 to 83", s["c1"])
+	}
+	total := s["r1"] + s["r3"] + s["r4"]
+	if s["r1"] != 5 || s["r3"]*100 < total*30 || s["r3"]*100 > total*37 {
+		t.Errorf("rows %d/%d/%d, want 5 and watch 30%% to 37%%", s["r1"], s["r3"], s["r4"])
+	}
+	if s["r4"] < 5 {
+		t.Errorf("shell has %d rows", s["r4"])
+	}
+	if strings.Contains(log, "pane.resize {\"pane\":\"p3\"") {
+		t.Errorf("a pane.resize names the watch pane:\n%s", log)
+	}
+	if !strings.Contains(log, `"px":16`) || !strings.Contains(log, `"px":40`) {
+		t.Errorf("log lacks px 16 or 40:\n%s", log)
+	}
+}
+
+// A step that moves the wrong way ends the resize: one step for the
+// columns and one for the rows, then a warning and exit 0.
+func TestWorktreeOpenWrongWay(t *testing.T) {
+	out, log, _ := openSized(t, true)
+	for _, want := range []string{"could not size the columns", "could not size the rows"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if n := strings.Count(log, "pane.resize"); n != 2 {
+		t.Errorf("%d pane.resize calls, want 2:\n%s", n, log)
 	}
 }
