@@ -61,7 +61,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 3. Colors in kobo status
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo status` colors the header, the phase, the pull
   request and the stopped lines, with the columns lined up
 - **Boundary**: `internal/factory/status.go` (`PrintStatus` and new
@@ -148,3 +148,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 ## Progress Log
 
 - 2026-12-23, task 1: fix(herdr): find a pane by its labels with hc ls
+
+- 2026-12-23, task 3: feat(kobo): color the table of kobo status

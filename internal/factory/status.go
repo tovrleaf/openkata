@@ -9,6 +9,7 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+	"unicode/utf8"
 
 	"github.com/tovrleaf/openkata/internal/sandbox"
 )
@@ -23,6 +24,12 @@ const (
 	PhaseFailed    = "failed"
 	PhasePROpen    = "pull request open"
 	PhaseMerged    = "merged"
+)
+
+// More ANSI codes, for the table of kobo status.
+const (
+	ansiDim     = "2"
+	ansiMagenta = "35"
 )
 
 // PR is a branch's pull request.
@@ -194,14 +201,15 @@ func phase(dir string, run *Run, running bool, pr *PR) string {
 	return PhasePlanning
 }
 
-// PrintStatus writes items as a table.
-func PrintStatus(w io.Writer, items []ItemStatus) {
+// PrintStatus writes items as a table. With color, the header is bold,
+// the phase and the pull request take the color of their meaning, and
+// the lines under the table are red.
+func PrintStatus(w io.Writer, items []ItemStatus, color bool) {
 	if len(items) == 0 {
 		fmt.Fprintln(w, "No work items. Start one with kobo new \"<idea>\".")
 		return
 	}
-	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "BRANCH\tPHASE\tPULL REQUEST\tJOBS\tTIME\tTOKENS IN/OUT\tLAST COMMIT")
+	rows := [][]string{{"BRANCH", "PHASE", "PULL REQUEST", "JOBS", "TIME", "TOKENS IN/OUT", "LAST COMMIT"}}
 	for _, s := range items {
 		pr := "-"
 		if s.PR != nil {
@@ -211,18 +219,97 @@ func PrintStatus(w io.Writer, items []ItemStatus) {
 		if s.Jobs > 0 {
 			tokens = count(s.Tokens.Input+s.Tokens.CacheWrite+s.Tokens.CacheRead) + "/" + count(s.Tokens.Output)
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\t%s\t%s\n", s.Branch, s.Phase, pr, s.Jobs,
-			s.Time.Round(time.Second), tokens, s.LastCommit)
+		rows = append(rows, []string{s.Branch, s.Phase, pr, fmt.Sprint(s.Jobs),
+			s.Time.Round(time.Second).String(), tokens, s.LastCommit})
 	}
-	tw.Flush()
+	if color {
+		writeColored(w, rows, items)
+	} else {
+		tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
+		for _, r := range rows {
+			fmt.Fprintln(tw, strings.Join(r, "\t"))
+		}
+		tw.Flush()
+	}
 	for _, s := range items {
 		if s.Stopped != "" {
-			fmt.Fprintf(w, "%s stopped: %s\n", filepath.Base(s.Dir), s.Stopped)
+			fmt.Fprintln(w, paintCode(fmt.Sprintf("%s stopped: %s", filepath.Base(s.Dir), s.Stopped), ansiRed, color))
 		}
 		if s.Problem != "" {
-			fmt.Fprintf(w, "%s: %s\n", filepath.Base(s.Dir), s.Problem)
+			fmt.Fprintln(w, paintCode(fmt.Sprintf("%s: %s", filepath.Base(s.Dir), s.Problem), ansiRed, color))
 		}
 	}
+}
+
+// writeColored writes rows with each column as wide as its widest plain
+// cell plus two spaces, so the columns line up once the escape codes
+// are taken out. The last column is not padded. rows[0] is the header.
+func writeColored(w io.Writer, rows [][]string, items []ItemStatus) {
+	widths := make([]int, len(rows[0]))
+	for _, r := range rows {
+		for i, c := range r {
+			if n := utf8.RuneCountInString(c); n > widths[i] {
+				widths[i] = n
+			}
+		}
+	}
+	for ri, r := range rows {
+		var b strings.Builder
+		for i, c := range r {
+			code := ""
+			switch {
+			case ri == 0:
+				code = ansiBold
+			case i == 1:
+				code = phaseCode(items[ri-1].Phase)
+			case i == 2 && items[ri-1].PR != nil:
+				code = prCode(items[ri-1].PR.State)
+			}
+			pad := ""
+			if i < len(r)-1 {
+				pad = strings.Repeat(" ", widths[i]-utf8.RuneCountInString(c)+2)
+			}
+			b.WriteString(paintCode(c, code, true) + pad)
+		}
+		fmt.Fprintln(w, b.String())
+	}
+}
+
+// paintCode wraps s in the ANSI code, or returns s when color is false
+// or code is empty.
+func paintCode(s, code string, color bool) string {
+	if !color || code == "" {
+		return s
+	}
+	return "\x1b[" + code + "m" + s + ansiReset
+}
+
+// phaseCode is the color of a phase.
+func phaseCode(phase string) string {
+	switch phase {
+	case PhaseFailed:
+		return ansiRed
+	case PhaseBuilding, PhaseVerifying:
+		return ansiYellow
+	case PhaseVerified, PhasePROpen:
+		return ansiGreen
+	case PhaseMerged:
+		return ansiDim
+	}
+	return ""
+}
+
+// prCode is the color of a pull request state.
+func prCode(state string) string {
+	switch state {
+	case "OPEN":
+		return ansiGreen
+	case "MERGED":
+		return ansiMagenta
+	case "CLOSED":
+		return ansiRed
+	}
+	return ""
 }
 
 // count writes n as 950, 12.3k or 4.5M.
