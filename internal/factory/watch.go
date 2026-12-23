@@ -9,7 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
+	"strings"
 	"time"
 )
 
@@ -22,30 +22,43 @@ const (
 	ansiReset  = "\x1b[0m"
 )
 
-// paintRules are checked in order, and the first match wins, so a
-// failure is red even when the line also says "runs again".
-var paintRules = []struct {
-	code string
-	re   *regexp.Regexp
-}{
-	{ansiRed, regexp.MustCompile(`(?i)error:|failed|stopped|found \d+ problems?`)},
-	{ansiGreen, regexp.MustCompile(`committed|passed|found no problem|built and verified|^Opened`)},
-	{ansiYellow, regexp.MustCompile(`(?i)warning|^Waiting|rate limit|runs again|did not apply`)},
-	{ansiBold, regexp.MustCompile(`^Building |^Round \d+:`)},
+// symbolCodes maps the first rune of a line to its color. A line with
+// no symbol is plain, unless textCodes colors it.
+var symbolCodes = map[rune]string{
+	[]rune(SymFail)[0]:  ansiRed,
+	[]rune(SymError)[0]: ansiRed,
+	[]rune(SymOK)[0]:    ansiGreen,
+	[]rune(SymDone)[0]:  ansiGreen,
+	[]rune(SymNext)[0]:  ansiGreen,
+	[]rune(SymRetry)[0]: ansiYellow,
+	[]rune(SymPause)[0]: ansiYellow,
+	[]rune(SymWarn)[0]:  ansiYellow,
+	[]rune(SymRound)[0]: ansiBold,
+	[]rune(SymStart)[0]: "",
 }
 
-// Paint returns line in the color of what it says, or line itself when
-// color is false or the line says nothing of note.
+// Paint returns line in the color of its first symbol, or line itself
+// when color is false or the line is plain. A line with no symbol that
+// starts with "error:" is red, and one that starts with "warning:" is
+// yellow, for the lines of other packages.
 func Paint(line string, color bool) string {
 	if !color {
 		return line
 	}
-	for _, r := range paintRules {
-		if r.re.MatchString(line) {
-			return "\x1b[" + r.code + "m" + line + ansiReset
+	code := ""
+	if r := []rune(line); len(r) > 0 {
+		if c, ok := symbolCodes[r[0]]; ok {
+			code = c
+		} else if strings.HasPrefix(line, "error:") {
+			code = ansiRed
+		} else if strings.HasPrefix(line, "warning:") {
+			code = ansiYellow
 		}
 	}
-	return line
+	if code == "" {
+		return line
+	}
+	return "\x1b[" + code + "m" + line + ansiReset
 }
 
 // Result is the text and exit code of a run that ended.

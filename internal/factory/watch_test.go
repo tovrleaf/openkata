@@ -15,24 +15,20 @@ func TestPaint(t *testing.T) {
 	tests := []struct {
 		line, code string
 	}{
+		{"✗ 3  failed its last try", "31"},
+		{"! 3  boom", "31"},
+		{"✓ 3  committed", "32"},
+		{"★ specs/0001-x is built and verified, in round 1.", "32"},
+		{"→ Opened https://example.com/pr/1. Approve it.", "32"},
+		{"↻ 3  a check failed", "33"},
+		{"⏸ 3  usage limit", "33"},
+		{"⚠ removing old VMs: x", "33"},
+		{"● Round 2: make ci.", "1"},
+		{"▶ 3  try 1/3  Title", ""},
+		{"task 3 failed twice", ""},
 		{"error: no spec", "31"},
-		{"task 3: failed its last try", "31"},
-		{"task 3: a check failed; it runs again", "31"},
-		{"task 3: stopped by the usage limit until 10:00 Mon", "31"},
-		{"The verifier found 2 problems. See x.", "31"},
-		{"make ci failed. See x.", "31"},
-		{"task 3: committed", "32"},
-		{"specs/0001-x passed verification at this commit, so the pull request is next.", "32"},
-		{"The reviewer found no problem.", "32"},
-		{"specs/0001-x is built and verified, in round 1.", "32"},
-		{"Opened https://example.com/pr/1. Approve it.", "32"},
 		{"warning: removing old VMs: x", "33"},
-		{"Waiting for the usage limit to reset at 10:00.", "33"},
-		{"The builder hit a rate limit. Trying again in 1m.", "33"},
-		{"task 3: did not apply to the new HEAD; it runs again on it", "33"},
-		{"Building specs/0001-x: 3 tasks, 2 at a time, with a b.", "1"},
-		{"Round 2: make ci.", "1"},
-		{"task 3: try 1 of 3: Title", ""},
+		{"Waiting for the usage limit to reset at 10:00.", ""},
 	}
 	for _, tt := range tests {
 		want := tt.line

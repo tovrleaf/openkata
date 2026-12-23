@@ -9,7 +9,7 @@ the Kōbō page.
 ## Tasks
 
 ### 1. Add the symbols and color lines by them
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The log's symbols are constants in one place, and `Paint`
   colors a line by its first character
 - **Boundary**: `internal/factory/symbols.go` (new),
@@ -145,3 +145,5 @@ the Kōbō page.
 - 2026-12-23, task 0: planned
 
 - 2026-12-23, task 5: docs(kobo): describe the symbols of the run's log
+
+- 2026-12-23, task 1: feat(kobo): add log symbols and color lines by them
