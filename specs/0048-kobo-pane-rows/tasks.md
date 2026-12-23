@@ -53,7 +53,7 @@ and 3. Task 4 updates the docs.
 - **Verify**: `go test ./scripts/...` and `bash -n scripts/worktree.sh`
 
 ### 2. kobo status without LAST COMMIT, and only its own item
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The table has no LAST COMMIT column, and in a worktree
   other than the main checkout it lists only that worktree's item
 - **Boundary**: `internal/factory/status.go`,
@@ -138,3 +138,7 @@ and 3. Task 4 updates the docs.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   --changed HEAD HERDR.md web/docs/architecture/kobo.md
   .changes/0048-kobo-pane-rows.md`
+
+## Progress Log
+
+- 2026-12-23, task 2: feat(kobo): drop LAST COMMIT and list only the worktree's item
