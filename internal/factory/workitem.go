@@ -150,3 +150,35 @@ func New(dir, idea, slug string) (WorkItem, error) {
 	}
 	return w, nil
 }
+
+// topLevel returns the root folder of the worktree that holds dir.
+func topLevel(dir string) (string, error) {
+	return Git{dir}.Run("rev-parse", "--show-toplevel")
+}
+
+// samePath reports whether a and b name the same folder.
+func samePath(a, b string) bool {
+	if ra, err := filepath.EvalSymlinks(a); err == nil {
+		a = ra
+	}
+	if rb, err := filepath.EvalSymlinks(b); err == nil {
+		b = rb
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
+}
+
+// MainCheckout reports whether dir is in the main checkout: the first
+// worktree that git worktree list gives.
+func MainCheckout(dir string) (bool, error) {
+	list, err := Git{dir}.Run("worktree", "list", "--porcelain")
+	if err != nil {
+		return false, err
+	}
+	first, _, _ := strings.Cut(list, "\n")
+	main := strings.TrimPrefix(first, "worktree ")
+	top, err := topLevel(dir)
+	if err != nil {
+		return false, err
+	}
+	return samePath(main, top), nil
+}

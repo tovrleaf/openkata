@@ -72,6 +72,67 @@ func Result(run *Run) (text string, code int) {
 	return fmt.Sprintf("it stopped without a result (stage %s)", run.Stage), 1
 }
 
+// logFollower reads the lines a run adds to run.log in state.
+type logFollower struct {
+	state  string
+	offset int64
+	part   []byte
+}
+
+// read passes each whole line written since the last read to emit.
+func (l *logFollower) read(emit func(string)) error {
+	f, err := os.Open(filepath.Join(l.state, RunLog))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err == nil && info.Size() < l.offset {
+		l.offset = 0
+	}
+	if _, err := f.Seek(l.offset, io.SeekStart); err != nil {
+		return err
+	}
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return err
+	}
+	l.offset += int64(len(data))
+	l.part = append(l.part, data...)
+	for {
+		i := bytes.IndexByte(l.part, '\n')
+		if i < 0 {
+			return nil
+		}
+		emit(string(l.part[:i]))
+		l.part = l.part[i+1:]
+	}
+}
+
+// flush passes a last line that has no newline to emit.
+func (l *logFollower) flush(emit func(string)) {
+	if len(l.part) > 0 {
+		emit(string(l.part))
+		l.part = nil
+	}
+}
+
+// endedLine is the line that tells how a run ended, and its exit code.
+func endedLine(run *Run, color bool) (string, int) {
+	text, code := Result(run)
+	line := "The run ended: " + text
+	if color {
+		c := ansiGreen
+		if code != 0 {
+			c = ansiRed
+		}
+		line = "\x1b[" + c + "m" + line + ansiReset
+	}
+	return line, code
+}
+
 // Watch prints the current run's lines of run.log in state to out, then
 // each new line, until no process runs the work item. Then it prints the
 // result and returns the exit code: 0 for done, 1 otherwise. It reads
@@ -85,42 +146,11 @@ func Watch(ctx context.Context, state string, out io.Writer, color bool, poll ti
 		fmt.Fprintln(out, "This work item has not run yet.")
 		return 1, nil
 	}
-	offset := run.LogOffset
-	var part []byte
-	// read prints the whole lines written since the last read.
-	read := func() error {
-		f, err := os.Open(filepath.Join(state, RunLog))
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		if info, err := f.Stat(); err == nil && info.Size() < offset {
-			offset = 0
-		}
-		if _, err := f.Seek(offset, io.SeekStart); err != nil {
-			return err
-		}
-		data, err := io.ReadAll(f)
-		if err != nil {
-			return err
-		}
-		offset += int64(len(data))
-		part = append(part, data...)
-		for {
-			i := bytes.IndexByte(part, '\n')
-			if i < 0 {
-				return nil
-			}
-			fmt.Fprintln(out, Paint(string(part[:i]), color))
-			part = part[i+1:]
-		}
-	}
+	l := &logFollower{state: state, offset: run.LogOffset}
+	emit := func(s string) { fmt.Fprintln(out, Paint(s, color)) }
 	for {
 		running := Running(state)
-		if err := read(); err != nil {
+		if err := l.read(emit); err != nil {
 			return 1, err
 		}
 		if !running {
@@ -132,9 +162,7 @@ func Watch(ctx context.Context, state string, out io.Writer, color bool, poll ti
 		case <-time.After(poll):
 		}
 	}
-	if len(part) > 0 {
-		fmt.Fprintln(out, Paint(string(part), color))
-	}
+	l.flush(emit)
 	run, err = LoadRun(state)
 	if err != nil {
 		return 1, err
@@ -142,15 +170,80 @@ func Watch(ctx context.Context, state string, out io.Writer, color bool, poll ti
 	if run == nil {
 		return 1, nil
 	}
-	text, code := Result(run)
-	line := "The run ended: " + text
-	if color {
-		c := ansiGreen
-		if code != 0 {
-			c = ansiRed
-		}
-		line = "\x1b[" + c + "m" + line + ansiReset
-	}
+	line, code := endedLine(run, color)
 	fmt.Fprintln(out, line)
 	return code, nil
+}
+
+// WatchAll follows the run of every work item of the main checkout
+// that holds dir, until ctx ends. Each poll it starts to follow each
+// run it finds, from the run's LogOffset, and prints each line after
+// the item's branch and ": ". When a run ends, it prints the result and
+// follows the item's next run. It prints a waiting line when nothing
+// runs. It returns 130 when ctx ends.
+func WatchAll(ctx context.Context, dir string, out io.Writer, color bool, poll time.Duration) (int, error) {
+	followed := map[string]*logFollower{}
+	waiting := false
+	for {
+		trees, err := workTrees(dir)
+		if err != nil {
+			return 1, err
+		}
+		for _, w := range trees {
+			branch := w[1]
+			state, err := StateDir(w[0])
+			if err != nil {
+				continue
+			}
+			emit := func(s string) { fmt.Fprintln(out, branch+": "+Paint(s, color)) }
+			l := followed[branch]
+			running := Running(state)
+			if l == nil {
+				if !running {
+					continue
+				}
+				run, err := LoadRun(state)
+				if err != nil {
+					return 1, err
+				}
+				if run == nil {
+					continue
+				}
+				l = &logFollower{state: state, offset: run.LogOffset}
+				followed[branch] = l
+			}
+			if err := l.read(emit); err != nil {
+				return 1, err
+			}
+			if running {
+				continue
+			}
+			l.flush(emit)
+			delete(followed, branch)
+			run, err := LoadRun(state)
+			if err != nil {
+				return 1, err
+			}
+			if run != nil {
+				line, _ := endedLine(run, color)
+				fmt.Fprintln(out, branch+": "+line)
+			}
+		}
+		if len(followed) > 0 {
+			waiting = false
+		} else if !waiting {
+			// kobo watch's own line, with no symbol: yellow by hand.
+			line := "Waiting for a work item to run."
+			if color {
+				line = "\x1b[" + ansiYellow + "m" + line + ansiReset
+			}
+			fmt.Fprintln(out, line)
+			waiting = true
+		}
+		select {
+		case <-ctx.Done():
+			return 130, nil
+		case <-time.After(poll):
+		}
+	}
 }

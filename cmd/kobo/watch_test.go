@@ -28,3 +28,11 @@ func TestWatchIsACommand(t *testing.T) {
 		}
 	}
 }
+
+func TestWatchUsageNamesBothPlaces(t *testing.T) {
+	for _, s := range []string{"main checkout", "work item's worktree", "ctrl+c"} {
+		if !strings.Contains(watchUsage, s) {
+			t.Errorf("usage lacks %q", s)
+		}
+	}
+}

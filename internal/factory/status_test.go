@@ -13,11 +13,11 @@ var escapeCodes = regexp.MustCompile("\x1b\\[[0-9;]*m")
 func statusItems() []ItemStatus {
 	return []ItemStatus{
 		{Branch: "feat/0001-a", Dir: "/w/a", Phase: PhaseFailed, Jobs: 2,
-			Time: 3 * time.Second, LastCommit: "abc1234 one", Stopped: "it broke",
+			Time: 3 * time.Second, Stopped: "it broke",
 			PR: &PR{Number: 1, State: "CLOSED"}},
 		{Branch: "feat/0002-longer-name", Dir: "/w/b", Phase: PhasePROpen,
-			LastCommit: "def5678 two", Problem: "gh failed",
-			PR: &PR{Number: 22, State: "OPEN"}},
+			Problem: "gh failed",
+			PR:      &PR{Number: 22, State: "OPEN"}},
 		{Branch: "x", Dir: "/w/c", Phase: PhaseMerged, PR: &PR{Number: 3, State: "MERGED"}},
 		{Branch: "y", Dir: "/w/d", Phase: PhaseBuilding},
 		{Branch: "z", Dir: "/w/e", Phase: PhaseVerifying},
@@ -30,9 +30,9 @@ func statusItems() []ItemStatus {
 func TestPrintStatusNoColorUnchanged(t *testing.T) {
 	var out bytes.Buffer
 	PrintStatus(&out, statusItems()[:2], false)
-	want := "BRANCH                 PHASE              PULL REQUEST  JOBS  TIME  TOKENS IN/OUT  LAST COMMIT\n" +
-		"feat/0001-a            failed             #1 closed     2     3s    0/0            abc1234 one\n" +
-		"feat/0002-longer-name  pull request open  #22 open      0     0s    -              def5678 two\n" +
+	want := "BRANCH                 PHASE              PULL REQUEST  JOBS  TIME  TOKENS IN/OUT\n" +
+		"feat/0001-a            failed             #1 closed     2     3s    0/0\n" +
+		"feat/0002-longer-name  pull request open  #22 open      0     0s    -\n" +
 		"a stopped: it broke\nb: gh failed\n"
 	if out.String() != want {
 		t.Errorf("PrintStatus() =\n%q\nwant\n%q", out.String(), want)
