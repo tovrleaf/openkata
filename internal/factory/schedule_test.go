@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -349,5 +350,30 @@ func TestScheduleLinesPadTaskNumber(t *testing.T) {
 	wantLines(t, got[:3], want)
 	if got[len(got)-1] != "✓ 10  committed" {
 		t.Errorf("last line = %q", got[len(got)-1])
+	}
+}
+
+// Every task line pads the number to the widest of the plan.
+func TestScheduleLinesPadTaskNumberOnEachLine(t *testing.T) {
+	var specs []string
+	for i := 1; i <= 10; i++ {
+		specs = append(specs, fmt.Sprintf("%d:None:f%d.go", i, i))
+	}
+	for _, tt := range []struct {
+		outcome AttemptResult
+		want    string
+	}{
+		{AttemptResult{Outcome: Failed}, "↻ 1   a check failed"},
+		{AttemptResult{Outcome: Limited}, "⏸ 1   usage limit"},
+		{AttemptResult{Outcome: Stopped, Err: errors.New("changed a link")}, "! 1   changed a link"},
+	} {
+		got := scheduleLines(t, planOf(t, specs...), map[string][]AttemptResult{"1": {tt.outcome}}, 3)
+		if !slices.Contains(got, tt.want) {
+			t.Errorf("lines %q lack %q", got, tt.want)
+		}
+	}
+	got := scheduleLines(t, planOf(t, specs...), map[string][]AttemptResult{"1": {{Outcome: Failed}, {Outcome: Failed}, {Outcome: Failed}}}, 3)
+	if !slices.Contains(got, "✗ 1   failed its last try") {
+		t.Errorf("lines %q lack the ✗ line", got)
 	}
 }

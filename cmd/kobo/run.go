@@ -395,7 +395,7 @@ func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
 		err := factory.AddJob(state, factory.Job{Role: j.Role, Task: skill + "/" + j.Scenario,
 			Start: j.Start, Seconds: j.Seconds, Tokens: j.Tokens, Result: j.Result})
 		if err != nil {
-			fmt.Fprintf(out, "writing the job log: %v\n", err)
+			fmt.Fprintf(out, "%s writing the job log: %v\n", factory.SymWarn, err)
 		}
 	}
 }

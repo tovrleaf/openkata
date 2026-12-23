@@ -212,7 +212,7 @@ the Kōbō page.
   ```
 
 ### 7. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0049-kobo-log-symbols/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -242,3 +242,5 @@ the Kōbō page.
 - 2026-12-23, task 4: feat(kobo): write kobo run's own lines with symbols
 
 - 2026-12-23, task 6: fix(factory): rename the verify test helper to hasLines
+
+- 2026-12-23, task 7: fix(factory): add the missing log warning symbol and tests

@@ -115,8 +115,12 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 
 	// A run verified at another commit runs the rounds first.
 	run = &factory.Run{Verified: "older"}
-	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, io.Discard); err != nil {
+	out.Reset()
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "★ specs/0007-demo is built and verified, in round 0.\n") {
+		t.Errorf("output = %q, want the built and verified line", out.String())
 	}
 	if rounds != 1 || opened != 2 {
 		t.Errorf("rounds %d, pull requests %d; want one more of each", rounds, opened)
@@ -211,4 +215,13 @@ func TestNotifyPlanner(t *testing.T) {
 			t.Errorf("sent %q, output %q; want neither", sent, out.String())
 		}
 	})
+}
+
+// A run that stops writes its error with the ✗ symbol.
+func TestRunStopLine(t *testing.T) {
+	t.Chdir(t.TempDir())
+	var stdout, stderr strings.Builder
+	if code := runRun(nil, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "✗ ") {
+		t.Errorf("runRun() = %d, %q; want 1 and a ✗ line", code, stderr.String())
+	}
 }
