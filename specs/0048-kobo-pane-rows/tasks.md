@@ -83,7 +83,7 @@ and 3. Task 4 updates the docs.
 - **Verify**: `go test ./internal/factory/... ./cmd/kobo/...`
 
 ### 3. kobo watch follows every run from the main checkout
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: In the main checkout, `kobo watch` follows the run of
   every work item, until ctrl+c
 - **Boundary**: `internal/factory/watch.go`,
@@ -142,3 +142,5 @@ and 3. Task 4 updates the docs.
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): drop LAST COMMIT and list only the worktree's item
+
+- 2026-12-23, task 3: feat(kobo): follow every run with kobo watch in the main checkout
