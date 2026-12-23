@@ -192,7 +192,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./cmd/kobo/ -run New ./internal/factory/ -run WorkItem`
 
 ### 11. Docs and the changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs say how numbers, the board and the figures work
 - **Boundary**: `web/docs/architecture/kobo.md`,
   `web/docs/architecture/kobo/path.svg`, `AGENTS.md` (the factory and
@@ -234,3 +234,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 8: feat(kobo): sync the card and record the usage in kobo run
 
 - 2026-12-23, task 10: feat(kobo): start a work item from a Backlog card
+
+- 2026-12-23, task 11: docs(kobo): explain specs-index, the board and the figures

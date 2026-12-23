@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Says that `kobo number` pushes `specs-index`, not the work branch
 - Says that the `kobo watch` pane follows the run, not the `kobo run` pane
 
 ### Added
