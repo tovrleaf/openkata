@@ -86,7 +86,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./internal/board/...`
 
 ### 5. The board setting
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `openkata.yaml` names the board
 - **Boundary**: `internal/settings/settings.go` and its test,
   `openkata.yaml`
@@ -220,3 +220,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 3: feat(kobo): compute the usage and write usage.json
 
 - 2026-12-23, task 1: feat(kobo): reserve numbers on specs-index
+
+- 2026-12-23, task 5: feat(kobo): add the factory.board setting

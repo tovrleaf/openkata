@@ -11,6 +11,11 @@ factory:
   # lives in ~/.config/openkata/github-app.pem, never in this file.
   github_app:
     app_id: 6324720
+  # The GitHub Project board of the work items. kobo writes the board
+  # with the user's gh login, not the GitHub App.
+  board:
+    owner: tovrleaf
+    number: 1
   roles:
     # The planner runs on the host, and the reviewer in the verifier's
     # VM, so neither has a harness of its own.
