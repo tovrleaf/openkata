@@ -124,7 +124,7 @@ the Kōbō page.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 5. Describe the symbols on the Kōbō page
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The Kōbō page explains each symbol of the run's log
 - **Boundary**: `web/docs/architecture/kobo.md`
 - **Key files**: `specs/0049-kobo-log-symbols/spec.md`
@@ -143,3 +143,5 @@ the Kōbō page.
 ## Progress Log
 
 - 2026-12-23, task 0: planned
+
+- 2026-12-23, task 5: docs(kobo): describe the symbols of the run's log
