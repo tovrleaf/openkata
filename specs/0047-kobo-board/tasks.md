@@ -261,6 +261,23 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 18. Write non-whole numbers to the board, and no cost when none is known
+- **Status**: Pending
+- **Goal**: The card's Token cost reaches the board, and stays empty
+  when no job recorded a cost
+- **Boundary**: `internal/board/gh.go` and its test,
+  `internal/factory/card.go` and its test
+- **Key files**: `specs/0047-kobo-board/notes/card.md`
+- **Depends**: 16, 17
+- **Done when**: `GH.SetField` sends a number so that GitHub reads it as
+  a `Float`. `gh -F` turns only whole numbers into JSON numbers, so a
+  value such as `0.42` went as a string and GitHub refused it. Put the
+  number in the query as a literal, or send the variables as JSON with
+  `--input`. A test with the fake `gh` writes 0.42 and checks that the
+  request holds a number. `WantedCard` leaves out Token cost and Models
+  when no job recorded a cost, so the card does not show 0
+- **Verify**: `go test ./internal/board/... ./internal/factory/ -run 'Card|Wanted'`
+
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p
