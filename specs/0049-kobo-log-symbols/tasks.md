@@ -98,7 +98,7 @@ the Kōbō page.
 - **Verify**: `go test ./internal/factory/ -run 'Verify|Rounds|PR|VMRun'`
 
 ### 4. Write kobo run's own lines with symbols
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `cmd/kobo/run.go` writes its run lines, warnings and the
   error that stops the run with symbols, and the planner message stays
   plain
@@ -151,3 +151,5 @@ the Kōbō page.
 - 2026-12-23, task 2: feat(kobo): write task lines with symbols
 
 - 2026-12-23, task 3: feat(kobo): start verifier, PR writer and VM lines with symbols
+
+- 2026-12-23, task 4: feat(kobo): write kobo run's own lines with symbols

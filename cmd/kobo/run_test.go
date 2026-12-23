@@ -105,7 +105,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
 		t.Fatal(err)
 	}
-	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "the pull request is next") {
+	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "★ specs/0007-demo passed verification at this commit, so the pull request is next.") {
 		t.Errorf("rounds %d, pull requests %d, output %q; want no round and one pull request", rounds, opened, out.String())
 	}
 	saved, err := factory.LoadRun(state)
@@ -174,6 +174,9 @@ func TestNotifyPlanner(t *testing.T) {
 			var sent []string
 			var out strings.Builder
 			notifyPlanner(fakePlannerHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+			if len(sent) == 1 && strings.ContainsAny(sent[0], "●⏸★⚠✗") {
+				t.Errorf("planner message %q has a symbol", sent[0])
+			}
 			if len(sent) != 1 || sent[0] != tt.want || out.Len() != 0 {
 				t.Errorf("sent %q, output %q; want %q and no output", sent, out.String(), tt.want)
 			}
@@ -184,7 +187,7 @@ func TestNotifyPlanner(t *testing.T) {
 		var sent []string
 		var out strings.Builder
 		notifyPlanner(fakePlannerHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
-		if !strings.Contains(out.String(), "warning: sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
+		if !strings.Contains(out.String(), "⚠ sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
 			t.Errorf("output %q, want a warning with the error", out.String())
 		}
 	})
@@ -193,7 +196,7 @@ func TestNotifyPlanner(t *testing.T) {
 		var sent []string
 		var out strings.Builder
 		notifyPlanner(fakePlannerHerdr(&sent, nil, true), "/wt", "specs/0007-demo", state, &out)
-		want := "warning: sending the result to the planner: no planner pane for /wt\n"
+		want := "⚠ sending the result to the planner: no planner pane for /wt\n"
 		if len(sent) != 0 || out.String() != want {
 			t.Errorf("sent %q, output %q; want %q", sent, out.String(), want)
 		}
