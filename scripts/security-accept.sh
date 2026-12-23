@@ -50,8 +50,8 @@ add_rule() {
   local id path entry
   id="$(jq -rn --arg v "${rule}" '$v | tojson')"
   path="$(jq -rn --arg v "${file}" '$v | tojson')"
-  if grep -A1 -xF -- "- id: ${id}" "${baseline}" \
-    | grep -qxF "  path: ${path}"; then
+  if grep -qxF "  path: ${path}" \
+    < <(grep -A1 -xF -- "- id: ${id}" "${baseline}"); then
     echo "${baseline} already accepts ${rule}:${file}."
     return 0
   fi

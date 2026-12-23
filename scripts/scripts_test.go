@@ -309,6 +309,7 @@ func TestCI(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := ciRepo(t)
 			tt.change(t, dir)
+			t.Setenv("CI", "")
 			t.Setenv("ONLY", "subjects,writing,messages")
 			t.Setenv("BASE", "main")
 			out, code := run(t, dir, "ci.sh")
@@ -331,6 +332,7 @@ func TestCI(t *testing.T) {
 }
 
 func TestCIRejectsUnknownCheck(t *testing.T) {
+	t.Setenv("CI", "")
 	t.Setenv("ONLY", "subjects,lint")
 	out, code := run(t, ciRepo(t), "ci.sh")
 	if code != 2 || !strings.Contains(out, "unknown check lint") {
@@ -347,6 +349,7 @@ func TestCIFailedCommandFailsCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	t.Setenv("CI", "")
 	t.Setenv("ONLY", "templates, badges")
 	t.Setenv("BASE", "main")
 	out, code := run(t, dir, "ci.sh")
@@ -354,6 +357,38 @@ func TestCIFailedCommandFailsCheck(t *testing.T) {
 		if code == 0 || !strings.Contains(out, want) {
 			t.Errorf("ci.sh exit %d, output lacks %q:\n%s", code, want, out)
 		}
+	}
+}
+
+// The scripts check fails on a shellcheck warning, is skipped when
+// shellcheck is missing, and fails then when CI is set.
+func TestCIScripts(t *testing.T) {
+	fake := filepath.Join(t.TempDir(), "shellcheck")
+	if err := os.WriteFile(fake, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, shellcheck, ci string
+		want                 string
+	}{
+		{"warning fails", fake, "", "scripts        FAIL"},
+		{"missing is skipped", "/nonexistent/shellcheck", "", "scripts        ok"},
+		{"missing fails in CI", "/nonexistent/shellcheck", "true", "scripts        FAIL"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := ciRepo(t)
+			writeFiles(t, dir, map[string]string{"x.sh": "#!/bin/sh\n"})
+			git(t, dir, "add", "x.sh")
+			t.Setenv("SHELLCHECK", tt.shellcheck)
+			t.Setenv("CI", tt.ci)
+			t.Setenv("ONLY", "scripts")
+			t.Setenv("BASE", "main")
+			out, code := run(t, dir, "ci.sh")
+			if !strings.Contains(out, tt.want) || (code != 0) != strings.HasSuffix(tt.want, "FAIL") {
+				t.Errorf("ci.sh exit %d, want %q:\n%s", code, tt.want, out)
+			}
+		})
 	}
 }
 

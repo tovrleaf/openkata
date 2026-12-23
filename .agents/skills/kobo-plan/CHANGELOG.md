@@ -8,6 +8,8 @@
 
 ### Added
 
+- Grills a Standard or Deep spec with `grill-with-docs`, and a Deep spec's design with `critical-thinking`. A Quick spec gets no grilling
+- Records the grilling in `grilling.md`, which `kobo approve` checks for a Standard or Deep spec
 - Plans a work item from its brief with spec-workflow phases 1–3
 - Reserves the spec number with `kobo number`
 - Runs a risk test for each risk of a Standard or Deep spec

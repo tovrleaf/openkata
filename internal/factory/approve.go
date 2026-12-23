@@ -128,6 +128,12 @@ func Approve(dir string, out io.Writer) (Spec, error) {
 			return s, err
 		}
 		problems = append(problems, checkRisks(string(spec), filepath.Join(folder, "notes"))...)
+		// Grilling comes before the first approval. A plan approved
+		// before grilling.md existed has none, and approving it again
+		// must not make one up.
+		if !again {
+			problems = append(problems, checkGrilling(filepath.Join(folder, "grilling.md"), s.Depth == "Deep")...)
+		}
 	default:
 		problems = append(problems, fmt.Sprintf("spec.md has depth %q: want Quick, Standard or Deep", s.Depth))
 	}
@@ -298,6 +304,51 @@ func checkRisks(spec, notes string) []string {
 		}
 	}
 	return problems
+}
+
+// checkGrilling checks the grilling record in file. A Standard spec
+// needs a "## Spec" section, and a Deep spec a "## Design" section too.
+// A section lists its questions as list items, or says None.
+func checkGrilling(file string, deep bool) []string {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return []string{"no grilling.md: grill the plan, and record each question and its answer under \"## Spec\" (and \"## Design\" for a Deep spec), or write None."}
+	}
+	sections := []string{"Spec"}
+	if deep {
+		sections = append(sections, "Design")
+	}
+	var problems []string
+	for _, name := range sections {
+		if !grillingSection(string(data), name) {
+			problems = append(problems, fmt.Sprintf(`grilling.md: the "## %s" section is missing or empty: list each question and its answer, or write None.`, name))
+		}
+	}
+	return problems
+}
+
+// grillingSection reports whether text has a "## name" section with a
+// list item or the line "None.".
+func grillingSection(text, name string) bool {
+	heading := regexp.MustCompile(`^##\s+` + name + `\s*$`)
+	in := false
+	for _, l := range strings.Split(text, "\n") {
+		l = strings.TrimRight(l, "\r")
+		if heading.MatchString(l) {
+			in = true
+			continue
+		}
+		if !in {
+			continue
+		}
+		if m := anyHeading.FindStringSubmatch(l); m != nil && len(m[1]) <= 2 {
+			return false
+		}
+		if strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ") || strings.TrimSpace(l) == "None." {
+			return true
+		}
+	}
+	return false
 }
 
 // riskName returns the bold name of a risk, or its first words.
