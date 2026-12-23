@@ -4,7 +4,7 @@ No task writes to the real board or pushes to `origin`. Tests use a
 fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 
 ### 1. Reserve numbers on `specs-index`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo number` reserves a number by pushing a line to
   `spec-numbers.txt` on `specs-index`, and no longer pushes the work
   branch
@@ -218,3 +218,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p
 
 - 2026-12-23, task 3: feat(kobo): compute the usage and write usage.json
+
+- 2026-12-23, task 1: feat(kobo): reserve numbers on specs-index
