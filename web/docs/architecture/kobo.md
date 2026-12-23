@@ -47,9 +47,10 @@ auto-merge.](kobo/path.svg)
    tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
    spec's design, and records both in `grilling.md`. `kobo approve`
    checks that file. When it makes the spec folder, `kobo number`
-   reserves the spec number. It checks every local and remote branch,
-   then renames the branch to `feature/NNNN-<slug>` and pushes it as
-   the [GitHub App](#the-github-app).
+   reserves the spec number. It adds a line to `spec-numbers.txt` on the
+   `specs-index` branch and pushes that branch as the [GitHub
+   App](#the-github-app). Then it renames the work branch to
+   `feature/NNNN-<slug>`. See [Spec numbers](#spec-numbers).
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,
    commits the folder and starts `kobo run` in the background. From
@@ -108,7 +109,9 @@ The job runs again after 30 seconds, then after 2 minutes.
 | Command | What it does |
 |---|---|
 | `kobo new "<idea>"` | makes the keiko's branch and worktree |
-| `kobo number` | reserves the next spec number by pushing the renamed branch |
+| `kobo number` | reserves the next spec number on `specs-index`, then renames the branch |
+| `kobo new --card "<words>"` | starts from the one Backlog card whose title holds the words |
+| `kobo board add <NNNN>` | puts one spec on the board; `--dry-run` prints the card and writes nothing |
 | `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
@@ -165,7 +168,7 @@ The code never names the app, so any app ID works.
 
 Every push to a work item's branch must be the app's. A push made with
 your own key makes your approval stop counting. So these pushes go
-through the app: the push of `kobo number`, the push of `kobo run`
+through the app: the push of `kobo number` to `specs-index`, the push of `kobo run`
 before it opens the pull request, and `kobo push`. Run `kobo push`
 for commits you make after the pull request opened. It pushes only the
 current branch, never tags.
@@ -186,15 +189,82 @@ Run it again to go back to the pull request step.
 
 ## Spec numbers
 
-![The command scans the specs folders and every local and remote branch
-name. It takes the highest number plus one and renames the branch. It
-pushes as the GitHub App. A taken name goes back to the next number.](kobo/number.svg)
+![The command reads spec-numbers.txt on origin/specs-index and takes
+the highest number plus one. It pushes a new commit as the GitHub App.
+A refused push goes back to the next number. After the push it renames
+the branch.](kobo/number.svg)
 
-`kobo number` reserves the next spec number. It lists the spec folders
-and every local and remote branch name. It takes the highest number
-plus one, renames the branch and pushes it as the app. A name that is taken
-sends it back to the next number. The pushed branch is the
-reservation, so no other work item takes the number.
+`kobo number` reserves the next spec number. The branch `specs-index`
+on `origin` holds one file, `spec-numbers.txt`. It shares no history
+with `main` and is never merged. Each line is a number, its branch and
+the day it was reserved:
+
+```text
+0047 feature/0047-kobo-board 2026-12-23
+```
+
+The command takes the highest number plus one. It adds the line in a
+new commit on top of `origin/specs-index` and pushes that commit as the
+app. It never checks out `specs-index`. If the push is refused,
+someone else reserved a number first. The command fetches and tries the
+next number, up to 5 times. Only after the push does it rename the
+local branch. It does not push the work branch.
+
+The line is the reservation, so no other work item takes the number. A
+line stays when its work item is abandoned. A number is never reused.
+If `specs-index` does not exist yet, `kobo number` creates it. It lists
+every number in use today. It finds them in the specs folders and the
+branch names.
+
+## The board
+
+kobo can show every work item as a card on a GitHub Projects board. Set
+the board's owner and number under `factory.board` in `openkata.yaml`.
+Without that setting, kobo leaves boards alone.
+
+Each work item has one draft card, titled `NNNN · <spec title>`.
+`kobo number` and `kobo board add` create cards. Before the spec
+folder exists, the card takes the slug as its title. `kobo approve`,
+each stage that `kobo run` saves and each `kobo status` update the
+card. The card's Status follows the phase that `kobo status` shows:
+
+| Phase | Status |
+|---|---|
+| planning, approved | Planning |
+| building | Building |
+| verifying, verified | Verifying |
+| failed | Failed |
+| pull request open | Pull request |
+| merged | Done |
+
+A card also holds the Spec, Branch, Depth, Start date, Pull request,
+Merged, Tokens, Token cost (USD) and Models fields. A sync writes only
+a field whose value differs. A merged pull request moves its card to
+Done, and one closed without a merge moves it to Failed. A withdrawn
+spec's card is archived. `kobo status --watch` reads and syncs the
+board at most once a minute.
+
+The board is written with your `gh` login, not the GitHub App. The app
+cannot reach a project that a user owns. No VM touches the board. When
+the board cannot be reached, kobo warns and goes on.
+
+`kobo new --card "<words>"` starts from a Backlog card. With exactly one
+match, kobo takes the card's title and body as the idea.
+
+`kobo board add <NNNN>` puts an older spec on the board. It adds one
+card each time it runs.
+
+## The figures
+
+`kobo run` writes `specs/NNNN-slug/usage.json` from every job of the
+work item, and commits it with the pull request. It holds the jobs,
+the time, the tokens by kind, the cost, and the tokens and cost of each
+model and each role. The card's Tokens, Token cost and Models fields
+come from it.
+
+The cost is at API list prices, not what a subscription pays. It
+leaves out the planning session, which is not a job of the run. Eval
+jobs count in the tokens but not in the cost.
 
 ## The settings
 
@@ -209,6 +279,7 @@ factory:
   verification_rounds: 3  # rounds of verification
   job_timeout: 30m
   github_app: { app_id: ... }  # the app that pushes
+  board: { owner: ..., number: ... }  # optional GitHub Projects board
   roles:
     planner:   { model: claude-opus-5-5 }
     builder:   { harness: claude-code, model: claude-sonnet-5-5 }

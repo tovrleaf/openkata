@@ -218,6 +218,71 @@ func TestNotifyPlanner(t *testing.T) {
 	})
 }
 
+// A failed run commits usage.json when it has jobs, and a run without
+// jobs commits nothing.
+func TestCommitUsageOnFailure(t *testing.T) {
+	root, _ := testRepo(t)
+	for _, kv := range [][]string{{"user.name", "t"}, {"user.email", "t@t"}, {"commit.gpgsign", "false"}} {
+		if out, err := exec.Command("git", "-C", root, "config", kv[0], kv[1]).CombinedOutput(); err != nil {
+			t.Fatalf("git config: %v\n%s", err, out)
+		}
+	}
+	spec := "specs/0007-demo"
+	if err := os.MkdirAll(filepath.Join(root, spec), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	state := t.TempDir()
+	var warn strings.Builder
+	commitUsage(root, spec, state, &warn)
+	if _, err := os.Stat(filepath.Join(root, spec, factory.UsageFile)); err == nil {
+		t.Error("usage.json written for a run without jobs")
+	}
+
+	if err := factory.AddJob(state, factory.Job{Role: "pr writer", Seconds: 3, Cost: 1}); err != nil {
+		t.Fatal(err)
+	}
+	commitUsage(root, spec, state, &warn)
+	subject, err := factory.Git{Dir: root}.Run("log", "-1", "--format=%s")
+	if err != nil || subject != "chore(specs): record the usage of 0007" || warn.Len() > 0 {
+		t.Errorf("last commit = %q, %v, warnings %q", subject, err, warn.String())
+	}
+	data, err := os.ReadFile(filepath.Join(root, spec, factory.UsageFile))
+	if err != nil || !strings.Contains(string(data), "pr writer") {
+		t.Errorf("usage.json = %q, %v", data, err)
+	}
+}
+
+func TestFailRunKeepsVerified(t *testing.T) {
+	root, head := testRepo(t)
+	for _, kv := range [][]string{{"user.name", "t"}, {"user.email", "t@t"}, {"commit.gpgsign", "false"}} {
+		if out, err := exec.Command("git", "-C", root, "config", kv[0], kv[1]).CombinedOutput(); err != nil {
+			t.Fatalf("git config: %v\n%s", err, out)
+		}
+	}
+	spec := "specs/0007-demo"
+	if err := os.MkdirAll(filepath.Join(root, spec), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	state := t.TempDir()
+	if err := factory.AddJob(state, factory.Job{Role: "pr writer", Seconds: 3, Cost: 1}); err != nil {
+		t.Fatal(err)
+	}
+	run := &factory.Run{Verified: head}
+	var warn strings.Builder
+	failRun(run, root, spec, state, errors.New("push failed"), &warn)
+	now, err := factory.Git{Dir: root}.Run("rev-parse", "HEAD")
+	if err != nil || now == head {
+		t.Fatalf("HEAD = %q, %v: the usage commit was not made", now, err)
+	}
+	if run.Verified != now {
+		t.Errorf("Verified = %q, want the new HEAD %q", run.Verified, now)
+	}
+	saved, err := factory.LoadRun(state)
+	if err != nil || saved.Verified != now || saved.Stage != factory.StageFailed {
+		t.Errorf("saved run = %+v, %v", saved, err)
+	}
+}
+
 // A run that stops writes its error with the ✗ symbol.
 func TestRunStopLine(t *testing.T) {
 	t.Chdir(t.TempDir())

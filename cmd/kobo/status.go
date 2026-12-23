@@ -14,13 +14,18 @@ import (
 // watchInterval is the wait between two rounds of kobo status --watch.
 const watchInterval = 10 * time.Second
 
+// boardInterval is the least wait between two board syncs of
+// kobo status --watch.
+const boardInterval = time.Minute
+
 const statusUsage = "Usage: kobo status [--watch]\n\n" +
 	"Lists a work item's phase, pull request, jobs, time and tokens.\n" +
 	"In the main checkout it lists every work item. In a work item's\n" +
-	"worktree it lists only that item. It changes nothing. --watch\n" +
-	"redraws the table every 10 seconds until you stop it."
+	"worktree it lists only that item. When factory.board is set, it\n" +
+	"also syncs the cards of the board. --watch redraws the table\n" +
+	"every 10 seconds until you stop it, and syncs once a minute."
 
-// runStatus runs kobo status with args. It changes nothing.
+// runStatus runs kobo status with args. It changes only the board.
 func runStatus(args []string, stdout, stderr io.Writer) int {
 	watch := false
 	switch {
@@ -36,8 +41,14 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
+	var last time.Time
 	read := func() ([]factory.ItemStatus, error) {
-		return factory.Status(cwd, factory.GH{Dir: cwd})
+		items, err := factory.Status(cwd, factory.GH{Dir: cwd})
+		if err == nil && (!watch || time.Since(last) >= boardInterval) {
+			last = time.Now()
+			syncItems(cwd, items, stderr)
+		}
+		return items, err
 	}
 	if watch {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -51,6 +62,25 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 	}
 	factory.PrintStatus(stdout, items, useColor())
 	return 0
+}
+
+// syncItems syncs the card of each numbered work item, then moves the
+// cards of merged pull requests. It does nothing without a board.
+func syncItems(cwd string, items []factory.ItemStatus, stderr io.Writer) {
+	root, err := factory.Git{Dir: cwd}.Run("rev-parse", "--show-toplevel")
+	if err != nil {
+		return
+	}
+	b := boardClient(root, stderr)
+	if b == nil {
+		return
+	}
+	for _, it := range items {
+		factory.SyncCard(it.Dir, b, factory.GH{Dir: it.Dir}, false, stderr)
+	}
+	factory.SyncMerged(b, func(url string) (*factory.PR, error) {
+		return factory.ViewPR(cwd, url)
+	}, stderr)
 }
 
 // waitFor waits d or until ctx ends. It reports whether ctx is still live.

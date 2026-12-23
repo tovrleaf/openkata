@@ -174,3 +174,32 @@ func TestLoadRefusesBadNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestBoard(t *testing.T) {
+	if _, err := Defaults().Factory.Board(); err != ErrNoBoard {
+		t.Errorf("Board() error = %v, want ErrNoBoard", err)
+	}
+	s, _, err := Load("../..", known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, err := s.Factory.Board(); err != nil || b.Owner != "tovrleaf" || b.Number != 1 {
+		t.Errorf("Board() = %+v, %v, want tovrleaf 1", b, err)
+	}
+	for name, yml := range map[string]string{
+		"owner only":  "factory:\n  board: { owner: me }\n",
+		"number only": "factory:\n  board: { number: 3 }\n",
+		"negative":    "factory:\n  board: { owner: me, number: -1 }\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := Load(write(t, map[string]string{File: yml}), known)
+			if err == nil || !strings.Contains(err.Error(), "factory.board") {
+				t.Errorf("Load() error = %v, want one naming factory.board", err)
+			}
+		})
+	}
+	s, _, err = Load(write(t, map[string]string{File: "factory:\n  board: { owner: me, number: 3 }\n"}), known)
+	if b, e := s.Factory.Board(); err != nil || e != nil || b.Number != 3 {
+		t.Errorf("Board() = %+v, %v, %v, want number 3", b, e, err)
+	}
+}

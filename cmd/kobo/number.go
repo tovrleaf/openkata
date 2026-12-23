@@ -18,9 +18,10 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: kobo number\n\n"+
-			"Gives the current work item the next spec number: renames its\n"+
-			"branch to <type>/NNNN-<slug> and pushes it as the\n"+
-			"GitHub App. Prints the number.")
+			"Gives the current work item the next spec number: adds a line to\n"+
+			"spec-numbers.txt on specs-index and pushes that branch as the\n"+
+			"GitHub App, then renames the work branch to\n"+
+			"<type>/NNNN-<slug>. Pushes nothing else. Prints the number.")
 	}
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -57,6 +58,7 @@ func runNumber(args []string, stdout, stderr io.Writer) int {
 		worktree = top
 	}
 	renameSpace(hdr.Herdr{}, worktree, branch, stderr)
+	syncBoard(cwd, true, stderr)
 	fmt.Fprintf(stdout, "%04d\n", n)
 	return 0
 }

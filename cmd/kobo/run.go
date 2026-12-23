@@ -116,11 +116,8 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return err
 	}
 	defer func() { notifyPlanner(hdr.Herdr{}, root, spec.Dir, state, stdout) }()
-	fail := func(why error) error {
-		run.Stage, run.Stopped = factory.StageFailed, why.Error()
-		run.Save(state)
-		return why
-	}
+	fail := func(why error) error { return failRun(run, root, spec.Dir, state, why, stderr) }
+	run.OnSave = func(*factory.Run) { syncBoard(root, false, stderr) }
 
 	s, warnings, err := settings.Load(root, sandbox.Names())
 	for _, w := range warnings {
@@ -224,12 +221,35 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 			return "", err
 		}
 		pr.Committed = committed
+		pr.BeforePush = func() error {
+			if err := factory.CommitUsage(root, spec.Dir, state); err != nil {
+				return err
+			}
+			return committed(headOf(root))
+		}
 		return pr.Open(ctx)
 	}
 	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
 		return limited(err)
 	}
 	return nil
+}
+
+// commitUsage commits usage.json of a work item once it has a job. A
+// failure is a warning, since the run's own result matters more.
+func commitUsage(root, specDir, state string, stderr io.Writer) {
+	if jobs, _ := factory.Jobs(state); len(jobs) == 0 {
+		return
+	}
+	if err := factory.CommitUsage(root, specDir, state); err != nil {
+		fmt.Fprintf(stderr, "%s recording the usage: %v\n", factory.SymWarn, err)
+	}
+}
+
+// headOf is the HEAD commit of the repository at root.
+func headOf(root string) string {
+	head, _ := factory.Git{Dir: root}.Run("rev-parse", "HEAD")
+	return head
 }
 
 // verifyAndOpen runs the verification rounds, unless the run passed them
@@ -398,6 +418,22 @@ func evalLog(state, skill string, out io.Writer) func(evals.JobLog) {
 			fmt.Fprintf(out, "%s writing the job log: %v\n", factory.SymWarn, err)
 		}
 	}
+}
+
+// failRun records why the run stopped and commits the usage. A run that
+// had passed verification keeps its Verified commit across the usage
+// commit, so the next kobo run does not verify again.
+func failRun(run *factory.Run, root, specDir, state string, why error, stderr io.Writer) error {
+	run.Stage, run.Stopped = factory.StageFailed, why.Error()
+	run.Save(state)
+	verified := run.Verified != "" && run.Verified == headOf(root)
+	commitUsage(root, specDir, state, stderr)
+	if verified {
+		// The usage commit changes nothing that was checked.
+		run.Verified = headOf(root)
+		run.Save(state)
+	}
+	return why
 }
 
 // removedLine is the log line for the VMs that a stopped run left.

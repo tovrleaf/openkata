@@ -121,3 +121,21 @@ func TestVMRunRetriesRateLimit(t *testing.T) {
 		t.Errorf("run() = %+v, %v after %d jobs, want the 429 after 3", a, err, vm.runs)
 	}
 }
+
+// A job's cost and models come from the harness's result.
+func TestVMRunLogsCostAndModels(t *testing.T) {
+	out, err := os.ReadFile("../sandbox/testdata/claude-p-result.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := testVM(t, sandbox.Result{Stdout: string(out)})
+	a, err := m.run(context.Background(), "builder", "1", sandbox.Job{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.record("done")
+	j := lastJob(t, m.State)
+	if j.Cost != 0.00130173 || j.Models["claude-haiku-5-5"].Tokens.CacheRead != 9773 {
+		t.Errorf("logged %+v, want the cost and the haiku model", j)
+	}
+}

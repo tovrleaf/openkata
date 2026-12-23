@@ -54,8 +54,21 @@ type AgentResult struct {
 	IsError bool
 	Status  int
 	Tokens  Tokens
+	// Cost is what the run's tokens would cost at API list prices, in
+	// USD. A subscription is not billed by it. It is zero when the
+	// harness reports none.
+	Cost float64
+	// Models holds the tokens and cost of each model the run used, by
+	// the model's name.
+	Models map[string]ModelUsage
 	// Turns is the number of turns the agent took.
 	Turns int
+}
+
+// ModelUsage is what one model used in a run.
+type ModelUsage struct {
+	Tokens Tokens  `json:"tokens"`
+	Cost   float64 `json:"cost_usd"`
 }
 
 // Tokens counts what a run used. Cached reads cost far less than new
