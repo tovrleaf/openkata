@@ -114,7 +114,8 @@ func TestFollowRunEndedBetweenChecks(t *testing.T) {
 }
 
 // fakeHerdr answers hc ls with one terminal t1 when the pane filter is
-// pane and the worktree is worktree, in the shape of notes/hc-ls.md. It
+// pane and the worktree is worktree, in the shape of hc ls --json: a
+// list of objects with address, state and labels. It
 // records the other calls.
 func fakeHerdr(worktree, pane string, calls *[]string) hd.Herdr {
 	return hd.Herdr{Run: func(name string, args ...string) ([]byte, error) {

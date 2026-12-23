@@ -154,7 +154,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: The tests of the packages you change
 
 ### 7. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0046-kobo-panes/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -174,3 +174,5 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - 2026-12-23, task 5: docs(kobo): describe the four panes, warnings and colors
 
 - 2026-12-23, task 6: docs(kobo): describe the status colors and warnings in the docs
+
+- 2026-12-23, task 7: docs(kobo): say four panes in AGENTS.md and clarify two comments

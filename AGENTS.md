@@ -66,7 +66,7 @@ refuses a withdrawn spec.
 ## The factory
 
 `kobo` turns an idea into a pull request. `kobo new` makes a work
-item's branch and a worktree with three Herdr panes, and you plan
+item's branch and a worktree with four Herdr panes, and you plan
 it with the `kobo-plan` skill. `kobo approve` builds `bin/kobo` in
 the main checkout and starts the run. When the run ends, `kobo run`
 sends its result to the planner pane. The run

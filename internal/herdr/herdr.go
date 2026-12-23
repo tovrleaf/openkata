@@ -15,7 +15,7 @@ const (
 	LabelPane     = "openkata.pane"
 	LabelWorktree = "openkata.worktree"
 	PanePlanner   = "planner"
-	PaneStatus    = "status"
+	PaneStatus    = "status" // set by scripts/worktree.sh, not by Go
 	PaneWatch     = "watch"
 	PaneShell     = "shell"
 	PaneRun       = "kobo-run"
