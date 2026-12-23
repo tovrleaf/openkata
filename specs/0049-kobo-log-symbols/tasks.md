@@ -271,6 +271,22 @@ the Kōbō page.
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 12. Fix what the verifier found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 3, in `specs/0049-kobo-log-symbols/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 13. Fix what the reviewer found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 3, in `specs/0049-kobo-log-symbols/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 0: planned

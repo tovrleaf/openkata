@@ -2,46 +2,42 @@
 
 ## Findings
 
-### Bug: the removed-VMs line uses the pull request symbol
+### Bug: the stale-VM line has no symbol
 
 - **Where**: `cmd/kobo/run.go:172`
-- **What**: When a stopped run left VMs behind, `kobo run` writes
-  `→ Removed 2 VMs a stopped run left.`, and `kobo watch` paints it
-  green. `SymNext` in `internal/factory/symbols.go:28` and the table in
-  `web/docs/architecture/kobo.md` both say `→` means a pull request
-  hand-off. A reader of the log sees a cleanup note marked as a
-  pull request step, and the table has no row that explains it. The
-  reverse also happens. The "so the pull request is next" line at
-  `cmd/kobo/run.go:248` uses `★`, though the `SymNext` comment gives
-  `→` to "the pull request that is next".
-- **Fix**: Write the removed-VMs line with `SymWarn` or `SymOK`, or with
-  no symbol. Then make the `SymNext` comment and the doc table match
-  the lines that use `→` and `★`.
+- **What**: A run that starts after a killed run removes the VMs that
+  run left and logs `Removed 2 VMs a stopped run left.` with no symbol.
+  The new section "The run's log" in `web/docs/architecture/kobo.md`
+  says each line of `kobo run`'s log starts with a symbol. So this
+  line breaks that rule and `kobo watch` shows it plain. It is the only
+  line `kobo run` itself writes to stdout without a symbol.
+- **Fix**: Start the line with a symbol, for example `factory.SymOK`
+  or `factory.SymWarn`, and add the line to a test.
 
 ## Suggestions
 
-- `cmd/kobo/run.go`: the `● Building …`, `⏸ Waiting for the usage
-  limit …`, `⚠` settings warning and removed-VMs lines have no test of
-  their text. A small test of `build`'s output, or a helper that
-  formats these lines, would keep them from drifting from the table.
-- `internal/factory/watch.go`: `kobo watch` on a `run.log` written by
-  an older `kobo run` now shows almost every line plain, because the
-  old lines have no symbols. That is fine for new runs. A note in the
-  changelog fragment would save a confused moment for anyone who
-  watches a run that started before the upgrade.
-- `cmd/kobo/run_test.go:181`: the planner-message check counts any `!`
-  in the message as a symbol. A future result text with an
-  exclamation mark would fail this test for no real reason. Checking
-  only the first rune, or leaving `SymError` out of `syms`, would be
-  tighter.
-- `internal/factory/schedule.go:234`: `taskf` scans every task of the
-  plan for each line it writes. That is cheap for real plans, but
-  working out the width once, when `Schedule` starts, would be
-  clearer.
-- `web/docs/architecture/kobo.md`: the `✓` row says "a reviewer found
-  no problem". The verifier writes that line too. The line for the
-  committed changelog fragment also uses `✓`. The row could name all
-  three.
+- `web/docs/architecture/kobo.md`: Errors that span several lines keep
+  their extra lines plain. Examples are the "the plan is not ready:"
+  list and the "The last check said:" feedback after a ✗ line. The doc
+  could say that only the first line of a message has a symbol.
+- `internal/factory/watch.go`: `kobo watch` no longer colors a log
+  written by a binary from before this change, such as
+  `task 3: failed its last try`. Runs are rebuilt by `kobo approve`, so
+  this only matters for a run that is already going. A note in the
+  changelog fragment would cover it.
+- `internal/factory/watch.go`: `Paint` converts the whole line to
+  `[]rune` to read its first rune. `utf8.DecodeRuneInString(line)`
+  does the same without the copy. The map keys could use it too, in
+  place of `[]rune(SymFail)[0]`.
+- `internal/factory/schedule.go`: `taskf` scans every task of the plan
+  to find the widest number on each line. That is cheap for a real
+  plan, but the width could be computed once when `Schedule` starts
+  and again after fix tasks are added.
+- `cmd/kobo/run_test.go`: The symbol check in `TestNotifyPlanner`
+  builds its set by joining all ten constants by hand. A
+  `factory.Symbols` slice next to the constants would keep the test
+  and `symbolCodes` in step when a symbol is added.
 
-One finding: the `→` symbol marks a VM cleanup line, which goes against
-its own definition and the documented table. Tests and vet pass.
+One small bug: one `kobo run` line lacks a symbol. The rest of the
+change is consistent, well tested, and `go test` passes for both
+packages.
