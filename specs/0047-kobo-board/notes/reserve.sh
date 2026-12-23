@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 d=/private/tmp/claude-503/s/595348986150/scratchpad/reserve
-rm -rf "${d}"; mkdir -p "${d}"; cd "${d}"
+rm -rf "${d}"; mkdir -p "${d}"; cd "${d}" || exit 1
 git init -q --bare origin.git
 for x in a b; do
   git clone -q origin.git "${x}" 2>/dev/null
