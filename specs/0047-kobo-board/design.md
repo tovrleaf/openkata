@@ -34,8 +34,10 @@ claude -p JSON ─► sandbox.AgentResult{Cost, Models} ─► jobs.jsonl ─►
 
 ### `internal/factory/number.go`: the numbers branch
 
-`ReserveNumber(g Git, remote string, push PushFunc, branch string,
-today string, out io.Writer) (int, error)`
+```go
+ReserveNumber(g Git, remote string, push PushFunc, branch string,
+today string, out io.Writer) (int, error)
+```
 
 1. `git fetch -q <remote> +refs/heads/specs-index:refs/remotes/<remote>/specs-index`.
    A missing remote branch is not an error: it is the first run
@@ -128,8 +130,10 @@ func Find(items []Item, spec int) (Item, bool)
 
 ### `internal/factory/card.go`: what a work item's card holds
 
-`WantedCard(item ItemStatus, spec Spec, title string, usage *Usage,
-started string) board.Card`
+```go
+WantedCard(item ItemStatus, spec Spec, title string, usage *Usage,
+started string) board.Card
+```
 
 - Title `NNNN · <spec title>`, or `NNNN · <slug>` before `spec.md` has
   a title. The spec title is the first `# ` line of `spec.md`. `Spec` gets a
