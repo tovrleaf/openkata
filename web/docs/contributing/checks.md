@@ -24,6 +24,7 @@ fragments      ok
 measurements   ok
 templates      ok
 badges         ok
+scripts        ok
 build          ok
 tests          ok
 writing        FAIL
@@ -155,6 +156,22 @@ README badges are current.
 
 **Fix** by committing the `README.md` it wrote. `make badges` does
 the same update.
+
+### scripts
+
+**Checks** that no tracked shell script has a shellcheck warning or
+error. It looks at every `.sh` file that `git ls-files` lists. It
+passes when there are none.
+
+It is skipped when `shellcheck` is not installed, except in the pull
+request build, which sets `CI`. With `CI` set, a missing `shellcheck`
+fails the check. `kobo`'s VMs have no `shellcheck`, so they skip it.
+`SHELLCHECK` names another program to run.
+
+**Runs** `shellcheck -S warning` on those files.
+
+**Fix** each warning it shows, or change the line as the warning's
+`SC` code explains at `https://www.shellcheck.net/wiki/`.
 
 ### build
 

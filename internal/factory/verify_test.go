@@ -81,6 +81,7 @@ func verifyRepo(t *testing.T) string {
 	git(t, dir, "checkout", "-q", "-b", "feature/0007-demo")
 	write("specs/0007-demo/spec.md", "---\nstatus: Implementing\n---\n# Demo\n")
 	write("specs/0007-demo/design.md", "# Design\n")
+	write("specs/0007-demo/grilling.md", "# Grilling\n\n## Spec\n\n- A question.\n")
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "docs(specs): approve the plan of spec 0007")
 	write("internal/greet.go", "package greet\n")
@@ -147,13 +148,13 @@ func TestVerifyPasses(t *testing.T) {
 			t.Errorf("the verifier lacks %s", want)
 		}
 	}
-	for _, not := range []string{"/work/specs/0007-demo/tasks.md", "/work/specs/0007-demo/design.md"} {
+	for _, not := range []string{"/work/specs/0007-demo/tasks.md", "/work/specs/0007-demo/design.md", "/work/specs/0007-demo/grilling.md"} {
 		if _, ok := vf[not]; ok {
 			t.Errorf("the verifier got %s", not)
 		}
 	}
 	diff := string(vf["/job/diff.patch"].Data)
-	if !strings.Contains(diff, "internal/greet.go") || strings.Contains(diff, "design.md") {
+	if !strings.Contains(diff, "internal/greet.go") || strings.Contains(diff, "design.md") || strings.Contains(diff, "grilling.md") {
 		t.Errorf("verifier diff:\n%s", diff)
 	}
 	if !strings.Contains(string(vf["/job/ci.md"].Data), "passed") || !strings.Contains(string(vf["/job/log.txt"].Data), "feat: greet") {

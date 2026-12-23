@@ -103,12 +103,12 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 		mu.Unlock()
 	}
 
-	tasks, design := path.Join(v.SpecDir, "tasks.md"), path.Join(v.SpecDir, "design.md")
-	vDiff, err := g.Run("diff", base, "HEAD", "--", ".", ":!"+tasks, ":!"+design)
+	tasks, design, grilling := path.Join(v.SpecDir, "tasks.md"), path.Join(v.SpecDir, "design.md"), path.Join(v.SpecDir, "grilling.md")
+	vDiff, err := g.Run("diff", base, "HEAD", "--", ".", ":!"+tasks, ":!"+design, ":!"+grilling)
 	if err != nil {
 		return nil, err
 	}
-	vFiles := without(files, func(p string) bool { return p == tasks || p == design })
+	vFiles := without(files, func(p string) bool { return p == tasks || p == design || p == grilling })
 	vJob := v.inputJob(vFiles, v.VerifierModel, verifierPrompt(v.SpecDir), map[string]string{
 		"/job/diff.patch": vDiff + "\n", "/job/ci.md": ciSummary, "/job/log.txt": logText + "\n"})
 	wg.Add(1)

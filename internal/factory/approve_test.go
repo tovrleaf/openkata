@@ -50,8 +50,16 @@ func workItem(t *testing.T, files map[string]string) string {
 	return dir
 }
 
+const grillingMD = `# Grilling: Demo
+
+## Spec
+
+- **Does it work?** Yes.
+`
+
 func goodPlan() map[string]string {
-	return map[string]string{"spec.md": specMD, "tasks.md": plan, "notes/vm.md": "# The VM\n\nIt started.\n"}
+	return map[string]string{"spec.md": specMD, "tasks.md": plan, "notes/vm.md": "# The VM\n\nIt started.\n",
+		"grilling.md": grillingMD}
 }
 
 func TestApprove(t *testing.T) {
@@ -191,6 +199,17 @@ func TestApproveRefuses(t *testing.T) {
 		{"Deep without design.md", func(f map[string]string) {
 			f["spec.md"] = strings.Replace(specMD, "depth: Standard", "depth: Deep", 1)
 		}, "a Deep spec needs design.md"},
+		{"no grilling.md", func(f map[string]string) { delete(f, "grilling.md") }, "no grilling.md"},
+		{"no Spec section", func(f map[string]string) {
+			f["grilling.md"] = strings.Replace(grillingMD, "## Spec", "## Notes", 1)
+		}, `"## Spec" section is missing`},
+		{"empty Spec section", func(f map[string]string) {
+			f["grilling.md"] = "# Grilling\n\n## Spec\n\nNothing yet.\n"
+		}, `"## Spec" section is missing`},
+		{"Deep without Design section", func(f map[string]string) {
+			f["spec.md"] = strings.Replace(specMD, "depth: Standard", "depth: Deep", 1)
+			f["design.md"] = "# Design\n"
+		}, `"## Design" section is missing`},
 		{"not a draft", func(f map[string]string) {
 			f["spec.md"] = strings.Replace(specMD, "status: Draft", "status: Done", 1)
 		}, "approved already"},
@@ -226,6 +245,51 @@ func TestApproveAcceptsNoneAndQuick(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestApproveGrilling(t *testing.T) {
+	t.Run("None passes", func(t *testing.T) {
+		files := goodPlan()
+		files["grilling.md"] = "# Grilling\n\n## Spec\n\nNone.\n"
+		if _, err := Approve(workItem(t, files), &strings.Builder{}); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("Deep with Design passes", func(t *testing.T) {
+		files := goodPlan()
+		files["spec.md"] = strings.Replace(specMD, "depth: Standard", "depth: Deep", 1)
+		files["design.md"] = "# Design\n"
+		files["grilling.md"] = grillingMD + "\n## Design\n\n- **Why?** Because.\n"
+		if _, err := Approve(workItem(t, files), &strings.Builder{}); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("Quick needs no file", func(t *testing.T) {
+		files := goodPlan()
+		delete(files, "grilling.md")
+		files["spec.md"] = strings.Replace(strings.Replace(specMD, "depth: Standard", "depth: Quick", 1),
+			"## Risks", "## Notes", 1)
+		if _, err := Approve(workItem(t, files), &strings.Builder{}); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("approved again without the file", func(t *testing.T) {
+		files := goodPlan()
+		dir := workItem(t, files)
+		if _, err := Approve(dir, &strings.Builder{}); err != nil {
+			t.Fatal(err)
+		}
+		folder := filepath.Join(dir, "specs", "0007-demo")
+		git(t, dir, "rm", "-q", "-f", "specs/0007-demo/grilling.md")
+		git(t, dir, "commit", "-q", "-m", "docs(specs): drop the record")
+		specFile := filepath.Join(folder, "spec.md")
+		data, _ := os.ReadFile(specFile)
+		os.WriteFile(specFile, append(data, "- One more thing\n"...), 0o644)
+		git(t, dir, "commit", "-q", "-am", "docs(specs): change the spec")
+		if _, err := Approve(dir, &strings.Builder{}); err != nil {
+			t.Errorf("Approve() again = %v", err)
+		}
+	})
 }
 
 func TestApproveNeedsNumber(t *testing.T) {
