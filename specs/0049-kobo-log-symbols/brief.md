@@ -1,0 +1,6 @@
+Plan this work item. Read .agents/skills/kobo-plan/SKILL.md and
+follow it.
+
+The idea, in the user's words:
+
+Make the lines of kobo run's log, as kobo watch shows them, more compact with UTF-8 symbols in place of repeated words such as 'task 5: a check failed; it runs again'. Agreed set, each one column wide: task lines: ▶ start of a try (plain, e.g. '▶ 6  try 1/3  Fix what the reviewer found…'), ↻ a check failed or did not apply, runs again (yellow), ✓ committed (green), ✗ failed its last try (red), ⏸ stopped by the usage limit (yellow), ! an error (red). Round and run lines: ● headings such as 'Round 2: make ci.' and 'Building …' (bold), ✓ make ci passed / found no problem (green), ✗ make ci failed / found N problems (red), ⏸ hit a rate limit, trying again (yellow; not ⏳, which is drawn as a two-column emoji), ↻ pull request description failed a check, try N (yellow), ★ built and verified (green), → Opened the pull request (green), ⚠ warning (yellow). kobo watch's colors match words now (internal/factory/watch.go); keep them working, or match the symbol. The message kobo run sends to the planner pane stays plain text. Lines are in internal/factory/schedule.go and the run code; update the tests that compare log lines.
