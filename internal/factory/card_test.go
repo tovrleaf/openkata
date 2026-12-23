@@ -91,10 +91,17 @@ func TestSyncCardCreates(t *testing.T) {
 }
 
 func TestSyncCardNoCard(t *testing.T) {
+	// Not approved yet: no card is expected, so nothing is said.
 	dir, b, out := syncDir(t), &boardtest.Fake{}, &bytes.Buffer{}
 	SyncCard(dir, b, fakeGH{}, false, out)
+	if out.Len() != 0 || len(b.Cards) != 0 {
+		t.Errorf("draft: out = %q, cards = %d", out, len(b.Cards))
+	}
+	// Approved with no card: the hint.
+	dir = workItem(t, map[string]string{"spec.md": strings.Replace(specMD, "status: Draft", "status: Implementing", 1)})
+	SyncCard(dir, b, fakeGH{}, false, out)
 	if got := out.String(); got != "no card for 0007: run kobo board add 0007\n" || len(b.Cards) != 0 {
-		t.Errorf("out = %q, cards = %d", got, len(b.Cards))
+		t.Errorf("approved: out = %q, cards = %d", got, len(b.Cards))
 	}
 }
 

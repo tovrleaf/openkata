@@ -98,7 +98,10 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 			printCard(stdout, card)
 			return nil
 		}
-		factory.SyncCard(wt, b, factory.GH{Dir: wt}, true, stderr)
+		if err := factory.TrySyncCard(wt, b, factory.GH{Dir: wt}, true, stderr); err != nil {
+			return err
+		}
+		fmt.Fprintf(stdout, "Added spec %s\n", num)
 		return nil
 	}
 	dir, text, err := h.Spec(num)

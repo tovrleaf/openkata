@@ -90,12 +90,13 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 // item holds. create says whether it may make a card. Every error is
 // one warning line on out: the board is a view and never stops a command.
 func SyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer) {
-	if err := syncCard(dir, b, gh, create, out); err != nil {
+	if err := TrySyncCard(dir, b, gh, create, out); err != nil {
 		fmt.Fprintf(out, "warning: board: %s\n", strings.Join(strings.Fields(err.Error()), " "))
 	}
 }
 
-func syncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer) error {
+// TrySyncCard is SyncCard that returns its error.
+func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer) error {
 	state, err := StateDir(dir)
 	if err != nil {
 		return err
@@ -132,6 +133,11 @@ func syncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writer)
 	}
 	if id == "" {
 		if !create {
+			// Before kobo approve a work item has no card yet: say nothing.
+			if branch, err := (Git{dir}).Run("branch", "--show-current"); err != nil ||
+				itemStatus(dir, branch, gh).Phase == PhasePlanning {
+				return nil
+			}
 			fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
 			return nil
 		}

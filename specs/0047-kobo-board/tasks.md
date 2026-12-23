@@ -238,7 +238,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: The tests of the packages you change
 
 ### 15. Fix what the reviewer found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 2, in `specs/0047-kobo-board/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -274,3 +274,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 13: fix(kobo): create the card at kobo approve and keep the verified commit
 
 - 2026-12-23, task 14: fix(kobo): create the card in kobo number, not kobo approve
+
+- 2026-12-23, task 15: fix(kobo): fail kobo board add on errors and hush the early card hint

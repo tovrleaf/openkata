@@ -2,7 +2,11 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -109,6 +113,62 @@ func TestBoardAddRefuses(t *testing.T) {
 	}
 	err = boardAdd(&boardtest.Fake{}, fakeHistory{}, "0009", 0, false, &bytes.Buffer{}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "no spec.md") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// numberedWorktree makes a repository on a numbered branch with a spec.
+func numberedWorktree(t *testing.T) string {
+	t.Helper()
+	fakeGH(t)
+	dir := boardRepo(t, false)
+	if out, err := exec.Command("git", "-C", dir, "checkout", "-q", "-b", "feat/0099-demo").CombinedOutput(); err != nil {
+		t.Fatalf("git: %v: %s", err, out)
+	}
+	spec := filepath.Join(dir, "specs", "0099-demo")
+	if err := os.MkdirAll(spec, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	text := "---\nstatus: Draft\ndepth: Standard\n---\n\n# Demo\n"
+	if err := os.WriteFile(filepath.Join(spec, "spec.md"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// failCreate is a board whose Create fails.
+type failCreate struct{ boardtest.Fake }
+
+func (f *failCreate) Create(context.Context, string, string) (string, error) {
+	return "", errors.New("no option for Depth")
+}
+
+func TestBoardAddWorktreeDryRun(t *testing.T) {
+	h := fakeHistory{worktree: numberedWorktree(t)}
+	b, out := &boardtest.Fake{}, &bytes.Buffer{}
+	if err := boardAdd(b, h, "0099", 0, true, out, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "Title: 0099 · Demo") || len(b.Cards) != 0 {
+		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
+	}
+}
+
+func TestBoardAddWorktreeAdds(t *testing.T) {
+	h := fakeHistory{worktree: numberedWorktree(t)}
+	b, out := &boardtest.Fake{}, &bytes.Buffer{}
+	if err := boardAdd(b, h, "0099", 0, false, out, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Cards) != 1 || !strings.HasPrefix(out.String(), "Added") {
+		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
+	}
+}
+
+func TestBoardAddWorktreeFailureIsAnError(t *testing.T) {
+	h := fakeHistory{worktree: numberedWorktree(t)}
+	err := boardAdd(&failCreate{}, h, "0099", 0, false, &bytes.Buffer{}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "Depth") {
 		t.Errorf("err = %v", err)
 	}
 }
