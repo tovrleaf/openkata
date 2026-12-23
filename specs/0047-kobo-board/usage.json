@@ -1,47 +1,47 @@
 {
   "spec": 47,
-  "jobs": 50,
-  "seconds": 3779.4281044980003,
+  "jobs": 54,
+  "seconds": 4168.322301540001,
   "tokens": {
-    "input": 1234,
-    "output": 319821,
-    "cache_write": 1868744,
-    "cache_read": 27680946
+    "input": 1350,
+    "output": 347845,
+    "cache_write": 2059856,
+    "cache_read": 31039135
   },
-  "cost_usd": 14.5277072,
+  "cost_usd": 17.1381757,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 466,
-        "output": 123242,
-        "cache_write": 827968,
-        "cache_read": 15245666
+        "input": 558,
+        "output": 148296,
+        "cache_write": 996039,
+        "cache_read": 18312882
       },
-      "cost_usd": 12.1395812
+      "cost_usd": 14.5990404
     },
     "claude-sonnet-5-5": {
       "tokens": {
-        "input": 316,
-        "output": 51294,
-        "cache_write": 355700,
-        "cache_read": 4517540
+        "input": 340,
+        "output": 54264,
+        "cache_write": 378741,
+        "cache_read": 4808513
       },
-      "cost_usd": 2.3881259999999997
+      "cost_usd": 2.5391353
     }
   },
   "roles": {
     "builder": {
-      "jobs": 29,
+      "jobs": 30,
       "tokens": {
-        "input": 730,
-        "output": 187885,
-        "cache_write": 942887,
-        "cache_read": 11113233
+        "input": 754,
+        "output": 190855,
+        "cache_write": 965928,
+        "cache_read": 11404206
       },
-      "cost_usd": 2.3881259999999997
+      "cost_usd": 2.5391353
     },
     "make ci": {
-      "jobs": 7,
+      "jobs": 8,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -51,24 +51,24 @@
       "cost_usd": 0
     },
     "reviewer": {
-      "jobs": 7,
-      "tokens": {
-        "input": 236,
-        "output": 61097,
-        "cache_write": 514551,
-        "cache_read": 8047744
-      },
-      "cost_usd": 5.7272874
-    },
-    "verifier": {
-      "jobs": 7,
+      "jobs": 8,
       "tokens": {
         "input": 268,
-        "output": 70839,
-        "cache_write": 411306,
-        "cache_read": 8519969
+        "output": 70706,
+        "cache_write": 604051,
+        "cache_read": 9129969
       },
-      "cost_usd": 6.4122938000000005
+      "cost_usd": 6.8520404
+    },
+    "verifier": {
+      "jobs": 8,
+      "tokens": {
+        "input": 328,
+        "output": 86284,
+        "cache_write": 489877,
+        "cache_read": 10504960
+      },
+      "cost_usd": 7.747
     }
   },
   "notes": [
