@@ -5,6 +5,7 @@ package factory
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +13,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/tovrleaf/openkata/internal/board"
 )
 
 // exitCode is the exit status of a command that ran and failed, or -1
@@ -149,4 +152,41 @@ func New(dir, idea, slug string) (WorkItem, error) {
 		return WorkItem{}, err
 	}
 	return w, nil
+}
+
+// FindCards returns the cards in Backlog whose title holds words,
+// ignoring case.
+func FindCards(ctx context.Context, c board.Client, words string) ([]board.Item, error) {
+	items, err := c.Items(ctx)
+	if err != nil {
+		return nil, err
+	}
+	want := strings.ToLower(strings.TrimSpace(words))
+	var found []board.Item
+	for _, it := range items {
+		if it.Status == "Backlog" && !it.Archived && strings.Contains(strings.ToLower(it.Title), want) {
+			found = append(found, it)
+		}
+	}
+	return found, nil
+}
+
+// CardIdea is the idea of a work item that starts from a card: its
+// title and its body.
+func CardIdea(it board.Item) string {
+	idea := it.Title
+	if it.Body != nil && strings.TrimSpace(*it.Body) != "" {
+		idea += "\n\n" + strings.TrimSpace(*it.Body)
+	}
+	return idea
+}
+
+// KeepCard writes the card ID to the state folder of the work item, so
+// that the card follows the work item.
+func KeepCard(w WorkItem, id string) error {
+	state, err := StateDir(w.Dir)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(state, cardFile), []byte(id+"\n"), 0o644)
 }

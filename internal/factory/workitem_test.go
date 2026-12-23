@@ -1,12 +1,15 @@
 package factory
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/tovrleaf/openkata/internal/board"
+	"github.com/tovrleaf/openkata/internal/board/boardtest"
 	"github.com/tovrleaf/openkata/internal/gittest"
 )
 
@@ -145,5 +148,21 @@ func TestExitCode(t *testing.T) {
 	}
 	if got := exitCode(errors.New("exit status 1")); got != -1 {
 		t.Errorf("exitCode(plain error) = %d, want -1", got)
+	}
+}
+
+func TestFindCards(t *testing.T) {
+	f := &boardtest.Fake{Cards: []board.Item{
+		{ID: "1", Card: board.Card{Title: "Add Dark Mode", Status: "Backlog"}},
+		{ID: "2", Card: board.Card{Title: "Dark done", Status: "Done"}},
+		{ID: "3", Card: board.Card{Title: "Light", Status: "Backlog"}},
+	}}
+	got, err := FindCards(context.Background(), f, "dark")
+	if err != nil || len(got) != 1 || got[0].ID != "1" {
+		t.Errorf("FindCards = %v, %v", got, err)
+	}
+	body := "Why."
+	if idea := CardIdea(board.Item{Card: board.Card{Title: "T", Body: &body}}); idea != "T\n\nWhy." {
+		t.Errorf("CardIdea = %q", idea)
 	}
 }

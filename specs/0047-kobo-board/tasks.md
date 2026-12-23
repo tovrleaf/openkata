@@ -177,7 +177,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: `go test ./cmd/kobo/ -run Board`
 
 ### 10. `kobo new --card`
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Start a work item from a Backlog card and keep that card
 - **Boundary**: `cmd/kobo/new.go` and its test,
   `internal/factory/workitem.go` and its test
@@ -232,3 +232,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-23, task 9: feat(kobo): add kobo board add
 
 - 2026-12-23, task 8: feat(kobo): sync the card and record the usage in kobo run
+
+- 2026-12-23, task 10: feat(kobo): start a work item from a Backlog card
