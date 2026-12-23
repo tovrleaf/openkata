@@ -139,6 +139,22 @@ and 3. Task 4 updates the docs.
   --changed HEAD HERDR.md web/docs/architecture/kobo.md
   .changes/0048-kobo-pane-rows.md`
 
+### 5. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0048-kobo-pane-rows/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 6. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0048-kobo-pane-rows/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): drop LAST COMMIT and list only the worktree's item
