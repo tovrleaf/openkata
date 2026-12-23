@@ -19,10 +19,10 @@
 #     border below it, until the watch pane has 30% to 37% of the
 #     rows. The watch pane is never resized, and no step takes the
 #     watch or shell pane under 5 rows. kobo status colors its table
-#     on a terminal when NO_COLOR is empty: failed red, building and verifying yellow,
-#     verified and pull request open green, merged dim. kobo warns
-#     when it finds no planner or watch pane. If the resize fails,
-#     this script warns and goes on.
+#     on a terminal when NO_COLOR is empty: failed red, building and
+#     verifying yellow, verified and pull request open green, merged
+#     dim. kobo warns when it finds no planner or watch pane. If the
+#     resize fails, this script warns and goes on.
 #
 #   scripts/worktree.sh remove <type/name>
 #     Removes the worktree, deletes the branch and closes the Herdr
@@ -217,7 +217,7 @@ resize_cols() {
     a="$(size_of "${term}" cols)" || return 1
     b="$(size_of "${other}" cols)" || return 1
     if ((a < 78)); then
-      ((a * 2 < a + b)) || return 1
+      (((a + 5) * 2 <= a + b)) || return 1
       step "${pane}" right "${term}" cols 40 grow || return 1
     elif ((a > 83)); then
       step "${pane}" left "${term}" cols 40 shrink || return 1

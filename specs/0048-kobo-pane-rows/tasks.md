@@ -140,7 +140,7 @@ and 3. Task 4 updates the docs.
   .changes/0048-kobo-pane-rows.md`
 
 ### 5. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0048-kobo-pane-rows/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -164,3 +164,5 @@ and 3. Task 4 updates the docs.
 - 2026-12-23, task 1: fix(worktree): size the left column from the end panes
 
 - 2026-12-23, task 4: docs(kobo): describe the pane rows and the two commands per checkout
+
+- 2026-12-23, task 5: fix(kobo): keep the left column under half and fix two lines
