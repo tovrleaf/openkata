@@ -110,7 +110,7 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - **Verify**: `make ci ONLY=fragments,writing`
 
 ### 5. kobo approve checks grilling.md
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo approve` refuses a Standard or Deep plan whose
   grilling was not recorded, and the verifier does not get the record
 - **Boundary**: `internal/factory/approve.go` and its test,
@@ -148,3 +148,5 @@ beside tasks 1 and 2. Task 4 adds the changelog fragment last.
 - 2026-12-23, task 3: docs(kobo-plan): grill Standard and Deep specs before approval
 
 - 2026-12-23, task 2: feat(ci): add the scripts check to make ci
+
+- 2026-12-23, task 5: feat(kobo): check grilling.md in kobo approve
