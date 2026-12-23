@@ -7,7 +7,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 ## Tasks
 
 ### 1. Find a pane by its labels with hc ls
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `herdr.Terminal` finds a pane from what `hc 0.1.23`
   prints, and `Notify` says when there is no planner
 - **Boundary**: `internal/herdr/herdr.go` and
@@ -144,3 +144,7 @@ beside tasks 1 and 2. Task 5 updates the docs and the planning skill.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   --changed HEAD HERDR.md web/docs/architecture/kobo.md
   .agents/skills/kobo-plan/SKILL.md .changes/0046-kobo-panes.md`
+
+## Progress Log
+
+- 2026-12-23, task 1: fix(herdr): find a pane by its labels with hc ls

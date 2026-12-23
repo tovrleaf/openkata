@@ -15,8 +15,10 @@ const (
 	LabelPane     = "openkata.pane"
 	LabelWorktree = "openkata.worktree"
 	PanePlanner   = "planner"
-	PaneRun       = "kobo-run"
+	PaneStatus    = "status"
+	PaneWatch     = "watch"
 	PaneShell     = "shell"
+	PaneRun       = "kobo-run"
 )
 
 // Runner runs a program and returns what it printed on stdout.
@@ -57,62 +59,29 @@ func Available() bool {
 
 // listed is one entry of hc ls --json.
 type listed struct {
-	ID       string `json:"id"`
-	Terminal string `json:"terminal"`
-	Live     *bool  `json:"live"`
+	Address string `json:"address"`
+	State   string `json:"state"`
 }
 
-func (l listed) id() string {
-	if l.ID != "" {
-		return l.ID
+// Terminal returns the first live terminal whose labels are
+// openkata.pane=pane and openkata.worktree=worktree, or "" when there
+// is none. hc ls filters by the labels.
+func (h Herdr) Terminal(worktree, pane string) (string, error) {
+	out, err := h.run("hc", "ls", "--json",
+		"--label", LabelPane+"="+pane,
+		"--label", LabelWorktree+"="+worktree)
+	if err != nil {
+		return "", err
 	}
-	return l.Terminal
-}
-
-// parseList reads hc ls --json: a list, or an object with the list under
-// "terminals".
-func parseList(b []byte) ([]listed, error) {
-	var list []listed
-	if err := json.Unmarshal(b, &list); err == nil {
-		return list, nil
-	}
-	var obj struct {
+	var ls struct {
 		Terminals []listed `json:"terminals"`
 	}
-	if err := json.Unmarshal(b, &obj); err != nil {
-		return nil, fmt.Errorf("reading hc ls: %w", err)
+	if err := json.Unmarshal(out, &ls); err != nil {
+		return "", fmt.Errorf("reading hc ls: %w", err)
 	}
-	return obj.Terminals, nil
-}
-
-// Terminal returns the terminal whose labels are openkata.pane=pane and
-// openkata.worktree=worktree, or "" when there is none.
-func (h Herdr) Terminal(worktree, pane string) (string, error) {
-	out, err := h.run("hc", "ls", "--json")
-	if err != nil {
-		return "", err
-	}
-	list, err := parseList(out)
-	if err != nil {
-		return "", err
-	}
-	for _, t := range list {
-		id := t.id()
-		if id == "" || (t.Live != nil && !*t.Live) {
-			continue
-		}
-		got, err := h.run("hc", "get", id, "--json")
-		if err != nil {
-			return "", err
-		}
-		var info struct {
-			Labels map[string]string `json:"labels"`
-		}
-		if err := json.Unmarshal(got, &info); err != nil {
-			return "", fmt.Errorf("reading hc get %s: %w", id, err)
-		}
-		if info.Labels[LabelPane] == pane && info.Labels[LabelWorktree] == worktree {
-			return id, nil
+	for _, t := range ls.Terminals {
+		if t.Address != "" && t.State == "live" {
+			return t.Address, nil
 		}
 	}
 	return "", nil
@@ -158,12 +127,15 @@ func (h Herdr) RenameSpace(folder, name string) error {
 	return nil
 }
 
-// Notify sends text to the work item's planner pane. No planner pane
-// is not an error: nothing is sent.
+// Notify sends text to the work item's planner pane. With no planner
+// pane it sends nothing and returns an error.
 func (h Herdr) Notify(worktree, text string) error {
 	t, err := h.Terminal(worktree, PanePlanner)
-	if err != nil || t == "" {
+	if err != nil {
 		return err
+	}
+	if t == "" {
+		return fmt.Errorf("no planner pane for %s", worktree)
 	}
 	return h.Send(t, text)
 }
