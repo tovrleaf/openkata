@@ -29,8 +29,8 @@ func TestRunFlags(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--concurrency", "0"}, "--concurrency must be 1 or more"},
-		{[]string{"--task-tries=-1"}, "--task-tries must be 1 or more"},
+		{[]string{"--concurrency", "0"}, "error: --concurrency must be 1 or more"},
+		{[]string{"--task-tries=-1"}, "error: --task-tries must be 1 or more"},
 		{[]string{"extra"}, "Usage: kobo run"},
 		{[]string{"--nope"}, "flag provided but not defined"},
 	}
@@ -105,7 +105,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
 		t.Fatal(err)
 	}
-	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "the pull request is next") {
+	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "★ specs/0007-demo passed verification at this commit, so the pull request is next.") {
 		t.Errorf("rounds %d, pull requests %d, output %q; want no round and one pull request", rounds, opened, out.String())
 	}
 	saved, err := factory.LoadRun(state)
@@ -115,8 +115,12 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 
 	// A run verified at another commit runs the rounds first.
 	run = &factory.Run{Verified: "older"}
-	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, io.Discard); err != nil {
+	out.Reset()
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "★ specs/0007-demo is built and verified, in round 0.\n") {
+		t.Errorf("output = %q, want the built and verified line", out.String())
 	}
 	if rounds != 1 || opened != 2 {
 		t.Errorf("rounds %d, pull requests %d; want one more of each", rounds, opened)
@@ -174,6 +178,10 @@ func TestNotifyPlanner(t *testing.T) {
 			var sent []string
 			var out strings.Builder
 			notifyPlanner(fakePlannerHerdr(&sent, nil), "/wt", "specs/0007-demo", state, &out)
+			syms := factory.SymStart + factory.SymRetry + factory.SymOK + factory.SymFail + factory.SymPause + factory.SymError + factory.SymRound + factory.SymDone + factory.SymNext + factory.SymWarn
+			if len(sent) == 1 && strings.ContainsAny(sent[0], syms) {
+				t.Errorf("planner message %q has a symbol", sent[0])
+			}
 			if len(sent) != 1 || sent[0] != tt.want || out.Len() != 0 {
 				t.Errorf("sent %q, output %q; want %q and no output", sent, out.String(), tt.want)
 			}
@@ -184,7 +192,7 @@ func TestNotifyPlanner(t *testing.T) {
 		var sent []string
 		var out strings.Builder
 		notifyPlanner(fakePlannerHerdr(&sent, errors.New("boom")), "/wt", "specs/0007-demo", state, &out)
-		if !strings.Contains(out.String(), "warning: sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
+		if !strings.Contains(out.String(), "⚠ sending the result to the planner:") || !strings.Contains(out.String(), "boom") {
 			t.Errorf("output %q, want a warning with the error", out.String())
 		}
 	})
@@ -193,7 +201,7 @@ func TestNotifyPlanner(t *testing.T) {
 		var sent []string
 		var out strings.Builder
 		notifyPlanner(fakePlannerHerdr(&sent, nil, true), "/wt", "specs/0007-demo", state, &out)
-		want := "warning: sending the result to the planner: no planner pane for /wt\n"
+		want := "⚠ sending the result to the planner: no planner pane for /wt\n"
 		if len(sent) != 0 || out.String() != want {
 			t.Errorf("sent %q, output %q; want %q", sent, out.String(), want)
 		}
@@ -208,4 +216,21 @@ func TestNotifyPlanner(t *testing.T) {
 			t.Errorf("sent %q, output %q; want neither", sent, out.String())
 		}
 	})
+}
+
+// A run that stops writes its error with the ✗ symbol.
+func TestRunStopLine(t *testing.T) {
+	t.Chdir(t.TempDir())
+	var stdout, stderr strings.Builder
+	if code := runRun(nil, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "✗ ") {
+		t.Errorf("runRun() = %d, %q; want 1 and a ✗ line", code, stderr.String())
+	}
+}
+
+// The line about stale VMs starts with the ⚠ symbol.
+func TestRemovedLine(t *testing.T) {
+	want := "⚠ Removed 2 VMs a stopped run left.\n"
+	if got := removedLine(2); got != want {
+		t.Errorf("removedLine(2) = %q, want %q", got, want)
+	}
 }

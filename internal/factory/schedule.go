@@ -94,7 +94,7 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 	// chose to try it again, so it starts from its first try.
 	for _, t := range queue {
 		if n := s.Run.Tries[t.ID]; n >= s.Tries {
-			s.printf("task %s used its %d tries in an earlier run, so it starts again from try 1\n", t.ID, n)
+			s.taskf(SymRetry, t.ID, "used its %d tries in an earlier run; starts again from try 1", n)
 			s.Run.Tries[t.ID] = 0
 		}
 	}
@@ -116,7 +116,7 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 				running[t.ID] = t
 				queue = remove(queue, t)
 				a := Attempt{Task: t, Try: s.Run.Tries[t.ID] + 1, Feedback: feedback[t.ID]}
-				s.printf("task %s: try %d of %d: %s\n", t.ID, a.Try, s.Tries, t.Title)
+				s.taskf(SymStart, t.ID, "try %d/%d  %s", a.Try, s.Tries, t.Title)
 				go func() { results <- finished{t, s.Work(ctx, a)} }()
 			}
 			s.save(running)
@@ -150,31 +150,31 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 		case Committed:
 			done[id] = true
 			delete(feedback, id)
-			s.printf("task %s: committed\n", id)
+			s.taskf(SymOK, id, "committed")
 		case Failed:
 			s.Run.Tries[id]++
 			feedback[id] = f.res.Feedback
 			if s.Run.Tries[id] >= s.Tries {
-				s.printf("task %s: failed its last try\n", id)
+				s.taskf(SymFail, id, "failed its last try")
 				if stop == nil {
 					stop = fmt.Errorf("task %s failed %d tries. The last check said:\n%s", id, s.Run.Tries[id], f.res.Feedback)
 				}
 			} else {
-				s.printf("task %s: a check failed; it runs again\n", id)
+				s.taskf(SymRetry, id, "a check failed")
 				queue = requeue(queue, f.task)
 			}
 		case Conflict:
-			s.printf("task %s: did not apply to the new HEAD; it runs again on it\n", id)
+			s.taskf(SymRetry, id, "did not apply to the new HEAD")
 			queue = requeue(queue, f.task)
 		case Limited:
-			s.printf("task %s: stopped by the usage limit%s\n", id, untilText(f.res.Until))
+			s.taskf(SymPause, id, "usage limit%s", untilText(f.res.Until))
 			queue = requeue(queue, f.task)
 			if limit == nil || f.res.Until.After(*limit) {
 				until := f.res.Until
 				limit = &until
 			}
 		case Stopped:
-			s.printf("task %s: %v\n", id, f.res.Err)
+			s.taskf(SymError, id, "%v", f.res.Err)
 			if stop == nil {
 				stop = fmt.Errorf("task %s: %w", id, f.res.Err)
 			}
@@ -218,7 +218,7 @@ func (s *Scheduler) save(running map[string]*Task) {
 		return
 	}
 	if err := s.Run.Save(s.State); err != nil {
-		s.printf("saving the run state: %v\n", err)
+		s.printf(SymWarn+" saving the run state: %v\n", err)
 	}
 }
 
@@ -226,6 +226,21 @@ func (s *Scheduler) printf(format string, args ...any) {
 	if s.Out != nil {
 		fmt.Fprintf(s.Out, format, args...)
 	}
+}
+
+// taskf writes a task line: the symbol, the task's number padded to the
+// widest number of the plan, two spaces and the text.
+func (s *Scheduler) taskf(sym, id, format string, args ...any) {
+	if s.Out == nil {
+		return
+	}
+	width := len(id)
+	for _, t := range s.Plan.Tasks {
+		if len(t.ID) > width {
+			width = len(t.ID)
+		}
+	}
+	fmt.Fprintf(s.Out, "%s %-*s  %s\n", sym, width, id, fmt.Sprintf(format, args...))
 }
 
 func untilText(t time.Time) string {
