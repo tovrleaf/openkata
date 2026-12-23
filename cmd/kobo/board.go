@@ -49,10 +49,21 @@ func runBoard(args []string, stdout, stderr io.Writer) int {
 			"Puts one spec on the board. It refuses a spec that has a card.")
 		fs.PrintDefaults()
 	}
-	if err := fs.Parse(args[1:]); err != nil {
-		return 2
+	// Go's flag package stops at the first argument that is not a
+	// flag, so parse again after the number to accept flags there.
+	var pos []string
+	rest := args[1:]
+	for {
+		if err := fs.Parse(rest); err != nil {
+			return 2
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		pos = append(pos, fs.Arg(0))
+		rest = fs.Args()[1:]
 	}
-	if fs.NArg() != 1 || !regexp.MustCompile(`^\d{4}$`).MatchString(fs.Arg(0)) {
+	if len(pos) != 1 || !regexp.MustCompile(`^\d{4}$`).MatchString(pos[0]) {
 		fs.Usage()
 		return 2
 	}
@@ -71,7 +82,7 @@ func runBoard(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "kobo board: factory.board is not set in openkata.yaml, or gh is missing")
 		return 1
 	}
-	if err := boardAdd(b, gitHistory{root}, fs.Arg(0), *pr, *dry, stdout, stderr); err != nil {
+	if err := boardAdd(b, gitHistory{root}, pos[0], *pr, *dry, stdout, stderr); err != nil {
 		fmt.Fprintf(stderr, "kobo board: %v\n", err)
 		return 1
 	}

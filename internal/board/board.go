@@ -6,6 +6,7 @@ package board
 import (
 	"context"
 	"fmt"
+	"sort"
 )
 
 // Card is what a card on the board holds.
@@ -115,7 +116,13 @@ func Sync(ctx context.Context, c Client, id string, want Card) (int, error) {
 			wrote++
 		}
 	}
-	for name, v := range want.Fields {
+	names := make([]string, 0, len(want.Fields))
+	for name := range want.Fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		v := want.Fields[name]
 		have, ok := cur.Fields[name]
 		if v.empty() {
 			if ok && !have.empty() {

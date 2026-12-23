@@ -295,7 +295,7 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - **Verify**: The tests of the packages you change
 
 ### 21. Fix what the verifier found in round 6
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 6, in `specs/0047-kobo-board/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -351,3 +351,5 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
 - 2026-12-24, task 19: fix(factory): move the card of a closed pull request to Failed
 
 - 2026-12-24, task 20: fix(kobo): fix the two bugs the reviewer found in round 5
+
+- 2026-12-24, task 21: fix(kobo): accept flags after the number in kobo board add

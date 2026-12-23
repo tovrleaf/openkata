@@ -172,3 +172,22 @@ func TestBoardAddWorktreeFailureIsAnError(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestBoardAddFlagAfterNumber(t *testing.T) {
+	t.Chdir(boardRepo(t, false))
+	for _, args := range [][]string{
+		{"add", "0043", "--dry-run"},
+		{"add", "--dry-run", "0043"},
+		{"add", "0043", "--pr", "7"},
+	} {
+		// Past parsing, the run stops at the missing board: exit 1.
+		if code := runBoard(args, &bytes.Buffer{}, &bytes.Buffer{}); code != 1 {
+			t.Errorf("runBoard(%v) = %d, want 1", args, code)
+		}
+	}
+	for _, args := range [][]string{{"add", "0043", "0044"}, {"add", "--dry-run"}, {"add", "43"}} {
+		if code := runBoard(args, &bytes.Buffer{}, &bytes.Buffer{}); code != 2 {
+			t.Errorf("runBoard(%v) = %d, want 2", args, code)
+		}
+	}
+}
