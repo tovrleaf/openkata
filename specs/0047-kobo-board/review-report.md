@@ -2,72 +2,63 @@
 
 ## Findings
 
-### Bug: seeded spec numbers get today's date as their reservation day
+### Bug: a closed pull request leaves its card in Planning, not Failed
 
-- **Where**: `internal/factory/number.go:146` (`readNumbers`), read by
-  `reservedOn` in `internal/factory/card.go:275`
-- **What**: When `specs-index` does not exist yet, `readNumbers` seeds
-  `spec-numbers.txt` with every number that `scanNumbers` finds, and
-  dates each line `today`. `reservedOn` skips only lines dated `-`, so
-  it returns that date. `wantedFor` then uses it as the card's Start
-  date. Say work item 0045 was numbered in November and is still open
-  when the first new-style `kobo number` runs on 2026-12-23. Its card
-  shows Start date 2026-12-23, and so does the card of every other
-  work item that was open then. The fallback to the `git log` date of
-  `spec.md` never runs for them. The docs say the date is "the day it
-  was reserved". The tests already write `-` for an unknown date, and
-  `reservedOn` already skips `-`, but the seeder never writes it.
-- **Fix**: Date seeded lines `-` (or the add date of their `spec.md`)
-  so that `reservedOn` falls back to the git date. Add a test that
-  seeds a number and checks the card's Start date.
-
-### Weak test: `kobo status` syncing the board is not tested
-
-- **Where**: `cmd/kobo/board_client_test.go:80`
-  (`TestStatusSyncsBoardAndSurvivesFailure`)
-- **What**: The repository has no numbered work item, so the fake
-  `gh` never runs, and the test discards `log` (`_ = log`). It still
-  passes if `runStatus` never calls `syncItems`, or if `syncItems`
-  stops calling `SyncCard` or `SyncMerged`. No other test covers the
-  new `kobo status` behaviour or the `--watch` limit of one sync a
-  minute (`boardInterval`). The test's name promises both a sync and
-  surviving a failure.
-- **Fix**: Make a numbered work item, as `TestSyncBoardWarnsWhenGHFails`
-  does. Check that `gh` ran, that a `warning: board:` line was printed
-  and that `runStatus` still returns 0. Or rename the test to say
-  what it checks.
+- **Where**: `cmd/kobo/status.go:78` (`syncItems`), with
+  `internal/factory/card.go:27` (`cardStatus`) and
+  `internal/factory/status.go:182` (`phase`)
+- **What**: Suppose a work item's pull request is closed without a
+  merge and its worktree still exists. `kobo status` first runs
+  `SyncCard` for each item. `phase()` has no case for a `CLOSED` pull
+  request. The run is at stage `done` and the spec is Implementing,
+  so the phase falls through to `approved`. `SyncCard` therefore
+  moves the card from "Pull request" to "Planning". `SyncMerged` runs
+  next, but it only looks at cards in "Pull request", so it skips this
+  one. The card never reaches Failed, although `web/docs/architecture/kobo.md`
+  says a pull request closed without a merge moves its card to Failed.
+  I confirmed this with a throwaway test in `internal/factory`. It
+  synced a card with an open pull request ("Pull request"), then
+  synced again with the pull request closed and ran `SyncMerged`. The
+  card ended in "Planning". `TestSyncMerged` tests `SyncMerged` alone,
+  so it does not catch this.
+- **Fix**: Map a `CLOSED` pull request to Failed in `WantedCard`, or
+  give `phase()` a closed case. Add a `TestSyncCardEachPhase` case for
+  a closed pull request.
 
 ## Suggestions
 
-- `cmd/kobo/run.go:131`: `run.OnSave` runs a full board sync on the
-  scheduler's goroutine at every `Save`. That is several `gh` calls of
-  up to 20 seconds each, a `gh pr list`, and in `reservedOn` a
-  `git fetch` with no timeout. When the board or network is slow, the
-  build stalls between tasks. Run the sync in the background, or skip
-  it unless the stage changed.
-- `cmd/kobo/status.go:66`: `syncItems` reads the whole board, all
-  pages, at least once for each work item in `board.Sync`, then once
-  more in `SyncMerged`. Reading the items once and passing them in
-  would cut the `gh` calls a lot on a busy board.
+- `cmd/kobo/run.go:131`: `run.OnSave` calls `syncBoard` on every
+  `Run.Save`, and that includes the scheduler's saves in its dispatch
+  loop (`internal/factory/schedule.go:220`). Each sync runs several
+  `gh` calls, each with a 20-second timeout: `PRFor`, a full `Items`
+  read (twice through `board.Sync`) and the writes. When GitHub is
+  slow or unreachable, each save can hold up task dispatch for a
+  minute or more. Consider syncing in the background, or only when
+  the stage changes.
+- `cmd/kobo/board.go:187`: `parseSpec` copies the frontmatter loop of
+  `factory.FindSpec` and the whole of `factory.titleAndReason`. An
+  exported `factory.ParseSpec(dir, text)` that `FindSpec` also used
+  would keep the two from drifting apart.
+- `internal/factory/number.go:80`: `NextNumber` is now only called by
+  its test, since `ReserveNumber` reads `specs-index` and
+  `readNumbers` calls `scanNumbers` directly. Remove it, or say why it
+  stays.
+- `cmd/kobo/board.go:122`: with `--pr N`, an Implementing or Done
+  spec gets phase merged and Status Done even if pull request N is
+  open or closed. Taking the phase from the pull request's state would
+  be safer.
+- `internal/factory/card.go:127`: once a card ID is in the state
+  folder's `card` file, it is never checked again. If someone deletes
+  that card on the board, every later sync warns `board: no item …`
+  and never creates or finds a new card. On "no item", it could drop
+  the file and fall back to `board.Find`.
+- `web/docs/architecture/kobo.md` ("The figures"): it says `kobo run`
+  commits `usage.json` with the pull request. `fail()` in
+  `cmd/kobo/run.go` also commits it when a run with jobs fails. Say
+  so, since that commit appears on the branch.
 - `cmd/kobo/status.go:27`: the comment says `kobo status` "changes
-  only the board", but `reservedOn` can also fetch
-  `origin/specs-index`. Say so, or skip the fetch on the read path.
-- `cmd/kobo/board.go:186`: `parseSpec` repeats the frontmatter parsing
-  of `factory.FindSpec` and the logic of `factory.titleAndReason`. A
-  `factory.ParseSpec(dir, text)` that both use would keep them from
-  drifting apart.
-- `cmd/kobo/board.go:121`: with `--pr N` on an open pull request, a
-  spec with status Implementing gets phase Merged and the Status Done,
-  though the pull request is not merged. Pick the phase from the pull
-  request's state when there is one.
-- `internal/factory/card.go:268`: `reservedOn` hardcodes `origin`,
-  while `Reserve` takes the remote as a parameter.
-- `internal/factory/usage.go:117`: `modelName` panics on an empty part
-  of the model ID, such as `""` or `claude--x` (`w[:1]` on `""`). A
-  harness that reports an odd model name would crash `kobo status`.
-  Skip empty parts.
-- `cmd/kobo/new_test.go:3`: the import block mixes standard library
-  and module imports in one group. `goimports` would split them.
+  only the board". Through `reservedOn` it can also `git fetch`
+  `specs-index`, and it writes the `card` file in each state folder.
 
-Two findings, a wrong Start date on cards seeded at migration and
-an untested `kobo status` sync, plus eight suggestions.
+One finding: a closed pull request's card goes back to Planning
+instead of Failed. The rest of the branch reads well, and its tests pass.

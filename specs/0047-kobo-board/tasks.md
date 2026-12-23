@@ -278,6 +278,14 @@ fake board `Client`, a fake `gh` on `PATH` and local bare repositories.
   when no job recorded a cost, so the card does not show 0
 - **Verify**: `go test ./internal/board/... ./internal/factory/ -run 'Card|Wanted'`
 
+### 19. Fix what the reviewer found in round 4
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 4, in `specs/0047-kobo-board/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-23, task 2: feat(kobo): read the cost and the models from claude -p
