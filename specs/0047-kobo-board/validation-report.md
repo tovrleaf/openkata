@@ -2,213 +2,236 @@
 
 ## Requirements Check
 
-- [x] Req 1, `specs-index` holds `spec-numbers.txt`, has no shared
-  history and is never merged, one `NNNN <branch> <date>` line each:
-  verified by `numbersCommit` and `parseNumbers` in
-  `internal/factory/number.go`. The first commit has no parent.
-  `TestReserve` and `TestParseNumbers` cover it
-- [x] Req 2, the next number is the highest plus one, committed on
-  `origin/specs-index` with no checkout and pushed as the GitHub App:
-  verified by `ReserveNumber` (`hash-object`, `mktree` and
-  `commit-tree`; no worktree change) and `cmd/kobo/number.go`, which
-  pushes through `app.Push`
-- [x] Req 3, a refused push when the branch moved fetches and tries
-  the next number, up to 5 times: verified by `ReserveNumber`
-  (`numberTries = 5`, compares the remote tip with the parent).
-  `TestReserveRace` and `TestReserveNumberRetries` cover it
+### Spec numbers
+
+- [x] Req 1, `specs-index` holds `spec-numbers.txt` with lines
+  `NNNN <branch> <date>` and no shared history: verified by
+  `internal/factory/number.go` (`numberEntry.String`, `numbersCommit`
+  builds a parentless first commit with only that file),
+  `TestReserve`, `TestParseNumbers`
+- [x] Req 2, next number is highest + 1, a new commit on
+  `origin/specs-index`, pushed as the App, no checkout: verified by
+  `ReserveNumber` and `numbersCommit` (hash-object, mktree,
+  commit-tree only) in `internal/factory/number.go`, and by the `push`
+  closure using `app.Push` in `cmd/kobo/number.go`
+- [x] Req 3, a refused push refetches and tries the next number, up
+  to 5 times: verified by `numberTries = 5` and the loop in
+  `ReserveNumber`, `TestReserveRace`, `TestReserveNumberRetries`
 - [x] Req 4, a number is never reused and no line is removed: verified
-  by `ReserveNumber`, which only appends, and by
-  `TestReserveDeletedBranch`
-- [x] Req 5, the branch is renamed only after the push, the work
-  branch is not pushed, and a numbered branch keeps its number:
-  verified by `Reserve`. `TestReserve` checks that origin has no work
-  branch, and `TestReserveFailedPush` checks that a failed push leaves
-  the name unchanged
-- [x] Req 6, a missing `specs-index` is created from the old scan plus
-  the new number: verified by `readNumbers` → `scanNumbers` and
-  `TestReserve` (seeded 0004, new 0005)
-- [x] Req 7, the branch scan is used only for seeding: verified by
-  grep. `scanNumbers` is called only from `readNumbers`, plus
-  `NextNumber`, which no production code calls any more
-- [x] Req 8, `factory.board` with owner and number, and no board
-  without it: verified by `internal/settings/settings.go`
-  (`Factory.Board`, `ErrNoBoard`), `boardClient` in
-  `cmd/kobo/board_client.go`, `TestBoardClientUnset` and
-  `TestSyncBoardWithoutBoardRunsNoGH`
-- [x] Req 9, the board goes through `gh` on the host only: verified by
-  `internal/board/gh.go` (`gh api graphql`). No VM or app code calls
-  it
-- [ ] Req 10, one draft card per work item, created by `kobo number`:
-  FAILED: `syncCard` (`internal/factory/card.go:107-110`) returns with
-  no card and no warning when `FindSpec` fails. `FindSpec` needs a
-  `specs/NNNN-*` folder with `spec.md`
-  (`internal/factory/approve.go:44-51`). The `kobo-plan` skill
-  (`.agents/skills/kobo-plan/SKILL.md:39-45`) makes that folder only
-  after `kobo number`. So `syncBoard(cwd, true, …)` in
-  `cmd/kobo/number.go:59` never creates the card. I confirmed this with
-  a scratch test in a copy of the repo: a numbered branch with no spec
-  folder gave `cards=0` and printed nothing. After that, approve, run
-  and status do not create cards, so in the normal flow a card exists
-  only after a manual `kobo board add`. The acceptance criterion "With
-  `factory.board` set, `kobo number` creates a draft card titled
-  `NNNN · <slug>` in Planning" is not met. The title rule
-  (`NNNN · <title>`, else the slug) and finding the card by Spec are
-  correct in `WantedCard` and `board.Find`
-- [x] Req 11, the Status follows the phase as the table says: verified
-  by `cardStatus` in `internal/factory/card.go` and
-  `TestWantedCardStatuses`, which covers every row (see Issues on the
-  test)
-- [ ] Req 12, the fields, with "Start date is the day the number was
-  reserved": FAILED: `syncCard` (`internal/factory/card.go:126-130`)
-  takes Start date from the date of the commit that added `spec.md`
-  (`git log --diff-filter=A`), not from the reservation date in
-  `spec-numbers.txt`. Until `spec.md` is committed, the field is empty.
-  My scratch test showed no Start date for an uncommitted `spec.md`.
-  The date usually differs from the reservation day. The other fields
-  are filled by `WantedCard`
-- [ ] Req 13, `kobo number` and `kobo board add` create cards, and
-  approve, run stages and status update them, writing only differing
-  fields: FAILED for `kobo number`, as req 10 shows. The rest is
-  correct: approve (`cmd/kobo/approve.go:46`), `run.OnSave`
-  (`cmd/kobo/run.go:125`) and `syncItems` in `cmd/kobo/status.go` sync
-  with `create=false`. `board.Sync` writes only what differs
-  (`TestSyncCardCreates` checks the second sync). The "run kobo board
-  add NNNN" hint is covered by `TestSyncCardNoCard`
-- [x] Req 14, status reads Pull request cards, merged goes to Done
-  with Merged and closed to Failed, `--watch` syncs at most once a
-  minute: verified by `SyncMerged` in `internal/factory/card.go`,
-  `TestSyncMerged` and `boardInterval` in `cmd/kobo/status.go`
-- [x] Req 15, a withdrawn spec's card is archived on the next sync with
-  its fields kept: verified by `WantedCard` (sets `Archived`) and
-  `board.Sync`, which never clears omitted fields.
-  `TestWantedCardStatuses` covers it
+  by `ReserveNumber`, which only appends, and `TestReserveDeletedBranch`
+- [x] Req 5, rename after the push, no push of the work branch, a
+  numbered branch keeps its number: verified by `Reserve` and
+  `TestReserve` (origin has no work branch, and a second call keeps
+  0005)
+- [x] Req 6, a missing `specs-index` is seeded with every number in use
+  and the new one: verified by `readNumbers`, which calls
+  `scanNumbers`, and `TestReserve` (seeded 0004, new 0005)
+- [x] Req 7, the branch scan is used only to seed: verified by grep.
+  `scanNumbers` is called only from `readNumbers` and from
+  `NextNumber`, which no non-test code calls
+
+### The board
+
+- [x] Req 8, `factory.board` with owner and number, no board without
+  it: verified by `internal/settings/settings.go` (`Factory.Board`,
+  `ErrNoBoard`), `openkata.yaml`, and `boardClient` in
+  `cmd/kobo/board_client.go`, which returns nil when unset.
+  `TestBoardClientUnset`, `TestSyncBoardWithoutBoardRunsNoGH`
+- [x] Req 9, `gh` on the host only, never the App or a VM: verified by
+  `internal/board/gh.go` (`gh api graphql`). The callers are host
+  commands: number, approve, status, board, new, and `run.OnSave` on
+  the host
+- [x] Req 10, one draft card titled `NNNN · <title>`, or the slug, found
+  by its Spec field: verified by `WantedCard` and `syncCard` in
+  `internal/factory/card.go`, `board.Find`, and
+  `TestSyncCardFindsBySpecWhenFileMissing`, `TestWantedCardStatuses`
+  (slug title)
+- [x] Req 11, Status follows the phase table: verified by `cardStatus`
+  in `internal/factory/card.go` and `TestWantedCardStatuses`, which
+  covers all 8 phases
+- [x] Req 12, fields Spec, Branch, Depth, Start date (the day it was
+  reserved), Pull request URL, Merged day, Tokens, Token cost, Models:
+  verified by `WantedCard`, `reservedOn` and `TestWantedCard`
+- [ ] Req 13, "Only `kobo number` and `kobo board add` create a card":
+  FAILED. `cmd/kobo/number.go:58` calls `syncBoard(cwd, false, stderr)`,
+  so `kobo number` never creates a card. `cmd/kobo/approve.go:47`
+  calls `syncBoard(cwd, true, stderr)`, so `kobo approve` creates
+  cards, which the spec does not allow. `web/docs/architecture/kobo.md`
+  (section "The board") documents this, which also contradicts the
+  spec. Commit 9ac9838 says it moved card creation to approve on
+  purpose, because the spec folder does not exist at number time.
+  `wantedFor` in `internal/factory/card.go` already handles that case,
+  and `TestSyncCardWithoutSpecFolder` passes with `create=true`. The
+  rest of req 13 is met: run syncs on each `Save` through `OnSave`
+  (`cmd/kobo/run.go:131`), status syncs each item, `board.Sync` writes
+  only fields that differ (`TestSyncCardCreates`, second sync), and a
+  missing card prints `run kobo board add NNNN` (`TestSyncCardNoCard`)
+- [x] Req 14, status reads the Pull request cards, moves merged ones to
+  Done with the date and closed ones to Failed, and `--watch` syncs at
+  most once a minute: verified by `SyncMerged` in
+  `internal/factory/card.go`, `TestSyncMerged`, and `boardInterval` in
+  `cmd/kobo/status.go`
+- [x] Req 15, a withdrawn spec's card is archived on the next sync, and
+  its fields stay: verified by `WantedCard` (`Archived` set, Status
+  left alone), the archive step of `board.Sync`, and `board_test.go`
+  line 76
 - [x] Req 16, an unreachable board, a missing `gh` or a missing field
-  is a warning: verified by `SyncCard` (any error is one warning line),
-  `boardClient` (gh missing), the gh timeout in `internal/board/gh.go`,
-  `TestSyncCardWarns`, `TestSyncBoardWarnsWhenGHFails` and
-  `TestBoardClientNoGH`
-- [x] Req 17, `kobo new --card` matches Backlog titles case-insensitively,
-  takes the title and body, slugs the title unless `--slug` is given,
-  and lists and stops on zero or several matches: verified by
-  `pickCard` in `cmd/kobo/new.go`, `FindCards` and `CardIdea` in
-  `internal/factory/workitem.go`, `TestRunNewCard` and
-  `TestRunNewCardNoMatch`
-- [ ] Req 18, the card ID is kept and `kobo number` then fills that card
-  and moves it to Planning: FAILED: `KeepCard` writes the ID, but
-  `kobo number` does not sync the card, for the reason given in req 10
-  (`internal/factory/card.go:107-110`). The card stays in Backlog,
-  unfilled, until approve, which syncs with the kept ID
+  is a warning: verified by `SyncCard`, which turns each error into a
+  warning line, `boardClient` (gh missing), `TestSyncCardWarns`,
+  `TestBoardClientNoGH`, `TestSyncBoardWarnsWhenGHFails`, `TestGHMissing`
+
+### Starting from a Backlog card
+
+- [x] Req 17, `--card` matches Backlog titles ignoring case, takes the
+  title and body, slugs from the title, and lists and stops when there
+  are none or several: verified by `FindCards` and `CardIdea` in
+  `internal/factory/workitem.go`, `pickCard` in `cmd/kobo/new.go`,
+  `TestRunNewCard`, `TestRunNewCardNoMatch`
+- [x] Req 18, the card ID is kept in the state folder, and `kobo
+  number` fills that card without creating another: verified by
+  `KeepCard`. `syncCard` reads the `card` file first, so a sync with
+  `create=false` from number updates it, and the planning phase maps
+  to Planning
 - [x] Req 19, `--card` without `factory.board` stops with an error:
   verified by `pickCard` and `TestRunNewCardNoBoard`
-- [x] Req 20, `ParseResult` reads `total_cost_usd` and per-model tokens
-  and cost, and `jobs.jsonl` keeps them: verified by
+
+### Figures
+
+- [x] Req 20, `ParseResult` reads `total_cost_usd` and `modelUsage`,
+  and `jobs.jsonl` keeps them: verified by
   `internal/sandbox/harness_claude.go`, `TestClaudeCodeParseResult`
-  (testdata is byte-identical to
-  `specs/0038-kobo/notes/claude-p-result.json`) and
-  `TestVMRunLogsCostAndModels`
-- [x] Req 21, `usage.json` covers every job, is written after the PR
-  writer and before the push, is committed, is also committed on a
-  failed run, and holds the totals, splits and both notes: verified by
-  `ComputeUsage` and `CommitUsage` in `internal/factory/usage.go`, the
-  `BeforePush` hook in `internal/factory/pr.go` and `cmd/kobo/run.go`,
-  `TestPRBeforePush` and `TestCommitUsageOnFailure`
-- [ ] Req 22, Tokens is the sum of four kinds, Token cost is rounded to
-  cents, and Models is largest first in whole percents: FAILED on the
-  rounding: `WantedCard` sets `board.Number(usage.Cost)` unrounded
-  (`internal/factory/card.go:74`). A scratch test gave 1.23456 for a
-  1.23456 cost. Tokens (`UsageTokens.Sum`) and Models (`ModelsText`,
-  where `TestModelsText` checks `Opus 5.5 64% · Sonnet 5.5 36%`) are
-  correct
-- [x] Req 23, `kobo board add <NNNN>`: follows an open work item, or
-  builds an old spec's card. Status comes from the frontmatter on main
-  (Done/Implementing → Done, Draft → Backlog, Withdrawn → archived with
-  the reason as body). The PR comes from a `<type>/NNNN-*` branch or
-  `--pr`. Start date is the commit that added `spec.md`, and Shallow
-  shows as Quick. A spec that already has a card, or a folder without
-  `spec.md`, is refused. Verified by `boardAdd` and `gitHistory` in
-  `cmd/kobo/board.go`, `TestBoardAddDone`,
-  `TestBoardAddDraftIsBacklog`, `TestBoardAddWithdrawn` and
-  `TestBoardAddRefuses`
+  (testdata `claude-p-result.json`), the `Job.Cost` and `Job.Models`
+  fields, and `TestVMRunLogsCostAndModels`
+- [x] Req 21, `usage.json` comes from every job, is written and
+  committed after the PR writer and before the push, is committed on
+  failure too, holds the totals by model and role, and has the notes:
+  verified by `ComputeUsage`, `CommitUsage` and `usageNotes` in
+  `internal/factory/usage.go`, `PullRequest.BeforePush` in
+  `internal/factory/pr.go`, the `fail` closure in `cmd/kobo/run.go`,
+  `TestPRBeforePush`, `TestCommitUsageOnFailure`, `TestCommitUsage`
+- [x] Req 22, Tokens is the sum of the four kinds, cost is rounded to
+  cents, and Models reads `Opus 5.5 64% · Sonnet 5.5 36%`: verified by
+  `UsageTokens.Sum`, `WantedCard`, `TestWantedCardRoundsCost`,
+  `TestModelsText`
+
+### History
+
+- [x] Req 23, `kobo board add NNNN`. A worktree's item follows the
+  work item. An old spec gets Status from its frontmatter (Done or
+  Implementing → Done, Draft → Backlog, Withdrawn → archived with the
+  reason as body), the PR from a `<type>/NNNN-*` branch or `--pr`, the
+  Start date from the commit that added `spec.md`, and Shallow shows
+  as Quick. The command refuses an existing card or a missing
+  `spec.md`. Verified by `boardAdd` and `gitHistory` in
+  `cmd/kobo/board.go`, `TestBoardAddDone`, `TestBoardAddDraftIsBacklog`,
+  `TestBoardAddWithdrawn`, `TestBoardAddRefuses`
 - [x] Req 24, `--dry-run` prints the card and writes nothing: verified
-  by `boardAdd` and `TestBoardAddDryRun` (see Issues for the worktree
-  case)
-- [ ] Req 25, the docs: FAILED: the Kōbō page's prose
-  (`web/docs/architecture/kobo.md:167-243`) explains `specs-index`, the
-  board and the figures, and its settings section lists
-  `factory.board`. `AGENTS.md` and `kobo-plan` say that `kobo number`
-  pushes `specs-index`. But the page's own "Spec numbers" figure
-  contradicts this. `web/docs/architecture/kobo/number.svg` and its alt
-  text (`kobo.md:169-171`) still say the command scans the branches,
-  renames the branch and pushes it as the GitHub App. Commit `db2ffe6`
-  admits this was not done. The page also says the figures leave out
-  evals (`kobo.md:242-243`), but `usage.json`'s notes say eval jobs
-  count in tokens (`internal/factory/usage.go:67`), and eval jobs do go
-  to `jobs.jsonl` (`cmd/kobo/run_test.go:57-67`)
+  by `boardAdd` (both branches) and `TestBoardAddDryRun`
+
+### Docs
+
+- [x] Req 25, the Kōbō page explains the numbers branch, the board and
+  the figures and what they leave out, the settings list
+  `factory.board`, and AGENTS.md and `kobo-plan` say `kobo number`
+  pushes `specs-index`: verified by `web/docs/architecture/kobo.md`
+  (sections "The board" and "The figures", and the settings block with
+  `board:`), `AGENTS.md:76,160-164`, `.agents/skills/kobo-plan/SKILL.md:42`
+
+### Acceptance criteria
+
+- [x] Two concurrent `kobo number` runs get two numbers: `TestReserveRace`
+- [x] A number whose branch was deleted is not handed out again:
+  `TestReserveDeletedBranch`
+- [x] `kobo number` pushes only `specs-index`: `TestReserve`
+- [x] Without `specs-index`, it is created with every number in use:
+  `TestReserve`
+- [ ] With `factory.board` set, `kobo number` creates a draft card in
+  Planning with Spec, Branch and Start date: FAILED. `kobo number`
+  syncs with `create=false` (`cmd/kobo/number.go:58`), so it prints
+  "no card for NNNN: run kobo board add NNNN" and creates nothing. See
+  req 13
+- [ ] Each phase of the table moves the card, with a fake-board test
+  for every row: FAILED. `TestWantedCardStatuses` checks the mapping
+  through `WantedCard` alone, with no fake board. No test syncs a card
+  through each phase on `boardtest.Fake`. Commit 6d3499e says "Not
+  done: a fake-board test for each phase row."
+- [x] A sync that finds nothing changed writes nothing:
+  `TestSyncCardCreates` (second sync) and `TestSync`
+- [x] A Pull request card with no worktree moves to Done with its
+  Merged date: `TestSyncMerged`
+- [x] `kobo new --card` with one, none or two matches, and number then
+  fills that card: `TestRunNewCard`, `TestRunNewCardNoMatch`, and the
+  `syncCard` code path that reads the card file
+- [x] With `gh` missing or failing, commands finish with a warning:
+  `TestBoardClientNoGH`, `TestSyncBoardWarnsWhenGHFails`,
+  `TestStatusSyncsBoardAndSurvivesFailure`
+- [x] `ParseResult` reads cost and models from the claude-p result:
+  `TestClaudeCodeParseResult`
+- [x] usage.json is committed for a PR and for a failed run, with the
+  PR writer and the notes: `TestPRBeforePush`, `TestCommitUsageOnFailure`
+- [x] Models reads `Opus 5.5 64% · Sonnet 5.5 36%`: `TestModelsText`
+- [x] `kobo board add 0043 --dry-run` prints a Done card with its merge
+  date and writes nothing: the code path is `boardAdd` with
+  `Implementing` mapped to Done and `MergedPR`. `TestBoardAddDone`
+  covers 0043 as Done with its merge date, and `TestBoardAddDryRun`
+  covers no writes
+- [x] `kobo board add` on a withdrawn spec archives the card, and so
+  does a sync after a withdrawal: `TestBoardAddWithdrawn`,
+  `TestWantedCardStatuses`, and the archive case in `board_test.go`
+- [x] No test writes to the real board: the tests use
+  `boardtest.Fake`, a fake `gh` script on PATH, or `fakeHistory`
 
 ## Out of Scope Verified
 
-- Confirmed: no `/stats` page or chart of `usage.json` was built. The
-  diff touches no `.templ` file or stats code
-- Confirmed: planning session tokens are not counted. `usage.json`
-  counts only `jobs.jsonl` and says so in its notes
-- Confirmed: no card is made for work without a spec. `syncCard` needs
-  a spec folder, and `kobo board add` needs `spec.md` on main
+- Confirmed: no /stats page chart of `usage.json` was built. The diff
+  has no change under `web/` other than docs
+- Confirmed: the planning session's tokens are not counted. Only VM
+  jobs in `jobs.jsonl` are summed, and a note says so
+- Confirmed: no cards are made for work that has no spec. `kobo board
+  add` refuses a folder without `spec.md`, and `SyncCard` makes no card
+  for a branch without a number
 
 ## Issues Found
 
-- `kobo number` never creates or fills a card in the normal planning
-  flow, because the spec folder does not exist yet
-  (`internal/factory/card.go:107-110`, `cmd/kobo/number.go:59`). This
-  happens silently, with no warning or hint. It breaks req 10, 12, 13
-  and 18 and two acceptance criteria. The tests always create
-  `spec.md` first (`syncDir`, `TestSyncBoardWarnsWhenGHFails`), so they
-  miss it
-- Start date comes from the commit of `spec.md`, not the reservation
-  date (`internal/factory/card.go:126-130`)
-- Token cost is not rounded to cents (`internal/factory/card.go:74`)
-- `web/docs/architecture/kobo/number.svg` and its alt text describe the
-  old method (`web/docs/architecture/kobo.md:169-171`)
-- The docs and `usage.json`'s notes disagree about evals
-  (`web/docs/architecture/kobo.md:242-243` against
-  `internal/factory/usage.go:67`)
-- The seed lines of a new `specs-index` use `-` as the date, and the
-  spec folder name in place of a branch when no branch has the number
-  (`internal/factory/number.go:150-157`). Req 1 asks for a branch and a
-  date on each line
-- `kobo board add --dry-run` for a number that has a worktree prints
-  "The card follows the work item in …", not the card
-  (`cmd/kobo/board.go:96-99`)
-- The acceptance criterion asks for "a test with a fake board" for
-  every phase row. `TestWantedCardStatuses` checks the mapping in
-  `WantedCard` without a board. Only the Planning row goes through a
-  fake board, in `TestSyncCardCreates`
-- `make ci` passed (`/job/ci.md`)
+- `kobo number` does not create the card, and `kobo approve` does,
+  against req 13 and its acceptance criterion: `cmd/kobo/number.go:58`
+  (`create=false`) and `cmd/kobo/approve.go:47` (`create=true`). The
+  Kōbō page, `web/docs/architecture/kobo.md` section "The board",
+  documents the approve behaviour, so it contradicts the spec too
+- The acceptance criterion's fake-board test for each phase row is
+  missing. Only the `WantedCard` mapping is tested:
+  `internal/factory/card_test.go:42`
+- `make ci` passed with every check ok
 
 ## Beyond the Spec
 
-- New cards get the body `Spec folder: specs/NNNN-slug`
-  (`internal/factory/card.go:151`, `cmd/kobo/board.go:139`): not
-  checked. Suggest: add to the spec, or accept
-- `card.lock` flock around each card sync
-  (`internal/factory/card.go`): not checked. Suggest: accept
-- `Run.OnSave` hook and `PullRequest.BeforePush` hook as mechanisms
-  (`internal/factory/state.go`, `internal/factory/pr.go`): not checked.
+- The `usage.json` note "Eval jobs count in tokens but not in
+  cost_usd", in `internal/factory/usage.go`: not checked. Suggest:
+  accept, or add to the spec
+- `ModelsText` falls back to token shares when no model has a cost:
+  not checked. Suggest: accept
+- `SyncCard` takes an flock on `card.lock` in the state folder: not
+  checked. Suggest: accept
+- New cards get the body `Spec folder: <dir>`: not checked. Suggest:
+  add to the spec or accept
+- `board.Sync` restores an archived card when the wanted card is not
+  archived: not checked. Suggest: accept, or add to the spec
+- A failed run that had passed verification records the usage commit
+  as verified (`cmd/kobo/run.go`, `fail` closure): not checked.
   Suggest: accept
-- A third `usage.json` note on eval jobs, and the per-role `jobs`
-  count: not checked. Suggest: add to the spec, or accept
-- `ModelsText` falls back to token shares when no cost is recorded: not
-  checked. Suggest: add to the spec, or accept
-- Settings validation that refuses an owner without a number, a number
-  without an owner and a negative number
-  (`internal/settings/settings.go`): not checked. Suggest: accept
-- `openkata.yaml` sets the board to `tovrleaf`, number 1: not checked.
-  Suggest: accept
-- `web/docs/contributing/conventions.md`, `web/docs/architecture/kobo/path.svg`
-  and the `kobo-plan` CHANGELOG edits, and the changelog fragment
-  `.changes/0047-kobo-board.md`: not checked. Suggest: accept
+- `settings.Load` refuses an owner without a number, a number without
+  an owner, and a negative number: not checked. Suggest: accept
+- `kobo board add` drops the Branch field when no merged pull request
+  is found: not checked. Suggest: add to the spec
+- Diagram updates in `web/docs/architecture/kobo/number.svg` and
+  `path.svg`, the edit to `web/docs/contributing/conventions.md`, the
+  changelog fragment `.changes/0047-kobo-board.md`, and the `kobo-plan`
+  CHANGELOG entry: not checked. Suggest: accept
+- `specs/0047-kobo-board/review-report.md` and `validation-report.md`
+  from round 1 are committed in the spec folder: not checked. Suggest:
+  accept
 
-Result: 6 of 25 requirements fail. The main gap is that `kobo number`
-creates and fills no card in the normal flow, so req 10, 12, 13 and 18
-fail. Token cost rounding (req 22) and the docs (req 25) also fail.
-The number reservation, the sync, the figures and `kobo board add`
-meet the spec, and `make ci` passed.
+Result: 2 of the 41 checked items failed. `kobo number` does not
+create the card (approve does), and the per-phase fake-board test is
+missing. Every other requirement and acceptance criterion is met, and
+`make ci` passed.
