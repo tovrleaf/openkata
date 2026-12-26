@@ -335,8 +335,10 @@ type AppPublisher struct {
 	App *ghapp.App
 }
 
-// Push pushes the branch to the app's push URL, then fetches it from
-// origin and sets it as the upstream.
+// Push pushes the branch to the app's push URL with a lease on the
+// hash the branch has on origin, then fetches it from origin and sets
+// it as the upstream. A rebased branch replaces the one on origin only
+// when origin still holds the hash read just before the push.
 func (a AppPublisher) Push(branch string) error {
 	ctx := context.Background()
 	token, err := a.App.Token(ctx)
@@ -344,7 +346,19 @@ func (a AppPublisher) Push(branch string) error {
 		return err
 	}
 	g := Git{a.Dir}
-	if err := a.App.Push(g, token, branch); err != nil {
+	out, err := g.Run("ls-remote", "origin", "refs/heads/"+branch)
+	if err != nil {
+		return err
+	}
+	var hash string
+	if f := strings.Fields(out); len(f) > 0 {
+		hash = f[0]
+	}
+	lease := "--force-with-lease=refs/heads/" + branch + ":" + hash
+	if err := a.App.Push(g, token, lease, branch); err != nil {
+		if strings.Contains(err.Error(), "(stale info)") {
+			return fmt.Errorf("branch %s on origin changed since kobo fetched it: fetch it and run again", branch)
+		}
 		return err
 	}
 	if _, err := g.Run("fetch", "-q", "origin", "+refs/heads/"+branch+":refs/remotes/origin/"+branch); err != nil {

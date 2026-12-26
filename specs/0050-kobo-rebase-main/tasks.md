@@ -101,7 +101,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 4. Push with a lease
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo run` pushes the branch as the app with a lease on its
   hash on `origin`
 - **Boundary**: `internal/factory/pr.go` (`AppPublisher.Push`),
@@ -172,3 +172,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 3: feat(kobo): diff against a base hash, not the local main
 
 - 2026-12-26, task 1: feat(kobo): sync the branch with origin/main
+
+- 2026-12-26, task 4: fix(kobo): push the branch with a lease on its hash on origin

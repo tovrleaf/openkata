@@ -88,6 +88,54 @@ func TestAppPublisherPush(t *testing.T) {
 	}
 }
 
+func TestAppPublisherPushLease(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	g := Git{work}
+	// The branch is not on origin: the lease is empty and the push works.
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	// A rebased branch replaces the one on origin.
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "y"); err != nil {
+		t.Fatal(err)
+	}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatalf("rebased branch: %v", err)
+	}
+	local, _ := g.Run("rev-parse", "feat")
+	if remote, _ := g.Run("rev-parse", "origin/feat"); remote != local {
+		t.Errorf("origin/feat %q, want %q", remote, local)
+	}
+	// The branch on the push URL moves between the read and the push.
+	// A second repository stands in for origin, with an older hash.
+	stale := filepath.Join(t.TempDir(), "stale.git")
+	if _, err := (Git{t.TempDir()}).Run("init", "-q", "--bare", stale); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("push", "-q", stale, "feat~0:refs/heads/feat"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "-q", "--allow-empty", "-m", "z"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("push", "-q", pub.App.PushURL, "feat"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("reset", "-q", "--hard", "HEAD~1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "w"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("remote", "set-url", "origin", stale); err != nil {
+		t.Fatal(err)
+	}
+	err := pub.Push("feat")
+	if err == nil || !strings.Contains(err.Error(), "changed since kobo fetched it") {
+		t.Fatalf("refused lease: %v", err)
+	}
+}
+
 func TestAppPublisherCreate(t *testing.T) {
 	var got map[string]string
 	pub, _ := appPublisherFixture(t, func(b map[string]string) { got = b })
