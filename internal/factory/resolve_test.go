@@ -130,3 +130,36 @@ func TestApplyResolveTaskMarkers(t *testing.T) {
 	}
 	clean(t, clone)
 }
+
+func TestAddRebaseFixTask(t *testing.T) {
+	clone, res := conflicted(t)
+	f := Failure{Source: "make ci", Detail: "FAIL: templates stale"}
+	id, err := AddRebaseFixTask(Git{clone}, resolveTasksFile, f, res.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(filepath.Join(clone, resolveTasksFile))
+	p, err := ParseTasks(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := p.Task(id)
+	if task == nil {
+		t.Fatalf("no task %s in:\n%s", id, data)
+	}
+	if want := "Fix what make ci found after the rebase onto " + res.Base[:7]; task.Title != want {
+		t.Errorf("title = %q, want %q", task.Title, want)
+	}
+	if task.Status != "Pending" || !task.HasDepends || len(task.Depends) != 0 {
+		t.Errorf("task = %+v", task)
+	}
+	if d := task.Fields["Details"]; !strings.Contains(d, "FAIL: templates stale") {
+		t.Errorf("Details = %q", d)
+	}
+	if st := git(t, clone, "status", "--porcelain"); st != "" {
+		t.Errorf("status = %q", st)
+	}
+	if got := git(t, clone, "log", "-1", "--format=%s"); !strings.HasPrefix(got, "docs(specs): ") {
+		t.Errorf("last commit = %q", got)
+	}
+}

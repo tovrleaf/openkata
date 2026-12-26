@@ -113,15 +113,15 @@ ci` passes, the PR step goes on. When it fails, kobo adds a fix
 task and the run goes back to the rounds. That round counts against
 `verification_rounds`. When none is left, the run stops.
 
+When the branch has an open pull request, `kobo run` does not sync.
+It says so once, takes the base from the merge base with
+`origin/main`, and goes on.
+
 `kobo run` pushes the branch with `--force-with-lease`. The lease is
 the hash of `origin/<branch>` as the last fetch left it. With no such
 ref, the lease says the branch must not exist on `origin`. When the
 branch changed on `origin` since the fetch, git refuses the push and
 the run stops. kobo does not retry it.
-
-When the branch has an open pull request, `kobo run` does not sync.
-It says so once, takes the base from the merge base with
-`origin/main`, and goes on.
 
 `kobo push` pushes without a lease, so git refuses a branch that is
 not a fast-forward.
