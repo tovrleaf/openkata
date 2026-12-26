@@ -525,6 +525,11 @@ func RoundsSynced(ctx context.Context, run *Run, state string, rounds int, sync 
 		// A resumed run that used its rounds builds nothing more: no
 		// round would check it.
 		if run.Round >= rounds {
+			if run.Late {
+				return fmt.Errorf("origin/main moved after the last of the %d rounds that openkata.yaml allows. "+
+					"Run kobo run --verification-rounds %d to allow one more",
+					run.Round, run.Round+1)
+			}
 			return fmt.Errorf("verification failed %d rounds, the most openkata.yaml allows. "+
 				"See the reports in the spec folder, or run kobo run --verification-rounds %d to allow one more",
 				run.Round, run.Round+1)

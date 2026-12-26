@@ -43,6 +43,9 @@ type Run struct {
 	LogOffset int64 `json:"log_offset"`
 	// PullRequest is the URL of the pull request the run opened.
 	PullRequest string `json:"pull_request,omitempty"`
+	// Late is set while the rounds run again after the late sync. It
+	// changes the message of a run with no round left. It is not saved.
+	Late bool `json:"-"`
 	// OnSave, when set, is called after each Save. It is not saved.
 	OnSave func(*Run) `json:"-"`
 }

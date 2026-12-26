@@ -368,6 +368,7 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 			}
 		}
 		run.Verified = ""
+		run.Late = true
 		if err := rounds(ctx); err != nil {
 			return err
 		}

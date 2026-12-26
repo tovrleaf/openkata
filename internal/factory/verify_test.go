@@ -565,3 +565,15 @@ func TestRoundsSyncedOrder(t *testing.T) {
 		t.Errorf("err = %v, calls = %v", err, calls)
 	}
 }
+
+func TestRoundsSyncedLateNoRound(t *testing.T) {
+	run := &Run{Round: 2, Late: true}
+	err := RoundsSynced(context.Background(), run, t.TempDir(), 2, nil,
+		func(context.Context) error { t.Error("built"); return nil },
+		func(context.Context, int) ([]Failure, error) { return nil, nil })
+	if err == nil || !strings.Contains(err.Error(), "origin/main moved") ||
+		strings.Contains(err.Error(), "verification failed") ||
+		!strings.Contains(err.Error(), "--verification-rounds 3") {
+		t.Errorf("err = %v", err)
+	}
+}

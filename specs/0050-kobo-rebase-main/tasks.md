@@ -248,7 +248,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 17. Fix what the verifier found in round 6
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 6, in `specs/0050-kobo-rebase-main/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -296,3 +296,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-27, task 15: fix(kobo): count the late re-entry round against the limit
 
 - 2026-12-27, task 16: test(kobo): test AddRebaseFixTask
+
+- 2026-12-27, task 17: fix(kobo): say origin/main moved when no round is left late
