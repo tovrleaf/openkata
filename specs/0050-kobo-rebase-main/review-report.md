@@ -2,53 +2,71 @@
 
 ## Findings
 
-### Bug: the push lease is read just before the push, so it guards nothing
+### Bug: an open pull request leaves the run at stage building
 
-- **Where**: `internal/factory/pr.go:355`
-- **What**: With `Lease` set, `AppPublisher.Push` runs `git ls-remote`
-  and passes the hash it gets straight to `--force-with-lease`. The
-  lease always matches what origin holds at that moment, so the push
-  works the same as `--force`. It is refused only when someone pushes
-  in the few milliseconds between the two commands. Example: an
-  earlier `kobo run` pushed the branch, then `gh pr create` failed or
-  the pull request was closed. Meanwhile a teammate pushed a commit to
-  the branch on GitHub, for example by accepting a review suggestion.
-  The next `kobo run` rebases, takes the new remote hash as the lease
-  and overwrites the teammate's commit without a warning. The
-  `(stale info)` message never shows in practice. No test covers it,
-  since `TestAppPublisherPushLease` only checks pushes that work.
-- **Fix**: Take the lease from what kobo last saw of the branch. That
-  is `refs/remotes/origin/<branch>`, which `Push` already updates
-  after each push. Use an empty lease when that ref is missing. Add a
-  test where origin moves ahead of the tracking ref and the push is
-  refused.
+- **Where**: `cmd/kobo/run.go:155`
+- **What**: `factory.Start` has already saved the run as
+  `StageBuilding` with this process's PID. When `checkNoOpenPR` finds
+  an open pull request, or `gh pr list` fails, `build` returns the
+  error without calling `fail`. Every other error after `Start` calls
+  `fail`. So `run.json` keeps `stage: building`, has no `Stopped`
+  reason and points to a dead process. Then `kobo status`, the board
+  and the planner notice all report a run that is still building,
+  and give no reason it stopped.
+- **Fix**: Return `fail(err)` from that check, as the steps around it
+  do.
+
+### Bug: a late rebase after the last allowed round says verification failed
+
+- **Where**: `cmd/kobo/run.go:351` (with
+  `internal/factory/verify.go:521`)
+- **What**: Take `verification_rounds: 3`, and a run that passes in
+  round 3. Before the PR writer, `origin/main` moves and the rebase
+  conflicts, or the late `make ci` fails. `verifyAndOpen` clears
+  `run.Verified` and calls `rounds`. `RoundsSynced` keeps
+  `run.Round == 3`, so its first check returns "verification failed 3
+  rounds, the most openkata.yaml allows" before it builds the resolve
+  task or the fix task. No round failed: the run stops with a false
+  reason, and the task that was just committed never runs. The same
+  happens whenever the passing round was the last one allowed.
+- **Fix**: Give the late re-entry at least one round, for example by
+  allowing `run.Round + 1` for it. Or report this case with its own
+  message, which says that `main` moved after the last allowed round
+  and suggests `--verification-rounds`.
+
+### Missing docs: the force-with-lease doc describes a hash kobo does not ask for
+
+- **Where**: `web/docs/architecture/kobo.md:115`
+- **What**: The doc says the lease is "the hash of the branch on
+  `origin`, which it asks for just before the push". The code in
+  `internal/factory/pr.go:357` asks origin for nothing. It reads the
+  local ref `refs/remotes/origin/<branch>`, which is what kobo last
+  fetched, and leaves the lease empty when that ref is missing. A
+  reader who trusts the doc expects every push to succeed when no one
+  pushed in the last second. In fact the push is refused whenever the
+  local tracking ref is stale or missing and the branch exists on
+  origin. The code comment on `Push` gets this right.
+- **Fix**: Say that the lease is the hash kobo last fetched of the
+  branch, and that a missing ref means the branch must not exist on
+  origin.
 
 ## Suggestions
 
-- `internal/factory/pr.go`: `Push` runs `ls-remote origin` with the
-  user's credentials and without `GIT_TERMINAL_PROMPT=0` or SSH
-  `BatchMode`, while `Sync` sets both for its fetch. A remote that
-  asks for a password could make the push step hang. Use the same
-  environment as `Sync`, or read the hash through the app's push URL.
-- `cmd/kobo/run.go`: when the late sync sends the run back to the
-  rounds and earlier rounds already used `verification_rounds`,
-  `RoundsSynced` fails at once with "verification failed N rounds".
-  But the last round passed, and only `main` moved. A message that
-  names the rebase would help the user more.
-- `internal/factory/resolve.go`: `resolveDetails` puts raw `git log
-  -p` output in a ```` ```diff ```` fence inside `tasks.md`. A changed
-  Markdown file whose diff holds a ```` ``` ```` line closes the fence
-  early, and the rest of the diff then renders as text in the plan.
-  A longer fence, such as ```` ```` ````, would avoid it.
-- `internal/factory/sync.go`: when a rebase stops with no unmerged
-  files, for example on a commit that became empty, the error says
-  only "the rebase onto origin/main failed". Adding git's message or
-  the commit it stopped on would make the hand rebase easier.
-- `internal/factory/verify.go`: `Rounds` is now just a wrapper that
-  passes a nil sync to `RoundsSynced`, and only tests call it now. A
-  `sync` parameter on `Rounds` would do the same job with one name
-  for the loop.
+- `internal/factory/state.go`: `Start` copies `Round` and `Verified`
+  from the old run but not `Base`, so the saved `base` is dropped on
+  every resume. Nothing reads it before a sync sets it again, so it is
+  only a record. Copy it in `Start`, or drop the field.
+- `cmd/kobo/run_test.go`: `TestVerifyAndOpenLateRebase` picks its
+  special setup by comparing `tt.name` to a string. A field on the
+  test case, such as `newHead bool`, would keep a rename from quietly
+  skipping the check.
+- `internal/factory/resolve.go`: `leftMarkers` rejects any line in
+  the Boundary files that starts with `<<<<<<< `. A file that quotes
+  conflict markers on purpose, such as a doc about git, can then never
+  pass a resolve task. That is rare, but the feedback could say so.
+- `cmd/kobo/run.go`: the late-rebase loop in `verifyAndOpen` has no
+  limit of its own. If `main` keeps moving, it stops only through the
+  round limit. A comment saying so would help the next reader.
 
-One finding: the push lease protects nothing, so a rerun of `kobo run`
-can overwrite commits on origin; the sync and rebase flow is otherwise
-sound and well tested.
+Three findings: a run left at stage building, a false "verification
+failed" after a late rebase, and a doc that misstates the push lease.
