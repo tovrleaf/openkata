@@ -36,6 +36,8 @@ type Run struct {
 	// Verified is the commit that passed verification. A run that
 	// resumes on it goes straight to the pull request.
 	Verified string `json:"verified,omitempty"`
+	// Base is the hash of origin/main the last sync rebased onto.
+	Base string `json:"base,omitempty"`
 	// LogOffset is the size of run.log when this run started. kobo
 	// watch reads the run's lines from there.
 	LogOffset int64 `json:"log_offset"`

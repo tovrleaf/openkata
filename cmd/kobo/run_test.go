@@ -86,6 +86,75 @@ func testRepo(t *testing.T) (string, string) {
 	return dir, head
 }
 
+// noRebase is a late sync that finds nothing new.
+var noRebase = lateRebase{sync: func(context.Context) (factory.SyncResult, error) { return factory.SyncResult{}, nil }}
+
+// fakeLate returns a late sync that answers with results in turn, a
+// make ci that answers with fails in turn, and the calls they got.
+func fakeLate(results []factory.SyncResult, fails []*factory.Failure, calls *[]string) lateRebase {
+	return lateRebase{
+		sync: func(context.Context) (factory.SyncResult, error) {
+			*calls = append(*calls, "sync")
+			r := results[0]
+			results = results[1:]
+			return r, nil
+		},
+		ci: func(context.Context) (*factory.Failure, error) {
+			*calls = append(*calls, "ci")
+			f := fails[0]
+			fails = fails[1:]
+			return f, nil
+		},
+		fix: func(factory.Failure, string) error { *calls = append(*calls, "fix"); return nil },
+	}
+}
+
+func TestVerifyAndOpenLateRebase(t *testing.T) {
+	root, head := testRepo(t)
+	moved := factory.SyncResult{Base: "abcdef123", Moved: true, Count: 1}
+	conflict := factory.SyncResult{Base: "abcdef123", Moved: true, Conflicts: []string{"a.txt"}}
+	still := factory.SyncResult{Base: "abcdef123"}
+	tests := []struct {
+		name    string
+		results []factory.SyncResult
+		fails   []*factory.Failure
+		want    string
+		rounds  int
+	}{
+		{"not moved", []factory.SyncResult{still}, nil, "sync", 0},
+		{"moved, make ci passes", []factory.SyncResult{moved}, []*factory.Failure{nil}, "sync ci", 0},
+		{"make ci fails", []factory.SyncResult{moved, still}, []*factory.Failure{{Source: "make ci"}}, "sync ci fix sync", 1},
+		{"conflict", []factory.SyncResult{conflict, still}, nil, "sync sync", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			run := &factory.Run{Verified: head}
+			rounds := 0
+			verify := func(context.Context) error { rounds++; return nil }
+			var calls []string
+			openPR := func(context.Context, func(string) error) (string, error) { return "url", nil }
+			late := fakeLate(tt.results, tt.fails, &calls)
+			if err := verifyAndOpen(context.Background(), run, t.TempDir(), root, "specs/0007-demo", verify, late, openPR, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Join(calls, " "); got != tt.want || rounds != tt.rounds || run.Stage != factory.StageDone {
+				t.Errorf("calls %q, rounds %d, stage %s; want %q and %d rounds", got, rounds, run.Stage, tt.want, tt.rounds)
+			}
+		})
+	}
+
+	// A sync that fails stops the run before the pull request.
+	run := &factory.Run{Verified: head}
+	late := lateRebase{sync: func(context.Context) (factory.SyncResult, error) {
+		return factory.SyncResult{}, errors.New("fetch failed")
+	}}
+	opened := false
+	openPR := func(context.Context, func(string) error) (string, error) { opened = true; return "", nil }
+	if err := verifyAndOpen(context.Background(), run, t.TempDir(), root, "specs/0007-demo", nil, late, openPR, io.Discard); err == nil || opened {
+		t.Errorf("verifyAndOpen() = %v, opened %v; want the sync error and no pull request", err, opened)
+	}
+}
+
 // A run verified at HEAD goes straight to the pull request, and the PR
 // step's fragment commit is recorded as verified. Without the skip,
 // every rerun would build VMs for a full round.
@@ -102,7 +171,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	}
 
 	var out strings.Builder
-	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, noRebase, openPR, &out); err != nil {
 		t.Fatal(err)
 	}
 	if rounds != 0 || opened != 1 || !strings.Contains(out.String(), "★ specs/0007-demo passed verification at this commit, so the pull request is next.") {
@@ -116,7 +185,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	// A run verified at another commit runs the rounds first.
 	run = &factory.Run{Verified: "older"}
 	out.Reset()
-	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, openPR, &out); err != nil {
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", verify, noRebase, openPR, &out); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(out.String(), "★ specs/0007-demo is built and verified, in round 0.\n") {
@@ -129,7 +198,7 @@ func TestVerifyAndOpenResumes(t *testing.T) {
 	// A failed round opens no pull request.
 	run = &factory.Run{}
 	failed := func(context.Context) error { return factory.ErrLimit }
-	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", failed, openPR, io.Discard); !errors.Is(err, factory.ErrLimit) || opened != 2 {
+	if err := verifyAndOpen(context.Background(), run, state, root, "specs/0007-demo", failed, noRebase, openPR, io.Discard); !errors.Is(err, factory.ErrLimit) || opened != 2 {
 		t.Errorf("verifyAndOpen() = %v after %d pull requests, want ErrLimit and none more", err, opened)
 	}
 }

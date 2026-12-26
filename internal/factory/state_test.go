@@ -326,3 +326,15 @@ func TestStatusFromWorktrees(t *testing.T) {
 		}
 	}
 }
+
+func TestRunKeepsBase(t *testing.T) {
+	state := t.TempDir()
+	r := &Run{Stage: StageBuilding, Base: "abc123"}
+	if err := r.Save(state); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadRun(state)
+	if err != nil || got.Base != "abc123" {
+		t.Errorf("LoadRun() = %+v, %v; want base abc123", got, err)
+	}
+}

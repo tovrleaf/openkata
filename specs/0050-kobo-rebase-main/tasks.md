@@ -123,7 +123,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 5. Sync in kobo run
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo run` syncs before the build, before each round and
   before the PR writer, and acts on what the sync found
 - **Boundary**: `cmd/kobo/run.go`, `cmd/kobo/run_test.go`,
@@ -178,3 +178,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 2: feat(kobo): turn a rebase conflict into a resolve task
 
 - 2026-12-26, task 6: docs(kobo): document the sync with origin/main
+
+- 2026-12-26, task 5: feat(kobo): sync with origin/main in kobo run

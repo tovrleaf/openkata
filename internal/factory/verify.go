@@ -435,7 +435,39 @@ func ReviewFindings(report string) int {
 
 // fixTask returns the title and fields of the fix task for f.
 func fixTask(f Failure, round int) (string, []Field) {
-	title := fmt.Sprintf("Fix what %s found in round %d", f.Source, round)
+	return fixTaskTitled(f, fmt.Sprintf("Fix what %s found in round %d", f.Source, round))
+}
+
+// AddRebaseFixTask commits a fix task for the make ci failure f that
+// followed the rebase onto base. It returns the task's ID.
+func AddRebaseFixTask(g Git, tasksFile string, f Failure, base string) (string, error) {
+	full := filepath.Join(g.Dir, tasksFile)
+	data, err := os.ReadFile(full)
+	if err != nil {
+		return "", err
+	}
+	plan, err := ParseTasks(data)
+	if err != nil {
+		return "", err
+	}
+	title, fields := fixTaskTitled(f, "Fix what make ci found after the rebase onto "+short(base))
+	id, err := plan.AddTask(title, fields...)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(full, plan.Bytes(), 0o644); err != nil {
+		return "", err
+	}
+	msg := "docs(specs): add the task that fixes make ci after the rebase\n\nmake ci failed on the branch after the rebase onto origin/main at " +
+		short(base) + ".\nThe plan has a fix task for it."
+	if err := commitPaths(g, msg, []string{tasksFile}); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// fixTaskTitled returns the fields of the fix task for f with title.
+func fixTaskTitled(f Failure, title string) (string, []Field) {
 	goal, done := title, "Every problem that "+f.Source+" found is fixed"
 	if f.Report != "" {
 		goal += ", in `" + f.Report + "`"
@@ -478,6 +510,14 @@ func specNumber(specDir string) string {
 // is forgotten then, so the count starts again only once.
 func Rounds(ctx context.Context, run *Run, state string, rounds int,
 	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
+	return RoundsSynced(ctx, run, state, rounds, nil, build, verify)
+}
+
+// RoundsSynced is Rounds with a sync that runs before each build, so
+// before each round. A sync may add a task, which the build then runs.
+// It does not use up a round.
+func RoundsSynced(ctx context.Context, run *Run, state string, rounds int, sync func(context.Context) error,
+	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
 	if run.Verified != "" {
 		run.Round, run.Verified = 0, ""
 	}
@@ -492,6 +532,11 @@ func Rounds(ctx context.Context, run *Run, state string, rounds int,
 		run.Stage = StageBuilding
 		if err := run.Save(state); err != nil {
 			return err
+		}
+		if sync != nil {
+			if err := sync(ctx); err != nil {
+				return err
+			}
 		}
 		if err := build(ctx); err != nil {
 			return err

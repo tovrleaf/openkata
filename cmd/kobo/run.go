@@ -212,15 +212,39 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
-	rounds := func(ctx context.Context) error {
-		return factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
+	// sync rebases the branch onto origin/main and records the base. A
+	// conflict adds the resolve task, which the next build runs.
+	sync := func(context.Context) (factory.SyncResult, error) {
+		res, err := factory.Sync(factory.Git{Dir: root}, stdout)
+		if err != nil {
+			return res, err
+		}
+		run.Base, verifier.Base = res.Base, res.Base
+		if len(res.Conflicts) > 0 {
+			if _, err := factory.AddResolveTask(factory.Git{Dir: root}, tasksFile, res); err != nil {
+				return res, err
+			}
+		}
+		return res, run.Save(state)
 	}
+	rounds := func(ctx context.Context) error {
+		return factory.RoundsSynced(ctx, run, state, s.Factory.VerificationRounds,
+			func(ctx context.Context) error { _, err := sync(ctx); return err },
+			buildAll, verifier.Verify)
+	}
+	late := lateRebase{sync: sync, ci: func(ctx context.Context) (*factory.Failure, error) {
+		return verifier.CI(ctx, run.Round)
+	}, fix: func(f factory.Failure, base string) error {
+		_, err := factory.AddRebaseFixTask(factory.Git{Dir: root}, tasksFile, f, base)
+		return err
+	}}
 	openPR := func(ctx context.Context, committed func(head string) error) (string, error) {
 		pr, err := newPullRequest(vms, s, app, root, spec.Dir)
 		if err != nil {
 			return "", err
 		}
 		pr.Committed = committed
+		pr.Base = run.Base
 		pr.BeforePush = func() error {
 			if err := factory.CommitUsage(root, spec.Dir, state); err != nil {
 				return err
@@ -229,7 +253,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return pr.Open(ctx)
 	}
-	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
+	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, late, openPR, stdout); err != nil {
 		return limited(err)
 	}
 	return nil
@@ -252,13 +276,22 @@ func headOf(root string) string {
 	return head
 }
 
+// lateRebase is the sync before the PR writer. sync rebases the branch,
+// ci runs make ci alone, and fix commits the task for a failed make ci
+// after the rebase onto base.
+type lateRebase struct {
+	sync func(context.Context) (factory.SyncResult, error)
+	ci   func(context.Context) (*factory.Failure, error)
+	fix  func(f factory.Failure, base string) error
+}
+
 // verifyAndOpen runs the verification rounds, unless the run passed them
 // at HEAD already, and then opens the pull request. A run that stopped
 // after verification thus goes straight to the pull request. The PR
 // step's committed hook records its fragment commit as verified, since
 // the fragment changes nothing that was checked.
 func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir string,
-	rounds func(context.Context) error, openPR func(context.Context, func(head string) error) (string, error), stdout io.Writer) error {
+	rounds func(context.Context) error, late lateRebase, openPR func(context.Context, func(head string) error) (string, error), stdout io.Writer) error {
 	g := factory.Git{Dir: root}
 	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {
@@ -276,6 +309,47 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 		}
 	}
 	run.Stage = factory.StageVerified
+	if err := run.Save(state); err != nil {
+		return err
+	}
+	// The last sync, before the PR writer. A move runs make ci alone. A
+	// conflict or a failed make ci sends the run back to the rounds,
+	// and those rounds count.
+	for {
+		res, err := late.sync(ctx)
+		if err != nil {
+			return err
+		}
+		if !res.Moved {
+			break
+		}
+		if len(res.Conflicts) == 0 {
+			fail, err := late.ci(ctx)
+			if err != nil {
+				return err
+			}
+			if fail == nil {
+				if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
+					return err
+				}
+				break
+			}
+			if err := late.fix(*fail, res.Base); err != nil {
+				return err
+			}
+		}
+		run.Verified = ""
+		if err := rounds(ctx); err != nil {
+			return err
+		}
+		if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
+			return err
+		}
+		run.Stage = factory.StageVerified
+		if err := run.Save(state); err != nil {
+			return err
+		}
+	}
 	if err := run.Save(state); err != nil {
 		return err
 	}
