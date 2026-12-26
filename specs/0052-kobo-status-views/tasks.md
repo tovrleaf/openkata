@@ -70,7 +70,7 @@ Task 4 updates the docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 3. The resize goes on past a step that changes nothing, and warns the planner
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `worktree.sh open` sizes the rows on real Herdr, and a
   warning reaches the planner pane with the sizes
 - **Boundary**: `scripts/worktree.sh` (`step`, `resize_cols`,
@@ -136,3 +136,5 @@ Task 4 updates the docs.
 ## Progress Log
 
 - 2026-12-26, task 1: feat(factory): add the worktree's status table and the title
+
+- 2026-12-26, task 3: fix(scripts): resize past a step that changes nothing
