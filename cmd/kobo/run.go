@@ -341,8 +341,11 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 		return err
 	}
 	// The last sync, before the PR writer. A move runs make ci alone. A
-	// conflict or a failed make ci sends the run back to the rounds,
-	// and those rounds count.
+	// conflict or a failed make ci sends the run back to the rounds.
+	// The round that passed did not fail, so the re-entry gets a round
+	// of its own, even after the last allowed one. The loop has no
+	// limit of its own: it ends when main stops moving, or when a
+	// round fails and the round limit stops the run.
 	for {
 		res, err := late.sync(ctx)
 		if err != nil {
@@ -367,6 +370,7 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 			}
 		}
 		run.Verified = ""
+		run.Round--
 		if err := rounds(ctx); err != nil {
 			return err
 		}

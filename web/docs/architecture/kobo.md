@@ -114,9 +114,10 @@ task and the run goes back to the rounds, where the fix counts
 against the limit in
 `verification_rounds`.
 
-`kobo run` pushes the branch with `--force-with-lease`, set to the
-hash of `origin/<branch>` as the last fetch left it. When someone
-changed the branch on `origin` since then, git refuses the push and
+`kobo run` pushes the branch with `--force-with-lease`. The lease is
+the hash of `origin/<branch>` as the last fetch left it. With no such
+ref, the lease says the branch must not exist on `origin`. When the
+branch changed on `origin` since the fetch, git refuses the push and
 the run stops. kobo does not retry it.
 When the branch has an open pull request, `kobo run` does not sync.
 It says so once, takes the base from the merge base with
