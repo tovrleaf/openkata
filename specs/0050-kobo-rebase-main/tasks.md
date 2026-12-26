@@ -192,7 +192,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 10. Fix what the reviewer found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 2, in `specs/0050-kobo-rebase-main/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -218,3 +218,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 8: fix(kobo): lease the push on the fetched hash and test the sync
 
 - 2026-12-26, task 9: fix(kobo): push with a lease only in kobo run
+
+- 2026-12-26, task 10: fix(kobo): catch diff3 base markers in resolve tasks

@@ -39,7 +39,7 @@ func ResolveTask(g Git, res SyncResult) (string, []Field) {
 		{"Goal", "The files the rebase onto `origin/main` left with conflict markers are resolved"},
 		{"Boundary", strings.Join(names, ", ")},
 		{"Depends", "None"},
-		{"Done when", "No line of " + strings.Join(names, ", ") + " starts with `<<<<<<< ` or `>>>>>>> `, and each file keeps what both sides changed"},
+		{"Done when", "No line of " + strings.Join(names, ", ") + " starts with `<<<<<<< `, `||||||| ` or `>>>>>>> `, and each file keeps what both sides changed"},
 		{"Verify", "The tests of the packages you change"},
 		{"Details", resolveDetails(g, res)},
 	}
@@ -101,12 +101,12 @@ func AddResolveTask(g Git, tasksFile string, res SyncResult) (string, error) {
 	return id, nil
 }
 
-// markerLine returns the first line of r that starts with a start or
-// an end marker, with its number, or 0.
+// markerLine returns the first line of r that starts with a start,
+// base or end marker, with its number, or 0.
 func markerLine(r *bufio.Reader) (int, string) {
 	for n := 1; ; n++ {
 		line, err := r.ReadString('\n')
-		if strings.HasPrefix(line, "<<<<<<< ") || strings.HasPrefix(line, ">>>>>>> ") {
+		if strings.HasPrefix(line, "<<<<<<< ") || strings.HasPrefix(line, "||||||| ") || strings.HasPrefix(line, ">>>>>>> ") {
 			return n, strings.TrimRight(line, "\r\n")
 		}
 		if err != nil {
@@ -131,6 +131,6 @@ func leftMarkers(g Git, tree string, t *Task) string {
 	if len(found) == 0 {
 		return ""
 	}
-	return "The task left conflict marker lines. Resolve them and remove every line that starts with `<<<<<<< ` or `>>>>>>> `:\n" +
+	return "The task left conflict marker lines. Resolve them and remove every line that starts with `<<<<<<< `, `||||||| ` or `>>>>>>> `:\n" +
 		strings.Join(found, "\n")
 }
