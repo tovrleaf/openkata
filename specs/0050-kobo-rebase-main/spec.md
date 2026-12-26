@@ -131,12 +131,15 @@ Checked on 2026-12-24, on `main` at `978b099`:
 ### The push
 
 20. `kobo run` pushes the branch as the GitHub App with
-    `--force-with-lease=refs/heads/<branch>:<hash>`. The hash is the
-    branch's hash on `origin`, fetched just before the push. When
-    `origin` has no such branch, the lease expects none
+    `--force-with-lease=refs/heads/<branch>:<hash>`. The hash is that
+    of `refs/remotes/origin/<branch>`: what kobo last saw of the
+    branch on `origin`. The fetch after each push keeps it current.
+    When that ref is missing, the lease expects no branch. kobo never
+    reads the hash from `origin` just before the push. A lease on that
+    hash would refuse nothing
 21. git reports a push the lease refuses as `(stale info)`. That stops
     the run, with a message that the branch on `origin` changed since
-    kobo fetched it. kobo does not retry the push
+    kobo last fetched it. kobo does not retry the push
 22. `kobo push` and `kobo number` do not change
 
 ### Docs
@@ -144,11 +147,19 @@ Checked on 2026-12-24, on `main` at `978b099`:
 23. `web/docs/architecture/kobo.md` says where `kobo run` syncs, what
     it does on a conflict, and that it pushes with a lease
 
+### An open pull request
+
+24. Before its first sync, `kobo run` asks whether the branch has an
+    open pull request. When it has, the run does not sync at all: not
+    before the build, the rounds or the PR writer. It says once that
+    the branch has an open pull request, so it does not rebase
+
 ## Out of Scope
 
 - Updating the local `main` of the main checkout
 - Rebasing the branch of a pull request that is already open.
-  `kobo run` pushes nothing then, as now
+  `kobo run` pushes nothing then, as now, and requirement 24 keeps it
+  from syncing
 - Syncing during the build, between tasks
 - A second sync when `origin/main` moves after the last sync and
   before the push. GitHub shows that conflict on the pull request
@@ -203,5 +214,9 @@ Checked on 2026-12-24, on `main` at `978b099`:
   verified. A failed `make ci` adds a fix task and runs a full round
 - `go test ./internal/factory/...` covers the push with a lease. It
   covers a branch that is not on `origin`, and a rebased branch that
-  replaces one a stopped run pushed. It also covers a refused lease
+  replaces one a stopped run pushed. It also covers a refused lease:
+  `origin` moved past `refs/remotes/origin/<branch>`, and the push
+  fails with the message of requirement 21
+- `go test ./cmd/kobo/...` covers a run on a branch with an open pull
+  request: it does not sync, and the branch stays as it was
 - `make ci` passes

@@ -32,3 +32,8 @@ just before the push. It works with an empty hash for a branch that is
 not on `origin`. A plain lease does not work for a URL, as the
 Background says. A refused lease shows as `(stale info)`. kobo
 looks for it to give the message of requirement 21
+
+Round 3's reviewer found that a hash read from `origin` just before
+the push makes the lease refuse nothing. Case D shows a refusal only
+because the hash was older than `origin`. So requirement 20 now takes
+the hash from `refs/remotes/origin/<branch>`, what kobo last saw

@@ -44,3 +44,14 @@
   name?** The recorded hash. A later fetch could move `origin/main`
   within a round. Requirement 3 now keeps the hash in the run state
 - **End of the pass.** No branch is left open
+
+## After round 3
+
+- **The lease guards nothing.** Round 3's reviewer was right. A hash
+  read from `origin` just before the push always matches, so the push
+  acts as `--force`. Requirement 20 now leases on
+  `refs/remotes/origin/<branch>`, what kobo last saw of the branch
+- **A run on a branch with an open pull request rebases it.** Round
+  3's verifier was right: the spec put that out of scope, but no
+  requirement stopped it. Added requirement 24: with an open pull
+  request, `kobo run` does not sync
