@@ -79,10 +79,15 @@ auto-merge.](kobo/path.svg)
 
 ## `kobo status`
 
+`kobo status` prints a title first: `kobo status · 15:04:05` in the
+main checkout, and `kobo status · <branch> · 15:04:05` in a work
+item's worktree. The branch loses its type and the slash.
+
 In the main checkout, `kobo status` lists every keiko with its branch,
 its phase, its pull request, and the jobs, time and tokens it used. In
-a work item's worktree, it lists only that item. The
-phases are planning, approved, building, verifying, verified, failed,
+a work item's worktree, it lists only that item, with the columns
+PHASE, JOBS, TIME and TOKENS IN/OUT. Lines from the board sync come
+after the table. The phases are planning, approved, building, verifying, verified, failed,
 pull request open and merged. Below the table, it says why each failed
 run stopped.
 
@@ -115,7 +120,7 @@ The job runs again after 30 seconds, then after 2 minutes.
 | `kobo approve` | checks the plan, marks it Implementing, commits the plan, builds `bin/kobo` and starts `kobo run` |
 | `kobo run` | builds, verifies and opens the pull request; resumes a stopped run |
 | `kobo push` | pushes the current branch as the app, for commits made after the pull request opened |
-| `kobo status` | in the main checkout, lists every keiko; in a work item's worktree, lists only that item. It shows its phase, pull request and totals, with its phase, pull request and totals, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
+| `kobo status` | in the main checkout, lists every keiko; in a work item's worktree, lists only that item, without the branch and pull request columns. It shows its phase and totals, and in the main checkout its pull request, in color on a terminal when `NO_COLOR` is empty: the header bold, `failed` red, `building` and `verifying` yellow, `verified` and `pull request open` green, `merged` dim, and a pull request green when open, magenta when merged and red when closed |
 | `kobo status --watch` | shows the same table again every 10 seconds |
 | `kobo watch` | in a work item's worktree, follows its run in color, as [the run's log](#the-runs-log) says, and exits with its result. In the main checkout, follows every run, each line with its branch, until ctrl+c |
 | `kobo eval <skill>` | runs a skill's evals, as on the [evals page](../reference/evals.md) |

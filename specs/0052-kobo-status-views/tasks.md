@@ -112,7 +112,7 @@ Task 4 updates the docs.
 - **Verify**: `bash -n scripts/worktree.sh && go test ./scripts/...`
 
 ### 4. The docs and the changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs give the title and the columns of each view, and
   where a resize warning goes
 - **Boundary**: `HERDR.md`, `web/docs/architecture/kobo.md`,
@@ -140,3 +140,5 @@ Task 4 updates the docs.
 - 2026-12-26, task 3: fix(scripts): resize past a step that changes nothing
 
 - 2026-12-26, task 2: feat(kobo): print the title and the view in kobo status
+
+- 2026-12-26, task 4: docs(kobo): describe the status views and the resize warnings

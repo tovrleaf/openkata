@@ -64,7 +64,17 @@ In the main checkout, `kobo status` lists every work item and `kobo
 watch` follows every run until ctrl+c. In a work item's worktree,
 `kobo status` lists only that item and `kobo watch` follows its run.
 
+`kobo status` prints a title first: `kobo status · 15:04:05` in the
+main checkout, and `kobo status · 0051-some-slug · 15:04:05` in a work
+item's worktree. The branch loses its type and the slash. In a work
+item's worktree the table has the columns PHASE, JOBS, TIME and
+TOKENS IN/OUT. The lines the board sync writes come after the table.
+
 kobo warns when it finds no planner or watch pane.
+
+`worktree.sh` types each resize warning into the planner pane, as well
+as printing it. When one comes into your pane, tell the user. It names
+the sizes the panes were left at, and the user drags the borders.
 
 On a terminal, `kobo status` colors its table when `NO_COLOR` is
 empty. The header is bold. A failed phase is red, building and
