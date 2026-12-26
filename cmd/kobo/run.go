@@ -152,8 +152,9 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := sandbox.CheckMsb(); err != nil {
 		return fail(err)
 	}
-	if err := checkNoOpenPR(factory.GH{Dir: root}, factory.Git{Dir: root}); err != nil {
-		return err
+	prOpen, err := hasOpenPR(factory.GH{Dir: root}, factory.Git{Dir: root})
+	if err != nil {
+		return fail(err)
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
@@ -215,7 +216,16 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
+	noted := false
 	sync := func(context.Context) (factory.SyncResult, error) {
+		if prOpen {
+			// The branch has an open pull request: no fetch, no rebase.
+			if !noted {
+				noted = true
+				fmt.Fprintf(stdout, "%s The branch has an open pull request, so kobo run does not rebase it.\n", factory.SymWarn)
+			}
+			return keepBase(factory.Git{Dir: root}, run, state, verifier)
+		}
 		return factory.SyncBranch(factory.Git{Dir: root}, tasksFile, stdout, run, state, verifier)
 	}
 	rounds := func(ctx context.Context) error {
@@ -250,22 +260,31 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	return nil
 }
 
-// checkNoOpenPR stops a run on a branch whose pull request is open.
-// The syncs would rebase the local branch, which then no longer matches
-// the pull request.
-func checkNoOpenPR(gh factory.GitHub, g factory.Git) error {
+// hasOpenPR reports whether the current branch has an open pull
+// request. The syncs would rebase the local branch, which then no
+// longer matches the pull request.
+func hasOpenPR(gh factory.GitHub, g factory.Git) (bool, error) {
 	branch, err := g.Run("branch", "--show-current")
 	if err != nil || branch == "" {
-		return err
+		return false, err
 	}
 	pr, err := gh.PRFor(branch)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if pr != nil && pr.State == "OPEN" {
-		return fmt.Errorf("%s already has a pull request, %s. Push new commits with kobo push", branch, pr.URL)
+	return pr != nil && pr.State == "OPEN", nil
+}
+
+// keepBase stands in for the sync on a branch with an open pull request.
+// It leaves the branch alone and takes the base from the merge base with
+// origin/main.
+func keepBase(g factory.Git, run *factory.Run, state string, v *factory.Verifier) (factory.SyncResult, error) {
+	base, err := g.Run("merge-base", "HEAD", "origin/main")
+	if err != nil {
+		return factory.SyncResult{}, err
 	}
-	return nil
+	run.Base, v.Base = base, base
+	return factory.SyncResult{Base: base}, run.Save(state)
 }
 
 // commitUsage commits usage.json of a work item once it has a job. A

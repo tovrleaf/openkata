@@ -216,7 +216,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 13. Fix what the verifier found in round 4
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 4, in `specs/0050-kobo-rebase-main/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -256,3 +256,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 11: fix(kobo): stop kobo run on a branch with an open pull request
 
 - 2026-12-26, task 12: fix(kobo): lease the push on the hash kobo last saw
+
+- 2026-12-26, task 13: fix(kobo): skip the syncs on an open pull request

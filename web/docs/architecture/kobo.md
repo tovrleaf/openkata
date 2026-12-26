@@ -115,9 +115,13 @@ against the limit in
 `verification_rounds`.
 
 `kobo run` pushes the branch with `--force-with-lease`, set to the
-hash of the branch on `origin`, which it asks for just before the
-push. When someone changed the branch on `origin` since then, git
-refuses the push and the run stops. kobo does not retry it.
+hash of `origin/<branch>` as the last fetch left it. When someone
+changed the branch on `origin` since then, git refuses the push and
+the run stops. kobo does not retry it.
+When the branch has an open pull request, `kobo run` does not sync.
+It says so once, takes the base from the merge base with
+`origin/main`, and goes on.
+
 `kobo push` pushes without a lease, so git refuses a branch that is
 not a fast-forward.
 

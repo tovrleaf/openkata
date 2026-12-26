@@ -390,19 +390,44 @@ type openPRGitHub struct{ pr *factory.PR }
 
 func (g openPRGitHub) PRFor(string) (*factory.PR, error) { return g.pr, nil }
 
-func TestCheckNoOpenPR(t *testing.T) {
+func TestHasOpenPR(t *testing.T) {
 	root := t.TempDir()
 	g := factory.Git{Dir: root}
 	if _, err := g.Run("init", "-q", "-b", "feat"); err != nil {
 		t.Fatal(err)
 	}
-	open := openPRGitHub{&factory.PR{State: "OPEN", URL: "https://x/1"}}
-	if err := checkNoOpenPR(open, g); err == nil || !strings.Contains(err.Error(), "https://x/1") {
-		t.Errorf("open pull request: %v", err)
-	}
-	for _, pr := range []*factory.PR{nil, {State: "MERGED"}} {
-		if err := checkNoOpenPR(openPRGitHub{pr}, g); err != nil {
-			t.Errorf("%+v: %v", pr, err)
+	for _, c := range []struct {
+		pr   *factory.PR
+		want bool
+	}{{&factory.PR{State: "OPEN", URL: "https://x/1"}, true}, {nil, false}, {&factory.PR{State: "MERGED"}, false}} {
+		if got, err := hasOpenPR(openPRGitHub{c.pr}, g); err != nil || got != c.want {
+			t.Errorf("%+v: %v, %v; want %v", c.pr, got, err, c.want)
 		}
+	}
+}
+
+func TestKeepBase(t *testing.T) {
+	root := t.TempDir()
+	g := factory.Git{Dir: root}
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a"},
+		{"update-ref", "refs/remotes/origin/main", "HEAD"},
+		{"checkout", "-q", "-b", "feat"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "b"},
+	} {
+		if _, err := g.Run(args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, _ := g.Run("rev-parse", "HEAD")
+	base, _ := g.Run("rev-parse", "origin/main")
+	run, v := &factory.Run{}, &factory.Verifier{}
+	res, err := keepBase(g, run, t.TempDir(), v)
+	if err != nil || res.Moved || res.Base != base || run.Base != base || v.Base != base {
+		t.Errorf("keepBase() = %+v, %v; run %q, verifier %q; want base %q", res, err, run.Base, v.Base, base)
+	}
+	if after, _ := g.Run("rev-parse", "HEAD"); after != before {
+		t.Errorf("HEAD moved from %s to %s", before, after)
 	}
 }
