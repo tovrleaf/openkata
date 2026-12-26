@@ -168,7 +168,7 @@ beside both. Task 5 wires it all into `kobo run`.
   --changed HEAD web/docs/architecture/kobo.md`
 
 ### 7. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0050-kobo-rebase-main/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -196,3 +196,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 6: docs(kobo): document the sync with origin/main
 
 - 2026-12-26, task 5: feat(kobo): sync with origin/main in kobo run
+
+- 2026-12-26, task 7: fix(kobo): fix the sync problems the verifier found

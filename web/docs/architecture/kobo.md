@@ -111,7 +111,8 @@ verification. When it rebases, `make ci` runs again on the new
 `HEAD`. The verifier and the reviewer do not run again. When `make
 ci` passes, the PR step goes on. When it fails, kobo adds a fix
 task and the run goes back to the rounds, where the fix counts
-against the limit of 3.
+against the limit in
+`verification_rounds`.
 
 `kobo run` pushes the branch with `--force-with-lease`, set to the
 hash of the branch on `origin`, fetched just before the push. When

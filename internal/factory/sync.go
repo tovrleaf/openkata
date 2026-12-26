@@ -57,6 +57,31 @@ func Sync(g Git, out io.Writer) (SyncResult, error) {
 		fmt.Fprintln(out, "origin/main has not moved.")
 		return res, nil
 	}
+	// An untracked file that origin/main adds would stop the rebase.
+	added, err := g.Run("diff", "--name-only", "-z", "--diff-filter=A", "HEAD", base)
+	if err != nil {
+		return res, err
+	}
+	if added != "" {
+		untracked, err := g.Run("ls-files", "--others", "--exclude-standard", "-z")
+		if err != nil {
+			return res, err
+		}
+		have := map[string]bool{}
+		for _, f := range splitNul(untracked) {
+			have[f] = true
+		}
+		var clash []string
+		for _, f := range splitNul(added) {
+			if have[f] {
+				clash = append(clash, f)
+			}
+		}
+		if len(clash) > 0 {
+			return SyncResult{}, fmt.Errorf("the worktree has files that are not committed and that origin/main adds: %s; commit or remove them and run kobo run again",
+				strings.Join(clash, ", "))
+		}
+	}
 
 	if res.OldBase, err = g.Run("merge-base", "HEAD", base); err != nil {
 		return res, err
@@ -72,12 +97,12 @@ func Sync(g Git, out io.Writer) (SyncResult, error) {
 	_, rerr := g.RunIn(rebase, nil, "-c", "merge.conflictStyle=diff3", "rebase", base)
 	seen := map[string]bool{}
 	for rerr != nil {
-		unmerged, err := g.Run("diff", "--name-only", "--diff-filter=U")
+		unmerged, err := g.Run("diff", "--name-only", "-z", "--diff-filter=U")
 		if err != nil {
 			g.Run("rebase", "--abort")
 			return SyncResult{}, err
 		}
-		files := strings.Fields(unmerged)
+		files := splitNul(unmerged)
 		if len(files) == 0 {
 			g.Run("rebase", "--abort")
 			return SyncResult{}, fmt.Errorf("the rebase onto origin/main failed: %w; rebase onto origin/main by hand and run kobo run again", rerr)
@@ -106,8 +131,19 @@ func Sync(g Git, out io.Writer) (SyncResult, error) {
 		_, rerr = g.RunIn(rebase, nil, "-c", "merge.conflictStyle=diff3", "rebase", "--continue")
 	}
 
-	fmt.Fprintf(out, "Rebased onto origin/main at %s: moved %d commits.\n", short(base), res.Count)
+	fmt.Fprintf(out, "Rebased onto origin/main at %s. Moved %d commits.\n", short(base), res.Count)
 	return res, nil
+}
+
+// splitNul splits the output of a git command that ends names with NUL.
+func splitNul(s string) []string {
+	var out []string
+	for _, f := range strings.Split(s, "\x00") {
+		if f != "" {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 func short(hash string) string {

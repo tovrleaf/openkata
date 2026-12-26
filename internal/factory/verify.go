@@ -65,7 +65,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	if err != nil {
 		return nil, err
 	}
-	ciSummary, ciFail, err := v.ci(ctx, round)
+	ciSummary, ciFail, err := v.ci(ctx, round, fmt.Sprintf("ci-round-%d.log", round))
 	if err != nil {
 		return nil, err
 	}
@@ -193,14 +193,14 @@ func (v *Verifier) CI(ctx context.Context, round int) (*Failure, error) {
 	if v.Base == "" {
 		return nil, errors.New("the verifier has no base hash")
 	}
-	_, fail, err := v.ci(ctx, round)
+	_, fail, err := v.ci(ctx, round, fmt.Sprintf("ci-late-%d.log", round))
 	return fail, err
 }
 
 // ci runs make ci BASE=<hash> in a VM from a bundle of the repository.
 // Its output goes to the run folder. It returns the summary the
 // verifier reads, and a Failure when a check failed.
-func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) {
+func (v *Verifier) ci(ctx context.Context, round int, logName string) (string, *Failure, error) {
 	tmp, err := os.MkdirTemp("", "kobo-ci-")
 	if err != nil {
 		return "", nil, err
@@ -228,7 +228,7 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 		return "", nil, fmt.Errorf("the make ci VM: %w", err)
 	}
 	out := res.Stdout + res.Stderr
-	logFile := filepath.Join(v.State, fmt.Sprintf("ci-round-%d.log", round))
+	logFile := filepath.Join(v.State, logName)
 	if err := os.WriteFile(logFile, []byte(out), 0o644); err != nil {
 		return "", nil, err
 	}
