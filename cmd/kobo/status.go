@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 
 	"github.com/tovrleaf/openkata/internal/factory"
@@ -21,9 +23,11 @@ const boardInterval = time.Minute
 const statusUsage = "Usage: kobo status [--watch]\n\n" +
 	"Lists a work item's phase, pull request, jobs, time and tokens.\n" +
 	"In the main checkout it lists every work item. In a work item's\n" +
-	"worktree it lists only that item. When factory.board is set, it\n" +
-	"also syncs the cards of the board. --watch redraws the table\n" +
-	"every 10 seconds until you stop it, and syncs once a minute."
+	"worktree it lists only that item, with no BRANCH or PULL REQUEST\n" +
+	"column, and the title gives the item's branch. When factory.board\n" +
+	"is set, it also syncs the cards of the board and prints its lines\n" +
+	"after the table. --watch redraws the table every 10 seconds until\n" +
+	"you stop it, and syncs once a minute."
 
 // runStatus runs kobo status with args. It changes only the board.
 func runStatus(args []string, stdout, stderr io.Writer) int {
@@ -42,26 +46,60 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	var last time.Time
-	read := func() ([]factory.ItemStatus, error) {
+	var boardLines string
+	read := func() (statusView, error) {
 		items, err := factory.Status(cwd, factory.GH{Dir: cwd})
-		if err == nil && (!watch || time.Since(last) >= boardInterval) {
-			last = time.Now()
-			syncItems(cwd, items, stderr)
+		if err != nil {
+			return statusView{}, err
 		}
-		return items, err
+		if !watch || time.Since(last) >= boardInterval {
+			last = time.Now()
+			var buf bytes.Buffer
+			syncItems(cwd, items, &buf)
+			boardLines = buf.String()
+		}
+		v := statusView{items: items, board: boardLines}
+		if main, err := factory.MainCheckout(cwd); err == nil && !main && len(items) == 1 {
+			v.branch = items[0].Branch
+			v.worktree = true
+		}
+		return v, nil
 	}
 	if watch {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
 		return watchStatus(ctx, stdout, stderr, read, useColor(), waitFor)
 	}
-	items, err := read()
+	v, err := read()
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	factory.PrintStatus(stdout, items, useColor())
+	renderStatus(stdout, v, time.Now(), useColor())
 	return 0
+}
+
+// statusView is what one round of kobo status prints.
+type statusView struct {
+	items []factory.ItemStatus
+	// branch is the work item's branch in its worktree, else empty.
+	branch string
+	// worktree says the view is a work item's worktree, with one item.
+	worktree bool
+	// board holds the lines of the last board sync.
+	board string
+}
+
+// renderStatus writes the title, the table of the view, then the board
+// lines. Each line ends with a newline.
+func renderStatus(w io.Writer, v statusView, now time.Time, color bool) {
+	fmt.Fprintln(w, factory.StatusTitle(v.branch, now))
+	if v.worktree && len(v.items) == 1 {
+		factory.PrintItemStatus(w, v.items[0], color)
+	} else {
+		factory.PrintStatus(w, v.items, color)
+	}
+	fmt.Fprint(w, v.board)
 }
 
 // syncItems syncs the card of each numbered work item, then moves the
@@ -96,18 +134,21 @@ func waitFor(ctx context.Context, d time.Duration) bool {
 }
 
 // watchStatus draws the status each round until ctx ends. A failed read
-// prints the error and the loop goes on.
+// prints the error and the loop goes on. A round ends with no newline,
+// so its last line fits a pane of that many rows.
 func watchStatus(ctx context.Context, stdout, stderr io.Writer,
-	read func() ([]factory.ItemStatus, error), color bool,
+	read func() (statusView, error), color bool,
 	wait func(context.Context, time.Duration) bool) int {
 	for {
-		items, err := read()
+		v, err := read()
 		fmt.Fprint(stdout, "\033[H\033[2J")
-		fmt.Fprintf(stdout, "kobo status at %s\n", time.Now().Format("15:04:05"))
 		if err != nil {
+			fmt.Fprintln(stdout, factory.StatusTitle("", time.Now()))
 			fmt.Fprintf(stderr, "error: %v\n", err)
 		} else {
-			factory.PrintStatus(stdout, items, color)
+			var buf bytes.Buffer
+			renderStatus(&buf, v, time.Now(), color)
+			fmt.Fprint(stdout, strings.TrimRight(buf.String(), "\n"))
 		}
 		if ctx.Err() != nil || !wait(ctx, watchInterval) {
 			return 0

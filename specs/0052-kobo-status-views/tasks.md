@@ -36,7 +36,7 @@ Task 4 updates the docs.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 2. kobo status prints the title and the view, with board lines last
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo status` and `kobo status --watch` print the title,
   the table of their view, then the board lines, and a round of
   `--watch` fits a 5-row pane
@@ -138,3 +138,5 @@ Task 4 updates the docs.
 - 2026-12-26, task 1: feat(factory): add the worktree's status table and the title
 
 - 2026-12-26, task 3: fix(scripts): resize past a step that changes nothing
+
+- 2026-12-26, task 2: feat(kobo): print the title and the view in kobo status
