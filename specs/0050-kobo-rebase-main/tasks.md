@@ -256,7 +256,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 18. Fix what the reviewer found in round 6
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 6, in `specs/0050-kobo-rebase-main/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -298,3 +298,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-27, task 16: test(kobo): test AddRebaseFixTask
 
 - 2026-12-27, task 17: fix(kobo): say origin/main moved when no round is left late
+
+- 2026-12-27, task 18: fix(kobo): run a resolve task before any other task
