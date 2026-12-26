@@ -8,7 +8,7 @@ Task 4 updates the docs.
 ## Tasks
 
 ### 1. The worktree's table and the title
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `internal/factory` can print one work item's table without
   BRANCH and PULL REQUEST, and gives the title of each view
 - **Boundary**: `internal/factory/status.go`,
@@ -134,3 +134,5 @@ Task 4 updates the docs.
 - **Verify**: `make ci ONLY=writing,fragments`
 
 ## Progress Log
+
+- 2026-12-26, task 1: feat(factory): add the worktree's status table and the title

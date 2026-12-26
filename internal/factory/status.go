@@ -222,29 +222,89 @@ func phase(dir string, run *Run, running bool, pr *PR) string {
 	return PhasePlanning
 }
 
+// column is one column of the status table.
+type column struct {
+	header string
+	cell   func(ItemStatus) string
+	// code gives the color of a cell, or "".
+	code func(ItemStatus) string
+}
+
+func prText(s ItemStatus) string {
+	if s.PR == nil {
+		return "-"
+	}
+	return fmt.Sprintf("#%d %s", s.PR.Number, strings.ToLower(s.PR.State))
+}
+
+func tokensText(s ItemStatus) string {
+	if s.Jobs == 0 {
+		return "-"
+	}
+	return count(s.Tokens.Input+s.Tokens.CacheWrite+s.Tokens.CacheRead) + "/" + count(s.Tokens.Output)
+}
+
+var (
+	colBranch = column{"BRANCH", func(s ItemStatus) string { return s.Branch }, nil}
+	colPhase  = column{"PHASE", func(s ItemStatus) string { return s.Phase },
+		func(s ItemStatus) string { return phaseCode(s.Phase) }}
+	colPR = column{"PULL REQUEST", prText, func(s ItemStatus) string {
+		if s.PR == nil {
+			return ""
+		}
+		return prCode(s.PR.State)
+	}}
+	colJobs   = column{"JOBS", func(s ItemStatus) string { return fmt.Sprint(s.Jobs) }, nil}
+	colTime   = column{"TIME", func(s ItemStatus) string { return s.Time.Round(time.Second).String() }, nil}
+	colTokens = column{"TOKENS IN/OUT", tokensText, nil}
+)
+
 // PrintStatus writes items as a table. With color, the header is bold,
 // the phase and the pull request take the color of their meaning, and
 // the lines under the table are red.
 func PrintStatus(w io.Writer, items []ItemStatus, color bool) {
+	printTable(w, items, color, []column{colBranch, colPhase, colPR, colJobs, colTime, colTokens})
+}
+
+// PrintItemStatus writes the table of one work item's worktree: the
+// columns PHASE, JOBS, TIME and TOKENS IN/OUT, then the stopped and
+// problem lines, as PrintStatus does.
+func PrintItemStatus(w io.Writer, item ItemStatus, color bool) {
+	printTable(w, []ItemStatus{item}, color, []column{colPhase, colJobs, colTime, colTokens})
+}
+
+// StatusTitle is the first line of kobo status. A branch of a work item
+// loses everything up to and with its first slash. With no branch, it
+// is the title of the main checkout.
+func StatusTitle(branch string, now time.Time) string {
+	clock := now.Format("15:04:05")
+	if branch == "" {
+		return "kobo status \u00b7 " + clock
+	}
+	if _, rest, ok := strings.Cut(branch, "/"); ok {
+		branch = rest
+	}
+	return "kobo status \u00b7 " + branch + " \u00b7 " + clock
+}
+
+func printTable(w io.Writer, items []ItemStatus, color bool, cols []column) {
 	if len(items) == 0 {
 		fmt.Fprintln(w, "No work items. Start one with kobo new \"<idea>\".")
 		return
 	}
-	rows := [][]string{{"BRANCH", "PHASE", "PULL REQUEST", "JOBS", "TIME", "TOKENS IN/OUT"}}
+	rows := [][]string{make([]string, len(cols))}
+	for i, c := range cols {
+		rows[0][i] = c.header
+	}
 	for _, s := range items {
-		pr := "-"
-		if s.PR != nil {
-			pr = fmt.Sprintf("#%d %s", s.PR.Number, strings.ToLower(s.PR.State))
+		r := make([]string, len(cols))
+		for i, c := range cols {
+			r[i] = c.cell(s)
 		}
-		tokens := "-"
-		if s.Jobs > 0 {
-			tokens = count(s.Tokens.Input+s.Tokens.CacheWrite+s.Tokens.CacheRead) + "/" + count(s.Tokens.Output)
-		}
-		rows = append(rows, []string{s.Branch, s.Phase, pr, fmt.Sprint(s.Jobs),
-			s.Time.Round(time.Second).String(), tokens})
+		rows = append(rows, r)
 	}
 	if color {
-		writeColored(w, rows, items)
+		writeColored(w, rows, items, cols)
 	} else {
 		tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 		for _, r := range rows {
@@ -265,7 +325,7 @@ func PrintStatus(w io.Writer, items []ItemStatus, color bool) {
 // writeColored writes rows with each column as wide as its widest plain
 // cell plus two spaces, so the columns line up once the escape codes
 // are taken out. The last column is not padded. rows[0] is the header.
-func writeColored(w io.Writer, rows [][]string, items []ItemStatus) {
+func writeColored(w io.Writer, rows [][]string, items []ItemStatus, cols []column) {
 	widths := make([]int, len(rows[0]))
 	for _, r := range rows {
 		for i, c := range r {
@@ -281,10 +341,8 @@ func writeColored(w io.Writer, rows [][]string, items []ItemStatus) {
 			switch {
 			case ri == 0:
 				code = ansiBold
-			case i == 1:
-				code = phaseCode(items[ri-1].Phase)
-			case i == 2 && items[ri-1].PR != nil:
-				code = prCode(items[ri-1].PR.State)
+			case cols[i].code != nil:
+				code = cols[i].code(items[ri-1])
 			}
 			pad := ""
 			if i < len(r)-1 {
