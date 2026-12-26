@@ -55,3 +55,9 @@
   3's verifier was right: the spec put that out of scope, but no
   requirement stopped it. Added requirement 24: with an open pull
   request, `kobo run` does not sync
+- **A late rebase after the last round: a free round, or a stop?** A
+  stop, with its own message. Round 4's reviewer offered both. Round
+  5's builder took the free round. That broke requirements 11 and 18,
+  and left the loop with no limit. One limit for every round
+  is simpler, and the extra-rounds card on the board covers more
+  rounds without asking. Requirement 18 now says so

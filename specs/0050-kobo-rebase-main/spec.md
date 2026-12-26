@@ -123,8 +123,13 @@ Checked on 2026-12-24, on `main` at `978b099`:
     task to `tasks.md`, titled `Fix what make ci found after the rebase
     onto <hash7>`. It holds the failed checks, as a round's fix task
     does. The run then builds and runs a full round, which counts
-    against `verification_rounds`. When no round is left, the run
-    stops as it does now
+    against `verification_rounds`. A full round after the late sync,
+    from a conflict or a failed `make ci`, counts like any round. The
+    round number only goes up, and the late round never gets a free
+    round. When no round is left, the run stops before it builds. Its
+    message says that `origin/main` moved after the last round
+    allowed, and suggests `kobo run --verification-rounds <N+1>`. It
+    does not say that verification failed
 19. A run that resumes at stage `verified` syncs before the PR writer
     too, by requirements 16 to 18
 
