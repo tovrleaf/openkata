@@ -47,8 +47,8 @@ auto-merge.](kobo/path.svg)
    tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
    spec's design. For those specs it also challenges the risk list and
    each risk test with `critical-thinking`. It records all of it in
-   `grilling.md`. `kobo approve`
-   checks that file. When it makes the spec folder, `kobo number`
+   `grilling.md`. `kobo approve` checks the file's sections on the
+   spec and the design. When it makes the spec folder, `kobo number`
    reserves the spec number. It adds a line to `spec-numbers.txt` on the
    `specs-index` branch and pushes that branch as the [GitHub
    App](#the-github-app). Then it renames the work branch to
@@ -468,7 +468,7 @@ note goes in the spec's `notes/` folder, and `kobo approve` refuses a
 risk whose note is missing.
 
 The planner then argues against its own work with `critical-thinking`.
-It challenges the risk list, most of all a list that says `None.`.
+It challenges the risk list, most of all a list that says `None`.
 It also challenges each result. Does the test prove the assumption, or
 only a friendly case of it? It records both in `grilling.md`.
 

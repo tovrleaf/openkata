@@ -25,8 +25,8 @@ Plans features through specs, designs, and task breakdowns.
 - Requires: `spec-workflow` skill (phases 1–3)
 - Optional: `grill-me` skill
 - Optional: `grill-with-docs` skill
-- Optional: `critical-thinking` skill, to challenge the risk list,
-  each risk test and a Deep spec's design
+- Optional: `critical-thinking` skill, to challenge the plan's
+  assumptions and a Deep spec's design
 
 ## Scope
 

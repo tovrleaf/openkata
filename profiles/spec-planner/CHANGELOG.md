@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The `critical-thinking` companion stays optional. The profile now
-  says what it is for: to challenge the risk list, each risk test and
-  a Deep spec's design
+  says what it is for: to challenge the plan's assumptions and a Deep
+  spec's design
 
 ## [1.0.0] - 2026-06-06
 

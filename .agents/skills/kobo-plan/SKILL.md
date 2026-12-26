@@ -55,8 +55,10 @@ A Quick spec gets no grilling. Skip this step for it.
 Grill a Standard or Deep spec with the `grill-with-docs` skill, after
 `spec.md` is written and before you find the risks. Ask one question at
 a time, and give your own answer first, as that skill says. "Grill"
-means every pass. One is on the spec. Two challenge the risks, in
-steps 4 and 5. One is on a Deep spec's design, in step 6.
+means every pass. The pass on the spec uses `grill-with-docs`. The
+passes that challenge the risks, in steps 4 and 5, use
+`critical-thinking`. So does the pass on a Deep spec's design, in
+step 6.
 
 - Put what the grilling decides into `spec.md`, or into `design.md` for
   a Deep spec
