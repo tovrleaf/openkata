@@ -134,11 +134,28 @@ func TestVerifyAndOpenLateRebase(t *testing.T) {
 			var calls []string
 			openPR := func(context.Context, func(string) error) (string, error) { return "url", nil }
 			late := fakeLate(tt.results, tt.fails, &calls)
+			if tt.name == "moved, make ci passes" {
+				// The rebase gives the branch a new HEAD.
+				inner := late.sync
+				late.sync = func(ctx context.Context) (factory.SyncResult, error) {
+					g := factory.Git{Dir: root}
+					if _, err := g.Run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "moved"); err != nil {
+						t.Fatal(err)
+					}
+					return inner(ctx)
+				}
+				defer (factory.Git{Dir: root}).Run("reset", "-q", "--hard", head)
+			}
 			if err := verifyAndOpen(context.Background(), run, t.TempDir(), root, "specs/0007-demo", verify, late, openPR, io.Discard); err != nil {
 				t.Fatal(err)
 			}
 			if got := strings.Join(calls, " "); got != tt.want || rounds != tt.rounds || run.Stage != factory.StageDone {
 				t.Errorf("calls %q, rounds %d, stage %s; want %q and %d rounds", got, rounds, run.Stage, tt.want, tt.rounds)
+			}
+			if tt.name == "moved, make ci passes" {
+				if now, _ := (factory.Git{Dir: root}).Run("rev-parse", "HEAD"); run.Verified != now || now == head {
+					t.Errorf("Verified = %q, want the new HEAD %q", run.Verified, now)
+				}
 			}
 		})
 	}
@@ -366,5 +383,26 @@ func TestRemovedLine(t *testing.T) {
 	want := "⚠ Removed 2 VMs a stopped run left.\n"
 	if got := removedLine(2); got != want {
 		t.Errorf("removedLine(2) = %q, want %q", got, want)
+	}
+}
+
+type openPRGitHub struct{ pr *factory.PR }
+
+func (g openPRGitHub) PRFor(string) (*factory.PR, error) { return g.pr, nil }
+
+func TestCheckNoOpenPR(t *testing.T) {
+	root := t.TempDir()
+	g := factory.Git{Dir: root}
+	if _, err := g.Run("init", "-q", "-b", "feat"); err != nil {
+		t.Fatal(err)
+	}
+	open := openPRGitHub{&factory.PR{State: "OPEN", URL: "https://x/1"}}
+	if err := checkNoOpenPR(open, g); err == nil || !strings.Contains(err.Error(), "https://x/1") {
+		t.Errorf("open pull request: %v", err)
+	}
+	for _, pr := range []*factory.PR{nil, {State: "MERGED"}} {
+		if err := checkNoOpenPR(openPRGitHub{pr}, g); err != nil {
+			t.Errorf("%+v: %v", pr, err)
+		}
 	}
 }

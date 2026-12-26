@@ -119,6 +119,48 @@ func TestAppPublisherPushLease(t *testing.T) {
 	}
 }
 
+func TestAppPublisherPushLeaseRefused(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	pub.Lease = true
+	g := Git{work}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	bare, err := g.Run("remote", "get-url", "origin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Someone else's commit lands on origin right after kobo reads the
+	// lease: a git wrapper plays that part after ls-remote.
+	other := t.TempDir()
+	if out, err := exec.Command("git", "clone", "-q", "-b", "feat", bare, other).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v: %s", err, out)
+	}
+	og := Git{other}
+	if _, err := og.Run("commit", "-q", "--allow-empty", "-m", "theirs"); err != nil {
+		t.Fatal(err)
+	}
+	realGit, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrap := t.TempDir()
+	script := "#!/bin/sh\n" + realGit + ` "$@"
+rc=$?
+case " $* " in *" ls-remote "*) ` + realGit + " -C " + other + " push -q origin feat;; esac\nexit $rc\n"
+	if err := os.WriteFile(filepath.Join(wrap, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", wrap+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "mine"); err != nil {
+		t.Fatal(err)
+	}
+	err = pub.Push("feat")
+	if err == nil || !strings.Contains(err.Error(), "changed since kobo read it") {
+		t.Fatalf("Push() = %v, want the changed-branch error", err)
+	}
+}
+
 func TestAppPublisherPushRefusesRewrite(t *testing.T) {
 	pub, work := appPublisherFixture(t, func(map[string]string) {})
 	g := Git{work}

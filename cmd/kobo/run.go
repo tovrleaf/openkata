@@ -152,6 +152,9 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := sandbox.CheckMsb(); err != nil {
 		return fail(err)
 	}
+	if err := checkNoOpenPR(factory.GH{Dir: root}, factory.Git{Dir: root}); err != nil {
+		return err
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	vms := vmSetup{ctx: ctx, timeout: time.Duration(s.Factory.JobTimeout),
@@ -243,6 +246,24 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	}
 	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, late, openPR, stdout); err != nil {
 		return limited(err)
+	}
+	return nil
+}
+
+// checkNoOpenPR stops a run on a branch whose pull request is open.
+// The syncs would rebase the local branch, which then no longer matches
+// the pull request.
+func checkNoOpenPR(gh factory.GitHub, g factory.Git) error {
+	branch, err := g.Run("branch", "--show-current")
+	if err != nil || branch == "" {
+		return err
+	}
+	pr, err := gh.PRFor(branch)
+	if err != nil {
+		return err
+	}
+	if pr != nil && pr.State == "OPEN" {
+		return fmt.Errorf("%s already has a pull request, %s. Push new commits with kobo push", branch, pr.URL)
 	}
 	return nil
 }
