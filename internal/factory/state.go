@@ -41,6 +41,8 @@ type Run struct {
 	LogOffset int64 `json:"log_offset"`
 	// PullRequest is the URL of the pull request the run opened.
 	PullRequest string `json:"pull_request,omitempty"`
+	// OnSave, when set, is called after each Save. It is not saved.
+	OnSave func(*Run) `json:"-"`
 }
 
 // ErrLimit is returned when the usage limit stops the run: a build, a
@@ -55,6 +57,10 @@ type Job struct {
 	Seconds float64        `json:"seconds"`
 	Tokens  sandbox.Tokens `json:"tokens"`
 	Result  string         `json:"result"`
+	// Cost is the list-price cost in USD, and Models the tokens and cost
+	// of each model. Lines written before they existed read as zero.
+	Cost   float64                       `json:"cost_usd,omitempty"`
+	Models map[string]sandbox.ModelUsage `json:"models,omitempty"`
 }
 
 const (
@@ -96,7 +102,13 @@ func (r *Run) Save(state string) error {
 	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, filepath.Join(state, runFile))
+	if err := os.Rename(tmp, filepath.Join(state, runFile)); err != nil {
+		return err
+	}
+	if r.OnSave != nil {
+		r.OnSave(r)
+	}
+	return nil
 }
 
 // lockFile is held, with flock, by the process that runs the work item.

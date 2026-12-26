@@ -2,6 +2,8 @@ package factory
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -75,5 +77,19 @@ func TestPrintStatusColorAligns(t *testing.T) {
 		if strings.TrimRight(c[i], " ") != strings.TrimRight(p[i], " ") {
 			t.Errorf("line %d differs:\ncolor: %q\nplain: %q", i, c[i], p[i])
 		}
+	}
+}
+
+func TestGHPRForReadsMergedAt(t *testing.T) {
+	bin := t.TempDir()
+	script := "#!/bin/sh\ncase \"$*\" in *number,state,url,mergedAt*) ;; *) exit 1;; esac\n" +
+		"echo '[{\"number\":4,\"state\":\"MERGED\",\"url\":\"u\",\"mergedAt\":\"2026-12-20T10:00:00Z\"}]'\n"
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	pr, err := GH{Dir: t.TempDir()}.PRFor("feature/x")
+	if err != nil || pr == nil || pr.MergedAt != "2026-12-20T10:00:00Z" {
+		t.Errorf("PRFor() = %+v, %v", pr, err)
 	}
 }

@@ -109,7 +109,7 @@ Agents are asked to follow three rules about git:
 
 The exceptions: an agent may run `make push YES=1` when it opens a
 new pull request. The kobo factory pushes as the GitHub App with
-`kobo number`, `kobo run` and `kobo push`. Once a kobo pull request is
+`kobo number` (to `specs-index`), `kobo run` and `kobo push`. Once a kobo pull request is
 open, push its branch with `kobo push`, never `make push`.
 
 [Releasing a new version of the site](release-site.md) lists the checks

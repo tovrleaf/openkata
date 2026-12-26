@@ -64,12 +64,20 @@ func (c *ClaudeCode) AgentCommand(model string) []string {
 
 // claudeResult is the part of claude -p's JSON result that ParseResult reads.
 type claudeResult struct {
-	Type           string `json:"type"`
-	Result         string `json:"result"`
-	IsError        bool   `json:"is_error"`
-	APIErrorStatus *int   `json:"api_error_status"`
-	NumTurns       int    `json:"num_turns"`
-	Usage          struct {
+	Type           string  `json:"type"`
+	Result         string  `json:"result"`
+	IsError        bool    `json:"is_error"`
+	APIErrorStatus *int    `json:"api_error_status"`
+	NumTurns       int     `json:"num_turns"`
+	TotalCostUSD   float64 `json:"total_cost_usd"`
+	ModelUsage     map[string]struct {
+		Input      int     `json:"inputTokens"`
+		Output     int     `json:"outputTokens"`
+		CacheRead  int     `json:"cacheReadInputTokens"`
+		CacheWrite int     `json:"cacheCreationInputTokens"`
+		CostUSD    float64 `json:"costUSD"`
+	} `json:"modelUsage"`
+	Usage struct {
 		Input      int `json:"input_tokens"`
 		Output     int `json:"output_tokens"`
 		CacheWrite int `json:"cache_creation_input_tokens"`
@@ -93,6 +101,16 @@ func (c *ClaudeCode) ParseResult(stdout string) (AgentResult, error) {
 		IsError: r.IsError,
 		Turns:   r.NumTurns,
 		Tokens:  Tokens{Input: r.Usage.Input, Output: r.Usage.Output, CacheWrite: r.Usage.CacheWrite, CacheRead: r.Usage.CacheRead},
+	}
+	res.Cost = r.TotalCostUSD
+	if len(r.ModelUsage) > 0 {
+		res.Models = make(map[string]ModelUsage, len(r.ModelUsage))
+		for name, m := range r.ModelUsage {
+			res.Models[name] = ModelUsage{
+				Tokens: Tokens{Input: m.Input, Output: m.Output, CacheWrite: m.CacheWrite, CacheRead: m.CacheRead},
+				Cost:   m.CostUSD,
+			}
+		}
 	}
 	if r.APIErrorStatus != nil {
 		res.Status = *r.APIErrorStatus

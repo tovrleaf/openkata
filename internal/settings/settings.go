@@ -39,6 +39,29 @@ type Factory struct {
 	Roles              Roles     `yaml:"roles"`
 	Toolchain          Toolchain `yaml:"toolchain"`
 	GitHubApp          GitHubApp `yaml:"github_app"`
+	// BoardRef is the factory.board key. Read it with Board.
+	BoardRef BoardRef `yaml:"board"`
+}
+
+// BoardRef is the GitHub Project board that holds a card for each
+// work item.
+type BoardRef struct {
+	// Owner is the user or organization that owns the board.
+	Owner string `yaml:"owner"`
+	// Number is the board's number in its owner's list of projects.
+	Number int `yaml:"number"`
+}
+
+// ErrNoBoard says that factory.board is not set.
+var ErrNoBoard = errors.New("factory.board is not set in " + File)
+
+// Board returns the board, or ErrNoBoard when none is set. Load has
+// already refused a board with only one of its two keys.
+func (f Factory) Board() (BoardRef, error) {
+	if f.BoardRef.Owner == "" && f.BoardRef.Number == 0 {
+		return BoardRef{}, ErrNoBoard
+	}
+	return f.BoardRef, nil
 }
 
 // GitHubApp is the GitHub App that pushes and opens pull requests. Its
@@ -237,6 +260,12 @@ func (s Settings) checkNumbers() error {
 	}
 	if e.Threshold < 1 || e.Threshold > 100 {
 		return fmt.Errorf("evals.threshold is %d: it must be a percentage from 1 to 100", e.Threshold)
+	}
+	if b := f.BoardRef; (b.Owner == "") != (b.Number == 0) {
+		return errors.New("factory.board needs both owner and number")
+	}
+	if f.BoardRef.Number < 0 {
+		return fmt.Errorf("factory.board.number is %d: it must be 1 or more", f.BoardRef.Number)
 	}
 	return nil
 }

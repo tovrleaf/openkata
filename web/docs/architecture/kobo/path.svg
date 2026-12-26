@@ -43,7 +43,7 @@
 
   <rect class="box" x="90" y="240" width="200" height="52" rx="3"/>
   <text class="strong" x="190" y="262">kobo number</text>
-  <text class="note" x="190" y="280">spec number, pushed as the app</text>
+  <text class="note" x="190" y="280">spec number, on specs-index</text>
 
   <rect class="choice" x="90" y="322" width="200" height="52" rx="3"/>
   <text class="strong" x="190" y="344">1. You approve</text>

@@ -49,7 +49,10 @@ type PullRequest struct {
 	// committed and before the push. kobo run records it as verified,
 	// since the fragment changes nothing that was checked.
 	Committed func(head string) error
-	Tries     int
+	// BeforePush, when set, runs after the writer's job is recorded and
+	// before the push. A failure stops the run.
+	BeforePush func() error
+	Tries      int
 }
 
 // Open writes, checks and opens the pull request, and returns its URL.
@@ -91,6 +94,11 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 		bodyFile := filepath.Join(tmp, "body.md")
 		if err := os.WriteFile(bodyFile, []byte(body), 0o644); err != nil {
 			return "", err
+		}
+		if p.BeforePush != nil {
+			if err := p.BeforePush(); err != nil {
+				return "", err
+			}
 		}
 		if err := p.GitHub.Push(branch); err != nil {
 			return "", fmt.Errorf("pushing %s: %w", branch, err)

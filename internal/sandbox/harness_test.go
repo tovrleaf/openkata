@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -126,8 +127,10 @@ func TestClaudeCodeParseResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := AgentResult{Text: "ok", Turns: 1, Tokens: Tokens{Input: 2, Output: 4, CacheWrite: 6009, CacheRead: 9773}}
-	if got != want {
+	tok := Tokens{Input: 2, Output: 4, CacheWrite: 6009, CacheRead: 9773}
+	want := AgentResult{Text: "ok", Turns: 1, Tokens: tok, Cost: 0.00130173,
+		Models: map[string]ModelUsage{"claude-haiku-5-5": {Tokens: tok, Cost: 0.00130173}}}
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("ParseResult() = %+v, want %+v", got, want)
 	}
 	if _, limited := h.UsageLimit(got, time.Now()); limited {

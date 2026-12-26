@@ -38,10 +38,11 @@ Follow spec-workflow phase 1, with these changes:
 
 - **The number.** Do not pick the next number yourself, and do not
   make a branch. When you are ready to make the spec folder, run
-  `kobo number` (or `bin/kobo number`). It renames the branch to
-  `feature/NNNN-<slug>`, pushes it as the GitHub App to reserve the
-  number, and prints the number on its last line. AGENTS.md allows
-  this push. Then make
+  `kobo number` (or `bin/kobo number`). It pushes the number to the
+  `specs-index` branch as the GitHub App. That reserves it. The work
+  branch is not pushed. The command renames the branch to
+  `feature/NNNN-<slug>` and prints the number on its last line.
+  AGENTS.md allows this push. Then make
   `specs/NNNN-<slug>/` and write the folder's path to `specs/_current`
 - **The depth.** Agree on Quick, Standard or Deep with the user, as
   spec-workflow says, and write it in the frontmatter
