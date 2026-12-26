@@ -103,16 +103,6 @@ func TestAppPublisherPushLease(t *testing.T) {
 	if err := pub.Push("feat"); err != nil {
 		t.Fatalf("rebased branch: %v", err)
 	}
-	// A branch on origin with no tracking ref gets the right lease.
-	if _, err := g.Run("update-ref", "-d", "refs/remotes/origin/feat"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "v"); err != nil {
-		t.Fatal(err)
-	}
-	if err := pub.Push("feat"); err != nil {
-		t.Fatalf("no tracking ref: %v", err)
-	}
 	local, _ := g.Run("rev-parse", "feat")
 	if remote, _ := g.Run("rev-parse", "origin/feat"); remote != local {
 		t.Errorf("origin/feat %q, want %q", remote, local)
@@ -130,8 +120,7 @@ func TestAppPublisherPushLeaseRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Someone else's commit lands on origin right after kobo reads the
-	// lease: a git wrapper plays that part after ls-remote.
+	// Someone else's commit lands on origin, which kobo has not fetched.
 	other := t.TempDir()
 	if out, err := exec.Command("git", "clone", "-q", "-b", "feat", bare, other).CombinedOutput(); err != nil {
 		t.Fatalf("clone: %v: %s", err, out)
@@ -140,18 +129,9 @@ func TestAppPublisherPushLeaseRefused(t *testing.T) {
 	if _, err := og.Run("commit", "-q", "--allow-empty", "-m", "theirs"); err != nil {
 		t.Fatal(err)
 	}
-	realGit, err := exec.LookPath("git")
-	if err != nil {
+	if _, err := og.Run("push", "-q", "origin", "feat"); err != nil {
 		t.Fatal(err)
 	}
-	wrap := t.TempDir()
-	script := "#!/bin/sh\n" + realGit + ` "$@"
-rc=$?
-case " $* " in *" ls-remote "*) ` + realGit + " -C " + other + " push -q origin feat;; esac\nexit $rc\n"
-	if err := os.WriteFile(filepath.Join(wrap, "git"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", wrap+string(os.PathListSeparator)+os.Getenv("PATH"))
 	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "mine"); err != nil {
 		t.Fatal(err)
 	}

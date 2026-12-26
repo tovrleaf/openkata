@@ -208,7 +208,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 12. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0050-kobo-rebase-main/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -238,3 +238,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 10: fix(kobo): catch diff3 base markers in resolve tasks
 
 - 2026-12-26, task 11: fix(kobo): stop kobo run on a branch with an open pull request
+
+- 2026-12-26, task 12: fix(kobo): lease the push on the hash kobo last saw

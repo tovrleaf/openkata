@@ -338,9 +338,9 @@ type AppPublisher struct {
 }
 
 // Push pushes the branch to the app's push URL, then fetches it from
-// origin and sets it as the upstream. With Lease set, it first asks
-// origin for the hash of the branch and pushes with a lease on that
-// hash, so a rebased branch replaces the old one only when origin
+// origin and sets it as the upstream. With Lease set, it pushes
+// with a lease on the hash of refs/remotes/origin/<branch>, which is
+// what kobo last saw of the branch, so a rebased branch replaces the old one only when origin
 // still holds that hash. Without Lease, git refuses a branch that is
 // not a fast-forward.
 func (a AppPublisher) Push(branch string) error {
@@ -352,11 +352,9 @@ func (a AppPublisher) Push(branch string) error {
 	g := Git{a.Dir}
 	args := []string{branch}
 	if a.Lease {
-		out, err := g.Run("ls-remote", "--heads", "origin", "refs/heads/"+branch)
-		if err != nil {
-			return err
-		}
-		hash, _, _ := strings.Cut(strings.TrimSpace(out), "\t")
+		// The lease is the hash kobo last saw. It is empty when kobo
+		// has not seen the branch on origin.
+		hash, _ := g.Run("rev-parse", "--verify", "-q", "refs/remotes/origin/"+branch)
 		args = []string{"--force-with-lease=refs/heads/" + branch + ":" + hash, branch}
 	}
 	if err := a.App.Push(g, token, args...); err != nil {
