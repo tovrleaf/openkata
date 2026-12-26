@@ -6,7 +6,7 @@ the docs. They touch different files and run side by side.
 ## Tasks
 
 ### 1. Challenge the risks in kobo-plan
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo-plan` challenges the risk list and each risk test
   with `critical-thinking`, for Standard and Deep specs, and records
   it in `grilling.md`
@@ -75,3 +75,5 @@ the docs. They touch different files and run side by side.
 ## Progress Log
 
 - 2026-12-26, task 2: docs(kobo): say what critical-thinking is for in planning
+
+- 2026-12-26, task 1: feat(kobo-plan): challenge the risks with critical-thinking

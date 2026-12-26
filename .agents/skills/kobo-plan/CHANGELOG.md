@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Challenges the risk list and each risk test of a Standard or Deep spec with `critical-thinking`, and records it in `grilling.md` under `## Risks`
 - Says that the `kobo watch` pane follows the run, not the `kobo run` pane
 
 ### Added
