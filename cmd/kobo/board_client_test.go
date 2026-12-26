@@ -98,8 +98,8 @@ func TestStatusSyncsBoardAndSurvivesFailure(t *testing.T) {
 	if code := runStatus(nil, &out, &errb); code != 0 {
 		t.Fatalf("code = %d, stderr %q", code, errb.String())
 	}
-	if !strings.Contains(errb.String(), "warning: board:") {
-		t.Errorf("stderr = %q, want a board warning", errb.String())
+	if !strings.Contains(out.String(), "warning: board:") {
+		t.Errorf("stdout = %q, want a board warning", out.String())
 	}
 	if _, err := os.Stat(log); err != nil {
 		t.Errorf("gh did not run: %v", err)
