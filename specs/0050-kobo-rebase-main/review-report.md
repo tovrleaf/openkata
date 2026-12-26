@@ -2,54 +2,41 @@
 
 ## Findings
 
-### Bug: other tasks build on a tree that still holds conflict markers
-
-- **Where**: `internal/factory/resolve.go:42` (the resolve task's
-  `Depends: None`), with `internal/factory/schedule.go:188`
-- **What**: a sync before a round commits conflict markers into the
-  branch and adds the resolve task with no dependencies. The plan can
-  hold other pending tasks too, such as a fix task from the round
-  before or tasks left by a resumed run. `Scheduler.ready` starts every
-  task whose boundary does not overlap a running one, and
-  `openkata.yaml` sets concurrency 2. So a fix task for
-  `internal/factory/verify.go` starts next to a resolve task for
-  `internal/factory/sync.go`. Its builder gets a tree where the package
-  does not compile, so its Verify step fails. Then the builder either
-  burns its tries or edits the conflicted file, which is outside its
-  boundary and fails too.
-- **Fix**: make the resolve task finish before any other pending task
-  starts. One way is to add the resolve task's ID to the `Depends` of
-  every pending task. Another is to have the scheduler run a resolve
-  task alone, first.
+None.
 
 ## Suggestions
 
-- `internal/factory/verify.go:511`: production code no longer calls
-  `Rounds`. Only the tests do. Point the tests at `RoundsSynced` with a
-  nil sync and remove the wrapper, or note that it is kept for them.
-- `internal/factory/resolve.go:31`: `ResolveTask` is exported but only
-  `AddResolveTask` calls it. It could be unexported.
-- `internal/factory/verify.go:682`: the late `make ci` log is named
-  `ci-late-<round>.log`. A second late run in the same round, after
-  `main` moves again, overwrites the first one's log. Adding a counter
-  or a short base hash to the name would keep both.
-- `internal/factory/sync.go:487`: when `origin/main` has not moved, each
-  round prints "origin/main has not moved." With several rounds and the
-  late sync, that line repeats. Printing it once, or only when it moved,
-  would cut the noise.
-- `cmd/kobo/run.go:155`: `hasOpenPR` now runs `gh pr list` on every
-  `kobo run`, before any VM starts. When `gh` is not logged in or the
-  network is down, the run fails at once. That may be what you want,
-  but the error could say that `kobo run` needs `gh` to check for an
-  open pull request.
-- `internal/factory/pr.go:362`: when the fetch after a leased push
-  fails, `refs/remotes/origin/<branch>` stays stale. The next leased
-  push is then refused with "changed since kobo read it", even though
-  only kobo pushed. A warning when that fetch fails would explain the
-  refusal later.
-- `internal/factory/resolve.go:136`: `leftMarkers` does not check for
-  `=======` lines. That is reasonable, since Markdown setext headings
-  use them, but a short comment would explain why it is left out.
+- `cmd/kobo/run.go`: `hasOpenPR` runs `gh pr list` before any build
+  and fails the whole run when `gh` fails, for example with no network
+  or no `gh` login. Before this change, `kobo run` needed `gh` only at
+  the PR step. A clearer error would help, such as one that names `gh`
+  and says the run checks for an open pull request. Or the run could
+  treat the failure as "no pull request" and print a warning
+- `cmd/kobo/run.go`: `run.Late` is set in the late loop and never
+  cleared. It is not saved, so it does no harm now. Clearing it after
+  `rounds` returns would keep the field true to its comment ("set
+  while the rounds run again")
+- `internal/factory/verify.go`: `Rounds` is now called only from
+  tests, and production calls `RoundsSynced`. Either move the tests to
+  `RoundsSynced` with a nil sync and drop the wrapper, or keep it on
+  purpose
+- `internal/factory/resolve.go`, `internal/factory/verify.go`:
+  `AddResolveTask` and `AddRebaseFixTask` repeat the same steps: read
+  the plan, add a task, write the plan, commit it. One helper that
+  takes the title, the fields and the message would remove the copy
+- `internal/factory/resolve.go`: `leftMarkers` rejects any line in
+  the Boundary files that starts with `<<<<<<< `, `||||||| ` or
+  `>>>>>>> `. A file that shows conflict markers on purpose, such as
+  a doc with a sample in a code block, could never pass a resolve
+  task. This is rare. A sentence in the task's Details would warn the
+  builder
+- `cmd/kobo/run.go`: when the late rebase moves the branch and
+  `make ci` passes, the verifier and reviewer reports in the spec
+  folder still describe the old base. The docs say this on purpose.
+  A line in the PR description, saying that the branch was rebased
+  after verification and only `make ci` ran again, would tell
+  reviewers
 
-One finding: a resolve task can run at the same time as other tasks
-that need the conflicted files to compile.
+The branch is sound: the sync, the resolve task, the late rebase and
+the lease push are covered by tests that pass, and I found no
+blocking issue.
