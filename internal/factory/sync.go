@@ -186,3 +186,20 @@ func markedConflict(g Git, file string) bool {
 		}
 	}
 }
+
+// SyncBranch rebases the worktree g onto origin/main and records the
+// new base in run and v. A conflict adds the resolve task to the plan
+// at tasksFile, which the next build runs. It saves run to state.
+func SyncBranch(g Git, tasksFile string, out io.Writer, run *Run, state string, v *Verifier) (SyncResult, error) {
+	res, err := Sync(g, out)
+	if err != nil {
+		return res, err
+	}
+	run.Base, v.Base = res.Base, res.Base
+	if len(res.Conflicts) > 0 {
+		if _, err := AddResolveTask(g, tasksFile, res); err != nil {
+			return res, err
+		}
+	}
+	return res, run.Save(state)
+}

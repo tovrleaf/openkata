@@ -534,3 +534,34 @@ func TestVerifyUsesTheBaseHash(t *testing.T) {
 		t.Errorf("log = %q", log)
 	}
 }
+
+func TestRoundsSyncedOrder(t *testing.T) {
+	fail := []Failure{{Source: "make ci"}}
+	var calls []string
+	err := RoundsSynced(context.Background(), &Run{}, t.TempDir(), 3,
+		func(context.Context) error { calls = append(calls, "sync"); return nil },
+		func(context.Context) error { calls = append(calls, "build"); return nil },
+		func(_ context.Context, round int) ([]Failure, error) {
+			calls = append(calls, "verify")
+			if round == 1 {
+				return fail, nil
+			}
+			return nil, nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.Join(calls, " "), "sync build verify sync build verify"; got != want {
+		t.Errorf("calls = %q, want %q", got, want)
+	}
+	// A sync error stops the run before the build.
+	calls = nil
+	boom := errors.New("boom")
+	err = RoundsSynced(context.Background(), &Run{}, t.TempDir(), 3,
+		func(context.Context) error { return boom },
+		func(context.Context) error { calls = append(calls, "build"); return nil },
+		func(context.Context, int) ([]Failure, error) { calls = append(calls, "verify"); return nil, nil })
+	if !errors.Is(err, boom) || len(calls) != 0 {
+		t.Errorf("err = %v, calls = %v", err, calls)
+	}
+}

@@ -194,3 +194,53 @@ func TestSyncAbortsOnUnmarkedConflict(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncBranch(t *testing.T) {
+	t.Run("sets the base in the run and the verifier", func(t *testing.T) {
+		origin, clone := syncRepos(t)
+		commitFile(t, clone, "b.txt", "b\n")
+		advance(t, origin, map[string]string{"c.txt": "c\n"})
+		run, v, state := &Run{}, &Verifier{}, t.TempDir()
+		res, err := SyncBranch(Git{clone}, resolveTasksFile, &bytes.Buffer{}, run, state, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := git(t, clone, "rev-parse", "origin/main")
+		if res.Base != want || run.Base != want || v.Base != want {
+			t.Errorf("base %q, run %q, verifier %q, want %q", res.Base, run.Base, v.Base, want)
+		}
+		saved, err := LoadRun(state)
+		if err != nil || saved.Base != want {
+			t.Errorf("saved run = %+v, %v", saved, err)
+		}
+	})
+	t.Run("adds the resolve task on a conflict", func(t *testing.T) {
+		origin, clone := syncRepos(t)
+		os.MkdirAll(filepath.Join(clone, "specs/0007-demo"), 0o755)
+		write(t, clone, resolveTasksFile, plan)
+		git(t, clone, "add", ".")
+		git(t, clone, "commit", "-q", "-m", "docs: plan")
+		commitFile(t, clone, "a.txt", "1\nwork\n3\n")
+		advance(t, origin, map[string]string{"a.txt": "1\nmain\n3\n"})
+		res, err := SyncBranch(Git{clone}, resolveTasksFile, &bytes.Buffer{}, &Run{}, t.TempDir(), &Verifier{})
+		if err != nil || len(res.Conflicts) == 0 {
+			t.Fatalf("SyncBranch() = %+v, %v", res, err)
+		}
+		data, _ := os.ReadFile(filepath.Join(clone, resolveTasksFile))
+		p, err := ParseTasks(data)
+		if err != nil || len(p.Tasks) != 3 {
+			t.Errorf("plan has %d tasks, %v", len(p.Tasks), err)
+		}
+	})
+	t.Run("returns a sync error and leaves the base", func(t *testing.T) {
+		_, clone := syncRepos(t)
+		write(t, clone, "a.txt", "dirty\n")
+		run, v := &Run{}, &Verifier{}
+		if _, err := SyncBranch(Git{clone}, resolveTasksFile, &bytes.Buffer{}, run, t.TempDir(), v); err == nil {
+			t.Fatal("SyncBranch() succeeded on a dirty worktree")
+		}
+		if run.Base != "" || v.Base != "" {
+			t.Errorf("base set: %q %q", run.Base, v.Base)
+		}
+	})
+}

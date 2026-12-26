@@ -136,6 +136,31 @@ func TestAppPublisherPushLease(t *testing.T) {
 	}
 }
 
+func TestAppPublisherPushRefusesUnfetchedCommit(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	g := Git{work}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	// Someone else moves the branch on origin. kobo has not fetched it.
+	if _, err := g.Run("commit", "-q", "--allow-empty", "-m", "human fix"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("push", "-q", pub.App.PushURL, "feat"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("reset", "-q", "--hard", "HEAD~1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "mine"); err != nil {
+		t.Fatal(err)
+	}
+	err := pub.Push("feat")
+	if err == nil || !strings.Contains(err.Error(), "changed since kobo fetched it") {
+		t.Fatalf("push over an unfetched commit: %v", err)
+	}
+}
+
 func TestAppPublisherCreate(t *testing.T) {
 	var got map[string]string
 	pub, _ := appPublisherFixture(t, func(b map[string]string) { got = b })

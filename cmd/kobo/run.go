@@ -212,20 +212,8 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
-	// sync rebases the branch onto origin/main and records the base. A
-	// conflict adds the resolve task, which the next build runs.
 	sync := func(context.Context) (factory.SyncResult, error) {
-		res, err := factory.Sync(factory.Git{Dir: root}, stdout)
-		if err != nil {
-			return res, err
-		}
-		run.Base, verifier.Base = res.Base, res.Base
-		if len(res.Conflicts) > 0 {
-			if _, err := factory.AddResolveTask(factory.Git{Dir: root}, tasksFile, res); err != nil {
-				return res, err
-			}
-		}
-		return res, run.Save(state)
+		return factory.SyncBranch(factory.Git{Dir: root}, tasksFile, stdout, run, state, verifier)
 	}
 	rounds := func(ctx context.Context) error {
 		return factory.RoundsSynced(ctx, run, state, s.Factory.VerificationRounds,

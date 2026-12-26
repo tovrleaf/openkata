@@ -176,7 +176,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 8. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0050-kobo-rebase-main/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -198,3 +198,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 5: feat(kobo): sync with origin/main in kobo run
 
 - 2026-12-26, task 7: fix(kobo): fix the sync problems the verifier found
+
+- 2026-12-26, task 8: fix(kobo): lease the push on the fetched hash and test the sync
