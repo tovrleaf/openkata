@@ -167,6 +167,22 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   --changed HEAD web/docs/architecture/kobo.md`
 
+### 7. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0050-kobo-rebase-main/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 8. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0050-kobo-rebase-main/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-26, task 3: feat(kobo): diff against a base hash, not the local main
