@@ -51,7 +51,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 2. Turn a conflict into a resolve task
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A conflict the sync committed becomes a task in `tasks.md`.
   kobo refuses the task's work while a marker line is left
 - **Boundary**: `internal/factory/resolve.go` (new),
@@ -174,3 +174,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 1: feat(kobo): sync the branch with origin/main
 
 - 2026-12-26, task 4: fix(kobo): push the branch with a lease on its hash on origin
+
+- 2026-12-26, task 2: feat(kobo): turn a rebase conflict into a resolve task
