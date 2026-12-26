@@ -153,7 +153,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `go test ./cmd/kobo/... ./internal/factory/...`
 
 ### 6. Document the sync
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The kobo docs say where `kobo run` syncs, what it does on a
   conflict, and that it pushes with a lease
 - **Boundary**: `web/docs/architecture/kobo.md`
@@ -176,3 +176,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-26, task 4: fix(kobo): push the branch with a lease on its hash on origin
 
 - 2026-12-26, task 2: feat(kobo): turn a rebase conflict into a resolve task
+
+- 2026-12-26, task 6: docs(kobo): document the sync with origin/main

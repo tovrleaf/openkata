@@ -79,6 +79,45 @@ auto-merge.](kobo/path.svg)
    turn on auto-merge. GitHub merges when the `build` check passes, and
    the merge deploys. `kobo` never merges.
 
+## Syncing with main
+
+`main` moves while a keiko runs. `kobo run` rebases the branch onto
+`origin/main` at three points: before the first build, before each
+verification round, and before the PR writer. A run that resumes at
+stage `verified` builds nothing, so it syncs only before the PR
+writer. Each sync fetches `origin main` as you, and fails at once
+when git would ask for a password. It stops when the worktree has
+changes that are not committed.
+
+Each sync records the hash of `origin/main` it rebased onto. That
+hash is the base for the diffs of the verifier, the reviewer and the
+PR writer, for the evals and for `make ci`. Nothing in `kobo run`
+reads the local `main`, so a later fetch cannot move the base.
+
+When the rebase conflicts, kobo commits the files with their
+conflict markers and finishes the rebase. Then it adds a resolve task
+to `tasks.md`. Its Boundary is the files that conflicted, and its
+Details give the `origin/main` commits that changed them. A builder
+removes the markers. kobo does not commit that task while a marker
+is left.
+
+Some conflicts have no markers, such as a binary file or a file one
+side deleted. For those kobo runs `git rebase --abort`, stops the run
+at stage `failed` and names the files. You rebase by hand and run
+`kobo run` again.
+
+The sync before the PR writer can find that `main` moved after
+verification. When it rebases, `make ci` runs again on the new
+`HEAD`. The verifier and the reviewer do not run again. When `make
+ci` passes, the PR step goes on. When it fails, kobo adds a fix
+task and the run goes back to the rounds, where the fix counts
+against the limit of 3.
+
+`kobo run` pushes the branch with `--force-with-lease`, set to the
+hash of the branch on `origin`, fetched just before the push. When
+someone changed the branch on `origin` since then, git refuses the
+push and the run stops. kobo does not retry it.
+
 ## `kobo status`
 
 `kobo status` prints a title first: `kobo status · 15:04:05` in the
