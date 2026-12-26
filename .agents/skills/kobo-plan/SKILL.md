@@ -55,8 +55,10 @@ A Quick spec gets no grilling. Skip this step for it.
 Grill a Standard or Deep spec with the `grill-with-docs` skill, after
 `spec.md` is written and before you find the risks. Ask one question at
 a time, and give your own answer first, as that skill says. "Grill"
-means both passes: this one on the spec, and the one on a Deep spec's
-design in step 6.
+means every pass. The pass on the spec uses `grill-with-docs`. The
+passes that challenge the risks, in steps 4 and 5, use
+`critical-thinking`. So does the pass on a Deep spec's design, in
+step 6.
 
 - Put what the grilling decides into `spec.md`, or into `design.md` for
   a Deep spec
@@ -68,8 +70,9 @@ design in step 6.
 Record it in `specs/NNNN-slug/grilling.md` as you go, so a resumed
 session can see where it stopped. `## Spec` lists the questions on the
 spec. A Deep spec's `## Design` lists the points raised against the
-design. Each list item gives the question or point, the answer, and
-what changed in the plan. A section with no item says `None.`
+design. `## Risks` lists the points raised against the risk list and
+the risk tests. Each list item gives the question or point, the answer,
+and what changed in the plan. A section with no item says `None.`
 
 ```markdown
 # Grilling: <title>
@@ -78,6 +81,11 @@ what changed in the plan. A section with no item says `None.`
 
 - **Should the cache survive a restart?** No. A stale cache hid a bug
   last time. Added requirement 4 and a rejected approach
+
+## Risks
+
+- **The list says `None.`, but the plan needs a quota.** Added the
+  risk "API quota", with a risk test
 
 ## Design
 
@@ -113,6 +121,14 @@ one list item each, naming its note in backticks:
 If the user and you find none, the section says `None.` A Quick spec
 has no Risks section.
 
+Then challenge the written list with the `critical-thinking` skill.
+Argue the strongest case that the plan assumes something the list does
+not name. This matters most when the list says `None.` Go on until the
+user has defended the list or added the risk. A risk added this way
+gets a risk test in step 5, like any other. Record the challenge in
+`grilling.md` under `## Risks`, as step 3 says. Only a Standard or Deep
+spec has a risk list to challenge.
+
 ## 5. Run a risk test for each risk
 
 A risk test is a small experiment on the host that shows whether the
@@ -128,6 +144,15 @@ approved:
    result in the risk's list item too
 4. If the risk test failed, change the plan before going on. A risk
    test is not a task, and `tasks.md` holds only the build work
+
+Then challenge each written result with the `critical-thinking` skill.
+Ask: does the test prove the assumption, or only a friendly case of it?
+In spec 0038 a usage limit could not be reached, so the test built one
+from the CLI's messages. That proved the messages, not the limit. When
+the challenge holds, run a stronger test. Or write what the test did
+not prove, in the risk's list item and in its note. Record the
+challenge in `grilling.md` under `## Risks`. Only a Standard or Deep
+spec has risk tests to challenge.
 
 `kobo approve` refuses a risk whose note is missing.
 
