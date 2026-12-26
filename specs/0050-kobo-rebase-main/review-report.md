@@ -2,49 +2,54 @@
 
 ## Findings
 
-### Weak test: `AddRebaseFixTask` has no test
+### Bug: other tasks build on a tree that still holds conflict markers
 
-- **Where**: `internal/factory/verify.go:441`
-- **What**: `AddRebaseFixTask` is new. It parses `tasks.md`, adds a
-  task, writes the file back and commits it. No test calls it.
-  `TestVerifyAndOpenLateRebase` replaces it with a fake `fix` that only
-  records the call. The function could add a task with the wrong title,
-  give it no `Depends`, write a plan that does not parse, or skip the
-  commit, and every test would still pass. The commit matters: if it is
-  skipped, the next `Sync` sees a dirty worktree and stops the run.
-  `AddResolveTask`, which does the same job, has `TestAddResolveTask`.
-- **Fix**: Add a test like `TestAddResolveTask`. It calls
-  `AddRebaseFixTask` on a plan with a `make ci` failure, then checks the
-  new task's title, status and Details, a clean `git status`, and the
-  `docs(specs):` commit.
+- **Where**: `internal/factory/resolve.go:42` (the resolve task's
+  `Depends: None`), with `internal/factory/schedule.go:188`
+- **What**: a sync before a round commits conflict markers into the
+  branch and adds the resolve task with no dependencies. The plan can
+  hold other pending tasks too, such as a fix task from the round
+  before or tasks left by a resumed run. `Scheduler.ready` starts every
+  task whose boundary does not overlap a running one, and
+  `openkata.yaml` sets concurrency 2. So a fix task for
+  `internal/factory/verify.go` starts next to a resolve task for
+  `internal/factory/sync.go`. Its builder gets a tree where the package
+  does not compile, so its Verify step fails. Then the builder either
+  burns its tries or edits the conflicted file, which is outside its
+  boundary and fails too.
+- **Fix**: make the resolve task finish before any other pending task
+  starts. One way is to add the resolve task's ID to the `Depends` of
+  every pending task. Another is to have the scheduler run a resolve
+  task alone, first.
 
 ## Suggestions
 
-- `web/docs/architecture/kobo.md:120`: the paragraph "When the branch
-  has an open pull request…" has no blank line before it. Markdown
-  joins it to the paragraph about `--force-with-lease`. Put a blank line
-  between them, and move it next to the sync paragraphs, since it is
-  about syncing, not pushing.
-- `cmd/kobo/run.go:155`: `hasOpenPR` now runs `gh pr list` before the
-  first build. Before this change, a run needed `gh` only at the PR
-  step. If `gh` is offline or logged out, the run now stops before it
-  builds anything. That is probably fine. If it is, consider saying so
-  in the error, for example "kobo run checks for an open pull request
-  first".
-- `internal/factory/verify.go:190`: `Verifier.CI` and its empty-base
-  guard have no test. A short test with `fakeVerifyVM` would check that
-  the command carries `BASE=<hash>` and that the log goes to
-  `ci-late-N.log`.
-- `internal/factory/verify.go:511`: only tests call `Rounds` now. You
-  could drop it, and have the tests call `RoundsSynced` with a nil sync.
-- `internal/factory/resolve.go:31`: `ResolveTask` is exported, but only
-  `AddResolveTask` uses it. A lowercase name would keep the package API
-  smaller.
-- `cmd/kobo/run.go:345`: the late-sync loop calls `rounds`, and
-  `RoundsSynced` syncs again before it builds. After that, the loop's
-  next `late.sync` fetches a third time. This does no harm, but a comment
-  saying the repeat is on purpose would help the next reader.
+- `internal/factory/verify.go:511`: production code no longer calls
+  `Rounds`. Only the tests do. Point the tests at `RoundsSynced` with a
+  nil sync and remove the wrapper, or note that it is kept for them.
+- `internal/factory/resolve.go:31`: `ResolveTask` is exported but only
+  `AddResolveTask` calls it. It could be unexported.
+- `internal/factory/verify.go:682`: the late `make ci` log is named
+  `ci-late-<round>.log`. A second late run in the same round, after
+  `main` moves again, overwrites the first one's log. Adding a counter
+  or a short base hash to the name would keep both.
+- `internal/factory/sync.go:487`: when `origin/main` has not moved, each
+  round prints "origin/main has not moved." With several rounds and the
+  late sync, that line repeats. Printing it once, or only when it moved,
+  would cut the noise.
+- `cmd/kobo/run.go:155`: `hasOpenPR` now runs `gh pr list` on every
+  `kobo run`, before any VM starts. When `gh` is not logged in or the
+  network is down, the run fails at once. That may be what you want,
+  but the error could say that `kobo run` needs `gh` to check for an
+  open pull request.
+- `internal/factory/pr.go:362`: when the fetch after a leased push
+  fails, `refs/remotes/origin/<branch>` stays stale. The next leased
+  push is then refused with "changed since kobo read it", even though
+  only kobo pushed. A warning when that fetch fails would explain the
+  refusal later.
+- `internal/factory/resolve.go:136`: `leftMarkers` does not check for
+  `=======` lines. That is reasonable, since Markdown setext headings
+  use them, but a short comment would explain why it is left out.
 
-One weak-test finding: `AddRebaseFixTask` is untested. The sync,
-resolve and lease code reads well, and the tests for `internal/factory`
-and `cmd/kobo` pass.
+One finding: a resolve task can run at the same time as other tasks
+that need the conflicted files to compile.
