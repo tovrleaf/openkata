@@ -61,3 +61,10 @@
   and left the loop with no limit. One limit for every round
   is simpler, and the extra-rounds card on the board covers more
   rounds without asking. Requirement 18 now says so
+- **Other tasks build next to the resolve task, on a tree with
+  markers.** Round 6's reviewer was right, and the spec missed it.
+  Requirement 11 now adds the resolve task's number to the Depends of
+  every other pending task, so it builds alone and first. Rejected: a
+  scheduler rule for resolve tasks, which is more code for the same
+  result. Requirement 18 now names where the stop message goes, since
+  rounds 4 and 6 both found it missing

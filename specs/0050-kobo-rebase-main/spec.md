@@ -94,9 +94,12 @@ Checked on 2026-12-24, on `main` at `978b099`:
     try fails with feedback that names the lines, as a failed check
     does
 11. The run builds the fix task before the round, as it builds any
-    pending task. A conflict at the sync before the PR writer sends
-    the run back to the rounds. The run builds the fix task and runs a
-    full round. That round counts against `verification_rounds`
+    pending task. The resolve task builds alone and first: when kobo
+    adds it, kobo also adds its number to the Depends of every other
+    pending task. No task builds on a tree that holds the markers. A
+    conflict at the sync before the PR writer sends the run back to the
+    rounds. The run builds the fix task and runs a full round. That
+    round counts against `verification_rounds`
 12. A stop with an unmerged file that is not marked stops the run.
     A binary file or a file one side deleted is not marked. kobo runs
     `git rebase --abort`. The branch is left as it was before the sync. The run
@@ -129,7 +132,9 @@ Checked on 2026-12-24, on `main` at `978b099`:
     round. When no round is left, the run stops before it builds. Its
     message says that `origin/main` moved after the last round
     allowed, and suggests `kobo run --verification-rounds <N+1>`. It
-    does not say that verification failed
+    does not say that verification failed. The check at the top of
+    `RoundsSynced` gives this message for a late round, and a test
+    covers it
 19. A run that resumes at stage `verified` syncs before the PR writer
     too, by requirements 16 to 18
 
@@ -207,7 +212,8 @@ Checked on 2026-12-24, on `main` at `978b099`:
   and a failed fetch
 - `go test ./internal/factory/...` covers a conflict in two commits.
   The rebase ends with the markers committed. `tasks.md` holds the
-  resolve task, with the files and the `origin/main` commits. It also
+  resolve task, with the files and the `origin/main` commits. Every
+  other pending task depends on the resolve task. It also
   covers a delete conflict that aborts and leaves the branch as it was
 - `go test ./internal/factory/...` covers the resolve task's check: a
   try that leaves a marker line fails with feedback, and one without
