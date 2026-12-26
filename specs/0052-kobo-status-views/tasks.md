@@ -133,6 +133,22 @@ Task 4 updates the docs.
     the warnings in the planner pane (requirement 14)
 - **Verify**: `make ci ONLY=writing,fragments`
 
+### 5. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0052-kobo-status-views/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 6. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0052-kobo-status-views/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-26, task 1: feat(factory): add the worktree's status table and the title
