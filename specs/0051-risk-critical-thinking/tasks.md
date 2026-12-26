@@ -44,7 +44,7 @@ the docs. They touch different files and run side by side.
   <files>`
 
 ### 2. The profile, the Kōbō page and the changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The `spec-planner` profile and the Kōbō page say what
   `critical-thinking` is for in planning
 - **Boundary**: `profiles/spec-planner/spec-planner.md`,
@@ -73,3 +73,5 @@ the docs. They touch different files and run side by side.
   <files>`
 
 ## Progress Log
+
+- 2026-12-26, task 2: docs(kobo): say what critical-thinking is for in planning

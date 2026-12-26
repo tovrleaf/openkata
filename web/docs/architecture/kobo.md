@@ -45,7 +45,9 @@ auto-merge.](kobo/path.svg)
    `kobo-plan`. It runs the phases of spec-workflow, writes
    `spec.md`, `design.md` and `tasks.md`, and runs the [risk
    tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
-   spec's design, and records both in `grilling.md`. `kobo approve`
+   spec's design. For those specs it also challenges the risk list and
+   each risk test with `critical-thinking`. It records all of it in
+   `grilling.md`. `kobo approve`
    checks that file. When it makes the spec folder, `kobo number`
    reserves the spec number. It checks every local and remote branch,
    then renames the branch to `feature/NNNN-<slug>` and pushes it as
@@ -337,6 +339,8 @@ A skill or rule that no profile names is still open to any agent.
   under `specs/` and builds nothing.
   - Skills: `spec-workflow` (phases 1–3), and optionally `grill-me`,
     `grill-with-docs` and `critical-thinking`
+  - `critical-thinking` challenges the risk list, each risk test and a
+    Deep spec's design
   - Rules: markdown-style, git-naming
 - **spec-validator** runs kumite with `kobo-verify`. It reads the spec
   and the code, never the task plan, and writes
@@ -391,6 +395,11 @@ A risk test is a small experiment on the host. It runs during planning,
 before you approve the plan, because a failed one changes the plan. Its
 note goes in the spec's `notes/` folder, and `kobo approve` refuses a
 risk whose note is missing.
+
+The planner then argues against its own work with `critical-thinking`.
+It challenges the risk list, most of all a list that says `None.`.
+It also challenges each result. Does the test prove the assumption, or
+only a friendly case of it? It records both in `grilling.md`.
 
 Spec 0038, which built kōbō, had three:
 
