@@ -4,146 +4,153 @@
 
 ### Sync with origin/main
 
-- [x] 1. The sync runs `git fetch origin main` as the user in the
-  worktree, with `GIT_TERMINAL_PROMPT=0`. It adds
-  `GIT_SSH_COMMAND="ssh -o BatchMode=yes"` only when neither
-  `GIT_SSH_COMMAND` nor `core.sshCommand` is set. Then it rebases onto
-  the fetched hash: verified by `internal/factory/sync.go:41-53,98`
-  and `TestSyncCleanRebase`
-- [x] 2. `RoundsSynced` syncs before each build, so before the first
-  build and before each round (`internal/factory/verify.go:536-541`).
-  `verifyAndOpen` syncs once more before the PR writer. A run that
-  resumes verified at `HEAD` skips the rounds and syncs only there:
-  verified by `cmd/kobo/run.go:290-325`, `TestRoundsSyncedOrder` and
-  `TestVerifyAndOpenLateRebase`
-- [x] 3. `SyncBranch` saves the fetched hash to `run.Base` and
-  `verifier.Base`, and `pr.Base` takes `run.Base`: verified by
-  `internal/factory/sync.go` (`SyncBranch`), `cmd/kobo/run.go:214-235`
-  and `TestSyncBranch`
-- [x] 4. When `origin/main` is an ancestor of `HEAD`, nothing changes
-  and kobo prints `origin/main has not moved.`: verified by
-  `internal/factory/sync.go:56-59` and `TestSyncNoMove`
-- [x] 5. The rebase prints `Rebased onto origin/main at <hash7>.
-  Moved N commits.`: verified by `internal/factory/sync.go:131` and
-  `TestSyncCleanRebase`
-- [x] 6. Changes that are not committed stop the sync before the
-  fetch and the rebase. The message names the files and nothing is
-  stashed. An untracked file that `origin/main` adds is now named too:
-  verified by `internal/factory/sync.go:34-39,60-84` and
-  `TestSyncDirtyWorktree`
-- [x] 7. A failed fetch returns git's error before any rebase:
-  verified by `internal/factory/sync.go:47-49` and
-  `TestSyncFetchFails`, which checks that `HEAD` did not move
+- [x] 1. The sync fetches `origin main` on the host, in the worktree,
+  with `GIT_TERMINAL_PROMPT=0`, and adds
+  `GIT_SSH_COMMAND=ssh -o BatchMode=yes` only when neither the
+  variable nor `core.sshCommand` is set. It then rebases onto the
+  fetched hash: verified by `internal/factory/sync.go:42-54,98`
+- [x] 2. The sync runs before each build, so before the first build
+  and each round (`RoundsSynced`, `internal/factory/verify.go:521-545`).
+  It runs once more before the PR writer (`cmd/kobo/run.go:304-310`).
+  A run verified at `HEAD` skips the rounds and syncs only before the
+  PR writer (`cmd/kobo/run.go:287-289`): verified by reading and by
+  `TestRoundsSyncedOrder` and `TestVerifyAndOpenResumes`
+- [x] 3. The sync records `origin/main`'s hash in `run.Base` and
+  `Verifier.Base` (`internal/factory/sync.go:207`). The round and the
+  PR writer use that hash (`cmd/kobo/run.go:235`): verified by
+  `TestSyncBranch` and `TestVerifyUsesTheBaseHash`
+- [x] 4. When `origin/main` is an ancestor of `HEAD`, the sync prints
+  `origin/main has not moved.` and changes nothing:
+  `internal/factory/sync.go:56-59`, `TestSyncNoMove`
+- [x] 5. A rebase prints `Rebased onto origin/main at <hash7>. Moved N
+  commits.`: `internal/factory/sync.go:135`, `TestSyncCleanRebase`
+- [x] 6. Uncommitted changes stop the sync before the fetch and the
+  rebase, and the error names the files, with no stash:
+  `internal/factory/sync.go:35-40`, `TestSyncDirtyWorktree`
+- [x] 7. A failed fetch returns git's error, which `Git.RunIn` builds
+  from stderr (`internal/factory/apply.go:33`), and leaves the branch
+  as it was: `TestSyncFetchFails`
 
 ### A rebase that conflicts
 
-- [x] 8. The rebase runs with `-c merge.conflictStyle=diff3`. A file
-  counts as marked only with stages 2 and 3 and a `<<<<<<< ` line.
-  When every unmerged file is marked, kobo adds them and continues, at
-  each stop. Paths are now split on NUL: verified by
-  `internal/factory/sync.go:98-129,159-190` and
-  `TestSyncMarkedConflict`
-- [x] 9. The resolve task has the spec's title, the conflicted files
-  as Boundary, and Details with the `origin/main` commits of each file
-  since the old base, cut to 6000 characters, with the note that
-  markers can stack: verified by `internal/factory/resolve.go`,
-  `TestAddResolveTask` and `TestResolveDetailsCut`
-- [x] 10. The Applier fails a try of the resolve task while a
-  Boundary file has a `<<<<<<< ` or `>>>>>>> ` line, with feedback
-  that names the lines: verified by `internal/factory/apply.go` and
-  `TestApplyResolveTaskMarkers`
-- [x] 11. A conflict at a round's sync adds the resolve task before
-  the build. A conflict at the late sync clears `Verified` and runs
-  counted rounds: verified by `cmd/kobo/run.go:310-345` and the
-  "conflict" case of `TestVerifyAndOpenLateRebase`
-- [x] 12. An unmerged file that is not marked makes kobo run
-  `git rebase --abort` and stop with the files named and the advice to
-  rebase by hand. `failRun` sets stage `failed`: verified by
-  `internal/factory/sync.go:110-122` and
-  `TestSyncAbortsOnUnmarkedConflict` (delete and binary)
+- [x] 8. The rebase runs with `merge.conflictStyle=diff3`. At each
+  stop, every unmerged file needs stages 2 and 3 and a `<<<<<<< ` line
+  (`markedConflict`, `internal/factory/sync.go:162-196`). Then kobo
+  stages the files and continues: `internal/factory/sync.go:98-133`,
+  `TestSyncMarkedConflict` (two commits that conflict)
+- [x] 9. `AddResolveTask` commits the task `Resolve the conflicts of
+  the rebase onto <hash7>`. Its Boundary is the files that conflicted.
+  Its Details give, for each file, `git log -p` of
+  `OldBase..Base`, capped at 6000 characters, and say that markers
+  can stack: `internal/factory/resolve.go:17-110`, `TestAddResolveTask`,
+  `TestResolveDetailsCut`
+- [x] 10. The Applier fails a resolve task's try while a Boundary file
+  has a `<<<<<<< ` or `>>>>>>> ` line, with feedback that names the
+  file, the line number and the line: `internal/factory/apply.go:283-287`,
+  `internal/factory/resolve.go:113-146`, `TestApplyResolveTaskMarkers`
+- [x] 11. The resolve task is a Pending task that the next build runs.
+  A conflict at the late sync clears `Verified` and calls the rounds.
+  The round count carries on, so the round counts:
+  `cmd/kobo/run.go:314-335`, case "conflict" of
+  `TestVerifyAndOpenLateRebase`
+- [x] 12. A file that is not marked makes kobo run `git rebase --abort`
+  and return an error that names the files and says to rebase by
+  hand. `fail` then sets stage `failed` (`cmd/kobo/run.go:487-489`):
+  `internal/factory/sync.go:118-123`, `TestSyncAbortsOnUnmarkedConflict`
+  (a delete conflict and a binary conflict, branch left as it was)
 
 ### The base of every diff
 
-- [x] 13. The verifier, the reviewer, the evals and the log use
-  `v.Base`. Nothing that `kobo run` calls runs `merge-base main`:
-  verified by `internal/factory/verify.go`, a grep of
-  `internal/factory` and `cmd/kobo`, and `TestVerifyUsesTheBaseHash`
-  with the local `main` behind
-- [x] 14. `make ci` runs as `make ci BASE=<hash>` in the VM: verified
-  by `internal/factory/verify.go:216` and `TestVerifyUsesTheBaseHash`
-- [x] 15. The PR writer's diff and log start at `p.Base`, set from
-  `run.Base` after the late sync: verified by
-  `internal/factory/pr.go:122-125` and `cmd/kobo/run.go:235`
+- [x] 13. The verifier's and the reviewer's diffs, the log and the
+  evals' list of changed skills all start at `v.Base`
+  (`internal/factory/verify.go:56-60,85,105,117,253`). No code that
+  `kobo run` calls reads the local `main` (grep for `merge-base` and
+  `"main"` in `internal/factory` and `cmd/kobo/run.go`):
+  `TestVerifyUsesTheBaseHash`
+- [x] 14. `make ci` runs as `make ci BASE=<hash>` from a bundle made
+  with `--all`, which holds `HEAD` and so the base:
+  `internal/factory/verify.go:221-228`
+- [x] 15. The PR writer's diff and log start at `p.Base`, which is set
+  from `run.Base` after the late sync: `internal/factory/pr.go:122-139`,
+  `cmd/kobo/run.go:235`
 
 ### main moved after verification
 
-- [x] 16. With no move, the late loop ends and the PR step goes on:
-  verified by `cmd/kobo/run.go:317-319` and the "not moved" case
-- [x] 17. A clean rebase runs `verifier.CI` alone. A pass records the
-  new `HEAD` as verified. The log now goes to `ci-late-N.log`:
-  verified by `cmd/kobo/run.go:320-327`,
-  `internal/factory/verify.go:192-198` and the "moved, make ci
-  passes" case
-- [x] 18. A failed `make ci` commits `Fix what make ci found after the
-  rebase onto <hash7>` with the failed checks, then runs counted
-  rounds that stop as before when none is left: verified by
-  `AddRebaseFixTask` in `internal/factory/verify.go`,
-  `cmd/kobo/run.go:329-341` and the "make ci fails" case
+- [x] 16. No move goes straight to the PR step: case "not moved" of
+  `TestVerifyAndOpenLateRebase`
+- [x] 17. A clean move runs `Verifier.CI` alone and, when it passes,
+  records the new `HEAD` as verified: `cmd/kobo/run.go:314-321`, case
+  "moved, make ci passes"
+- [x] 18. A failed late `make ci` commits `Fix what make ci found after
+  the rebase onto <hash7>` with the failed checks in Details
+  (`AddRebaseFixTask`, `internal/factory/verify.go:461-487`). Then it
+  runs the rounds, which count and stop when none is left
+  (`internal/factory/verify.go:527-531`): case "make ci fails"
 - [x] 19. A run that resumes at `verified` goes through the same late
-  loop: verified by `cmd/kobo/run.go:290-310`
+  loop: `cmd/kobo/run.go:287-345`
 
 ### The push
 
-- [ ] 20. Push with a lease on the branch's hash on `origin`, fetched
-  just before the push: FAILED. `AppPublisher.Push` takes the hash
-  from the `refs/remotes/origin/<branch>` tracking ref
-  (`internal/factory/pr.go:350-352`) and fetches nothing before the
-  push. Nothing in `kobo run` fetches the branch either. `Sync`
-  fetches only `main`. The tracking ref holds what the last push or
-  fetch left, not the hash on `origin` at push time. A branch that is
-  on `origin` with no tracking ref in the checkout gets an empty
-  lease, and the push is refused. The spec expects the lease to hold
-  the existing hash
-- [x] 21. A push refused with `(stale info)` returns an error that
-  the branch on `origin` changed since kobo fetched it, without a
-  retry: verified by `internal/factory/pr.go:353-357`,
-  `TestAppPublisherPushLease` and
-  `TestAppPublisherPushRefusesUnfetchedCommit`
-- [ ] 22. `kobo push` and `kobo number` do not change: FAILED.
-  `kobo push` calls `factory.AppPublisher.Push`
-  (`cmd/kobo/push.go:95-96`). That function now always passes
-  `--force-with-lease` (`internal/factory/pr.go:352`). Before this
-  branch it pushed without force, so git refused a push that was not
-  a fast-forward. Now `kobo push` overwrites a rewritten branch on
-  `origin` whenever `origin` still matches the tracking ref. Round 1's
-  fix narrowed the lease but kept `kobo push` a force push. AGENTS.md
-  says `/finish` pushes with `kobo push` and "never force pushes".
-  `kobo number` is unchanged (`cmd/kobo/number.go:49`)
+- [x] 20. With `Lease` set, `AppPublisher.Push` asks `origin` for the
+  branch's hash with `ls-remote` just before the push. It pushes with
+  `--force-with-lease=refs/heads/<branch>:<hash>`, with an empty hash
+  when the branch is not on `origin`. Only `kobo run` sets `Lease`:
+  `internal/factory/pr.go:351-361`, `cmd/kobo/run.go:396`,
+  `TestAppPublisherPushLease`
+- [x] 21. A refusal that contains `(stale info)` returns an error
+  saying the branch on `origin` changed, with no retry:
+  `internal/factory/pr.go:362-365`, verified by reading. See the
+  acceptance criterion on the push
+- [x] 22. `kobo push` builds `AppPublisher` without `Lease`
+  (`cmd/kobo/push.go:95`), so it pushes as before, and git refuses a
+  rewritten branch. `kobo number` is not in the diff:
+  `TestAppPublisherPushRefusesRewrite`
 
 ### Docs
 
-- [x] 23. `web/docs/architecture/kobo.md:80-118` covers the three
-  sync points, both kinds of conflict, `make ci` after a late rebase
-  and the push with a lease: verified by reading the section. See
-  Issues Found: its line on the lease does not match the code
+- [x] 23. `web/docs/architecture/kobo.md`, section "Syncing with main",
+  covers the three sync points, both kinds of conflict, `make ci`
+  after a late rebase and the push with a lease. Its text on the lease
+  matches the code
+
+### Out of Scope
+
+- [ ] Rebasing the branch of a pull request that is already open is
+  out of scope: FAILED. `verifyAndOpen` runs the sync before the PR
+  writer, and may add tasks and run rounds
+  (`cmd/kobo/run.go:304-336`). `PullRequest.Open` checks for an open
+  pull request only after that (`internal/factory/pr.go:72-76`). The
+  rounds also sync before each build. `factory.Start` lets a rerun
+  start on such a branch (`internal/factory/state.go:184-211`). A
+  `kobo run` on a branch whose pull request is open then rebases the
+  local branch onto `origin/main` and pushes nothing. The local
+  branch no longer matches the pull request's branch. A later
+  `kobo push`, a plain push, is refused because it is not a
+  fast-forward. Commit `9c85cfa` lists this as "Not done"
 
 ### Acceptance criteria
 
-- [x] Sync against a bare `origin`: no move, a clean rebase, a dirty
-  worktree, a failed fetch: `TestSyncNoMove`, `TestSyncCleanRebase`,
-  `TestSyncDirtyWorktree`, `TestSyncFetchFails`
-- [x] A conflict in two commits, with the markers committed and the
-  resolve task, and a delete conflict that aborts:
-  `TestSyncMarkedConflict`, `TestAddResolveTask`, `TestSyncBranch`,
+- [x] The sync against a bare `origin`: no move, a clean rebase, a
+  dirty worktree, a failed fetch: `TestSyncNoMove`,
+  `TestSyncCleanRebase`, `TestSyncDirtyWorktree`, `TestSyncFetchFails`
+- [x] A conflict in two commits with the markers committed and the
+  resolve task in `tasks.md`, and a delete conflict that aborts:
+  `TestSyncMarkedConflict`, `TestSyncBranch`, `TestAddResolveTask`,
   `TestSyncAbortsOnUnmarkedConflict`
 - [x] The resolve task's check: `TestApplyResolveTaskMarkers`
-- [x] A round on the synced base with the local `main` behind:
-  `TestVerifyUsesTheBaseHash`, with the order covered by
-  `TestRoundsSyncedOrder`
+- [x] A round whose diffs and `make ci` base are the synced hash while
+  the local `main` is behind: `TestVerifyUsesTheBaseHash`
 - [x] The PR step with no move, a move and a failed `make ci`:
   `TestVerifyAndOpenLateRebase`
-- [x] The push with a lease: a new branch, a rebased branch that
-  replaces a pushed one, a refused lease: `TestAppPublisherPushLease`
+- [ ] The push with a lease covers a new branch, a rebased branch that
+  replaces a pushed one, and a refused lease: FAILED.
+  `TestAppPublisherPushLease` (`internal/factory/apppublisher_test.go:91-120`)
+  covers the first two cases only. No test pushes with `Lease` and
+  gets a refusal or checks the `(stale info)` message. Commit
+  `5b22bb3` removed the test that did, and
+  `TestAppPublisherPushRefusesRewrite` covers a plain push without
+  `Lease`. A grep for `stale info` in the `_test.go` files finds
+  nothing in `internal/factory`
 - [x] `make ci` passes: `/job/ci.md`. I also ran
   `go test ./internal/factory/... ./cmd/kobo/...`, which passed
 
@@ -153,49 +160,49 @@
   `origin/main` and never writes `refs/heads/main`
 - Confirmed: no sync runs between tasks. `RoundsSynced` syncs only
   before `build`
-- Confirmed: no sync runs between the PR writer and the push
+- Confirmed: no second sync runs between the PR writer and the push
 - Confirmed: kobo rebases and never merges `origin/main`
-- Not confirmed: rebasing the branch of a pull request that is
-  already open. `verifyAndOpen` runs the late sync
-  (`cmd/kobo/run.go:310-345`) before `PullRequest.Open` checks for an
-  open pull request (`internal/factory/pr.go:72-76`). A rerun after
-  the PR opened rebases the local branch and can add tasks and run
-  rounds, and only then pushes nothing. Commit `9c85cfa` lists this as
-  "Not done"
+- Not confirmed: rebasing the branch of an open pull request. See the
+  failed item under "Out of Scope" above
 
 ## Issues Found
 
-- `internal/factory/pr.go:350-352`: the lease reads the tracking ref
-  with no fetch before it. See requirement 20
-- `cmd/kobo/push.go:95-96`: `kobo push` still pushes with a lease, a
-  kind of force push. See requirement 22
-- `web/docs/architecture/kobo.md:115-116`: the docs say the lease is
-  the hash "fetched just before the push". The code uses the tracking
-  ref and fetches nothing before the push
-- `cmd/kobo/run.go:310-345`: the late sync runs on a branch whose pull
-  request is open. See Out of Scope Verified
-- `internal/factory/apppublisher_test.go:109-132`: the last case of
-  `TestAppPublisherPushLease` points `origin` at a second repository.
-  `Push` no longer reads `origin`, so that setup does nothing. The
-  case passes because of the tracking ref alone
+- `cmd/kobo/run.go:304-336`: the sync before the PR writer, and the
+  rounds' syncs, rebase the branch of a pull request that is already
+  open, before `internal/factory/pr.go:72-76` finds the pull request
+- `internal/factory/apppublisher_test.go:91-133`: no test covers a
+  push that the lease refuses, or the `(stale info)` error of
+  `internal/factory/pr.go:362-365`
+- `cmd/kobo/run_test.go:112-160`: the "moved, make ci passes" case
+  checks the calls but not that `run.Verified` is the new `HEAD`. Its
+  fake sync does not move `HEAD`, so the test cannot tell the old
+  `HEAD` from the new one. The code is right
+  (`cmd/kobo/run.go:318-320`)
 
 ## Beyond the Spec
 
+- Sync stops when an untracked file clashes with a file that
+  `origin/main` adds (`internal/factory/sync.go:60-84`): not checked.
+  Suggest: add to the spec
+- The resolve task and its marker check also treat `||||||| ` lines as
+  markers, beyond the `<<<<<<< ` and `>>>>>>> ` of requirement 10
+  (`internal/factory/resolve.go:113-123`): not checked. Suggest:
+  add to the spec
+- The resolve task's Goal, Done when and Verify fields, and the intro
+  of its Details (`internal/factory/resolve.go:17-48`): not checked.
+  Suggest: accept
+- `AppPublisher.Lease`, an option that only `kobo run` sets
+  (`internal/factory/pr.go:332-338`): not checked. Suggest: accept
+- `Verifier.CI` writes `ci-late-N.log`, and `fixTaskTitled` is shared
+  by both fix tasks (`internal/factory/verify.go`): not checked.
+  Suggest: accept
 - `factory.Rounds` stays as a wrapper around `RoundsSynced`
-  (`internal/factory/verify.go:511-514`): not checked. Suggest: accept
-- `Verifier.CI` and `fixTaskTitled` (`internal/factory/verify.go`):
-  not checked. Suggest: accept
+  (`internal/factory/verify.go:508-513`): not checked. Suggest: accept
 - `PullRequest.write`, `Verifier.Verify` and `Verifier.CI` fail with
   "has no base hash" when no base is set: not checked. Suggest: accept
-- `SyncBranch` in the factory package, taken out of `cmd/kobo/run.go`:
+- `SyncBranch` in the factory package (`internal/factory/sync.go:198-214`):
   not checked. Suggest: accept
-- The resolve task's Goal, Done when and Verify fields
-  (`internal/factory/resolve.go`): not checked. Suggest: accept
-- The error for an untracked file that `origin/main` adds
-  (`internal/factory/sync.go:60-84`): not checked. Suggest: add to the
-  spec
 
-Result: 21 of 23 requirements pass. Failed: 20 (the lease is not
-fetched before the push) and 22 (`kobo push` still force pushes).
-One out-of-scope item is partly built: a rerun rebases the branch of
-an open pull request. Tests and `make ci` pass.
+Result: all 23 requirements pass, and `make ci` and the tests pass.
+Two items fail: a rerun rebases the branch of an open pull request,
+which is out of scope, and no test covers a refused lease.

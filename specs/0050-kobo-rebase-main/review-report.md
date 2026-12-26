@@ -2,53 +2,53 @@
 
 ## Findings
 
-### Regression: `kobo push` now overwrites a rewritten branch on origin
+### Bug: the push lease is read just before the push, so it guards nothing
 
-- **Where**: `internal/factory/pr.go:350`
-- **What**: `AppPublisher.Push` now always passes
-  `--force-with-lease=refs/heads/<branch>:<tracking hash>`. Before this
-  branch it ran a plain push. `cmd/kobo/push.go:95` uses the same
-  publisher, so `kobo push` is now a force push too. Say a user (or
-  `/finish`) amends or rebases a commit on a branch whose pull request
-  is open, and runs `kobo push`. While `refs/remotes/origin/<branch>`
-  still matches origin, the push replaces the remote history. Before,
-  git refused it as non-fast-forward. AGENTS.md says `/finish` "never
-  force pushes" and that it pushes kobo branches with `kobo push`, so
-  that promise no longer holds. The docs mention the lease only for
-  `kobo run`. The row for `kobo push` in `web/docs/architecture/kobo.md`
-  and its usage text still describe a plain push.
-- **Fix**: Give the lease only to the push that `kobo run` makes after a
-  sync, through a field on `AppPublisher` or a separate method. Keep
-  `kobo push` a plain push. If `kobo push` should
-  force with a lease, document that in its usage text, in `kobo.md`
-  and in AGENTS.md.
+- **Where**: `internal/factory/pr.go:355`
+- **What**: With `Lease` set, `AppPublisher.Push` runs `git ls-remote`
+  and passes the hash it gets straight to `--force-with-lease`. The
+  lease always matches what origin holds at that moment, so the push
+  works the same as `--force`. It is refused only when someone pushes
+  in the few milliseconds between the two commands. Example: an
+  earlier `kobo run` pushed the branch, then `gh pr create` failed or
+  the pull request was closed. Meanwhile a teammate pushed a commit to
+  the branch on GitHub, for example by accepting a review suggestion.
+  The next `kobo run` rebases, takes the new remote hash as the lease
+  and overwrites the teammate's commit without a warning. The
+  `(stale info)` message never shows in practice. No test covers it,
+  since `TestAppPublisherPushLease` only checks pushes that work.
+- **Fix**: Take the lease from what kobo last saw of the branch. That
+  is `refs/remotes/origin/<branch>`, which `Push` already updates
+  after each push. Use an empty lease when that ref is missing. Add a
+  test where origin moves ahead of the tracking ref and the push is
+  refused.
 
 ## Suggestions
 
-- `web/docs/architecture/kobo.md`: the lease paragraph says the lease
-  hash is "fetched just before the push". The code takes the
-  tracking ref from the fetch after the last push and does not fetch
-  again before pushing. Fetching first would defeat the lease. The
-  code is right, so reword the doc to match it.
-- `internal/factory/resolve.go:103`: `markerLine` and the resolve
-  task's "Done when" check only for `<<<<<<< ` and `>>>>>>> ` lines.
-  Sync rebases with `merge.conflictStyle=diff3`. A builder that deletes
-  only the outer markers leaves `|||||||` and `=======` lines, and the
-  task still commits. Checking for `||||||| ` too would catch
-  that (`=======` alone is common in real text).
-- `internal/factory/sync.go` and `SyncBranch`: the resolve task gets
-  `Depends: None` and the next number. If fix tasks with Boundary `*`
-  are already pending, they run first, on a tree that still has
-  conflict markers. Their tests then fail in any package that has a
-  marker. Running the resolve task first, or making pending tasks
-  depend on it, would spare those tries.
-- `internal/factory/verify.go:511`: only tests call `Rounds` now. They
-  could call `RoundsSynced` with a nil sync, so the wrapper can go.
-- `cmd/kobo/run.go:341`: the `run.Save` after the late-sync loop
-  repeats a save that each path through the loop has already made,
-  except the path where `make ci` passed. Saving there would make the
-  flow easier to follow.
+- `internal/factory/pr.go`: `Push` runs `ls-remote origin` with the
+  user's credentials and without `GIT_TERMINAL_PROMPT=0` or SSH
+  `BatchMode`, while `Sync` sets both for its fetch. A remote that
+  asks for a password could make the push step hang. Use the same
+  environment as `Sync`, or read the hash through the app's push URL.
+- `cmd/kobo/run.go`: when the late sync sends the run back to the
+  rounds and earlier rounds already used `verification_rounds`,
+  `RoundsSynced` fails at once with "verification failed N rounds".
+  But the last round passed, and only `main` moved. A message that
+  names the rebase would help the user more.
+- `internal/factory/resolve.go`: `resolveDetails` puts raw `git log
+  -p` output in a ```` ```diff ```` fence inside `tasks.md`. A changed
+  Markdown file whose diff holds a ```` ``` ```` line closes the fence
+  early, and the rest of the diff then renders as text in the plan.
+  A longer fence, such as ```` ```` ````, would avoid it.
+- `internal/factory/sync.go`: when a rebase stops with no unmerged
+  files, for example on a commit that became empty, the error says
+  only "the rebase onto origin/main failed". Adding git's message or
+  the commit it stopped on would make the hand rebase easier.
+- `internal/factory/verify.go`: `Rounds` is now just a wrapper that
+  passes a nil sync to `RoundsSynced`, and only tests call it now. A
+  `sync` parameter on `Rounds` would do the same job with one name
+  for the loop.
 
-One finding: `kobo push` now force-pushes with a lease. The rest of the
-sync and rebase work looks right, and `go test` passes for
-`internal/factory` and `cmd/kobo`.
+One finding: the push lease protects nothing, so a rerun of `kobo run`
+can overwrite commits on origin; the sync and rebase flow is otherwise
+sound and well tested.
