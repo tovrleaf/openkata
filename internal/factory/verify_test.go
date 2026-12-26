@@ -100,6 +100,7 @@ func verifier(t *testing.T, dir string, vm sandbox.Sandbox) (*Verifier, *[]strin
 	}
 	var evals []string
 	return &Verifier{Dir: dir, SpecDir: "specs/0007-demo",
+		Base: git(t, dir, "merge-base", "main", "HEAD"),
 		VM: VM{Harness: h, Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
 			State: t.TempDir(), Now: func() time.Time { return time.Date(2026, 12, 16, 12, 0, 0, 0, time.UTC) }},
 		VerifierModel: "claude-opus-5-5", ReviewerModel: "claude-opus-5-5", Review: true,
@@ -132,7 +133,7 @@ func TestVerifyPasses(t *testing.T) {
 	_ = evals
 
 	// make ci ran from a bundle, with no secrets.
-	if vm.ciJob == nil || len(vm.ciJob.Secrets) != 0 || !strings.Contains(strings.Join(vm.ciJob.Command, " "), "make ci BASE=main") {
+	if vm.ciJob == nil || len(vm.ciJob.Secrets) != 0 || !strings.Contains(strings.Join(vm.ciJob.Command, " "), "make ci BASE="+v.Base) {
 		t.Errorf("ci job = %+v", vm.ciJob)
 	}
 	log, _ := os.ReadFile(filepath.Join(v.State, "ci-round-1.log"))
@@ -506,4 +507,30 @@ func TestVerifyReviewerOffLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	hasLines(t, out.lines(), "⚠ The reviewer is turned off in openkata.yaml, so it does not run.")
+}
+
+func TestVerifyUsesTheBaseHash(t *testing.T) {
+	dir := verifyRepo(t)
+	base := git(t, dir, "merge-base", "main", "HEAD")
+	// The local main lags behind the base.
+	git(t, dir, "branch", "-f", "main", base+"~1")
+	vm := &fakeVerifyVM{verifier: passReport, reviewer: cleanReview}
+	v, _ := verifier(t, dir, vm)
+	v.Eval = nil
+	v.Base = base
+	if _, err := v.Verify(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(vm.ciJob.Command, " "); !strings.Contains(got, "make ci BASE="+base+" ") {
+		t.Errorf("ci command = %q", got)
+	}
+	for _, j := range []*sandbox.Job{vm.verifierJ, vm.reviewJ} {
+		diff := string(j.Files["/job/diff.patch"].Data)
+		if strings.Contains(diff, "Do it.") || !strings.Contains(diff, "greet") {
+			t.Errorf("diff does not start at the base:\n%s", diff)
+		}
+	}
+	if log := string(vm.verifierJ.Files["/job/log.txt"].Data); strings.Contains(log, "chore: skills") {
+		t.Errorf("log = %q", log)
+	}
 }

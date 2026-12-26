@@ -3,6 +3,7 @@ package factory
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -37,6 +38,7 @@ type Publisher interface {
 type PullRequest struct {
 	VM
 	Dir     string // the worktree
+	Base    string // the hash the diff and log start at
 	SpecDir string // specs/NNNN-slug, relative to Dir
 	Model   string
 	// Applier commits the fragment. Its Check also runs on it.
@@ -117,9 +119,9 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 // fragment when there is one. A failed check returns why, for the next
 // try; an error stops the run.
 func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, feedback string) (title, body, why string, err error) {
-	base, err := g.Run("merge-base", "main", "HEAD")
-	if err != nil {
-		return "", "", "", fmt.Errorf("finding the merge base with main: %w", err)
+	base := p.Base
+	if base == "" {
+		return "", "", "", errors.New("the pull request has no base hash")
 	}
 	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {

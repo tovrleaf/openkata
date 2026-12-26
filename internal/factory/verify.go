@@ -30,6 +30,7 @@ type Failure struct {
 type Verifier struct {
 	VM
 	Dir           string // the worktree
+	Base          string // the hash the diffs, logs and make ci start at
 	SpecDir       string // specs/NNNN-slug, relative to Dir
 	VerifierModel string
 	ReviewerModel string
@@ -52,9 +53,9 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	if err := CheckApproved(g, Spec{Dir: v.SpecDir, Number: specNumber(v.SpecDir)}); err != nil {
 		return nil, err
 	}
-	base, err := g.Run("merge-base", "main", "HEAD")
-	if err != nil {
-		return nil, fmt.Errorf("finding the merge base with main: %w", err)
+	base := v.Base
+	if base == "" {
+		return nil, errors.New("the verifier has no base hash")
 	}
 
 	// The evals first, then make ci on a bundle that holds their
@@ -186,7 +187,17 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	return failures, nil
 }
 
-// ci runs make ci BASE=main in a VM from a bundle of the repository.
+// CI runs make ci alone, with BASE set to the base hash, and returns
+// its Failure, or nil when it passed.
+func (v *Verifier) CI(ctx context.Context, round int) (*Failure, error) {
+	if v.Base == "" {
+		return nil, errors.New("the verifier has no base hash")
+	}
+	_, fail, err := v.ci(ctx, round)
+	return fail, err
+}
+
+// ci runs make ci BASE=<hash> in a VM from a bundle of the repository.
 // Its output goes to the run folder. It returns the summary the
 // verifier reads, and a Failure when a check failed.
 func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) {
@@ -202,7 +213,7 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 	job := sandbox.Job{
 		Snapshot: v.Snapshot, User: v.Harness.User(), Home: v.Harness.Home(),
 		Bundle:  bundle,
-		Command: []string{"sh", "-c", "make ci BASE=main 2>&1"},
+		Command: []string{"sh", "-c", "make ci BASE=" + v.Base + " 2>&1"},
 		// No secrets: make ci needs no agent.
 		Domains: append([]string{}, v.Domains...),
 		Memory:  v.Memory, CPUs: v.CPUs,
@@ -225,13 +236,13 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 		logged.Result = "passed"
 		v.log(logged)
 		v.printf(SymOK + " make ci passed.\n")
-		return "make ci BASE=main passed:\n\n```text\n" + tail(out, 4000) + "\n```\n", nil, nil
+		return "make ci BASE=" + v.Base + " passed:\n\n```text\n" + tail(out, 4000) + "\n```\n", nil, nil
 	}
 	logged.Result = "failed"
 	v.log(logged)
 	v.printf(SymFail+" make ci failed. See %s.\n", logFile)
 	summary := ciFailures(out)
-	return "make ci BASE=main failed:\n\n```text\n" + summary + "\n```\n",
+	return "make ci BASE=" + v.Base + " failed:\n\n```text\n" + summary + "\n```\n",
 		&Failure{Source: "make ci", Detail: summary}, nil
 }
 

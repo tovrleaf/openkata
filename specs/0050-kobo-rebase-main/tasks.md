@@ -79,7 +79,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 3. Diff against a base hash, not the local main
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The verifier, the reviewer, the evals, `make ci` and the
   PR writer start at a base hash the caller gives
 - **Boundary**: `internal/factory/verify.go` (`Verifier`, `Verify`,
@@ -168,3 +168,5 @@ beside both. Task 5 wires it all into `kobo run`.
   --changed HEAD web/docs/architecture/kobo.md`
 
 ## Progress Log
+
+- 2026-12-26, task 3: feat(kobo): diff against a base hash, not the local main
