@@ -329,17 +329,20 @@ func ClearWriting(dir, file string) (string, error) {
 
 // AppPublisher pushes and opens pull requests as the GitHub App. It
 // reads pull requests with the gh CLI, in Dir. It mints a token for
-// each call, which lasts an hour.
+// each call, which lasts an hour. With Lease set, Push may replace a
+// branch on origin that was rebased. Without it, Push is a plain push.
 type AppPublisher struct {
 	GH
-	App *ghapp.App
+	App   *ghapp.App
+	Lease bool
 }
 
-// Push pushes the branch to the app's push URL with a lease on the
-// hash kobo last fetched for it, the refs/remotes/origin tracking ref,
-// then fetches it from origin and sets it as the upstream. A rebased
-// branch replaces the one on origin only when origin still holds that
-// hash. Without a tracking ref the branch must not exist on origin.
+// Push pushes the branch to the app's push URL, then fetches it from
+// origin and sets it as the upstream. With Lease set, it first asks
+// origin for the hash of the branch and pushes with a lease on that
+// hash, so a rebased branch replaces the old one only when origin
+// still holds that hash. Without Lease, git refuses a branch that is
+// not a fast-forward.
 func (a AppPublisher) Push(branch string) error {
 	ctx := context.Background()
 	token, err := a.App.Token(ctx)
@@ -347,12 +350,18 @@ func (a AppPublisher) Push(branch string) error {
 		return err
 	}
 	g := Git{a.Dir}
-	hash, _ := g.Run("rev-parse", "--verify", "-q", "refs/remotes/origin/"+branch)
-	hash = strings.TrimSpace(hash)
-	lease := "--force-with-lease=refs/heads/" + branch + ":" + hash
-	if err := a.App.Push(g, token, lease, branch); err != nil {
+	args := []string{branch}
+	if a.Lease {
+		out, err := g.Run("ls-remote", "--heads", "origin", "refs/heads/"+branch)
+		if err != nil {
+			return err
+		}
+		hash, _, _ := strings.Cut(strings.TrimSpace(out), "\t")
+		args = []string{"--force-with-lease=refs/heads/" + branch + ":" + hash, branch}
+	}
+	if err := a.App.Push(g, token, args...); err != nil {
 		if strings.Contains(err.Error(), "(stale info)") {
-			return fmt.Errorf("branch %s on origin changed since kobo fetched it: fetch it and run again", branch)
+			return fmt.Errorf("branch %s on origin changed since kobo read it: fetch it and run again", branch)
 		}
 		return err
 	}

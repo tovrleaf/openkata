@@ -393,7 +393,7 @@ func newPullRequest(vms vmSetup, s settings.Settings, app *ghapp.App, root, spec
 		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
 			Trailer: "Assisted-by: " + agentName(vm.Harness.Name()) + ":" + role.Model},
 		CheckText: factory.ClearWriting,
-		GitHub:    factory.AppPublisher{GH: factory.GH{Dir: root}, App: app},
+		GitHub:    factory.AppPublisher{GH: factory.GH{Dir: root}, App: app, Lease: true},
 		Tries:     s.Factory.TaskTries,
 	}, nil
 }
