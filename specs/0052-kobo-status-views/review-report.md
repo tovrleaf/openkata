@@ -2,51 +2,39 @@
 
 ## Findings
 
-### Weak test: the choice of the worktree view in `runStatus` has no test
-
-- **Where**: `cmd/kobo/status.go:107`
-- **What**: `read` picks the worktree view (branch in the title, four
-  columns) when `factory.MainCheckout` returns false and there is one
-  item. No test runs `runStatus` from a work item's worktree. The only
-  test that reaches `read`, `TestStatusSyncsBoardAndSurvivesFailure`,
-  runs in the main checkout with no items, so `len(items) == 1` is
-  false whatever the checkout test says. The `renderStatus` tests build
-  a `statusView` by hand and never reach this code. If `!main` became
-  `main`, or the condition were dropped, a worktree would still print
-  the full table with the main title, and every test would pass.
-- **Fix**: Add a `runStatus` test that adds a worktree on a
-  `feat/NNNN-x` branch, runs from inside it, and checks for the
-  `kobo status · NNNN-x · ` title and a header with no BRANCH column.
-  Add a second case for the main checkout with that worktree, which
-  should print the full table.
+None.
 
 ## Suggestions
 
-- `cmd/kobo/status.go`: board sync warnings (`warning: board: ...`)
-  now go to stdout, not stderr, including in one-shot
-  `kobo status`. A script that reads stdout will now get them
-  mixed into the table. If that's intended, say in the changelog
-  fragment that the warnings moved from stderr to stdout.
-- `cmd/kobo/status.go:172`: a failed read in `--watch` prints the main
-  checkout title even in a worktree, so the branch disappears from the
-  title for that round. Keep the last branch, or work it out without
-  `factory.Status`, so the title doesn't change.
-- `cmd/kobo/status.go:107`: in `--watch`, each round runs
-  `git worktree list` and `git rev-parse` again through
-  `MainCheckout`, though `factory.Status` has just done the same
-  work. Working it out once before the loop would cost less.
-- `cmd/kobo/status.go`: in the 5-row status pane, the title, header and
-  row leave room for two board lines. If a sync prints more, the table
-  scrolls off. Consider printing only the last board line in the
-  worktree view.
-- `scripts/worktree.sh:294`: `hc send` pastes the warning and presses
-  Enter in the planner pane, where Claude has just started on the
-  brief. The warning arrives as a user message, possibly while the
-  first turn is still running. That matches HERDR.md, but it is worth
-  checking once in the real app that the message doesn't break into
-  the brief's first turn.
-- `web/docs/architecture/kobo.md:824`: the edited line runs past 80
-  characters. Rewrap the paragraph.
+- `cmd/kobo/status.go`: when a `--watch` round fails to read, the
+  title falls back to the main checkout's form,
+  `StatusTitle("", ...)`, even in a work item's worktree. The pane then
+  loses the branch name until the next good round. Keeping the last
+  good view's branch would keep the title stable.
+- `cmd/kobo/status.go`: `read` calls `factory.MainCheckout` on every
+  round, which runs two more `git` commands every 10 seconds. The
+  answer cannot change while the command runs, so it could be worked
+  out once before the loop.
+- `cmd/kobo/status.go`: board warnings used to go to stderr. Now they
+  go to stdout, after the table, also without `--watch`. A script that
+  reads `kobo status` stdout now gets `warning: board:` lines mixed
+  in. The changelog fragment says where the lines go but not that
+  they moved from stderr to stdout. Saying so would help.
+- `scripts/worktree.sh`: `warn` types the warning into the planner
+  with `hc send`, which presses Enter. Claude may still be starting
+  with the brief at that point, so the warning arrives as a second
+  prompt queued behind the brief. That is the intended effect, but
+  nothing checks that the planner is live before sending. If the
+  launch fails, the text goes to whatever owns the terminal.
+- `HERDR.md`, `web/docs/architecture/kobo.md`: two new lines run past
+  the 80-column wrap that the markdown-style rule asks for ("JOBS,
+  TIME and TOKENS IN/OUT. In a work item's worktree it has the
+  columns…" and "after the table. The phases are planning, …").
+- `cmd/kobo/status_test.go`: `TestWatchStatusWorktreeTitle` and
+  `TestRunStatusWorktreeView` write the `·` literally, while the other
+  tests use `\u00b7`. One form throughout would read more evenly.
 
-One finding: the worktree view of `kobo status` works as written but
-has no test that would catch it breaking.
+The column refactor, the worktree view, the board-line cache and the
+resize changes for stuck steps hold up: `go test` passes for
+`cmd/kobo`, `internal/factory` and `scripts`. No findings, only
+suggestions.
