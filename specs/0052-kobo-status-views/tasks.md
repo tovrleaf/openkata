@@ -134,7 +134,7 @@ Task 4 updates the docs.
 - **Verify**: `make ci ONLY=writing,fragments`
 
 ### 5. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0052-kobo-status-views/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -158,3 +158,5 @@ Task 4 updates the docs.
 - 2026-12-26, task 2: feat(kobo): print the title and the view in kobo status
 
 - 2026-12-26, task 4: docs(kobo): describe the status views and the resize warnings
+
+- 2026-12-26, task 5: fix(kobo): test kept board lines and list main columns in HERDR.md

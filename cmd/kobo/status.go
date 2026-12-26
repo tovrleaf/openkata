@@ -45,20 +45,16 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
 	}
-	var last time.Time
-	var boardLines string
+	var cache boardCache
 	read := func() (statusView, error) {
 		items, err := factory.Status(cwd, factory.GH{Dir: cwd})
 		if err != nil {
 			return statusView{}, err
 		}
-		if !watch || time.Since(last) >= boardInterval {
-			last = time.Now()
-			var buf bytes.Buffer
-			syncItems(cwd, items, &buf)
-			boardLines = buf.String()
-		}
-		v := statusView{items: items, board: boardLines}
+		lines := cache.lines(watch, time.Now(), func(w io.Writer) {
+			syncItems(cwd, items, w)
+		})
+		v := statusView{items: items, board: lines}
 		if main, err := factory.MainCheckout(cwd); err == nil && !main && len(items) == 1 {
 			v.branch = items[0].Branch
 			v.worktree = true
@@ -77,6 +73,25 @@ func runStatus(args []string, stdout, stderr io.Writer) int {
 	}
 	renderStatus(stdout, v, time.Now(), useColor())
 	return 0
+}
+
+// boardCache keeps the lines of the last board sync.
+type boardCache struct {
+	last  time.Time
+	board string
+}
+
+// lines runs sync when watch is false or boardInterval has passed since
+// the last sync, and keeps what it wrote. Other rounds return the kept
+// lines.
+func (c *boardCache) lines(watch bool, now time.Time, sync func(io.Writer)) string {
+	if !watch || now.Sub(c.last) >= boardInterval {
+		c.last = now
+		var buf bytes.Buffer
+		sync(&buf)
+		c.board = buf.String()
+	}
+	return c.board
 }
 
 // statusView is what one round of kobo status prints.

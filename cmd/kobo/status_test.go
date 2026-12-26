@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -140,5 +142,40 @@ func TestWatchStatusKeepsBoardLinesNoFinalNewline(t *testing.T) {
 		if !strings.HasSuffix(r, "\nboard line") {
 			t.Errorf("round %d does not end with the board line, no newline: %q", i, r)
 		}
+	}
+}
+
+func TestBoardCacheKeepsLinesBetweenWatchRounds(t *testing.T) {
+	var c boardCache
+	syncs := 0
+	sync := func(w io.Writer) { syncs++; fmt.Fprintf(w, "sync %d\n", syncs) }
+	t0 := time.Date(2026, 1, 2, 15, 0, 0, 0, time.UTC)
+	if got := c.lines(true, t0, sync); got != "sync 1\n" {
+		t.Errorf("round 1 = %q", got)
+	}
+	if got := c.lines(true, t0.Add(10*time.Second), sync); got != "sync 1\n" || syncs != 1 {
+		t.Errorf("round 2 = %q, syncs = %d", got, syncs)
+	}
+	if got := c.lines(true, t0.Add(boardInterval), sync); got != "sync 2\n" {
+		t.Errorf("round 3 = %q", got)
+	}
+	if got := c.lines(false, t0.Add(boardInterval), sync); got != "sync 3\n" {
+		t.Errorf("no watch = %q", got)
+	}
+}
+
+func TestWatchStatusWorktreeTitle(t *testing.T) {
+	read := func() (statusView, error) {
+		return statusView{items: []factory.ItemStatus{testItem()}, branch: "feature/0052-x", worktree: true}, nil
+	}
+	var out, errb bytes.Buffer
+	watchStatus(context.Background(), &out, &errb, read, false,
+		func(context.Context, time.Duration) bool { return false })
+	rounds := strings.Split(out.String(), "\033[H\033[2J")
+	if !strings.HasPrefix(rounds[1], "kobo status · 0052-x · ") {
+		t.Errorf("title = %q", rounds[1])
+	}
+	if strings.Contains(rounds[1], "PULL REQUEST") {
+		t.Errorf("worktree view has the main columns: %q", rounds[1])
 	}
 }

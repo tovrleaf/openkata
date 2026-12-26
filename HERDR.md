@@ -66,8 +66,9 @@ watch` follows every run until ctrl+c. In a work item's worktree,
 
 `kobo status` prints a title first: `kobo status · 15:04:05` in the
 main checkout, and `kobo status · 0051-some-slug · 15:04:05` in a work
-item's worktree. The branch loses its type and the slash. In a work
-item's worktree the table has the columns PHASE, JOBS, TIME and
+item's worktree. The branch loses its type and the slash. In the main
+checkout the table has the columns BRANCH, PHASE, PULL REQUEST,
+JOBS, TIME and TOKENS IN/OUT. In a work item's worktree it has the columns PHASE, JOBS, TIME and
 TOKENS IN/OUT. The lines the board sync writes come after the table.
 
 kobo warns when it finds no planner or watch pane.
