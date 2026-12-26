@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -177,5 +179,58 @@ func TestWatchStatusWorktreeTitle(t *testing.T) {
 	}
 	if strings.Contains(rounds[1], "PULL REQUEST") {
 		t.Errorf("worktree view has the main columns: %q", rounds[1])
+	}
+}
+
+// statusRepo makes a repository with one commit and a work item's
+// worktree on branch feat/0052-x. It returns both folders.
+func statusRepo(t *testing.T) (main, tree string) {
+	t.Helper()
+	main = gitRepo(t)
+	run := func(dir string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir,
+			"-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Skipf("git %v: %v: %s", args, err, out)
+		}
+	}
+	run(main, "commit", "-q", "--allow-empty", "-m", "init")
+	tree = filepath.Join(filepath.Dir(main), filepath.Base(main)+"-wt")
+	run(main, "worktree", "add", "-q", "-b", "feat/0052-x", tree)
+	real, err := filepath.EvalSymlinks(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return main, real
+}
+
+func statusFrom(t *testing.T, dir string) string {
+	t.Helper()
+	t.Chdir(dir)
+	var out, errb bytes.Buffer
+	if code := runStatus(nil, &out, &errb); code != 0 {
+		t.Fatalf("code = %d, stderr = %q", code, errb.String())
+	}
+	return out.String()
+}
+
+func TestRunStatusWorktreeView(t *testing.T) {
+	main, tree := statusRepo(t)
+	got := statusFrom(t, tree)
+	lines := strings.Split(got, "\n")
+	if !strings.HasPrefix(lines[0], "kobo status · 0052-x · ") {
+		t.Errorf("title = %q", lines[0])
+	}
+	if strings.Contains(lines[1], "BRANCH") {
+		t.Errorf("header has a BRANCH column: %q", lines[1])
+	}
+	full := statusFrom(t, main)
+	first := strings.Split(full, "\n")[0]
+	if strings.Contains(first, "0052-x") {
+		t.Errorf("main title names a branch: %q", first)
+	}
+	if !strings.Contains(full, "BRANCH") {
+		t.Errorf("main checkout lacks the BRANCH column:\n%s", full)
 	}
 }

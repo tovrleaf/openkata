@@ -142,7 +142,7 @@ Task 4 updates the docs.
 - **Verify**: The tests of the packages you change
 
 ### 6. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0052-kobo-status-views/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -160,3 +160,5 @@ Task 4 updates the docs.
 - 2026-12-26, task 4: docs(kobo): describe the status views and the resize warnings
 
 - 2026-12-26, task 5: fix(kobo): test kept board lines and list main columns in HERDR.md
+
+- 2026-12-26, task 6: test(kobo): cover the worktree view of kobo status
