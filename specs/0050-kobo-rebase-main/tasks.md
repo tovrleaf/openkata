@@ -10,7 +10,7 @@ beside both. Task 5 wires it all into `kobo run`.
 ## Tasks
 
 ### 1. Sync the branch with origin/main
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: A function fetches `main` from `origin` and rebases the
   branch onto it, commits marked conflicts, and aborts on any other
 - **Boundary**: `internal/factory/sync.go` (new),
@@ -170,3 +170,5 @@ beside both. Task 5 wires it all into `kobo run`.
 ## Progress Log
 
 - 2026-12-26, task 3: feat(kobo): diff against a base hash, not the local main
+
+- 2026-12-26, task 1: feat(kobo): sync the branch with origin/main
