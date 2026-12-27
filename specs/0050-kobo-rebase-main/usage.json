@@ -1,47 +1,47 @@
 {
   "spec": 50,
-  "jobs": 57,
-  "seconds": 4720.438148042,
+  "jobs": 64,
+  "seconds": 5317.572981375999,
   "tokens": {
-    "input": 1334,
-    "output": 342035,
-    "cache_write": 1850578,
-    "cache_read": 26360111
+    "input": 1480,
+    "output": 375696,
+    "cache_write": 2041501,
+    "cache_read": 29311707
   },
-  "cost_usd": 21.340304900000003,
+  "cost_usd": 23.633427500000003,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 690,
-        "output": 210078,
-        "cache_write": 1006559,
-        "cache_read": 17505678
+        "input": 784,
+        "output": 233771,
+        "cache_write": 1111830,
+        "cache_read": 19897348
       },
-      "cost_usd": 15.7579276
+      "cost_usd": 17.5526656
     },
     "claude-sonnet-5-5": {
       "tokens": {
-        "input": 644,
-        "output": 131957,
-        "cache_write": 844019,
-        "cache_read": 8854433
+        "input": 696,
+        "output": 141925,
+        "cache_write": 929671,
+        "cache_read": 9414359
       },
-      "cost_usd": 5.582377299999998
+      "cost_usd": 6.080761899999999
     }
   },
   "roles": {
     "builder": {
-      "jobs": 30,
+      "jobs": 31,
       "tokens": {
-        "input": 644,
-        "output": 131957,
-        "cache_write": 844019,
-        "cache_read": 8854433
+        "input": 658,
+        "output": 134237,
+        "cache_write": 864224,
+        "cache_read": 9031066
       },
-      "cost_usd": 5.582377299999998
+      "cost_usd": 5.703688599999999
     },
     "make ci": {
-      "jobs": 9,
+      "jobs": 10,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -50,25 +50,35 @@
       },
       "cost_usd": 0
     },
-    "reviewer": {
-      "jobs": 9,
+    "pr writer": {
+      "jobs": 3,
       "tokens": {
-        "input": 366,
-        "output": 103843,
-        "cache_write": 471309,
-        "cache_read": 9515798
+        "input": 38,
+        "output": 7688,
+        "cache_write": 65447,
+        "cache_read": 383293
       },
-      "cost_usd": 7.751955600000001
+      "cost_usd": 0.3770733
+    },
+    "reviewer": {
+      "jobs": 10,
+      "tokens": {
+        "input": 420,
+        "output": 119535,
+        "cache_write": 535168,
+        "cache_read": 11110621
+      },
+      "cost_usd": 8.895848200000001
     },
     "verifier": {
-      "jobs": 9,
+      "jobs": 10,
       "tokens": {
-        "input": 324,
-        "output": 106235,
-        "cache_write": 535250,
-        "cache_read": 7989880
+        "input": 364,
+        "output": 114236,
+        "cache_write": 576662,
+        "cache_read": 8786727
       },
-      "cost_usd": 8.005972
+      "cost_usd": 8.6568174
     }
   },
   "notes": [
