@@ -36,8 +36,12 @@ type history interface {
 
 // runBoard runs kobo board.
 func runBoard(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "setup" {
+		return runBoardSetup(args[1:], stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "add" {
-		fmt.Fprintln(stderr, "Usage: kobo board add [--dry-run] [--pr N] NNNN")
+		fmt.Fprintln(stderr, "Usage: kobo board add [--dry-run] [--pr N] NNNN\n"+
+			"       kobo board setup [--dry-run]")
 		return 2
 	}
 	fs := flag.NewFlagSet("kobo board add", flag.ContinueOnError)
@@ -97,7 +101,9 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 	if err != nil {
 		return err
 	}
-	if _, ok := board.Find(items, n); ok {
+	// found is a card left without its Spec, such as by a failed fill.
+	found, hasCard := board.Find(items, n)
+	if v, ok := found.Fields[factory.FieldSpec]; hasCard && ok && (v.Number != nil || v.Text != nil || v.Date != nil || v.Option != nil) {
 		return fmt.Errorf("%s already has a card", num)
 	}
 	if wt := h.Worktree(num); wt != "" {
@@ -137,11 +143,11 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 	card := factory.WantedCard(factory.ItemStatus{Branch: branch, Phase: phase, PR: merged},
 		spec, "", nil, h.Started(dir))
 	if branch == "" {
-		delete(card.Fields, "Branch")
+		delete(card.Fields, factory.FieldBranch)
 	}
 	switch spec.Status {
 	case "Draft":
-		card.Status = "Backlog"
+		card.Status = factory.StatusBacklog
 	case "Withdrawn":
 		card.Status = ""
 	}
@@ -149,12 +155,22 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 		printCard(stdout, card)
 		return nil
 	}
-	id, err := b.Create(ctx, card.Title, "Spec folder: "+dir)
-	if err != nil {
-		return err
-	}
-	if _, err := board.Sync(ctx, b, id, card); err != nil {
-		return err
+	if hasCard {
+		if _, err := board.Sync(ctx, b, found.ID, card); err != nil {
+			return err
+		}
+	} else {
+		body := "Spec folder: " + dir
+		if card.Body != nil {
+			body = *card.Body
+		}
+		id, err := b.Create(ctx, card.Title, body)
+		if err != nil {
+			return err
+		}
+		if _, err := board.Fill(ctx, b, id, card); err != nil {
+			return err
+		}
 	}
 	fmt.Fprintf(stdout, "Added %s\n", card.Title)
 	return nil

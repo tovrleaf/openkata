@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 )
 
 // Card is what a card on the board holds.
@@ -99,7 +100,30 @@ func Sync(ctx context.Context, c Client, id string, want Card) (int, error) {
 	if cur == nil {
 		return 0, fmt.Errorf("%w: %s", ErrNoItem, id)
 	}
+	return write(ctx, c, *cur, want)
+}
+
+// Fill writes every field of want to the item that Create just
+// returned, without reading the items. It takes the title and body as
+// Create set them, so it writes neither. It writes Spec before every
+// other field.
+func Fill(ctx context.Context, c Client, id string, want Card) (int, error) {
+	cur := Item{ID: id, Card: Card{Title: want.Title, Body: want.Body}}
+	return write(ctx, c, cur, want)
+}
+
+// write makes the item cur match want. It writes the Spec field
+// first, so a failure later leaves a card that Find can match.
+func write(ctx context.Context, c Client, cur Item, want Card) (int, error) {
+	id := cur.ID
 	wrote := 0
+	if v, ok := want.Fields["Spec"]; ok {
+		n, err := writeField(ctx, c, cur, "Spec", v)
+		wrote += n
+		if err != nil {
+			return wrote, err
+		}
+	}
 	if want.Title != cur.Title || (want.Body != nil && !eqPtr(want.Body, cur.Body)) {
 		body := ""
 		if want.Body != nil {
@@ -122,28 +146,17 @@ func Sync(ctx context.Context, c Client, id string, want Card) (int, error) {
 	}
 	names := make([]string, 0, len(want.Fields))
 	for name := range want.Fields {
-		names = append(names, name)
+		if name != "Spec" {
+			names = append(names, name)
+		}
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		v := want.Fields[name]
-		have, ok := cur.Fields[name]
-		if v.empty() {
-			if ok && !have.empty() {
-				if err := c.ClearField(ctx, id, name); err != nil {
-					return wrote, err
-				}
-				wrote++
-			}
-			continue
-		}
-		if ok && have.equal(v) {
-			continue
-		}
-		if err := c.SetField(ctx, id, name, v); err != nil {
+		n, err := writeField(ctx, c, cur, name, want.Fields[name])
+		wrote += n
+		if err != nil {
 			return wrote, err
 		}
-		wrote++
 	}
 	if want.Archived != cur.Archived {
 		if err := c.Archive(ctx, id, want.Archived); err != nil {
@@ -154,12 +167,46 @@ func Sync(ctx context.Context, c Client, id string, want Card) (int, error) {
 	return wrote, nil
 }
 
-// Find returns the item whose Spec field is spec.
+// writeField writes one field when it differs from cur's, and returns
+// the number of writes.
+func writeField(ctx context.Context, c Client, cur Item, name string, v Value) (int, error) {
+	have, ok := cur.Fields[name]
+	if v.empty() {
+		if ok && !have.empty() {
+			if err := c.ClearField(ctx, cur.ID, name); err != nil {
+				return 0, err
+			}
+			return 1, nil
+		}
+		return 0, nil
+	}
+	if ok && have.equal(v) {
+		return 0, nil
+	}
+	if err := c.SetField(ctx, cur.ID, name, v); err != nil {
+		return 0, err
+	}
+	return 1, nil
+}
+
+// Find returns the item whose Spec field is spec. Failing that, it
+// returns a draft card with no Spec value whose title starts with the
+// four-digit number and " · ". A linked card never matches by title.
 func Find(items []Item, spec int) (Item, bool) {
 	for _, it := range items {
 		if v, ok := it.Fields["Spec"]; ok && v.Number != nil && *v.Number == float64(spec) {
 			return it, true
 		}
+	}
+	prefix := fmt.Sprintf("%04d · ", spec)
+	for _, it := range items {
+		if it.Linked || !strings.HasPrefix(it.Title, prefix) {
+			continue
+		}
+		if v, ok := it.Fields["Spec"]; ok && !v.empty() {
+			continue
+		}
+		return it, true
 	}
 	return Item{}, false
 }

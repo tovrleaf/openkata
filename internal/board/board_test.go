@@ -126,3 +126,90 @@ func TestFind(t *testing.T) {
 		}
 	}
 }
+
+// order records the fields written, in order.
+type order struct {
+	*boardtest.Fake
+	log []string
+}
+
+func (o *order) SetField(ctx context.Context, id, field string, v board.Value) error {
+	o.log = append(o.log, field)
+	return o.Fake.SetField(ctx, id, field, v)
+}
+
+func TestFill(t *testing.T) {
+	ctx := context.Background()
+	want := board.Card{
+		Title:  "0047 · x",
+		Body:   ptr("b"),
+		Status: "Planning",
+		Fields: map[string]board.Value{
+			"Branch": board.Text("feature/x"),
+			"Spec":   board.Number(47),
+			"Tokens": board.Number(3),
+		},
+	}
+	t.Run("writes every field without reading", func(t *testing.T) {
+		o := &order{Fake: &boardtest.Fake{HideReads: 5}}
+		id, _ := o.Create(ctx, want.Title, *want.Body)
+		o.Writes = 0
+		n, err := board.Fill(ctx, o, id, want)
+		if err != nil {
+			t.Fatalf("Fill() error = %v", err)
+		}
+		if n != 4 || o.Writes != 4 || o.Reads != 0 {
+			t.Errorf("Fill() = %d writes, fake %d writes %d reads, want 4, 4, 0", n, o.Writes, o.Reads)
+		}
+		if o.log[0] != "Spec" || o.log[1] != "Status" {
+			t.Errorf("order = %v, want Spec then Status first", o.log)
+		}
+		if got := o.Cards[0].Fields["Branch"]; got.Text == nil || *got.Text != "feature/x" {
+			t.Errorf("Branch = %+v, want feature/x", got)
+		}
+	})
+	t.Run("Sync writes Spec first", func(t *testing.T) {
+		o := &order{Fake: &boardtest.Fake{}}
+		id, _ := o.Create(ctx, "old", "b")
+		if _, err := board.Sync(ctx, o, id, want); err != nil {
+			t.Fatal(err)
+		}
+		if o.log[0] != "Spec" || o.log[1] != "Status" {
+			t.Errorf("order = %v, want Spec then Status first", o.log)
+		}
+	})
+	t.Run("hidden item", func(t *testing.T) {
+		f := &boardtest.Fake{HideReads: 1}
+		f.Create(ctx, "t", "b")
+		if items, _ := f.Items(ctx); len(items) != 0 {
+			t.Errorf("first read = %d items, want 0", len(items))
+		}
+		if items, _ := f.Items(ctx); len(items) != 1 {
+			t.Errorf("second read = %d items, want 1", len(items))
+		}
+	})
+}
+
+func TestFindByTitle(t *testing.T) {
+	spec := func(n float64) map[string]board.Value {
+		return map[string]board.Value{"Spec": board.Number(n)}
+	}
+	items := []board.Item{
+		{ID: "linked", Linked: true, Card: board.Card{Title: "0047 · a"}},
+		{ID: "other", Card: board.Card{Title: "0047 · b", Fields: spec(9)}},
+		{ID: "bare", Card: board.Card{Title: "0047 · c"}},
+		{ID: "num", Card: board.Card{Title: "x", Fields: spec(47)}},
+	}
+	if got, _ := board.Find(items, 47); got.ID != "num" {
+		t.Errorf("Find() = %q, want num (a Spec value wins)", got.ID)
+	}
+	if got, _ := board.Find(items[:3], 47); got.ID != "bare" {
+		t.Errorf("Find() = %q, want bare", got.ID)
+	}
+	if got, ok := board.Find(items[:2], 47); ok {
+		t.Errorf("Find() = %q, want no match for linked or valued cards", got.ID)
+	}
+	if _, ok := board.Find(items[2:3], 470); ok {
+		t.Error("Find(470) matched 0047")
+	}
+}

@@ -16,7 +16,11 @@ type Fake struct {
 	Reads, Writes int
 	// Err, when set, is returned by every call.
 	Err error
-	n   int
+	// HideReads makes a new item missing from the next HideReads
+	// Items calls, as GitHub does for 3 to 5 s. Zero shows it at once.
+	HideReads int
+	n         int
+	hidden    map[string]int
 }
 
 var _ board.Client = (*Fake)(nil)
@@ -36,10 +40,14 @@ func (f *Fake) Items(context.Context) ([]board.Item, error) {
 	if f.Err != nil {
 		return nil, f.Err
 	}
-	out := make([]board.Item, len(f.Cards))
-	for i, it := range f.Cards {
+	out := make([]board.Item, 0, len(f.Cards))
+	for _, it := range f.Cards {
+		if f.hidden[it.ID] > 0 {
+			f.hidden[it.ID]--
+			continue
+		}
 		it.Fields = copyFields(it.Fields)
-		out[i] = it
+		out = append(out, it)
 	}
 	return out, nil
 }
@@ -63,6 +71,12 @@ func (f *Fake) Create(_ context.Context, title, body string) (string, error) {
 	f.Cards = append(f.Cards, board.Item{ID: id, Card: board.Card{
 		Title: title, Body: &body, Fields: map[string]board.Value{},
 	}})
+	if f.HideReads > 0 {
+		if f.hidden == nil {
+			f.hidden = map[string]int{}
+		}
+		f.hidden[id] = f.HideReads
+	}
 	return id, nil
 }
 

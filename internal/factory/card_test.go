@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tovrleaf/openkata/internal/board"
 	"github.com/tovrleaf/openkata/internal/board/boardtest"
@@ -259,6 +260,7 @@ func TestSyncCardDropsGoneCard(t *testing.T) {
 	dir, b, out := syncDir(t), &boardtest.Fake{}, &bytes.Buffer{}
 	SyncCard(dir, b, fakeGH{}, true, out)
 	b.Cards = nil
+	cardAge(t, dir, time.Hour)
 	SyncCard(dir, b, fakeGH{}, true, out)
 	if out.Len() != 0 || len(b.Cards) != 1 {
 		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
@@ -269,5 +271,89 @@ func TestSyncCardDropsGoneCard(t *testing.T) {
 	SyncCard(dir, b, fakeGH{}, false, out)
 	if out.Len() != 0 || len(b.Cards) != 1 {
 		t.Errorf("out = %q, cards = %d", out, len(b.Cards))
+	}
+}
+
+func cardAge(t *testing.T, dir string, age time.Duration) {
+	t.Helper()
+	state, _ := StateDir(dir)
+	old := time.Now().Add(-age)
+	if err := os.Chtimes(filepath.Join(state, "card"), old, old); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSyncCardNewCardFilledAtOnce(t *testing.T) {
+	dir, out := syncDir(t), &bytes.Buffer{}
+	b := &boardtest.Fake{HideReads: 5}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if out.Len() != 0 || b.Reads != 1 {
+		t.Errorf("out = %q, reads = %d", out, b.Reads)
+	}
+	if len(b.Cards) == 1 && b.Cards[0].Fields["Spec"].Number == nil {
+		t.Fatalf("card = %+v", b.Cards[0])
+	}
+	b.Reads = 0
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if len(b.Cards) != 1 {
+		t.Fatalf("cards = %d", len(b.Cards))
+	}
+	c := b.Cards[0]
+	if c.Fields["Spec"].Number == nil || c.Fields["Branch"].Text == nil || c.Status == "" {
+		t.Errorf("card = %+v", c)
+	}
+}
+
+func TestSyncCardFindsDraft(t *testing.T) {
+	dir, out := syncDir(t), &bytes.Buffer{}
+	b := &boardtest.Fake{Cards: []board.Item{{ID: "d", Card: board.Card{Title: "0007 · draft"}}}}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if len(b.Cards) != 1 || b.Cards[0].Fields["Spec"].Number == nil {
+		t.Errorf("cards = %+v, out = %q", b.Cards, out)
+	}
+}
+
+func TestSyncCardGoneID(t *testing.T) {
+	dir, out := syncDir(t), &bytes.Buffer{}
+	b := &boardtest.Fake{}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	b.Cards = nil
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if len(b.Cards) != 0 || !strings.Contains(out.String(), "warning") {
+		t.Fatalf("new file: cards = %d, out = %q", len(b.Cards), out)
+	}
+	cardAge(t, dir, 11*time.Minute)
+	SyncCard(dir, b, fakeGH{}, true, out)
+	if len(b.Cards) != 1 || b.Cards[0].Fields["Spec"].Number == nil {
+		t.Errorf("old file: cards = %+v", b.Cards)
+	}
+}
+
+func TestSyncCardKeepsFileTime(t *testing.T) {
+	dir, out := syncDir(t), &bytes.Buffer{}
+	b := &boardtest.Fake{}
+	SyncCard(dir, b, fakeGH{}, true, out)
+	cardAge(t, dir, time.Hour)
+	state, _ := StateDir(dir)
+	before, _ := os.Stat(filepath.Join(state, "card"))
+	SyncCard(dir, b, fakeGH{}, true, out)
+	after, _ := os.Stat(filepath.Join(state, "card"))
+	if !after.ModTime().Equal(before.ModTime()) {
+		t.Errorf("mtime changed: %v -> %v", before.ModTime(), after.ModTime())
+	}
+}
+
+func TestWantedCardRunTimeAndControl(t *testing.T) {
+	spec := Spec{Dir: "specs/0007-demo", Number: "0007", Title: "A\x00B\x1bC\tD\nE"}
+	u := ComputeUsage(7, []Job{{Seconds: 100}, {Seconds: 80}})
+	c := WantedCard(ItemStatus{}, spec, "", &u, "")
+	if v := c.Fields["Run time (minutes)"]; v.Number == nil || *v.Number != 3 {
+		t.Errorf("run time = %+v", v)
+	}
+	if c.Title != "0007 · ABC\tD\nE" {
+		t.Errorf("title = %q", c.Title)
+	}
+	if _, ok := WantedCard(ItemStatus{}, spec, "", nil, "").Fields["Run time (minutes)"]; ok {
+		t.Error("run time without a job")
 	}
 }
