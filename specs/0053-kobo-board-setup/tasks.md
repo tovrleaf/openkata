@@ -115,7 +115,7 @@ docs.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 4. The card sync fills in a new card, and the run time
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The card sync never leaves a new card without its fields,
   never makes a duplicate, and writes Run time (minutes)
 - **Boundary**: `internal/factory/card.go`,
@@ -210,3 +210,5 @@ docs.
 - 2026-12-27, task 2: feat(board): plan and apply a project's layout
 
 - 2026-12-27, task 3: feat(kobo): add the board layout as one Go value
+
+- 2026-12-27, task 4: feat(kobo): fill in new cards and write run time

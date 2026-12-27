@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
+	"unicode"
 
 	"github.com/tovrleaf/openkata/internal/board"
 )
@@ -23,6 +25,20 @@ const (
 	cardFile = "card"
 	cardLock = "card.lock"
 )
+
+// cardGone is the age of the card file at which a card that is not on
+// the board counts as deleted, not as one that has not shown yet.
+const cardGone = 10 * time.Minute
+
+// stripControl drops the control characters of s but the newline and the tab.
+func stripControl(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r < 0x20 && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, s)
+}
 
 // cardStatus is the Status of each phase, by the table of the spec.
 var cardStatus = map[string]string{
@@ -48,7 +64,7 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 		title = slug
 	}
 	c := board.Card{
-		Title:  spec.Number + " · " + title,
+		Title:  stripControl(spec.Number + " · " + title),
 		Status: cardStatus[item.Phase],
 		Fields: map[string]board.Value{"Branch": board.Text(item.Branch)},
 	}
@@ -73,6 +89,7 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 	}
 	if usage != nil && usage.Jobs > 0 {
 		c.Fields["Tokens"] = board.Number(float64(usage.Tokens.Sum()))
+		c.Fields[FieldRunTime] = board.Number(math.Round(usage.Seconds / 60))
 		if usage.Cost > 0 {
 			c.Fields["Token cost (USD)"] = board.Number(math.Round(usage.Cost*100) / 100)
 			if m := ModelsText(*usage); m != "" {
@@ -83,7 +100,8 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 	if spec.Status == "Withdrawn" {
 		c.Archived, c.Status = true, ""
 		if spec.Reason != "" {
-			c.Body = &spec.Reason
+			r := stripControl(spec.Reason)
+			c.Body = &r
 		}
 	}
 	return c
@@ -124,39 +142,68 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 	ctx := context.Background()
 	idPath := filepath.Join(state, cardFile)
 	data, _ := os.ReadFile(idPath)
-	id := strings.TrimSpace(string(data))
-	for retry := true; ; retry = false {
-		if id == "" {
-			items, err := b.Items(ctx)
-			if err != nil {
-				return err
-			}
-			if it, ok := board.Find(items, n); ok {
-				id = it.ID
-			}
+	saved := strings.TrimSpace(string(data))
+	id := saved
+	save := func() error {
+		if id == saved {
+			return nil
 		}
-		if id == "" {
-			if !create {
-				fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
-				return nil
-			}
-			line := "Spec folder: " + spec.Dir
-			if id, err = b.Create(ctx, want.Title, line); err != nil {
-				return err
-			}
+		return os.WriteFile(idPath, []byte(id+"\n"), 0o644)
+	}
+	// make creates the card, saves its ID and fills it in. The ID is
+	// saved before the fill, so a failed fill makes no second card.
+	make := func() error {
+		line := "Spec folder: " + spec.Dir
+		newID, err := b.Create(ctx, want.Title, line)
+		if err != nil {
+			return err
 		}
-		if err := os.WriteFile(idPath, []byte(id+"\n"), 0o644); err != nil {
+		id = newID
+		if err := save(); err != nil {
+			return err
+		}
+		_, err = board.Fill(ctx, b, id, want)
+		return err
+	}
+	if id == "" {
+		items, err := b.Items(ctx)
+		if err != nil {
+			return err
+		}
+		if it, ok := board.Find(items, n); ok {
+			id = it.ID
+		} else if !create {
+			fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
+			return nil
+		} else {
+			return make()
+		}
+		if err := save(); err != nil {
+			return err
+		}
+	}
+	_, err = board.Sync(ctx, b, id, want)
+	if !errors.Is(err, board.ErrNoItem) {
+		return err
+	}
+	// The saved card is not on the board. Look for it again.
+	items, ierr := b.Items(ctx)
+	if ierr != nil {
+		return ierr
+	}
+	if it, ok := board.Find(items, n); ok {
+		id = it.ID
+		if err := save(); err != nil {
 			return err
 		}
 		_, err = board.Sync(ctx, b, id, want)
-		if errors.Is(err, board.ErrNoItem) && retry {
-			// The card is gone: forget its ID and look again.
-			os.Remove(idPath)
-			id = ""
-			continue
-		}
 		return err
 	}
+	if fi, serr := os.Stat(idPath); serr == nil && time.Since(fi.ModTime()) >= cardGone && create {
+		return make()
+	}
+	fmt.Fprintf(out, "warning: board: card %s is not on the board yet; keeping its ID\n", id)
+	return nil
 }
 
 // ViewPR asks gh for the state of the pull request at url.
