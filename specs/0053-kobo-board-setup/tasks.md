@@ -40,7 +40,7 @@ docs.
 - **Verify**: `go test ./internal/board/...`
 
 ### 2. Setup in internal/board
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `internal/board` can read a project's fields, views and
   settings, compare them with a wanted layout, and apply the changes
 - **Boundary**: `internal/board/setup.go` (new),
@@ -206,3 +206,5 @@ docs.
 ## Progress Log
 
 - 2026-12-27, task 1: feat(board): fill in a new card without reading the item list
+
+- 2026-12-27, task 2: feat(board): plan and apply a project's layout
