@@ -431,3 +431,38 @@ func TestKeepBase(t *testing.T) {
 		t.Errorf("HEAD moved from %s to %s", before, after)
 	}
 }
+
+// On a branch with an open pull request the sync does not fetch or
+// rebase: the repository has no origin, so a real sync would fail.
+func TestBranchSyncOpenPR(t *testing.T) {
+	root := t.TempDir()
+	g := factory.Git{Dir: root}
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a"},
+		{"update-ref", "refs/remotes/origin/main", "HEAD"},
+		{"checkout", "-q", "-b", "feat"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "b"},
+	} {
+		if _, err := g.Run(args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, _ := g.Run("rev-parse", "HEAD")
+	base, _ := g.Run("rev-parse", "origin/main")
+	var out bytes.Buffer
+	run, v := &factory.Run{}, &factory.Verifier{}
+	sync := branchSync(true, g, "tasks.md", &out, run, t.TempDir(), v)
+	for i := 0; i < 2; i++ {
+		res, err := sync(context.Background())
+		if err != nil || res.Moved || res.Base != base || run.Base != base {
+			t.Fatalf("sync() = %+v, %v; run base %q; want base %q", res, err, run.Base, base)
+		}
+	}
+	if after, _ := g.Run("rev-parse", "HEAD"); after != before {
+		t.Errorf("HEAD moved from %s to %s", before, after)
+	}
+	if n := strings.Count(out.String(), "open pull request"); n != 1 {
+		t.Errorf("the note was printed %d times, want 1: %q", n, out.String())
+	}
+}

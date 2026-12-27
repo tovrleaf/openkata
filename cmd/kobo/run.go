@@ -216,18 +216,7 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
-	noted := false
-	sync := func(context.Context) (factory.SyncResult, error) {
-		if prOpen {
-			// The branch has an open pull request: no fetch, no rebase.
-			if !noted {
-				noted = true
-				fmt.Fprintf(stdout, "%s The branch has an open pull request, so kobo run does not rebase it.\n", factory.SymWarn)
-			}
-			return keepBase(factory.Git{Dir: root}, run, state, verifier)
-		}
-		return factory.SyncBranch(factory.Git{Dir: root}, tasksFile, stdout, run, state, verifier)
-	}
+	sync := branchSync(prOpen, factory.Git{Dir: root}, tasksFile, stdout, run, state, verifier)
 	rounds := func(ctx context.Context) error {
 		return factory.RoundsSynced(ctx, run, state, s.Factory.VerificationRounds,
 			func(ctx context.Context) error { _, err := sync(ctx); return err },
@@ -258,6 +247,23 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		return limited(err)
 	}
 	return nil
+}
+
+// branchSync returns the sync that build runs before each round and
+// before the PR writer. On a branch with an open pull request it does
+// not fetch or rebase: it keeps the branch and says so once.
+func branchSync(prOpen bool, g factory.Git, tasksFile string, out io.Writer, run *factory.Run, state string, v *factory.Verifier) func(context.Context) (factory.SyncResult, error) {
+	noted := false
+	return func(context.Context) (factory.SyncResult, error) {
+		if !prOpen {
+			return factory.SyncBranch(g, tasksFile, out, run, state, v)
+		}
+		if !noted {
+			noted = true
+			fmt.Fprintf(out, "%s The branch has an open pull request, so kobo run does not rebase it.\n", factory.SymWarn)
+		}
+		return keepBase(g, run, state, v)
+	}
 }
 
 // hasOpenPR reports whether the current branch has an open pull
