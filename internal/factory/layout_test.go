@@ -107,7 +107,7 @@ func TestLayoutHoldsCardSyncNames(t *testing.T) {
 		PR: &PR{URL: "u", State: "MERGED", MergedAt: time.Now().Format(time.RFC3339)},
 	}
 	card := WantedCard(item, spec, "", usage, "2026-12-27")
-	if len(card.Fields) != 9 { // every field but Run time
+	if len(card.Fields) != 10 { // every field the sync writes
 		t.Errorf("card writes %d fields: %v", len(card.Fields), card.Fields)
 	}
 	for name := range card.Fields {

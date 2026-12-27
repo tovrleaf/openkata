@@ -204,7 +204,7 @@ docs.
   the changed files
 
 ### 7. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None
@@ -284,3 +284,5 @@ docs.
 - 2026-12-27, task 5: feat(kobo): add board setup and fill cards from board add
 
 - 2026-12-27, task 6: docs(kobo): document board setup and Run time
+
+- 2026-12-27, task 7: test(kobo): count Run time among the fields a card writes
