@@ -2,71 +2,51 @@
 
 ## Findings
 
-### Bug: the lease error tells the user to fetch, and the next run overwrites origin
-
-- **Where**: `internal/factory/pr.go:362`
-- **What**: Someone pushes commit X to `origin/feat`, and no pull
-  request is open yet. `kobo run` rebases, and the lease push is
-  refused, which is correct. The error then says "fetch it and run
-  again". The user runs `git fetch`. This moves
-  `refs/remotes/origin/feat` to X but does not bring X into the local
-  branch. On the next `kobo run`, `hasOpenPR` is false and `Sync`
-  rebases onto `origin/main` only. The lease now expects X, so
-  `--force-with-lease` succeeds and X is lost from origin. A lease
-  protects nothing when the advice is to update the tracking ref
-  without merging. I checked with git that an empty lease against an
-  existing branch also fails with `(stale info)`, so this message
-  shows in that case too.
-- **Fix**: Tell the user to bring the commits on `origin/<branch>`
-  into the local branch first, for example by rebasing onto
-  `origin/<branch>` or merging it. Do not suggest a plain fetch. The
-  doc paragraph at `web/docs/architecture/kobo.md:121` should say the
-  same.
-
-### Weak test: no test covers the untracked-file clash in Sync
-
-- **Where**: `internal/factory/sync.go:60-82`
-- **What**: `Sync` refuses to rebase when an untracked file has the
-  same path as a file that `origin/main` adds. No test covers this
-  path. I ran an extra test on a copy of the package, and the check
-  works today: it names `new.txt` in its error. But if the
-  `--diff-filter=A` range or the `ls-files` flags break, every test still passes. The rebase
-  would then fail halfway and report the generic "rebase onto
-  origin/main by hand" error.
-- **Fix**: Add a case to `sync_test.go`. Add `new.txt` on origin
-  through `advance`, and write an untracked `new.txt` in the clone.
-  Then check that the error names the file and HEAD has not moved.
+None.
 
 ## Suggestions
 
-- `internal/factory/state.go:40`: `Run.Base` is saved to the state
-  file, but nothing reads it back from a loaded run. Each sync sets it
-  again. `TestRunKeepsBase` tests a round trip that no code uses.
-  Either drop the JSON tag, or use the saved base, for example in
-  `kobo status`.
-- `internal/factory/verify.go:511`: `Rounds` now has no caller outside
-  the tests. Point the tests at `RoundsSynced` with a nil sync and
-  remove the wrapper, or note that it stays only for the tests.
-- `internal/factory/resolve.go:106-136`: `leftMarkers` rejects any
-  line in the Boundary that starts with `<<<<<<< `, `||||||| ` or
-  `>>>>>>> `. A doc or test fixture that shows a conflict on purpose
-  would then make the resolve task fail on every try. Compare the
-  marker lines against the base tree, or flag only lines that the
-  task added, to remove this edge case.
-- `cmd/kobo/run.go:155`: `hasOpenPR` now runs `gh pr list` before any
-  VM starts, so a `gh` that is offline or logged out stops every run
-  at once. Before this change, `gh` was first needed at the PR step.
-  This is reasonable, since the PR step needs `gh` anyway, but the
-  doc could mention it.
-- `cmd/kobo/run.go:287`: `keepBase` reads the local `origin/main`
-  without a fetch. If that ref does not exist, the error is a bare git
-  error. A message that names the missing ref would help.
-- `cmd/kobo/run_test.go`: `TestVerifyAndOpenLateRebase` changes its
-  sync with `if tt.name == "moved, make ci passes"`. A field on the
-  test case, such as `newHead bool`, would be easier to follow than
-  matching on the name.
+- `internal/factory/resolve.go`: `resolveDetails` puts raw
+  `git log -p` output inside a ```` ```diff ```` fence in `tasks.md`.
+  When a conflicted file is Markdown, its context lines can hold a
+  ```` ``` ```` line. In `tasks.md` that line starts with spaces, which
+  both `clear-writing` (`FENCE = ^\s*` followed by backticks) and
+  Markdown renderers read as the end of the fence. The rest of the diff
+  then reads as prose. I could not make `check.py` flag a sample, since
+  the fences tend to pair up again. A longer fence (four backticks, or
+  one longer than any run of backticks in the text) would rule this out.
+- `internal/factory/sync.go`: when the rebase conflicts in a file under
+  the spec folder, the resolve task's Boundary names that file. The
+  Applier refuses any change to the spec folder, so the task can never
+  commit. If `tasks.md` itself conflicts, `AddResolveTask` fails to
+  parse it, and the branch is left rebased with markers committed. This
+  is unlikely, since `main` rarely touches a work item's spec folder.
+  Still, `Sync` could stop with a clear "rebase by hand" error when a
+  conflict falls in the spec folder.
+- `cmd/kobo/run.go`: `keepBase` reads `origin/main` without a fetch. In
+  a checkout that has never fetched `main`, the run stops with git's
+  raw `merge-base` error. A message that says to fetch `origin main`
+  would help.
+- `cmd/kobo/run.go`: after a late conflict with no round left, the run
+  stops with the conflict markers and the resolve task committed on the
+  branch. The error message covers this, but the "Syncing with main"
+  section of `web/docs/architecture/kobo.md` does not say the branch is
+  left in that state until the next run.
+- `cmd/kobo/run_test.go`: `TestVerifyAndOpenLateRebase` picks out its
+  special case by comparing `tt.name`. A field on the table (for
+  example `moveHead bool`) would make the cases easier to read. The
+  "make ci fails" case also does not check that `fix` gets `res.Base`,
+  or that `run.Late` is set.
+- `internal/factory/verify.go`: `Rounds` is now used only by tests.
+  The tests could call `RoundsSynced` with a nil sync, and the wrapper
+  could go.
+- `.agents/skills/kobo-verify/SKILL.md:24`: still describes
+  `/job/ci.md` as the summary of `make ci BASE=main`. The summary now
+  says `BASE=<hash>`.
+- `AGENTS.md`, "The factory": still describes the run as build, then
+  `make ci`, verifier, reviewer and pull request, with no rebase onto
+  `origin/main`. One sentence that points to the new section in
+  `kobo.md` would keep the two in step.
 
-The rebase, resolve-task and late make ci flow holds together, and
-the package tests pass. Two findings: the lease error gives advice
-that leads to overwriting origin, and the untracked-file check has no
-test.
+The branch adds the rebase onto `origin/main`, resolve tasks and
+lease pushes, with tests that pass. Nothing blocks the pull request.
