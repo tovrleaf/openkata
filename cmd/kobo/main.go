@@ -47,6 +47,8 @@ Commands:
         run a skill's eval scenarios in microsandbox VMs
   board add [--dry-run] [--pr N] NNNN
         put one spec on the project board
+  board setup [--dry-run]
+        make the project's fields and views match kobo's layout
   snapshots [--prune]
         list the VM snapshots, and remove the ones the settings no longer use
 

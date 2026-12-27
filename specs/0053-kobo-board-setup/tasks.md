@@ -147,7 +147,7 @@ docs.
 - **Verify**: `go test ./internal/factory/...`
 
 ### 5. kobo board setup, and kobo board add without duplicates
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo board setup` sets up the board from the layout, and
   `kobo board add` fills in the card it creates
 - **Boundary**: `cmd/kobo/board.go`, `cmd/kobo/board_test.go`,
@@ -212,3 +212,5 @@ docs.
 - 2026-12-27, task 3: feat(kobo): add the board layout as one Go value
 
 - 2026-12-27, task 4: feat(kobo): fill in new cards and write run time
+
+- 2026-12-27, task 5: feat(kobo): add board setup and fill cards from board add
