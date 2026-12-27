@@ -68,3 +68,8 @@
   scheduler rule for resolve tasks, which is more code for the same
   result. Requirement 18 now names where the stop message goes, since
   rounds 4 and 6 both found it missing
+- **The resolve task holds back the others by a scheduler rule, not
+  by Depends.** Round 7's builder took the scheduler rule I had
+  rejected as more code. That code is now written and tested, and it
+  also holds back tasks added after the resolve task. Requirement 11
+  now asks for the scheduler rule

@@ -270,6 +270,12 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Depends**: None
 - **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
+- **Details**: requirement 11 changed after round 7. It now asks for
+  the scheduler rule that `29f4c5e` added, so keep it and add no
+  Depends. The one problem left is the test of a run on a branch with
+  an open pull request. Drive the `sync` closure in `build`
+  (`cmd/kobo/run.go`) and check that it does not sync and the branch
+  stays as it was
 
 ## Progress Log
 

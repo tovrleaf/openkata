@@ -94,9 +94,9 @@ Checked on 2026-12-24, on `main` at `978b099`:
     try fails with feedback that names the lines, as a failed check
     does
 11. The run builds the fix task before the round, as it builds any
-    pending task. The resolve task builds alone and first: when kobo
-    adds it, kobo also adds its number to the Depends of every other
-    pending task. No task builds on a tree that holds the markers. A
+    pending task. The resolve task builds alone and first: the
+    scheduler starts no other task while a resolve task is queued or
+    running. No task builds on a tree that holds the markers. A
     conflict at the sync before the PR writer sends the run back to the
     rounds. The run builds the fix task and runs a full round. That
     round counts against `verification_rounds`
@@ -212,8 +212,9 @@ Checked on 2026-12-24, on `main` at `978b099`:
   and a failed fetch
 - `go test ./internal/factory/...` covers a conflict in two commits.
   The rebase ends with the markers committed. `tasks.md` holds the
-  resolve task, with the files and the `origin/main` commits. Every
-  other pending task depends on the resolve task. It also
+  resolve task, with the files and the `origin/main` commits. The
+  scheduler starts no other task while the resolve task is queued or
+  running. It also
   covers a delete conflict that aborts and leaves the branch as it was
 - `go test ./internal/factory/...` covers the resolve task's check: a
   try that leaves a marker line fails with feedback, and one without
