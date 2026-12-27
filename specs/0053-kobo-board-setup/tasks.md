@@ -203,6 +203,74 @@ docs.
 - **Verify**: `make ci ONLY=writing` or the `clear-writing` check on
   the changed files
 
+### 7. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- tests failed:
+  ok  	github.com/tovrleaf/openkata/cmd/changelog	0.344s
+  ok  	github.com/tovrleaf/openkata/cmd/docs-dates	0.326s
+  ok  	github.com/tovrleaf/openkata/cmd/generate-versions	0.051s
+  ok  	github.com/tovrleaf/openkata/cmd/kobo	0.856s
+  ok  	github.com/tovrleaf/openkata/cmd/measure	2.194s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-mcp	0.021s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web	1.437s
+  ok  	github.com/tovrleaf/openkata/cmd/openkata-web/templates	0.007s
+  ok  	github.com/tovrleaf/openkata/cmd/release	0.064s
+  ok  	github.com/tovrleaf/openkata/cmd/site-version	0.042s
+  ok  	github.com/tovrleaf/openkata/cmd/stats-fetch	0.062s
+  ok  	github.com/tovrleaf/openkata/internal/analytics	0.005s
+  ok  	github.com/tovrleaf/openkata/internal/assets	0.024s
+  ok  	github.com/tovrleaf/openkata/internal/board	1.390s
+  ?   	github.com/tovrleaf/openkata/internal/board/boardtest	[no test files]
+  ok  	github.com/tovrleaf/openkata/internal/changelog	1.320s
+  ok  	github.com/tovrleaf/openkata/internal/docsdates	0.265s
+  ok  	github.com/tovrleaf/openkata/internal/evalresults	0.003s
+  ok  	github.com/tovrleaf/openkata/internal/evals	0.268s
+  ok  	github.com/tovrleaf/openkata/internal/exclude	0.015s
+  --- FAIL: TestLayoutHoldsCardSyncNames (0.00s)
+      layout_test.go:111: card writes 10 fields: map[Branch:{0x1919d6590ae0 <nil> <nil> <nil>} Depth:{<nil> <nil> <nil> 0x1919d6590af0} Merged:{<nil> <nil> 0x1919d6590b20 <nil>} Models:{0x1919d6590b50 <nil> <nil> <nil>} Pull request:{0x1919d6590b10 <nil> <nil> <nil>} Run time (minutes):{<nil> 0x1919d670eb70 <nil> <nil>} Spec:{<nil> 0x1919d670eb60 <nil> <nil>} Start date:{<nil> <nil> 0x1919d6590b00 <nil>} Token cost (USD):{<nil> 0x1919d670eb78 <nil> <nil>} Tokens:{<nil> 0x1919d670eb68 <nil> <nil>}]
+  FAIL
+  FAIL	github.com/tovrleaf/openkata/internal/factory	10.090s
+  ok  	github.com/tovrleaf/openkata/internal/ghapp	0.511s
+  ok  	github.com/tovrleaf/openkata/internal/gittest	0.004s
+  ok  	github.com/tovrleaf/openkata/internal/herdr	0.002s
+  ok  	github.com/tovrleaf/openkata/internal/measurements	0.421s
+  ok  	github.com/tovrleaf/openkata/internal/sandbox	1.225s
+  ok  	github.com/tovrleaf/openkata/internal/settings	0.007s
+  ok  	github.com/tovrleaf/openkata/internal/siteversion	0.057s
+  ok  	github.com/tovrleaf/openkata/internal/versionindex	0.003s
+  ok  	github.com/tovrleaf/openkata/scripts	26.420s
+  ?   	github.com/tovrleaf/openkata/web/docs	[no test files]
+  ?   	github.com/tovrleaf/openkata/web/static	[no test files]
+  FAIL
+  
+  Failed: tests. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 8. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0053-kobo-board-setup/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 9. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0053-kobo-board-setup/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-27, task 1: feat(board): fill in a new card without reading the item list
