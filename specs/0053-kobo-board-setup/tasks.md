@@ -9,7 +9,7 @@ docs.
 ## Tasks
 
 ### 1. A new card gets its fields in internal/board
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `internal/board` can fill in a card it just created without
   reading the item list, and finds a card left without its Spec
 - **Boundary**: `internal/board/board.go`,
@@ -204,3 +204,5 @@ docs.
   the changed files
 
 ## Progress Log
+
+- 2026-12-27, task 1: feat(board): fill in a new card without reading the item list

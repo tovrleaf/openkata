@@ -40,7 +40,13 @@ case "${q}" in
 JSON
     ;;
   *"items(first:100"*)
-    if [[ "${q}" == *"after=CUR1"* ]]; then
+    if [[ "${q}" == *"after=CTRL"* || -n "${FAKE_CTRL:-}" ]]; then
+      cat <<'JSON'
+{"data":{"node":{"items":{"pageInfo":{"hasNextPage":false,"endCursor":""},"nodes":[
+ {"id":"PVTI_c","isArchived":false,"content":{"__typename":"DraftIssue","title":"a\u0001b","body":"x\u001fy\nz"},"fieldValues":{"nodes":[]}}
+]}}}}
+JSON
+    elif [[ "${q}" == *"after=CUR1"* ]]; then
       cat <<'JSON'
 {"data":{"node":{"items":{"pageInfo":{"hasNextPage":false,"endCursor":"CUR2"},"nodes":[
  {"id":"PVTI_2","isArchived":true,"content":{"__typename":"DraftIssue","title":"second","body":""},"fieldValues":{"nodes":[]}}
@@ -194,5 +200,27 @@ func TestGHCommandFails(t *testing.T) {
 	if _, err := g.gh(context.Background(), "nonsense"); err == nil ||
 		!strings.Contains(err.Error(), "unknown query") {
 		t.Errorf("gh(unknown) error = %v, want gh's message", err)
+	}
+}
+
+func TestGHItemsControlChars(t *testing.T) {
+	fakeGH(t)
+	t.Setenv("FAKE_CTRL", "1")
+	g := &GH{Owner: "tovrleaf", Number: 1}
+	items, err := g.Items(context.Background())
+	if err != nil {
+		t.Fatalf("Items() error = %v", err)
+	}
+	if len(items) != 1 || items[0].Title != "a\x01b" || *items[0].Body != "x\x1fy\nz" {
+		t.Errorf("Items() = %+v, want the control characters read", items)
+	}
+}
+
+func TestGHMissingField(t *testing.T) {
+	fakeGH(t)
+	g := &GH{Owner: "tovrleaf", Number: 1}
+	err := g.SetField(context.Background(), "PVTI_1", "Nope", Text("x"))
+	if err == nil || !strings.Contains(err.Error(), "kobo board setup") {
+		t.Errorf("SetField(Nope) error = %v, want one that names kobo board setup", err)
 	}
 }

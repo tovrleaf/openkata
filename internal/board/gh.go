@@ -132,7 +132,7 @@ func (g *GH) load(ctx context.Context) (*meta, error) {
 func (m *meta) field(name string) (fieldMeta, error) {
 	f, ok := m.fields[name]
 	if !ok {
-		return f, fmt.Errorf("board: no field %q", name)
+		return f, fmt.Errorf("board: no field %q: run `kobo board setup`", name)
 	}
 	return f, nil
 }
