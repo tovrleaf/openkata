@@ -89,7 +89,7 @@ docs.
 - **Verify**: `go test ./internal/board/...`
 
 ### 3. kobo's layout
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The board's layout and the names the card sync writes live
   in one Go value
 - **Boundary**: `internal/factory/layout.go` (new),
@@ -208,3 +208,5 @@ docs.
 - 2026-12-27, task 1: feat(board): fill in a new card without reading the item list
 
 - 2026-12-27, task 2: feat(board): plan and apply a project's layout
+
+- 2026-12-27, task 3: feat(kobo): add the board layout as one Go value
