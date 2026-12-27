@@ -264,7 +264,7 @@ docs.
 - **Verify**: The tests of the packages you change
 
 ### 9. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0053-kobo-board-setup/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -288,3 +288,5 @@ docs.
 - 2026-12-27, task 7: test(kobo): count Run time among the fields a card writes
 
 - 2026-12-27, task 8: fix(kobo): use the layout's names and print the setup steps
+
+- 2026-12-27, task 9: fix(kobo): keep the board add hint for a deleted card

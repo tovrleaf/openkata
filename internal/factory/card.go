@@ -150,10 +150,13 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 		}
 		return os.WriteFile(idPath, []byte(id+"\n"), 0o644)
 	}
-	// make creates the card, saves its ID and fills it in. The ID is
+	// newCard creates the card, saves its ID and fills it in. The ID is
 	// saved before the fill, so a failed fill makes no second card.
-	make := func() error {
+	newCard := func() error {
 		line := "Spec folder: " + spec.Dir
+		if want.Body != nil {
+			line = *want.Body
+		}
 		newID, err := b.Create(ctx, want.Title, line)
 		if err != nil {
 			return err
@@ -176,7 +179,7 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 			fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
 			return nil
 		} else {
-			return make()
+			return newCard()
 		}
 		if err := save(); err != nil {
 			return err
@@ -199,8 +202,12 @@ func TrySyncCard(dir string, b board.Client, gh GitHub, create bool, out io.Writ
 		_, err = board.Sync(ctx, b, id, want)
 		return err
 	}
-	if fi, serr := os.Stat(idPath); serr == nil && time.Since(fi.ModTime()) >= cardGone && create {
-		return make()
+	if fi, serr := os.Stat(idPath); serr == nil && time.Since(fi.ModTime()) >= cardGone {
+		if create {
+			return newCard()
+		}
+		fmt.Fprintf(out, "no card for %s: run kobo board add %s\n", spec.Number, spec.Number)
+		return nil
 	}
 	fmt.Fprintf(out, "warning: board: card %s is not on the board yet; keeping its ID\n", id)
 	return nil
