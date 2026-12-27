@@ -50,3 +50,4 @@
 0050 feature/0050-kobo-rebase-main -
 0051 feature/0051-risk-critical-thinking -
 0052 feature/0052-kobo-status-views 2026-12-26
+0053 feature/0053-kobo-board-setup 2026-12-27
