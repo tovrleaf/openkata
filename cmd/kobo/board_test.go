@@ -26,7 +26,7 @@ type fakeHistory struct {
 func (f fakeHistory) Worktree(string) string { return f.worktree }
 func (f fakeHistory) Spec(string) (string, string, error) {
 	if f.text == "" {
-		return "", "", errors.New("specs/0009-x has no spec.md")
+		return "", "", errors.New("specs/0009-x has no spec.md or brief.md")
 	}
 	return f.dir, f.text, nil
 }
@@ -113,6 +113,60 @@ func TestBoardAddRefuses(t *testing.T) {
 	}
 	err = boardAdd(&boardtest.Fake{}, fakeHistory{}, "0009", 0, false, &bytes.Buffer{}, &bytes.Buffer{})
 	if err == nil || !strings.Contains(err.Error(), "no spec.md") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestGitHistorySpec(t *testing.T) {
+	dir := t.TempDir()
+	git := func(date string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-c", "user.name=T", "-c", "user.email=t@example.com",
+			"-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"}, args...)...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE="+date+"T12:00:00Z")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	add := func(date, name, text string) {
+		t.Helper()
+		path := filepath.Join(dir, "specs", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git(date, "add", ".")
+		git(date, "commit", "-qm", "add "+name)
+	}
+	git("2026-05-01", "init", "-q", "-b", "main")
+	add("2026-05-10", "0005-quick/brief.md", "---\nstatus: Done\ndepth: Quick\n---\n\n# Quick Thing\n")
+	add("2026-06-01", "0006-both/brief.md", "the idea\n")
+	add("2026-06-02", "0006-both/spec.md", "---\nstatus: Draft\ndepth: Standard\n---\n\n# Both\n")
+	add("2026-06-03", "0007-none/notes.md", "notes\n")
+
+	h := gitHistory{dir}
+	for _, tt := range []struct{ num, dir, title, status, depth, started string }{
+		{"0005", "specs/0005-quick", "Quick Thing", "Done", "Quick", "2026-05-10"},
+		{"0006", "specs/0006-both", "Both", "Draft", "Standard", "2026-06-02"},
+	} {
+		d, text, err := h.Spec(tt.num)
+		if err != nil {
+			t.Errorf("Spec(%s): %v", tt.num, err)
+			continue
+		}
+		s := parseSpec(d, tt.num, text)
+		if d != tt.dir || s.Title != tt.title || s.Status != tt.status || s.Depth != tt.depth {
+			t.Errorf("Spec(%s) = %+v", tt.num, s)
+		}
+		if got := h.Started(d); got != tt.started {
+			t.Errorf("Started(%s) = %q, want %q", d, got, tt.started)
+		}
+	}
+	_, _, err := h.Spec("0007")
+	if err == nil || !strings.Contains(err.Error(), "no spec.md or brief.md") {
 		t.Errorf("err = %v", err)
 	}
 }

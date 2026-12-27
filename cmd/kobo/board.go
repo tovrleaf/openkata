@@ -22,10 +22,12 @@ type history interface {
 	// Worktree returns the worktree of the open work item with this
 	// number, or "".
 	Worktree(num string) string
-	// Spec returns the folder and the spec.md text of the spec on main.
-	// It fails when the folder or spec.md is missing.
+	// Spec returns the folder of the spec on main and the text of its
+	// spec.md, or of brief.md when it has no spec.md. It fails when the
+	// folder or both files are missing.
 	Spec(num string) (dir, text string, err error)
-	// Started returns the day of the commit that added dir/spec.md.
+	// Started returns the day of the commit that added dir/spec.md, or
+	// dir/brief.md when spec.md was never added.
 	Started(dir string) string
 	// MergedPR returns the merged pull request whose branch matches
 	// the number, and its branch, or nil.
@@ -210,7 +212,7 @@ func printCard(w io.Writer, c board.Card) {
 var specField = regexp.MustCompile(`^(status|depth):\s*(.*)$`)
 
 // parseSpec reads the frontmatter, the title and the reason of a
-// withdrawn spec from the text of spec.md.
+// withdrawn spec from the text of spec.md or brief.md.
 func parseSpec(dir, num, text string) factory.Spec {
 	s := factory.Spec{Dir: dir, Number: num}
 	lines := strings.Split(text, "\n")
@@ -256,6 +258,10 @@ func parseSpec(dir, num, text string) factory.Spec {
 // gitHistory reads the history from git and gh in the repository at root.
 type gitHistory struct{ root string }
 
+// specFiles are the files that can describe a spec, best first. A Quick
+// spec can have only brief.md. Next to a spec.md, brief.md holds the idea.
+var specFiles = []string{"spec.md", "brief.md"}
+
 func (g gitHistory) Worktree(num string) string {
 	out, err := factory.Git{Dir: g.root}.Run("worktree", "list", "--porcelain")
 	if err != nil {
@@ -287,19 +293,23 @@ func (g gitHistory) Spec(num string) (string, string, error) {
 	if dir == "" {
 		return "", "", fmt.Errorf("no specs/%s-* folder on main", num)
 	}
-	text, err := factory.Git{Dir: g.root}.Run("show", "main:"+dir+"/spec.md")
-	if err != nil {
-		return "", "", fmt.Errorf("%s has no spec.md", dir)
+	for _, name := range specFiles {
+		text, err := factory.Git{Dir: g.root}.Run("show", "main:"+dir+"/"+name)
+		if err == nil {
+			return dir, text, nil
+		}
 	}
-	return dir, text, nil
+	return "", "", fmt.Errorf("%s has no spec.md or brief.md", dir)
 }
 
 func (g gitHistory) Started(dir string) string {
-	out, _ := factory.Git{Dir: g.root}.Run("log", "--diff-filter=A", "--format=%cs", "main", "--", dir+"/spec.md")
-	if i := strings.LastIndex(out, "\n"); i >= 0 {
-		out = out[i+1:]
+	for _, name := range specFiles {
+		out, _ := factory.Git{Dir: g.root}.Run("log", "--diff-filter=A", "--format=%cs", "main", "--", dir+"/"+name)
+		if days := strings.Fields(out); len(days) > 0 {
+			return days[len(days)-1]
+		}
 	}
-	return strings.TrimSpace(out)
+	return ""
 }
 
 type ghPR struct {
