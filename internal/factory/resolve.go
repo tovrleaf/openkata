@@ -101,16 +101,17 @@ func AddResolveTask(g Git, tasksFile string, res SyncResult) (string, error) {
 	return id, nil
 }
 
-// markerLine returns the first line of r that starts with a start,
-// base or end marker, with its number, or 0.
-func markerLine(r *bufio.Reader) (int, string) {
+// markerLines returns each line of r that starts with a start, base
+// or end marker, as "number: text".
+func markerLines(r *bufio.Reader) []string {
+	var found []string
 	for n := 1; ; n++ {
 		line, err := r.ReadString('\n')
 		if strings.HasPrefix(line, "<<<<<<< ") || strings.HasPrefix(line, "||||||| ") || strings.HasPrefix(line, ">>>>>>> ") {
-			return n, strings.TrimRight(line, "\r\n")
+			found = append(found, fmt.Sprintf("%d: %s", n, strings.TrimRight(line, "\r\n")))
 		}
 		if err != nil {
-			return 0, ""
+			return found
 		}
 	}
 }
@@ -124,8 +125,8 @@ func leftMarkers(g Git, tree string, t *Task) string {
 		if err != nil {
 			continue // removed, or not a file
 		}
-		if n, line := markerLine(bufio.NewReader(strings.NewReader(out + "\n"))); n > 0 {
-			found = append(found, fmt.Sprintf("%s:%d: %s", f, n, line))
+		for _, l := range markerLines(bufio.NewReader(strings.NewReader(out + "\n"))) {
+			found = append(found, f+":"+l)
 		}
 	}
 	if len(found) == 0 {

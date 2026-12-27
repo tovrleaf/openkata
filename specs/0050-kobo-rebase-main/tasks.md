@@ -286,7 +286,7 @@ beside both. Task 5 wires it all into `kobo run`.
 - **Verify**: The tests of the packages you change
 
 ### 21. Fix what the verifier found in round 9
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 9, in `specs/0050-kobo-rebase-main/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -334,3 +334,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-27, task 19: test(kobo): test the sync of a run on a branch with an open PR
 
 - 2026-12-27, task 20: fix(kobo): tell the user to merge origin's commits after a lease refusal
+
+- 2026-12-27, task 21: fix(kobo): name every marker line a resolve task leaves

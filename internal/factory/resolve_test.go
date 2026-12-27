@@ -117,7 +117,8 @@ func TestApplyResolveTaskMarkers(t *testing.T) {
 
 	bad := "1\n<<<<<<< x\nwork\n=======\nmain\n>>>>>>> y\n3\n"
 	out := a.Apply(resolveWork(t, clone, head, bad))
-	if out.Outcome != Failed || !strings.Contains(out.Feedback, "a.txt:2: <<<<<<< x") {
+	if out.Outcome != Failed || !strings.Contains(out.Feedback, "a.txt:2: <<<<<<< x") ||
+		!strings.Contains(out.Feedback, "a.txt:6: >>>>>>> y") {
 		t.Fatalf("Apply() = %+v", out)
 	}
 	if git(t, clone, "rev-parse", "HEAD") != head {
