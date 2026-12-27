@@ -42,14 +42,14 @@ func stripControl(s string) string {
 
 // cardStatus is the Status of each phase, by the table of the spec.
 var cardStatus = map[string]string{
-	PhasePlanning:  "Planning",
-	PhaseApproved:  "Planning",
-	PhaseBuilding:  "Building",
-	PhaseVerifying: "Verifying",
-	PhaseVerified:  "Verifying",
-	PhaseFailed:    "Failed",
-	PhasePROpen:    "Pull request",
-	PhaseMerged:    "Done",
+	PhasePlanning:  statusPlanning,
+	PhaseApproved:  statusPlanning,
+	PhaseBuilding:  statusBuilding,
+	PhaseVerifying: statusVerify,
+	PhaseVerified:  statusVerify,
+	PhaseFailed:    statusFailed,
+	PhasePROpen:    statusPR,
+	PhaseMerged:    statusDone,
 }
 
 // WantedCard gives the card a work item should have. title is the
@@ -66,34 +66,34 @@ func WantedCard(item ItemStatus, spec Spec, title string, usage *Usage, started 
 	c := board.Card{
 		Title:  stripControl(spec.Number + " · " + title),
 		Status: cardStatus[item.Phase],
-		Fields: map[string]board.Value{"Branch": board.Text(item.Branch)},
+		Fields: map[string]board.Value{FieldBranch: board.Text(item.Branch)},
 	}
 	if n, err := strconv.Atoi(spec.Number); err == nil {
-		c.Fields["Spec"] = board.Number(float64(n))
+		c.Fields[FieldSpec] = board.Number(float64(n))
 	}
 	depth := spec.Depth
 	if depth == "Shallow" {
 		depth = "Quick"
 	}
 	if depth != "" {
-		c.Fields["Depth"] = board.Option(depth)
+		c.Fields[FieldDepth] = board.Option(depth)
 	}
 	if started != "" {
-		c.Fields["Start date"] = board.Date(started)
+		c.Fields[FieldStart] = board.Date(started)
 	}
 	if item.PR != nil {
-		c.Fields["Pull request"] = board.Text(item.PR.URL)
+		c.Fields[FieldPR] = board.Text(item.PR.URL)
 		if item.PR.State == "MERGED" && len(item.PR.MergedAt) >= 10 {
-			c.Fields["Merged"] = board.Date(item.PR.MergedAt[:10])
+			c.Fields[FieldMerged] = board.Date(item.PR.MergedAt[:10])
 		}
 	}
 	if usage != nil && usage.Jobs > 0 {
-		c.Fields["Tokens"] = board.Number(float64(usage.Tokens.Sum()))
+		c.Fields[FieldTokens] = board.Number(float64(usage.Tokens.Sum()))
 		c.Fields[FieldRunTime] = board.Number(math.Round(usage.Seconds / 60))
 		if usage.Cost > 0 {
-			c.Fields["Token cost (USD)"] = board.Number(math.Round(usage.Cost*100) / 100)
+			c.Fields[FieldCost] = board.Number(math.Round(usage.Cost*100) / 100)
 			if m := ModelsText(*usage); m != "" {
-				c.Fields["Models"] = board.Text(m)
+				c.Fields[FieldModels] = board.Text(m)
 			}
 		}
 	}
@@ -236,8 +236,8 @@ func SyncMerged(b board.Client, view func(url string) (*PR, error), out io.Write
 		return
 	}
 	for _, it := range items {
-		url := it.Fields["Pull request"].Text
-		if it.Status != "Pull request" || url == nil {
+		url := it.Fields[FieldPR].Text
+		if it.Status != statusPR || url == nil {
 			continue
 		}
 		pr, err := view(*url)
@@ -248,12 +248,12 @@ func SyncMerged(b board.Client, view func(url string) (*PR, error), out io.Write
 		want := board.Card{Title: it.Title}
 		switch pr.State {
 		case "MERGED":
-			want.Status = "Done"
+			want.Status = statusDone
 			if len(pr.MergedAt) >= 10 {
-				want.Fields = map[string]board.Value{"Merged": board.Date(pr.MergedAt[:10])}
+				want.Fields = map[string]board.Value{FieldMerged: board.Date(pr.MergedAt[:10])}
 			}
 		case "CLOSED":
-			want.Status = "Failed"
+			want.Status = statusFailed
 		default:
 			continue
 		}

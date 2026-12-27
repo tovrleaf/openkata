@@ -95,7 +95,7 @@ func boardSetup(s board.Setup, l board.Layout, dry bool, in *bufio.Reader, out i
 			fmt.Fprintf(out, "Would ask to %s\n", c.Desc)
 		}
 		printWeb(out, plan.Web)
-		if plan.Empty() && len(plan.Web) == 0 {
+		if plan.Empty() {
 			fmt.Fprintln(out, "The board matches the layout.")
 		}
 		return nil
@@ -132,7 +132,7 @@ func boardSetup(s board.Setup, l board.Layout, dry bool, in *bufio.Reader, out i
 		}
 	}
 	printWeb(out, plan.Web)
-	if plan.Empty() && len(plan.Web) == 0 {
+	if plan.Empty() {
 		fmt.Fprintln(out, "The board matches the layout.")
 	}
 	return nil

@@ -15,7 +15,7 @@ const (
 	FieldCost      = "Token cost (USD)"
 	FieldModels    = "Models"
 	FieldRunTime   = "Run time (minutes)"
-	statusBacklog  = "Backlog"
+	StatusBacklog  = "Backlog"
 	statusPlanning = "Planning"
 	statusBuilding = "Building"
 	statusVerify   = "Verifying"
@@ -29,7 +29,7 @@ var BoardLayout = board.Layout{
 	Repo: "tovrleaf/openkata",
 	Fields: []board.FieldSpec{
 		{Name: FieldStatus, Type: board.TypeSelect, Options: []board.SelectOption{
-			{Name: statusBacklog, Color: "GRAY", Description: "Not started yet"},
+			{Name: StatusBacklog, Color: "GRAY", Description: "Not started yet"},
 			{Name: statusPlanning, Color: "BLUE", Description: "kobo new ran; the spec is being written"},
 			{Name: statusBuilding, Color: "YELLOW", Description: "Plan approved; apprentices are building"},
 			{Name: statusVerify, Color: "ORANGE", Description: "make ci, the verifier and the reviewer"},
@@ -64,6 +64,6 @@ var BoardLayout = board.Layout{
 				FieldBranch, FieldPR, FieldTokens, FieldCost, FieldModels, FieldRunTime,
 			},
 		},
-		{Name: "Roadmap", Layout: board.LayoutRoadmap},
+		{Name: "Roadmap", Layout: board.LayoutRoadmap, Dates: []string{FieldStart, FieldMerged}},
 	},
 }

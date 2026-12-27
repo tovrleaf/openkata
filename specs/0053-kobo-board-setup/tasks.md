@@ -256,7 +256,7 @@ docs.
   ```
 
 ### 8. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0053-kobo-board-setup/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -286,3 +286,5 @@ docs.
 - 2026-12-27, task 6: docs(kobo): document board setup and Run time
 
 - 2026-12-27, task 7: test(kobo): count Run time among the fields a card writes
+
+- 2026-12-27, task 8: fix(kobo): use the layout's names and print the setup steps

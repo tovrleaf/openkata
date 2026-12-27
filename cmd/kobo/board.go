@@ -103,7 +103,7 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 	}
 	// found is a card left without its Spec, such as by a failed fill.
 	found, hasCard := board.Find(items, n)
-	if v, ok := found.Fields["Spec"]; hasCard && ok && (v.Number != nil || v.Text != nil || v.Date != nil || v.Option != nil) {
+	if v, ok := found.Fields[factory.FieldSpec]; hasCard && ok && (v.Number != nil || v.Text != nil || v.Date != nil || v.Option != nil) {
 		return fmt.Errorf("%s already has a card", num)
 	}
 	if wt := h.Worktree(num); wt != "" {
@@ -143,11 +143,11 @@ func boardAdd(b board.Client, h history, num string, pr int, dry bool, stdout, s
 	card := factory.WantedCard(factory.ItemStatus{Branch: branch, Phase: phase, PR: merged},
 		spec, "", nil, h.Started(dir))
 	if branch == "" {
-		delete(card.Fields, "Branch")
+		delete(card.Fields, factory.FieldBranch)
 	}
 	switch spec.Status {
 	case "Draft":
-		card.Status = "Backlog"
+		card.Status = factory.StatusBacklog
 	case "Withdrawn":
 		card.Status = ""
 	}
