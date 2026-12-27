@@ -278,7 +278,7 @@ beside both. Task 5 wires it all into `kobo run`.
   stays as it was
 
 ### 20. Fix what the reviewer found in round 8
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 8, in `specs/0050-kobo-rebase-main/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -324,3 +324,5 @@ beside both. Task 5 wires it all into `kobo run`.
 - 2026-12-27, task 18: fix(kobo): run a resolve task before any other task
 
 - 2026-12-27, task 19: test(kobo): test the sync of a run on a branch with an open PR
+
+- 2026-12-27, task 20: fix(kobo): tell the user to merge origin's commits after a lease refusal

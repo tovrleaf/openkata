@@ -112,6 +112,20 @@ func TestSyncDirtyWorktree(t *testing.T) {
 	}
 }
 
+func TestSyncUntrackedClash(t *testing.T) {
+	origin, clone := syncRepos(t)
+	head := git(t, clone, "rev-parse", "HEAD")
+	advance(t, origin, map[string]string{"new.txt": "origin\n"})
+	write(t, clone, "new.txt", "local\n")
+	_, err := Sync(Git{clone}, &bytes.Buffer{})
+	if err == nil || !strings.Contains(err.Error(), "new.txt") {
+		t.Fatalf("err = %v", err)
+	}
+	if got := git(t, clone, "rev-parse", "HEAD"); got != head {
+		t.Errorf("HEAD moved")
+	}
+}
+
 func TestSyncFetchFails(t *testing.T) {
 	_, clone := syncRepos(t)
 	commitFile(t, clone, "b.txt", "b\n")

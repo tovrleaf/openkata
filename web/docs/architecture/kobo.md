@@ -121,7 +121,10 @@ It says so once, takes the base from the merge base with
 the hash of `origin/<branch>` as the last fetch left it. With no such
 ref, the lease says the branch must not exist on `origin`. When the
 branch changed on `origin` since the fetch, git refuses the push and
-the run stops. kobo does not retry it.
+the run stops. kobo does not retry it. Bring the commits on
+`origin/<branch>` into the local branch first, by a rebase onto it or
+a merge. A plain `git fetch` is not enough: it moves the lease, so the
+next run would overwrite those commits.
 
 `kobo push` pushes without a lease, so git refuses a branch that is
 not a fast-forward.

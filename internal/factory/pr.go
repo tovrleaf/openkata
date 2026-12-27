@@ -359,7 +359,7 @@ func (a AppPublisher) Push(branch string) error {
 	}
 	if err := a.App.Push(g, token, args...); err != nil {
 		if strings.Contains(err.Error(), "(stale info)") {
-			return fmt.Errorf("branch %s on origin changed since kobo read it: fetch it and run again", branch)
+			return fmt.Errorf("branch %s on origin changed since kobo read it: bring its commits into the local branch (rebase onto origin/%s or merge it), then run again", branch, branch)
 		}
 		return err
 	}
