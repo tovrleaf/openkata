@@ -279,6 +279,18 @@ kobo can show every work item as a card on a GitHub Projects board. Set
 the board's owner and number under `factory.board` in `openkata.yaml`.
 Without that setting, kobo leaves boards alone.
 
+The board's fields and views come from `kobo board setup`, which sets
+them up from the layout in `internal/factory/layout.go`. To make a new
+board:
+
+1. Make a GitHub project, from the Kanban template or empty
+2. Set `factory.board` in `openkata.yaml`
+3. Run `kobo board setup`. `--dry-run` shows the changes and writes
+   nothing. It asks before it deletes anything
+4. Do the web steps it prints, such as the roadmap's dates
+
+Run it again at any time. When the board matches the layout, it says so.
+
 Each work item has one draft card, titled `NNNN · <spec title>`.
 `kobo number` and `kobo board add` create cards. Before the spec
 folder exists, the card takes the slug as its title. `kobo approve`,
@@ -295,7 +307,9 @@ card. The card's Status follows the phase that `kobo status` shows:
 | merged | Done |
 
 A card also holds the Spec, Branch, Depth, Start date, Pull request,
-Merged, Tokens, Token cost (USD) and Models fields. A sync writes only
+Merged, Tokens, Token cost (USD), Run time (minutes) and Models
+fields. Run time (minutes) is the sum of the jobs' time, as TIME in
+`kobo status` shows it. It leaves out planning. A sync writes only
 a field whose value differs. A merged pull request moves its card to
 Done, and one closed without a merge moves it to Failed. A withdrawn
 spec's card is archived. `kobo status --watch` reads and syncs the
@@ -309,7 +323,8 @@ the board cannot be reached, kobo warns and goes on.
 match, kobo takes the card's title and body as the idea.
 
 `kobo board add <NNNN>` puts an older spec on the board. It adds one
-card each time it runs.
+card and fills in its fields. Run again, it finds that card by its
+title and makes no second one.
 
 ## The figures
 

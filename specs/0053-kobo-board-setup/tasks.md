@@ -182,7 +182,7 @@ docs.
 - **Verify**: `go test ./cmd/kobo/...`
 
 ### 6. Docs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The Kōbō page says where the board's layout comes from and
   what Run time (minutes) counts, and a changelog fragment records the change
 - **Boundary**: `web/docs/architecture/kobo.md` ("The board"),
@@ -214,3 +214,5 @@ docs.
 - 2026-12-27, task 4: feat(kobo): fill in new cards and write run time
 
 - 2026-12-27, task 5: feat(kobo): add board setup and fill cards from board add
+
+- 2026-12-27, task 6: docs(kobo): document board setup and Run time
