@@ -36,11 +36,16 @@ type Run struct {
 	// Verified is the commit that passed verification. A run that
 	// resumes on it goes straight to the pull request.
 	Verified string `json:"verified,omitempty"`
+	// Base is the hash of origin/main the last sync rebased onto.
+	Base string `json:"base,omitempty"`
 	// LogOffset is the size of run.log when this run started. kobo
 	// watch reads the run's lines from there.
 	LogOffset int64 `json:"log_offset"`
 	// PullRequest is the URL of the pull request the run opened.
 	PullRequest string `json:"pull_request,omitempty"`
+	// Late is set while the rounds run again after the late sync. It
+	// changes the message of a run with no round left. It is not saved.
+	Late bool `json:"-"`
 	// OnSave, when set, is called after each Save. It is not saved.
 	OnSave func(*Run) `json:"-"`
 }

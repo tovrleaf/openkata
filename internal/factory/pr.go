@@ -3,6 +3,7 @@ package factory
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -37,6 +38,7 @@ type Publisher interface {
 type PullRequest struct {
 	VM
 	Dir     string // the worktree
+	Base    string // the hash the diff and log start at
 	SpecDir string // specs/NNNN-slug, relative to Dir
 	Model   string
 	// Applier commits the fragment. Its Check also runs on it.
@@ -117,9 +119,9 @@ func (p *PullRequest) Open(ctx context.Context) (string, error) {
 // fragment when there is one. A failed check returns why, for the next
 // try; an error stops the run.
 func (p *PullRequest) write(ctx context.Context, g Git, branch string, try int, feedback string) (title, body, why string, err error) {
-	base, err := g.Run("merge-base", "main", "HEAD")
-	if err != nil {
-		return "", "", "", fmt.Errorf("finding the merge base with main: %w", err)
+	base := p.Base
+	if base == "" {
+		return "", "", "", errors.New("the pull request has no base hash")
 	}
 	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {
@@ -327,14 +329,20 @@ func ClearWriting(dir, file string) (string, error) {
 
 // AppPublisher pushes and opens pull requests as the GitHub App. It
 // reads pull requests with the gh CLI, in Dir. It mints a token for
-// each call, which lasts an hour.
+// each call, which lasts an hour. With Lease set, Push may replace a
+// branch on origin that was rebased. Without it, Push is a plain push.
 type AppPublisher struct {
 	GH
-	App *ghapp.App
+	App   *ghapp.App
+	Lease bool
 }
 
 // Push pushes the branch to the app's push URL, then fetches it from
-// origin and sets it as the upstream.
+// origin and sets it as the upstream. With Lease set, it pushes
+// with a lease on the hash of refs/remotes/origin/<branch>, which is
+// what kobo last saw of the branch, so a rebased branch replaces the old one only when origin
+// still holds that hash. Without Lease, git refuses a branch that is
+// not a fast-forward.
 func (a AppPublisher) Push(branch string) error {
 	ctx := context.Background()
 	token, err := a.App.Token(ctx)
@@ -342,7 +350,17 @@ func (a AppPublisher) Push(branch string) error {
 		return err
 	}
 	g := Git{a.Dir}
-	if err := a.App.Push(g, token, branch); err != nil {
+	args := []string{branch}
+	if a.Lease {
+		// The lease is the hash kobo last saw. It is empty when kobo
+		// has not seen the branch on origin.
+		hash, _ := g.Run("rev-parse", "--verify", "-q", "refs/remotes/origin/"+branch)
+		args = []string{"--force-with-lease=refs/heads/" + branch + ":" + hash, branch}
+	}
+	if err := a.App.Push(g, token, args...); err != nil {
+		if strings.Contains(err.Error(), "(stale info)") {
+			return fmt.Errorf("branch %s on origin changed since kobo read it: bring its commits into the local branch (rebase onto origin/%s or merge it), then run again", branch, branch)
+		}
 		return err
 	}
 	if _, err := g.Run("fetch", "-q", "origin", "+refs/heads/"+branch+":refs/remotes/origin/"+branch); err != nil {

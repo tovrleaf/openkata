@@ -185,15 +185,25 @@ func (s *Scheduler) Schedule(ctx context.Context) error {
 
 // ready returns the queued tasks that may start now, in number order.
 // A task that waits for an earlier ready task's boundary waits, so the
-// tasks that start together never overlap.
+// tasks that start together never overlap. While a resolve task is
+// queued or running, no other task starts.
 func (s *Scheduler) ready(queue []*Task, done map[string]bool, running map[string]*Task) []*Task {
 	var out []*Task
 	busy := []*Task{}
 	for _, t := range running {
 		busy = append(busy, t)
 	}
+	// A resolve task leaves the other tasks a tree with conflict
+	// markers, so no other task starts until every resolve task is done.
+	resolving := false
+	for _, t := range running {
+		resolving = resolving || IsResolveTask(t)
+	}
 	for _, t := range queue {
-		ok := true
+		resolving = resolving || IsResolveTask(t)
+	}
+	for _, t := range queue {
+		ok := !resolving || IsResolveTask(t)
 		for _, d := range t.Depends {
 			if !done[d] {
 				ok = false

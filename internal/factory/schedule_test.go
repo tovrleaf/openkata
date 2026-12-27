@@ -400,3 +400,17 @@ func TestScheduleFreshTriesPadTaskNumber(t *testing.T) {
 		t.Errorf("output = %q", out.String())
 	}
 }
+
+func TestReadyRunsResolveTaskAlone(t *testing.T) {
+	p := planOf(t, "1:None:a.go", "2:None:b.go")
+	p.Tasks[1].Title = resolveTitle + "abc1234"
+	s := &Scheduler{Plan: p}
+	got := s.ready(p.Tasks, map[string]bool{}, map[string]*Task{})
+	if len(got) != 1 || got[0].ID != "2" {
+		t.Fatalf("ready = %v, want only the resolve task", got)
+	}
+	got = s.ready(p.Tasks[:1], map[string]bool{}, map[string]*Task{"2": p.Tasks[1]})
+	if len(got) != 0 {
+		t.Fatalf("ready = %v, want none while a resolve task runs", got)
+	}
+}

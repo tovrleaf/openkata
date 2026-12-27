@@ -90,7 +90,7 @@ func pullRequest(t *testing.T, dir string, vm sandbox.Sandbox, gh Publisher) *Pu
 		t.Fatal(err)
 	}
 	a := applier(dir)
-	return &PullRequest{Dir: dir, SpecDir: "specs/0007-demo", Model: "claude-sonnet-5-5",
+	return &PullRequest{Dir: dir, Base: git(t, dir, "merge-base", "main", "HEAD"), SpecDir: "specs/0007-demo", Model: "claude-sonnet-5-5",
 		Applier: a, GitHub: gh, Tries: 3,
 		VM: VM{Harness: h, Snapshot: "snap", Sandbox: vm, Domains: []string{"proxy.golang.org"}, Memory: "4G", CPUs: 4,
 			State: t.TempDir(),

@@ -152,6 +152,10 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 	if err := sandbox.CheckMsb(); err != nil {
 		return fail(err)
 	}
+	prOpen, err := hasOpenPR(factory.GH{Dir: root}, factory.Git{Dir: root})
+	if err != nil {
+		return fail(err)
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	vms := vmSetup{ctx: ctx, timeout: time.Duration(s.Factory.JobTimeout),
@@ -212,15 +216,25 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return fail(err)
 	}
+	sync := branchSync(prOpen, factory.Git{Dir: root}, tasksFile, stdout, run, state, verifier)
 	rounds := func(ctx context.Context) error {
-		return factory.Rounds(ctx, run, state, s.Factory.VerificationRounds, buildAll, verifier.Verify)
+		return factory.RoundsSynced(ctx, run, state, s.Factory.VerificationRounds,
+			func(ctx context.Context) error { _, err := sync(ctx); return err },
+			buildAll, verifier.Verify)
 	}
+	late := lateRebase{sync: sync, ci: func(ctx context.Context) (*factory.Failure, error) {
+		return verifier.CI(ctx, run.Round)
+	}, fix: func(f factory.Failure, base string) error {
+		_, err := factory.AddRebaseFixTask(factory.Git{Dir: root}, tasksFile, f, base)
+		return err
+	}}
 	openPR := func(ctx context.Context, committed func(head string) error) (string, error) {
 		pr, err := newPullRequest(vms, s, app, root, spec.Dir)
 		if err != nil {
 			return "", err
 		}
 		pr.Committed = committed
+		pr.Base = run.Base
 		pr.BeforePush = func() error {
 			if err := factory.CommitUsage(root, spec.Dir, state); err != nil {
 				return err
@@ -229,10 +243,54 @@ func build(dir string, o runFlags, stdout, stderr io.Writer) error {
 		}
 		return pr.Open(ctx)
 	}
-	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, openPR, stdout); err != nil {
+	if err := verifyAndOpen(ctx, run, state, root, spec.Dir, rounds, late, openPR, stdout); err != nil {
 		return limited(err)
 	}
 	return nil
+}
+
+// branchSync returns the sync that build runs before each round and
+// before the PR writer. On a branch with an open pull request it does
+// not fetch or rebase: it keeps the branch and says so once.
+func branchSync(prOpen bool, g factory.Git, tasksFile string, out io.Writer, run *factory.Run, state string, v *factory.Verifier) func(context.Context) (factory.SyncResult, error) {
+	noted := false
+	return func(context.Context) (factory.SyncResult, error) {
+		if !prOpen {
+			return factory.SyncBranch(g, tasksFile, out, run, state, v)
+		}
+		if !noted {
+			noted = true
+			fmt.Fprintf(out, "%s The branch has an open pull request, so kobo run does not rebase it.\n", factory.SymWarn)
+		}
+		return keepBase(g, run, state, v)
+	}
+}
+
+// hasOpenPR reports whether the current branch has an open pull
+// request. The syncs would rebase the local branch, which then no
+// longer matches the pull request.
+func hasOpenPR(gh factory.GitHub, g factory.Git) (bool, error) {
+	branch, err := g.Run("branch", "--show-current")
+	if err != nil || branch == "" {
+		return false, err
+	}
+	pr, err := gh.PRFor(branch)
+	if err != nil {
+		return false, err
+	}
+	return pr != nil && pr.State == "OPEN", nil
+}
+
+// keepBase stands in for the sync on a branch with an open pull request.
+// It leaves the branch alone and takes the base from the merge base with
+// origin/main.
+func keepBase(g factory.Git, run *factory.Run, state string, v *factory.Verifier) (factory.SyncResult, error) {
+	base, err := g.Run("merge-base", "HEAD", "origin/main")
+	if err != nil {
+		return factory.SyncResult{}, err
+	}
+	run.Base, v.Base = base, base
+	return factory.SyncResult{Base: base}, run.Save(state)
 }
 
 // commitUsage commits usage.json of a work item once it has a job. A
@@ -252,13 +310,22 @@ func headOf(root string) string {
 	return head
 }
 
+// lateRebase is the sync before the PR writer. sync rebases the branch,
+// ci runs make ci alone, and fix commits the task for a failed make ci
+// after the rebase onto base.
+type lateRebase struct {
+	sync func(context.Context) (factory.SyncResult, error)
+	ci   func(context.Context) (*factory.Failure, error)
+	fix  func(f factory.Failure, base string) error
+}
+
 // verifyAndOpen runs the verification rounds, unless the run passed them
 // at HEAD already, and then opens the pull request. A run that stopped
 // after verification thus goes straight to the pull request. The PR
 // step's committed hook records its fragment commit as verified, since
 // the fragment changes nothing that was checked.
 func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir string,
-	rounds func(context.Context) error, openPR func(context.Context, func(head string) error) (string, error), stdout io.Writer) error {
+	rounds func(context.Context) error, late lateRebase, openPR func(context.Context, func(head string) error) (string, error), stdout io.Writer) error {
 	g := factory.Git{Dir: root}
 	head, err := g.Run("rev-parse", "HEAD")
 	if err != nil {
@@ -276,6 +343,49 @@ func verifyAndOpen(ctx context.Context, run *factory.Run, state, root, specDir s
 		}
 	}
 	run.Stage = factory.StageVerified
+	if err := run.Save(state); err != nil {
+		return err
+	}
+	// The last sync, before the PR writer. A move runs make ci alone. A
+	// conflict or a failed make ci sends the run back to the rounds.
+	// The re-entry round counts against verification_rounds, and gets
+	// the next number. When no round is left, rounds stops the run.
+	for {
+		res, err := late.sync(ctx)
+		if err != nil {
+			return err
+		}
+		if !res.Moved {
+			break
+		}
+		if len(res.Conflicts) == 0 {
+			fail, err := late.ci(ctx)
+			if err != nil {
+				return err
+			}
+			if fail == nil {
+				if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
+					return err
+				}
+				break
+			}
+			if err := late.fix(*fail, res.Base); err != nil {
+				return err
+			}
+		}
+		run.Verified = ""
+		run.Late = true
+		if err := rounds(ctx); err != nil {
+			return err
+		}
+		if run.Verified, err = g.Run("rev-parse", "HEAD"); err != nil {
+			return err
+		}
+		run.Stage = factory.StageVerified
+		if err := run.Save(state); err != nil {
+			return err
+		}
+	}
 	if err := run.Save(state); err != nil {
 		return err
 	}
@@ -331,7 +441,7 @@ func newPullRequest(vms vmSetup, s settings.Settings, app *ghapp.App, root, spec
 		Applier: &factory.Applier{Dir: root, TasksFile: tasksFile, Check: factory.FragmentChecker(factory.MakeChecker),
 			Trailer: "Assisted-by: " + agentName(vm.Harness.Name()) + ":" + role.Model},
 		CheckText: factory.ClearWriting,
-		GitHub:    factory.AppPublisher{GH: factory.GH{Dir: root}, App: app},
+		GitHub:    factory.AppPublisher{GH: factory.GH{Dir: root}, App: app, Lease: true},
 		Tries:     s.Factory.TaskTries,
 	}, nil
 }

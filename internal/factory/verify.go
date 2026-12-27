@@ -30,6 +30,7 @@ type Failure struct {
 type Verifier struct {
 	VM
 	Dir           string // the worktree
+	Base          string // the hash the diffs, logs and make ci start at
 	SpecDir       string // specs/NNNN-slug, relative to Dir
 	VerifierModel string
 	ReviewerModel string
@@ -52,9 +53,9 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	if err := CheckApproved(g, Spec{Dir: v.SpecDir, Number: specNumber(v.SpecDir)}); err != nil {
 		return nil, err
 	}
-	base, err := g.Run("merge-base", "main", "HEAD")
-	if err != nil {
-		return nil, fmt.Errorf("finding the merge base with main: %w", err)
+	base := v.Base
+	if base == "" {
+		return nil, errors.New("the verifier has no base hash")
 	}
 
 	// The evals first, then make ci on a bundle that holds their
@@ -64,7 +65,7 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	if err != nil {
 		return nil, err
 	}
-	ciSummary, ciFail, err := v.ci(ctx, round)
+	ciSummary, ciFail, err := v.ci(ctx, round, fmt.Sprintf("ci-round-%d.log", round))
 	if err != nil {
 		return nil, err
 	}
@@ -186,10 +187,20 @@ func (v *Verifier) Verify(ctx context.Context, round int) ([]Failure, error) {
 	return failures, nil
 }
 
-// ci runs make ci BASE=main in a VM from a bundle of the repository.
+// CI runs make ci alone, with BASE set to the base hash, and returns
+// its Failure, or nil when it passed.
+func (v *Verifier) CI(ctx context.Context, round int) (*Failure, error) {
+	if v.Base == "" {
+		return nil, errors.New("the verifier has no base hash")
+	}
+	_, fail, err := v.ci(ctx, round, fmt.Sprintf("ci-late-%d.log", round))
+	return fail, err
+}
+
+// ci runs make ci BASE=<hash> in a VM from a bundle of the repository.
 // Its output goes to the run folder. It returns the summary the
 // verifier reads, and a Failure when a check failed.
-func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) {
+func (v *Verifier) ci(ctx context.Context, round int, logName string) (string, *Failure, error) {
 	tmp, err := os.MkdirTemp("", "kobo-ci-")
 	if err != nil {
 		return "", nil, err
@@ -202,7 +213,7 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 	job := sandbox.Job{
 		Snapshot: v.Snapshot, User: v.Harness.User(), Home: v.Harness.Home(),
 		Bundle:  bundle,
-		Command: []string{"sh", "-c", "make ci BASE=main 2>&1"},
+		Command: []string{"sh", "-c", "make ci BASE=" + v.Base + " 2>&1"},
 		// No secrets: make ci needs no agent.
 		Domains: append([]string{}, v.Domains...),
 		Memory:  v.Memory, CPUs: v.CPUs,
@@ -217,7 +228,7 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 		return "", nil, fmt.Errorf("the make ci VM: %w", err)
 	}
 	out := res.Stdout + res.Stderr
-	logFile := filepath.Join(v.State, fmt.Sprintf("ci-round-%d.log", round))
+	logFile := filepath.Join(v.State, logName)
 	if err := os.WriteFile(logFile, []byte(out), 0o644); err != nil {
 		return "", nil, err
 	}
@@ -225,13 +236,13 @@ func (v *Verifier) ci(ctx context.Context, round int) (string, *Failure, error) 
 		logged.Result = "passed"
 		v.log(logged)
 		v.printf(SymOK + " make ci passed.\n")
-		return "make ci BASE=main passed:\n\n```text\n" + tail(out, 4000) + "\n```\n", nil, nil
+		return "make ci BASE=" + v.Base + " passed:\n\n```text\n" + tail(out, 4000) + "\n```\n", nil, nil
 	}
 	logged.Result = "failed"
 	v.log(logged)
 	v.printf(SymFail+" make ci failed. See %s.\n", logFile)
 	summary := ciFailures(out)
-	return "make ci BASE=main failed:\n\n```text\n" + summary + "\n```\n",
+	return "make ci BASE=" + v.Base + " failed:\n\n```text\n" + summary + "\n```\n",
 		&Failure{Source: "make ci", Detail: summary}, nil
 }
 
@@ -424,7 +435,39 @@ func ReviewFindings(report string) int {
 
 // fixTask returns the title and fields of the fix task for f.
 func fixTask(f Failure, round int) (string, []Field) {
-	title := fmt.Sprintf("Fix what %s found in round %d", f.Source, round)
+	return fixTaskTitled(f, fmt.Sprintf("Fix what %s found in round %d", f.Source, round))
+}
+
+// AddRebaseFixTask commits a fix task for the make ci failure f that
+// followed the rebase onto base. It returns the task's ID.
+func AddRebaseFixTask(g Git, tasksFile string, f Failure, base string) (string, error) {
+	full := filepath.Join(g.Dir, tasksFile)
+	data, err := os.ReadFile(full)
+	if err != nil {
+		return "", err
+	}
+	plan, err := ParseTasks(data)
+	if err != nil {
+		return "", err
+	}
+	title, fields := fixTaskTitled(f, "Fix what make ci found after the rebase onto "+short(base))
+	id, err := plan.AddTask(title, fields...)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(full, plan.Bytes(), 0o644); err != nil {
+		return "", err
+	}
+	msg := "docs(specs): add the task that fixes make ci after the rebase\n\nmake ci failed on the branch after the rebase onto origin/main at " +
+		short(base) + ".\nThe plan has a fix task for it."
+	if err := commitPaths(g, msg, []string{tasksFile}); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// fixTaskTitled returns the fields of the fix task for f with title.
+func fixTaskTitled(f Failure, title string) (string, []Field) {
 	goal, done := title, "Every problem that "+f.Source+" found is fixed"
 	if f.Report != "" {
 		goal += ", in `" + f.Report + "`"
@@ -467,6 +510,14 @@ func specNumber(specDir string) string {
 // is forgotten then, so the count starts again only once.
 func Rounds(ctx context.Context, run *Run, state string, rounds int,
 	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
+	return RoundsSynced(ctx, run, state, rounds, nil, build, verify)
+}
+
+// RoundsSynced is Rounds with a sync that runs before each build, so
+// before each round. A sync may add a task, which the build then runs.
+// It does not use up a round.
+func RoundsSynced(ctx context.Context, run *Run, state string, rounds int, sync func(context.Context) error,
+	build func(context.Context) error, verify func(context.Context, int) ([]Failure, error)) error {
 	if run.Verified != "" {
 		run.Round, run.Verified = 0, ""
 	}
@@ -474,6 +525,11 @@ func Rounds(ctx context.Context, run *Run, state string, rounds int,
 		// A resumed run that used its rounds builds nothing more: no
 		// round would check it.
 		if run.Round >= rounds {
+			if run.Late {
+				return fmt.Errorf("origin/main moved after the last of the %d rounds that openkata.yaml allows. "+
+					"Run kobo run --verification-rounds %d to allow one more",
+					run.Round, run.Round+1)
+			}
 			return fmt.Errorf("verification failed %d rounds, the most openkata.yaml allows. "+
 				"See the reports in the spec folder, or run kobo run --verification-rounds %d to allow one more",
 				run.Round, run.Round+1)
@@ -481,6 +537,11 @@ func Rounds(ctx context.Context, run *Run, state string, rounds int,
 		run.Stage = StageBuilding
 		if err := run.Save(state); err != nil {
 			return err
+		}
+		if sync != nil {
+			if err := sync(ctx); err != nil {
+				return err
+			}
 		}
 		if err := build(ctx); err != nil {
 			return err

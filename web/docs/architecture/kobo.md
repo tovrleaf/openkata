@@ -79,6 +79,56 @@ auto-merge.](kobo/path.svg)
    turn on auto-merge. GitHub merges when the `build` check passes, and
    the merge deploys. `kobo` never merges.
 
+## Syncing with main
+
+`main` moves while a keiko runs. `kobo run` rebases the branch onto
+`origin/main` at three points: before the first build, before each
+verification round, and before the PR writer. A run that resumes at
+stage `verified` builds nothing, so it syncs only before the PR
+writer. Each sync fetches `origin main` as you, and fails at once
+when git would ask for a password. It stops when the worktree has
+changes that are not committed.
+
+Each sync records the hash of `origin/main` it rebased onto. That
+hash is the base for the diffs of the verifier, the reviewer and the
+PR writer, for the evals and for `make ci`. Nothing in `kobo run`
+reads the local `main`, so a later fetch cannot move the base.
+
+When the rebase conflicts, kobo commits the files with their
+conflict markers and finishes the rebase. Then it adds a resolve task
+to `tasks.md`. Its Boundary is the files that conflicted, and its
+Details give the `origin/main` commits that changed them. A builder
+removes the markers. kobo does not commit that task while a marker
+is left.
+
+Some conflicts have no markers, such as a binary file or a file one
+side deleted. For those kobo runs `git rebase --abort`, stops the run
+at stage `failed` and names the files. You rebase by hand and run
+`kobo run` again.
+
+The sync before the PR writer can find that `main` moved after
+verification. When it rebases, `make ci` runs again on the new
+`HEAD`. The verifier and the reviewer do not run again. When `make
+ci` passes, the PR step goes on. When it fails, kobo adds a fix
+task and the run goes back to the rounds. That round counts against
+`verification_rounds`. When none is left, the run stops.
+
+When the branch has an open pull request, `kobo run` does not sync.
+It says so once, takes the base from the merge base with
+`origin/main`, and goes on.
+
+`kobo run` pushes the branch with `--force-with-lease`. The lease is
+the hash of `origin/<branch>` as the last fetch left it. With no such
+ref, the lease says the branch must not exist on `origin`. When the
+branch changed on `origin` since the fetch, git refuses the push and
+the run stops. kobo does not retry it. Bring the commits on
+`origin/<branch>` into the local branch first, by a rebase onto it or
+a merge. A plain `git fetch` is not enough: it moves the lease, so the
+next run would overwrite those commits.
+
+`kobo push` pushes without a lease, so git refuses a branch that is
+not a fast-forward.
+
 ## `kobo status`
 
 `kobo status` prints a title first: `kobo status · 15:04:05` in the

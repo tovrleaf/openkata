@@ -88,6 +88,73 @@ func TestAppPublisherPush(t *testing.T) {
 	}
 }
 
+func TestAppPublisherPushLease(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	pub.Lease = true
+	g := Git{work}
+	// The branch is not on origin: the lease is empty and the push works.
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	// A rebased branch replaces the one on origin.
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "y"); err != nil {
+		t.Fatal(err)
+	}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatalf("rebased branch: %v", err)
+	}
+	local, _ := g.Run("rev-parse", "feat")
+	if remote, _ := g.Run("rev-parse", "origin/feat"); remote != local {
+		t.Errorf("origin/feat %q, want %q", remote, local)
+	}
+}
+
+func TestAppPublisherPushLeaseRefused(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	pub.Lease = true
+	g := Git{work}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	bare, err := g.Run("remote", "get-url", "origin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Someone else's commit lands on origin, which kobo has not fetched.
+	other := t.TempDir()
+	if out, err := exec.Command("git", "clone", "-q", "-b", "feat", bare, other).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v: %s", err, out)
+	}
+	og := Git{other}
+	if _, err := og.Run("commit", "-q", "--allow-empty", "-m", "theirs"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := og.Run("push", "-q", "origin", "feat"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "mine"); err != nil {
+		t.Fatal(err)
+	}
+	err = pub.Push("feat")
+	if err == nil || !strings.Contains(err.Error(), "changed since kobo read it") {
+		t.Fatalf("Push() = %v, want the changed-branch error", err)
+	}
+}
+
+func TestAppPublisherPushRefusesRewrite(t *testing.T) {
+	pub, work := appPublisherFixture(t, func(map[string]string) {})
+	g := Git{work}
+	if err := pub.Push("feat"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Run("commit", "-q", "--allow-empty", "--amend", "-m", "mine"); err != nil {
+		t.Fatal(err)
+	}
+	if err := pub.Push("feat"); err == nil {
+		t.Fatal("a plain push replaced a rewritten branch")
+	}
+}
+
 func TestAppPublisherCreate(t *testing.T) {
 	var got map[string]string
 	pub, _ := appPublisherFixture(t, func(b map[string]string) { got = b })

@@ -280,6 +280,12 @@ func (a *Applier) Apply(w Work) AttemptResult {
 		tree = strings.SplitN(merged, "\n", 2)[0]
 	}
 
+	if IsResolveTask(w.Task) {
+		if fb := leftMarkers(g, tree, w.Task); fb != "" {
+			return AttemptResult{Outcome: Failed, Feedback: fb}
+		}
+	}
+
 	msg := strings.TrimSpace(w.Message)
 	if msg == "" {
 		return AttemptResult{Outcome: Failed, Feedback: "There is no commit message. Write it to /job/out/commit-msg."}
