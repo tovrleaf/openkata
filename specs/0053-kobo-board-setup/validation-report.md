@@ -2,148 +2,157 @@
 
 ## Requirements Check
 
-- [ ] 1. The layout lives in one Go value, and the card sync takes its
-  field and Status names from it: FAILED: `BoardLayout` and the name
-  constants exist in `internal/factory/layout.go:6-69`, but the card
-  sync still writes its own string literals. Examples are
-  `cardStatus` (`internal/factory/card.go:44-53`), `"Branch"`,
-  `"Spec"`, `"Depth"`, `"Start date"`, `"Pull request"`, `"Merged"`,
-  `"Tokens"`, `"Token cost (USD)"` and `"Models"`
-  (`internal/factory/card.go:69-97`), and `SyncMerged`
-  (`internal/factory/card.go:239-256`). Only `FieldRunTime` comes from
-  the layout. Commit 590883c says "card.go still uses string
-  literals", and no later commit changes that. `boardAdd` also uses
-  literals (`cmd/kobo/board.go:106,146`)
-- [x] 2. The layout is the Background's board, with Run time
-  (minutes) added to the fields and to the Board and Specs views, and
-  visible fields held as a set: verified by
-  `internal/factory/layout.go:28-69` and `sameSet` in
-  `internal/board/setup.go`
-- [x] 3. `kobo board setup` reads `factory.board`, fails clearly when
-  the setting is missing or the project does not exist, and does not
-  create the project: verified by `cmd/kobo/board_setup.go:46-50`,
-  `readProject` (`internal/board/gh_setup.go`, "board: no project N for
-  owner"), and no project-creating mutation anywhere
+- [x] 1. The layout lives in one Go value that holds each field's name,
+  type and options, each option's color and description, and each
+  view's name, layout and visible fields. The card sync takes its field
+  and Status names from it: verified by `BoardLayout` and the name
+  constants in `internal/factory/layout.go:6-69`. `cardStatus`,
+  `WantedCard` and `SyncMerged` (`internal/factory/card.go:44-243`) and
+  `boardAdd` (`cmd/kobo/board.go:106,146,150`) now use the constants,
+  as commit 2cc7608 says. `TestLayoutHoldsCardSyncNames` checks that
+  every name the sync writes is in the layout. See Issues Found for the
+  `"Spec"` and `"Status"` literals that remain in `internal/board`
+- [x] 2. The layout is the Background's board, with Run time (minutes)
+  added as a number field and shown in the Board and Specs views.
+  Visible fields are a set: verified by `internal/factory/layout.go:28-69`,
+  `sameSet` (`internal/board/setup.go`) and `TestLayoutViews`
+- [x] 3. `kobo board setup` reads `factory.board`, fails with a clear
+  message when the setting is missing or the project does not exist,
+  and does not create the project: verified by
+  `cmd/kobo/board_setup.go:46-50` ("factory.board is not set in
+  openkata.yaml"), `readProject` in `internal/board/gh_setup.go`
+  ("board: no project N for owner"). No mutation creates a project
 - [x] 4. Creates missing fields and renames Size to Depth and Target
-  date to Merged: verified by `PlanSetup`
-  (`internal/board/setup.go`, `OldName`) and `TestPlanKanbanTemplate`
-- [x] 5. A field with the wrong type is an error that names the field
-  and both types, and nothing in it changes: verified by
-  `internal/board/setup.go` (the type check returns before any change)
-  and `TestPlanWrongType`
-- [x] 6. Adds missing options, fixes color, description and order, and
-  keeps existing option IDs: verified by `planOptions`, `optionsInput`
-  (passes `id`) and `TestPlanAddedOptionKeepsIDs`,
+  date to Merged: verified by `PlanSetup` and `OldName`
+  (`internal/board/setup.go`, `internal/factory/layout.go:41,46`) and
+  `TestPlanKanbanTemplate`
+- [x] 5. A field of the wrong type is an error that names the field and
+  both types, and nothing else in it changes: verified by `PlanSetup`,
+  which returns the error before it adds any change, and
+  `TestPlanWrongType`
+- [x] 6. Adds missing options and fixes color, description and order,
+  and keeps each existing option's ID: verified by `planOptions` and
+  `optionsInput` (which sends `id`), `TestPlanAddedOptionKeepsIDs` and
   `TestPlanFixesViewAndOptionOrder`
-- [x] 7. Creates missing views, updates layout and visible fields
-  compared as a set, and gives a roadmap no visible fields: verified by
-  `planViews`, `GH.viewInput` (`internal/board/gh_setup.go`) and
-  `TestPlanMatchingProjectWritesNothing`
-- [x] 8. Never deletes without a `y` on the terminal, one question at a
-  time, and lists the deletes when there is no terminal: verified by
-  `cmd/kobo/board_setup.go:111-127` and `TestBoardSetupYes`,
-  `TestBoardSetupNo`, `TestBoardSetupNoTerminal`
+- [x] 7. Creates missing views and updates layout and visible fields,
+  comparing the fields as a set. A roadmap gets no visible fields:
+  verified by `planViews`, `GH.viewInput` (returns "" for a roadmap)
+  and `TestPlanMatchingProjectWritesNothing`
+- [x] 8. Never deletes without a `y` on the terminal, asks one at a
+  time, and with no terminal lists the deletes and deletes nothing:
+  verified by `cmd/kobo/board_setup.go` (the delete loop),
+  `TestBoardSetupYes`, `TestBoardSetupNo` and `TestBoardSetupNoTerminal`
 - [x] 9. `--dry-run` prints the plan and writes nothing: verified by
-  `cmd/kobo/board_setup.go:90-101` and `TestBoardSetupDryRun`
-- [ ] 10. Setup prints the web-only steps, and always prints the step
-  that sets Roadmap's dates to Start date and Merged: FAILED: `planWeb`
-  prints the dates step only when `ViewSpec.Dates` is set
-  (`internal/board/setup.go:330`). The Roadmap view in `BoardLayout`
-  has no `Dates` (`internal/factory/layout.go:67`), so
-  `kobo board setup` never prints the step. `TestPlanWebSteps` passes
-  only because its own `testLayout` sets `Dates`
-  (`internal/board/setup_test.go:30`). The docs promise this step
-  too (`web/docs/architecture/kobo.md`, "such as the roadmap's dates")
-- [ ] 11. A second run writes nothing and says the board matches:
-  FAILED: no write happens on the second run (`TestBoardSetupYes`).
-  But "The board matches the layout." is printed only when
-  `plan.Web` is empty too (`cmd/kobo/board_setup.go:98,135`). With
-  `BoardLayout`, `planWeb` always adds "make <repo> the default
-  repository" whenever the repository is known
-  (`internal/board/setup.go:345`), so a real board never gets the
-  message. `TestBoardSetupMatches` checks the message only with an
-  empty `board.Layout{}`
-- [x] 12. A new card gets its fields from Create's ID without reading
-  `Items`, Spec first, and a missing field's error names
-  `kobo board setup`: verified by `board.Fill` and `write`
-  (`internal/board/board.go`), `internal/board/gh.go:135`, `TestFill`,
-  `TestGHMissingField`, `TestSyncCardNewCardFilledAtOnce`
-- [x] 13. On `ErrNoItem`, find again, otherwise warn under 10 minutes,
-  and make a new card at 10 minutes or more when allowed. The card file
-  is written only when the ID changes: verified by
-  `internal/factory/card.go:145-209`, `TestSyncCardGoneID`,
+  `boardSetup` and `TestBoardSetupDryRun` (0 writes)
+- [x] 10. Prints the web-only steps and leaves out the ones the API
+  shows are done. The Roadmap dates step is always printed: verified by
+  `planWeb` (`internal/board/setup.go`). The Roadmap view now has
+  `Dates: []string{FieldStart, FieldMerged}`
+  (`internal/factory/layout.go:67`), so the step prints with
+  `BoardLayout`. Sort, group, column, visibility and repository link
+  each print only when the project read differs
+- [x] 11. A second run writes nothing and says the board matches:
+  verified by `Plan.Empty`, which now ignores `Web`
+  (`internal/board/setup.go`), and the "board matches" message in
+  `boardSetup`. The second run in `TestBoardSetupYes` makes no write
+  and prints no `Did:`. See Issues Found for the missing test of the
+  message
+- [x] 12. A new card gets its fields from the ID `Create` returned,
+  without reading `Items`, with Spec first. A missing field's error
+  says to run `kobo board setup`: verified by `board.Fill` and `write`
+  (`internal/board/board.go:110-170`), `internal/board/gh.go:135`,
+  `TestFill`, `TestGHMissingField` and
+  `TestSyncCardNewCardFilledAtOnce` (`HideReads: 5`, one read)
+- [x] 13. On `ErrNoItem`, kobo looks again with `Find`. If that finds
+  nothing, it warns and keeps the ID while the card file is under 10
+  minutes old. At 10 minutes or more it makes a new card when it may
+  create, and otherwise prints the `kobo board add` hint. The card file
+  is written only when the ID changes: verified by `TrySyncCard`
+  (`internal/factory/card.go:121-212`), `TestSyncCardGoneID` and
   `TestSyncCardKeepsFileTime`
-- [x] 14. `board.Find` matches a draft with no Spec whose title starts
-  with `NNNN · `: verified by `internal/board/board.go` `Find`,
-  `TestFindByTitle`, `TestSyncCardFindsDraft`
+- [x] 14. `board.Find` matches a draft card with no Spec whose title
+  starts with `NNNN · `: verified by `Find`
+  (`internal/board/board.go:195-214`), `TestFindByTitle` and
+  `TestSyncCardFindsDraft`
 - [x] 15. `kobo board add` never makes a second card: verified by
-  `cmd/kobo/board.go:100-169`, `TestBoardAddFindsCardByTitle`,
-  `TestBoardAddFillsEveryField`
-- [x] 16. Run time (minutes) is round(sum of job seconds / 60), the
-  same sum as `usage.json` and the TIME column, and is left out with no
-  job: verified by `internal/factory/card.go:90-92`,
-  `internal/factory/usage.go:84`, `internal/factory/status.go:177`,
-  `TestWantedCardRunTimeAndControl`
-- [x] 17. Reads titles and bodies with control characters, and writes
-  none but newline and tab: verified by `stripControl`
-  (`internal/factory/card.go:33-41`), `TestGHItemsControlChars`,
-  `TestWantedCardRunTimeAndControl`
-- [x] 18. The Kōbō page documents `kobo board setup`, the steps for a
-  new board, and what Run time counts: verified by the diff of
-  `web/docs/architecture/kobo.md`. Its claims that setup prints the
-  roadmap dates and says when the board matches do not hold (see 10
-  and 11)
+  `boardAdd` (`cmd/kobo/board.go:104-175`), which refuses a card that
+  has a Spec and syncs a title-matched draft, and by
+  `TestBoardAddFindsCardByTitle` and `TestBoardAddFillsEveryField`
+- [x] 16. Run time (minutes) is the jobs' seconds summed, divided by 60
+  and rounded. It is the same sum as `seconds` in `usage.json` and the
+  TIME column, and it is left out when there is no job: verified by
+  `internal/factory/card.go:90-93`, `internal/factory/usage.go:84`,
+  `internal/factory/status.go:177` and `TestWantedCardRunTimeAndControl`
+  (100 s + 80 s gives 3)
+- [x] 17. Reads titles and bodies that hold control characters, and
+  writes none but the newline and the tab: verified by
+  `TestGHItemsControlChars`, `stripControl`
+  (`internal/factory/card.go:33-41`) on the title and the reason body,
+  and `TestWantedCardRunTimeAndControl`
+- [x] 18. The Kōbō page says the layout comes from `kobo board setup`,
+  gives the four steps for a new board and says what Run time (minutes)
+  counts: verified by the diff of `web/docs/architecture/kobo.md`. Its
+  claims about the roadmap dates step and the "matches" message now
+  hold
 - [x] 19. `kobo`'s usage lists `board setup`: verified by
-  `cmd/kobo/main.go:50-51`
-- [x] 20. Changelog fragment `.changes/0053-kobo-board-setup.md` gives
-  the new command and the fixed card: verified by the file
-- [ ] Done when `make ci` passes: FAILED: `/job/ci.md` shows the tests
-  check failing. `TestLayoutHoldsCardSyncNames` fails at
-  `internal/factory/layout_test.go:110-111`: it expects 9 fields, but
-  `WantedCard` now writes 10, Run time included. Commit 621fd54 says
-  so ("Not done ... must count 10"), and no later commit fixes it
-- [x] Done when the Acceptance Criteria's test cases exist in
-  `internal/board`, `internal/factory` and `cmd/kobo`: verified by the
-  tests named above. The setup tests in `internal/board/setup_test.go`
-  use a test layout, not `BoardLayout` (see 10)
+  `cmd/kobo/main.go:50-51` and the usage line in `runBoard`
+- [x] 20. `.changes/0053-kobo-board-setup.md` gives the new command and
+  the fixed card: verified by the file
+- [x] Done when `make ci` passes: verified by `/job/ci.md`, where every
+  check passed
+- [x] Done when the Acceptance Criteria's tests exist: verified by the
+  tests named above in `internal/board`, `internal/factory` and
+  `cmd/kobo`. `go test ./internal/board/... ./internal/factory/...`
+  passed here. `cmd/kobo` could not build in this VM because no module
+  proxy was reachable, and the tests check of `make ci` covers it
 
 ## Out of Scope Verified
 
 - Confirmed: no code creates a project
 - Confirmed: sort, grouping, roadmap dates and visibility are not set
-  through the API. They show up only as web steps
+  through the API. They appear only as web steps
 - Confirmed: no code sets Run time on merged cards
-- Confirmed: no handling of issue or pull request cards was added.
-  `Find` skips linked cards when it matches by title
+- Confirmed: no code handles issue or pull request cards. `Find` skips
+  linked cards when it matches by title
 - Confirmed: the planning session's time and tokens are not counted
 
 ## Issues Found
 
-- `internal/factory/layout_test.go:110`: `TestLayoutHoldsCardSyncNames`
-  fails, so `make ci` fails
-- `internal/factory/layout.go:67`: the Roadmap view has no `Dates`, so
-  the roadmap dates web step is never printed
-- `cmd/kobo/board_setup.go:98,135` together with
-  `internal/board/setup.go:345`: "The board matches the layout." never
-  prints for a real board, because a web step for the default
-  repository is always printed
-- `internal/factory/card.go:44-97,239-256`: the card sync still uses its
-  own literal field and Status names, not the layout's
+- `internal/board/board.go:120-149,197,206` and
+  `internal/board/gh.go:215`: the board package still writes the names
+  `"Spec"` and `"Status"` as literals, apart from
+  `factory.FieldSpec` and `factory.FieldStatus`. The Spec-first write
+  and `Find` depend on them. Renaming the field in `BoardLayout` alone
+  would break both. Requirement 1 names only the card sync, which now
+  uses the layout, so this is not marked failed
+- `cmd/kobo/board_setup_test.go:100-109`: `TestBoardSetupMatches`
+  checks "The board matches the layout." only with an empty
+  `board.Layout{}`. No test checks the message on a second run with
+  `BoardLayout`, or that the Roadmap dates step is printed with it.
+  The code meets requirements 10 and 11, but no test guards either
+  behavior
 
 ## Beyond the Spec
 
 - `kobo board setup` takes the repository to link from the `origin`
-  remote (`cmd/kobo/board_setup.go:52-56`, `repoOf`), which overrides
-  `BoardLayout.Repo`: not checked. Suggest: accept or add to the spec
-- `boardtest.Fake.HideReads` and the new `boardtest.FakeSetup`
+  remote (`cmd/kobo/board_setup.go:52-56`, `repoOf`). That overrides
+  `BoardLayout.Repo`, which stays hard-coded to `tovrleaf/openkata`:
+  not checked. Suggest: accept, or add to the spec
+- A new card that `TrySyncCard` or `boardAdd` creates now gets the
+  withdrawn reason as its body at once (commit e87c7f5): not checked.
+  Suggest: accept
+- `boardtest.Fake.HideReads` and `boardtest.FakeSetup`
   (`internal/board/boardtest/`): test helpers, not checked. Suggest:
   accept
-- The view layout holds `Sort`, `Group` and `Column` so it can check
-  web steps: not checked. Suggest: accept
-- `web/docs/architecture/kobo.md` now says `kobo board add` run again
-  finds the card by its title: not checked. Suggest: accept
+- The view layout holds `Sort`, `Group`, `Column` and `Dates` so that
+  it can work out the web steps: not checked. Suggest: accept
+- `Plan.Apply` in `internal/board/setup.go` is used only by tests: not
+  checked. Suggest: accept or remove
+- The Kōbō page says that `kobo board add`, run again, finds the card
+  by its title: not checked. Suggest: accept
 
-**Result: 4 failures out of 22 checks.** `make ci` fails on a stale
-test, the Roadmap dates step is missing, the "board matches" message
-never prints for a real board, and the card sync still has its own copy
-of the names.
+**Result: all 22 checks pass.** Round 1's four failures are fixed, and
+`make ci` passes. Two issues remain and neither fails a requirement:
+`internal/board` still has its own `"Spec"` and `"Status"` names, and
+no test checks the "matches" message or the Roadmap dates step with
+`BoardLayout`.
