@@ -358,3 +358,58 @@ The project's eval workflow for a skill:
 The local runner is what we use for scoring. We do not use
 `tessl eval run` for it, because a mismatch in the model makes its
 results unreliable.
+
+## Moving to a new model
+
+Never change the agent's model and the judge at the same time. If both
+change and a score moves, nobody can tell which one moved it. So a new
+model runs the skills first, and the old judge scores it:
+
+1. **Try one skill.** Run it on the new model. The flag is enough, and no
+   setting changes:
+
+   ```bash
+   make eval-local skills/<name> MODEL=<new-model>
+   ```
+
+   Check `agent_model` and `judge_model` in the report. They hold the
+   models you asked for, not what the harness says it ran.
+2. **Check the harness.** The version it pins can be older than the
+   model. Run that version once with the new model, and look at which
+   model its output names. For Claude Code, that is `modelUsage`:
+
+   ```bash
+   echo "Reply with ok" | npx -y @anthropic-ai/claude-code@<pinned> \
+     -p --model <new-model> --output-format json
+   ```
+
+   The version can run a model it does not know. Claude Code 2.1.337
+   warned `unrecognized_model` for Sonnet 5.6, and ran it. If the
+   model does not run, change the pin first, on its own. Then run the
+   old model again, because the new version can move scores too.
+3. **Run every skill**, one at a time. Reports are filed by model, so
+   the old ones stay for comparison.
+4. **Compare each skill with its old report.** Both must have tested the
+   same files. When both reports have a `content_sha256`, compare
+   those. Otherwise use `git diff` from the old report's commit.
+   Read which criteria failed as well as the scores. One run is noisy, and
+   one scenario can move a score by half. In create-skill, Sonnet 5.5
+   asked questions instead of writing the file, and lost all of a
+   scenario's points. Run a skill again before you act on a
+   difference. Send that report elsewhere with `--output`, so you do not
+   keep only the better run.
+5. **Change the setting.** Set `evals.model` in `openkata.yaml`, and
+   `tokenModel` in `cmd/measure/tokens.go`, which counts tokens. They
+   are separate, and both name the agent's model.
+6. **Change the judge later, on its own.** First score a few skills with
+   both judges and the same agent model. Then set `evals.judge.model`.
+
+The roles of `kobo run` have models of their own, under `factory.roles`.
+Move them separately too.
+
+Commit a report only when the skill's files are the released ones. The
+site files a report under the skill's current version, even if
+`SKILL.md` has changed since that version's tag. Compare it with
+`git diff <tag> HEAD -- skills/<name>/SKILL.md`. For a changed skill,
+use the run to compare models, and leave the report out until the skill
+is released.
