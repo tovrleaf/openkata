@@ -64,7 +64,7 @@ func TestTokens(t *testing.T) {
 		SkillVersion:      "1.1.0",
 		Startup:           startup,
 		Activation:        activation,
-		Model:             "claude-sonnet-5-5",
+		Model:             "claude-sonnet-5-6",
 		ClaudeCodeVersion: "9.9.9",
 		SkillSHA256:       measurements.Hash([]byte(skillMD)),
 	}
@@ -78,7 +78,7 @@ func TestTokens(t *testing.T) {
 		t.Errorf("%d calls, want 2 for the overhead and 2 counts", len(lines))
 	}
 	for _, l := range lines {
-		for _, arg := range []string{"-p", "--model claude-sonnet-5-5", "--output-format json", "--disable-slash-commands"} {
+		for _, arg := range []string{"-p", "--model claude-sonnet-5-6", "--output-format json", "--disable-slash-commands"} {
 			if !strings.Contains(l, arg) {
 				t.Errorf("call %q lacks %q", l, arg)
 			}

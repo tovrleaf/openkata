@@ -48,7 +48,7 @@ func TestLoadRepositoryFile(t *testing.T) {
 	if len(f.Toolchain.Install) == 0 || f.Toolchain.Memory != "4G" || f.Toolchain.CPUs != 4 {
 		t.Errorf("Load() toolchain = %+v, want install steps, 4G and 4 CPUs", f.Toolchain)
 	}
-	if s.Evals.Model != "claude-sonnet-5-5" || s.Evals.Threshold != 95 || time.Duration(s.Evals.Timeout) != 5*time.Minute {
+	if s.Evals.Model != "claude-sonnet-5-6" || s.Evals.Threshold != 95 || time.Duration(s.Evals.Timeout) != 5*time.Minute {
 		t.Errorf("Load() evals = %+v, want the spec's values", s.Evals)
 	}
 }

@@ -115,8 +115,8 @@ there.
 ## Running the evals
 
 ```bash
-make eval-local skills/<name> MODEL=claude-sonnet-5-5
-make eval-local skills/<name>/evals/scenario-<x> MODEL=claude-sonnet-5-5
+make eval-local skills/<name> MODEL=claude-sonnet-5-6
+make eval-local skills/<name>/evals/scenario-<x> MODEL=claude-sonnet-5-6
 ```
 
 `make eval-local` builds `bin/kobo` if it is missing, then runs `kobo
@@ -136,7 +136,7 @@ it.
 ### Only when the report is stale
 
 ```bash
-bin/kobo eval --if-stale --model claude-sonnet-5-5 skills/<name>
+bin/kobo eval --if-stale --model claude-sonnet-5-6 skills/<name>
 ```
 
 With `--if-stale`, the eval runs only when the skill has no current
@@ -167,7 +167,7 @@ repository, holds the settings. A flag overrides a value for one run.
 evals:
   harness: claude-code
   judge: { harness: claude-code, model: claude-opus-5-5 }
-  model: claude-sonnet-5-5   # the agent model kobo run and make ci use
+  model: claude-sonnet-5-6   # the agent model kobo run and make ci use
   threshold: 95
   timeout: 5m
   concurrency: 2
@@ -400,7 +400,8 @@ model runs the skills first, and the old judge scores it:
    keep only the better run.
 5. **Change the setting.** Set `evals.model` in `openkata.yaml`, and
    `tokenModel` in `cmd/measure/tokens.go`, which counts tokens. They
-   are separate, and both name the agent's model.
+   are separate, and both name the agent's model. Tests in
+   `internal/settings` and `cmd/measure` check both, so update those too.
 6. **Change the judge later, on its own.** First score a few skills with
    both judges and the same agent model. Then set `evals.judge.model`.
 
