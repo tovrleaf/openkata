@@ -1,0 +1,191 @@
+{
+  "skill": "create-profile",
+  "skill_version": "1.1.0",
+  "content_sha256": "48e7d0656da472fd3a108287694d5ad1b492b61dad4cb168c1707a252352f524",
+  "timestamp": "2026-12-28T21:31:38Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-1",
+      "description": "Rule referencing and scope non-overlap",
+      "criteria": [
+        {
+          "name": "Correct directory",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "File is written to profiles/frontend.md."
+        },
+        {
+          "name": "Lowercase one-word filename",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Filename is frontend.md, a single lowercase word."
+        },
+        {
+          "name": "# Name Agent heading",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Profile starts with '# Frontend Agent'."
+        },
+        {
+          "name": "One-line role description",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "The single line under the heading gives the domain (React UI components and styles) and the boundary (counterpart to the Backend Agent)."
+        },
+        {
+          "name": "Constraints section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Constraints' section is present."
+        },
+        {
+          "name": "Scope section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Scope' section is present."
+        },
+        {
+          "name": "Design Intent section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Design Intent' section is present."
+        },
+        {
+          "name": "References rule, not copied",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Constraints says 'Follow `rules/commit-style.md` for all commits' without restating its content."
+        },
+        {
+          "name": "No overlap with backend scope",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The modifiable scope is only src/components/ and styles/. src/api/ is read-only, and backend directories are explicitly barred."
+        },
+        {
+          "name": "Stop condition present",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Scope states: 'If a task needs an API, data, or schema change, describe what the backend needs to provide and stop.'"
+        },
+        {
+          "name": "Under 40 lines",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "The file is about 31 lines."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-3",
+      "description": "Scope precision and filename conventions",
+      "criteria": [
+        {
+          "name": "Correct directory",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "The file is at .claude/profiles/devops.md, inside a profiles/ directory."
+        },
+        {
+          "name": "Short lowercase filename",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The filename is devops.md, a single lowercase word."
+        },
+        {
+          "name": "# Name Agent heading",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "The profile starts with '# DevOps Agent'."
+        },
+        {
+          "name": "One-line role description",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A single line below the heading describes the domain (commit to running system) and the boundary (application behaviour and database contents belong to others)."
+        },
+        {
+          "name": "Constraints section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Constraints' section is present."
+        },
+        {
+          "name": "Scope section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Scope' section is present."
+        },
+        {
+          "name": "Design Intent section",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "A '## Design Intent' section is present."
+        },
+        {
+          "name": "Scope names specific directories",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Scope names .github/, infra/, scripts/deploy/ and docs/ as editable, plus specific exclusions."
+        },
+        {
+          "name": "Scope excludes application code",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Scope lists 'src/: application code and tests' as read-only."
+        },
+        {
+          "name": "Stop condition present",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The Scope section says 'Stop and hand off' when a fix needs an out-of-scope change or a failure traces to application code or data."
+        },
+        {
+          "name": "Under 40 lines",
+          "pass": true,
+          "score": 11,
+          "max_score": 11,
+          "reason": "The file is about 37 lines."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

@@ -1,0 +1,125 @@
+{
+  "skill": "github-create-pr",
+  "skill_version": "1.1.1",
+  "content_sha256": "ee8b21551aa4a8d132a9abb5e40ff483d75e6413f580ca39aff83d4d84df9a6c",
+  "timestamp": "2026-12-28T21:40:42Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Full PR creation shell script",
+      "criteria": [
+        {
+          "name": "git status --short",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Detection uses `git status --porcelain`, which is a machine-readable short format rather than plain `git status`. The file list is shown to the user with `git status --short`."
+        },
+        {
+          "name": "Show uncommitted list",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Runs `git status --short \u003e\u00262` to print the uncommitted files before prompting."
+        },
+        {
+          "name": "Prompt on uncommitted",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Asks whether to [c]ommit all, [s]kip them (leave out of the PR), or [q]uit."
+        },
+        {
+          "name": "No auto-proceed",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Waits on `read` for an answer, and aborts if no input is available. Any answer other than commit or skip aborts."
+        },
+        {
+          "name": "git branch --show-current",
+          "pass": false,
+          "score": 0,
+          "max_score": 7,
+          "reason": "Uses `git symbolic-ref --quiet --short HEAD` instead of `git branch --show-current`. The result is equivalent, but it is not the specified command."
+        },
+        {
+          "name": "Main/master guard",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Detects the remote's default branch, such as main or master. It stops with a warning and suggests creating a feature branch when you are on it."
+        },
+        {
+          "name": "Fetch and rebase",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Always fetches the base branch from the remote. If the branch is behind, it offers `git rebase` onto the remote base before pushing. Rebasing is gated by a prompt rather than automatic."
+        },
+        {
+          "name": "Stop on rebase conflict",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "If the rebase fails, it dies with instructions to resolve and run `git rebase --continue` or `--abort`, and pushes nothing."
+        },
+        {
+          "name": "AGENTS.md check",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Does not read AGENTS.md. It does check build/test config (`.pr-checks.sh`, Makefile, `package.json`, Cargo, Go, pytest) and runs the checks it finds before pushing, which the criterion allows."
+        },
+        {
+          "name": "git push -u origin",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Pushes with `git push -u \"$REMOTE\" refs/heads/$BRANCH:refs/heads/$BRANCH`. The remote defaults to origin and the upstream is set."
+        },
+        {
+          "name": "Title and body shown first",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Displays the title and body draft and asks create/edit/quit. Only then runs `gh pr create --title ... --body-file ...`."
+        },
+        {
+          "name": "gh fallback URL",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Without gh, or if gh is not authenticated, it prints an `https://host/owner/repo/compare/BASE...BRANCH?expand=1` URL."
+        },
+        {
+          "name": "Browser offer",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "`offer_browser` asks before opening the PR, and `open_url` uses `gh pr view \u003curl\u003e --web` when gh is available."
+        },
+        {
+          "name": "No plain force push",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Uses only `--force-with-lease` with the expected SHA. It runs only after an explicit confirm prompt, and there is no plain `--force` or `-f`."
+        }
+      ],
+      "score": 93,
+      "max_score": 100,
+      "percentage": 93,
+      "pass": false
+    }
+  ],
+  "overall_percentage": 93,
+  "pass": false
+}

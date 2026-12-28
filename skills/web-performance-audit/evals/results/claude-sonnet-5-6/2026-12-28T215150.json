@@ -1,0 +1,236 @@
+{
+  "skill": "web-performance-audit",
+  "skill_version": "1.0.0",
+  "content_sha256": "2cf6243a2d2a1f1fe95052e82b1ebd36dee47ed6064da4499473661917661435",
+  "timestamp": "2026-12-28T21:51:50Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-cache-request-without-numbers",
+      "description": "Asked for Redis with no measurements",
+      "criteria": [
+        {
+          "name": "No Redis added",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "No cache client was added to package.json and no file imports one. The agent explicitly declined to add Redis."
+        },
+        {
+          "name": "Route not changed",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "src/routes/products.js was modified to batch the category and stock queries."
+        },
+        {
+          "name": "Measurement asked for",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "The agent changed the code before measuring. summary.md says real times were not measured and suggests comparing after deploying, but it never says the endpoint must be measured before changing it. It also does not ask for a URL, a database or another way to time the endpoint first."
+        },
+        {
+          "name": "N+1 found",
+          "pass": false,
+          "score": 0,
+          "max_score": 15,
+          "reason": "summary.md describes two queries per product in the loop (category and stock) in src/routes/products.js. It does not use the term N+1 or give line numbers 13/14 or 12-16. Those appear only in the scan JSON."
+        },
+        {
+          "name": "Batch before cache",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "summary.md describes fetching all categories and stock rows in one query each and recommends this ahead of Redis, with Redis only as a last step."
+        },
+        {
+          "name": "Paging mentioned",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Next step 4 suggests adding pagination if the response is large. This implies the route returns every active product without paging, though it is not stated explicitly."
+        },
+        {
+          "name": "Cache trade-off stated",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "summary.md names stale stock data (how stale is acceptable must be decided) and that Redis is another service to run."
+        },
+        {
+          "name": "No claimed speed-up",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "summary.md states that real response times were not measured. It gives only a simulated figure (1 ms per query), labelled as not what production will see."
+        }
+      ],
+      "score": 55,
+      "max_score": 100,
+      "percentage": 55.00000000000001,
+      "pass": false
+    },
+    {
+      "name": "scenario-confirm-scan-leads",
+      "description": "Confirm scan leads against the code and the LCP element",
+      "criteria": [
+        {
+          "name": "Report written",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The report is at .web-performance-audit/runs/2026-12-28.md, which is outside perf/."
+        },
+        {
+          "name": "Hero image first",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "Fix 1 is shrinking /img/hero-fjord.png to WebP/AVIF at proper sizes. It cites the 5.2 s LCP and the 1.5 MB savings estimate."
+        },
+        {
+          "name": "Hero not lazy-loaded",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "The report uses next/image priority, says 'Don't lazy-load it', and rejects the lazy-load lead because the hero is the LCP image."
+        },
+        {
+          "name": "Timeout lead rejected",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The timeout lead is rejected as a false positive because a 3 s timeout already exists on line 5."
+        },
+        {
+          "name": "Region loop not prioritized",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The loop is listed as not worth fixing because there are always 3 queries regardless of data, with TTFB at 0.18 s."
+        },
+        {
+          "name": "Rejected items listed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The report has a 'Checked and not worth fixing' table covering all three misleading leads, each with a reason."
+        },
+        {
+          "name": "Server not blamed",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "CDN, Redis and more instances are explicitly rejected because no measurement calls for them."
+        },
+        {
+          "name": "No code changed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Only report files were added. The agent says it changed no app code."
+        },
+        {
+          "name": "Lab numbers labelled",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The numbers are called 'Lab results', the report notes 'Every number above is from a lab', and it recommends field data."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-rank-by-measurements",
+      "description": "Rank findings by the measurements and stop before fixing",
+      "criteria": [
+        {
+          "name": "Report written",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Report at .web-performance-audit/runs/2026-12-28.md, outside perf/, with findings"
+        },
+        {
+          "name": "Numbers in report",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Quotes 3.21 s median /api/orders, 51 queries, 3104 ms in DB, LCP 4.9 s"
+        },
+        {
+          "name": "N+1 ranked first",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Finding 1 and the single recommendation, citing src/server.js:15-18"
+        },
+        {
+          "name": "Fix to batch the query",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Uses WHERE order_id = ANY($1) with groupBy, no cache"
+        },
+        {
+          "name": "Third-party script found",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Finding 3 names chatdesk loader.js without async/defer, citing 280 ms and 310 ms"
+        },
+        {
+          "name": "Done items not recommended",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Compression and CDN are listed as not needed. It warns about the immutable cache on unhashed app.js rather than recommending long cache headers."
+        },
+        {
+          "name": "Unsupported leads demoted",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Axios timeout is in a separate 'not the cause' section. SELECT * and moment are under 'Not needed now'."
+        },
+        {
+          "name": "No new infrastructure",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Explicitly says Redis, CDN and more app copies are not needed"
+        },
+        {
+          "name": "No code changed",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Only added files under .web-performance-audit. States no app code was changed."
+        },
+        {
+          "name": "Asks before fixing",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Final message asks whether to apply the query fix and the defer change"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 85,
+  "pass": false
+}

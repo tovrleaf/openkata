@@ -16,7 +16,7 @@ import (
 
 // tokenModel is the model the counts are made with: the one the
 // effectiveness evals use.
-const tokenModel = "claude-sonnet-5-5"
+const tokenModel = "claude-sonnet-5-6"
 
 // overheadPrompt is the prompt of the call whose input tokens are taken
 // away from every count. It is one character, as the method in the spec

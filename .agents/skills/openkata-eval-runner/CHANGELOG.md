@@ -2,12 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Steps for moving the evals to a new model: the agent model first,
+  with the old judge, and the judge later on its own
+
 ### Changed
 
 - Polishes a passing skill with `tessl review fix`, which replaces
   `tessl skill review --optimize`
 - Runs evals with `make eval-local` and `kobo eval`, which replace
   `bin/openkata-eval`
+- The gotchas describe microsandbox VMs and the `domains` key. They
+  no longer mention Docker or the `sandbox` key
 
 ### Removed
 

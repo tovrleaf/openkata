@@ -62,6 +62,28 @@ To iterate on one failing scenario without running all:
 ```
 Single scenario mode always exits 0 (debug tool).
 
+## Moving to a New Model
+
+Change the agent model or the judge, NEVER both at once. If both
+change, nobody can tell which one moved a score.
+
+1. Run one skill with `MODEL=<new-model>` and the old judge. Check
+   `agent_model` and `judge_model` in the report.
+2. Check that the pinned harness version really runs the new model.
+   If it does not, tell the user before changing the pin.
+3. Run the other skills, one at a time. Stop at a usage limit, and
+   do not commit a report without `content_sha256`.
+4. Compare each skill with its old report. Both must have tested the
+   same files. Do not read much into one run.
+5. Commit a report only if `SKILL.md` is unchanged since the skill's
+   tag.
+6. Show the scores side by side. Ask before changing `evals.model`,
+   `tokenModel`, the judge or the kobo roles.
+
+Do NOT edit a SKILL.md or criteria to raise a score during the move.
+The commands and reasons are in "Moving to a new model" in
+`web/docs/reference/evals.md`.
+
 ## Boundaries
 
 - DOES run evals, suggest and apply SKILL.md fixes
@@ -72,7 +94,9 @@ Single scenario mode always exits 0 (debug tool).
 ## Gotchas
 
 - Only distributable skills (`skills/`) have evals
-- Conversational skills need `"sandbox": false` in
-  scenario.json (no Docker required)
-- Skills that use tools need `"sandbox": true` (default)
-  and Docker running
+- Every scenario runs in a microsandbox VM, so `msb` must be
+  installed. Docker is not used
+- The old `sandbox` and `network` keys in scenario.json are not
+  read. A scenario that sets one gets a warning
+- A VM reaches only the domains its harness needs. Add others with
+  `domains` in scenario.json

@@ -120,8 +120,8 @@ Its eval waits for the release.
 **Runs** `go run ./cmd/measure check -base <base>`.
 
 ```text
-commit-conventions 1.5.0: no eval report for claude-sonnet-5-5. Run
-make eval-local skills/commit-conventions MODEL=claude-sonnet-5-5
+commit-conventions 1.5.0: no eval report for claude-sonnet-5-6. Run
+make eval-local skills/commit-conventions MODEL=claude-sonnet-5-6
 ```
 
 **Fix** by running the command it gives, then commit what it writes.

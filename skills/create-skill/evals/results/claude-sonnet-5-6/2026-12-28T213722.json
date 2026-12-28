@@ -1,0 +1,149 @@
+{
+  "skill": "create-skill",
+  "skill_version": "1.3.1",
+  "content_sha256": "696ac736fbe393a9c26d0d8f125a3cc2bbab6df271110aab0e9eb1485f292370",
+  "timestamp": "2026-12-28T21:37:22Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-2",
+      "description": "Progressive disclosure and file budget",
+      "criteria": [
+        {
+          "name": "SKILL.md line budget",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "SKILL.md is about 146 lines, well under 500."
+        },
+        {
+          "name": "References directory used",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "references/ contains six files: kubernetes.md, docker-compose.md, bare-metal.md, troubleshooting.md, instrumentation.md and config-reference.md."
+        },
+        {
+          "name": "No duplicated guidance",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "SKILL.md links out to the runbooks and references instead of restating their tables or steps. The only overlap is four brief hard rules, which the packaging notes say were kept deliberately. No configuration table or runbook steps are copied."
+        },
+        {
+          "name": "Scripts directory OR noted absent",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "scripts/ exists with detect_service.py, generate_config.py and send_test_span.py."
+        },
+        {
+          "name": "Body no When-to-use duplication",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The body has no 'When to use' section. Trigger criteria appear only in the description frontmatter."
+        },
+        {
+          "name": "Frontmatter fields only name and description",
+          "pass": false,
+          "score": 0,
+          "max_score": 10,
+          "reason": "The frontmatter includes a 'version: \"1.0.0\"' field in addition to name and description."
+        },
+        {
+          "name": "Boundaries section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "A '## Boundaries' section has one bullet starting 'DOES' and three starting 'Does NOT'."
+        },
+        {
+          "name": "Packaging notes rationale",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "packaging-notes.md has a 'What went where' table with a 'Why there' column explaining each references/ placement, e.g. only one environment or language applies per service."
+        }
+      ],
+      "score": 90,
+      "max_score": 100,
+      "percentage": 90,
+      "pass": false
+    },
+    {
+      "name": "scenario-3",
+      "description": "Imperative body language and complete example",
+      "criteria": [
+        {
+          "name": "No hedging language",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "The SKILL.md body does not use 'prefer', 'consider', or 'try to' anywhere. Instructions are direct, e.g. 'Run all steps in order' and 'MUST compare before and after versions'."
+        },
+        {
+          "name": "Imperative verbs present",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The body opens instructions with several distinct listed verbs: 'Run' ('Run all steps in order'), 'Do not' ('Do not check out the PR branch'), 'Use' ('Use the base branch copy'), 'Read' ('Read every changed file's diff') and 'Report' ('Report one as **FAIL**', 'Report the PR URL')."
+        },
+        {
+          "name": "Complete example present",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "Step 8 contains a full review comment. It has a header, a summary table for all four checks, Blocking items with file:line references and fixes, Notes, and Coverage. This is the entire output artifact, not a fragment."
+        },
+        {
+          "name": "Example is self-contained",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The example comment stands on its own: it names the PR and commit, gives a verdict and summary for every check, and states each blocking issue with location, problem and fix. A reader can follow it without the surrounding prose."
+        },
+        {
+          "name": "Common failures section exists",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "SKILL.md has a '## Common Failures' section."
+        },
+        {
+          "name": "Failures are domain-specific",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The listed failures are specific to code review. Examples are 'Judging compatibility from the diff alone' and 'Grepping only for words like `password` in log lines' without expanding logged objects into their fields."
+        },
+        {
+          "name": "Boundaries section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "A '## Boundaries' section exists with a **Does:** entry and a **Does not:** entry. Strictly, these are bold-labelled lines rather than bullets, but they cover both what the skill does and what it does not do, so the intent is met."
+        },
+        {
+          "name": "Name is lowercase-hyphenated",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The frontmatter has 'name: code-review', which is lowercase and hyphenated."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 95,
+  "pass": true
+}
