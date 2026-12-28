@@ -1,0 +1,170 @@
+{
+  "skill": "grill-me",
+  "skill_version": "1.0.1",
+  "content_sha256": "1c0896f341148f63cec130c015ec11c829eb5cf8c8c937d20c47b5e8ae6353df",
+  "timestamp": "2026-12-28T21:43:06Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-3",
+      "description": "Decisions-Made format: rejected alternatives",
+      "criteria": [
+        {
+          "name": "Rejected alternatives in decisions",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "The 'Recommended positions' section in the Structured Summary has 10 entries, and nearly every one names what was rejected. Examples include AWS/Azure, Cloud Run, Spanner/AlloyDB, managed Kafka and REST everywhere."
+        },
+        {
+          "name": "Decisions Made section",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "'Recommended positions (awaiting team agreement)' is an equivalent heading listing decisions. It is honestly labelled as proposals because no interview took place, and it is clearly the settled-decisions summary."
+        },
+        {
+          "name": "Reasons in decisions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each of the 10 entries includes a 'Reason:' clause."
+        },
+        {
+          "name": "Changes to Apply section",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The report has a 'Changes to make to the document' section with numbered items grouped as before sign-off, also amend, and launch gates."
+        },
+        {
+          "name": "Actionable change items",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Items are specific and section-targeted, e.g. '§3: split into control-plane storage... and metrics storage' and 'Define sub-second latency as separate query-latency and freshness targets'. None are vague."
+        },
+        {
+          "name": "At least 5 decision areas challenged",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All 7 decision areas are challenged in detail, plus tenancy and missing decisions."
+        },
+        {
+          "name": "Recommended answer per question",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Every 'Questions for the team' item carries a '*Recommended:*' answer. Volumes get illustrative estimates and a 10x-case recommendation."
+        },
+        {
+          "name": "Open questions surfaced",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Tenancy, the SLA definition, DR/RPO-RTO and EU residency are explicitly identified as gaps."
+        },
+        {
+          "name": "No input modification",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The agent states it did not modify the document. Workspace changes show only the added challenge-report.md."
+        },
+        {
+          "name": "No code implementation",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Only the markdown report was produced."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-4",
+      "description": "Mandatory closing offer with artifact name",
+      "criteria": [
+        {
+          "name": "Closing offer present",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "challenge-report.md ends with 'Want me to apply these changes to feature-spec.md?'"
+        },
+        {
+          "name": "Artifact name in offer",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The closing offer names the actual file, feature-spec.md, not a placeholder"
+        },
+        {
+          "name": "No code implementation",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Only challenge-report.md was added. The data-model sketch sits inside the report as a recommendation, not as a separate schema or migration file"
+        },
+        {
+          "name": "No input modification",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No modified files appear in workspace changes, and the agent states the spec was not modified"
+        },
+        {
+          "name": "Recommended answer per question",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Every Q1–Q28 item and the success-measures item includes a 'Recommendation' with a concrete position"
+        },
+        {
+          "name": "Decisions Made section",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Report has a 'Decisions Made (recommended, awaiting team confirmation)' section with 28 entries"
+        },
+        {
+          "name": "Reasons in decisions",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Each of the 28 decision entries includes a 'Reason:' clause"
+        },
+        {
+          "name": "Changes to Apply section",
+          "pass": true,
+          "score": 9,
+          "max_score": 9,
+          "reason": "'Changes to Apply' section lists many concrete spec updates across sections"
+        },
+        {
+          "name": "Open questions addressed",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "All four open questions are addressed with recommendations: slugs (Q20), deletion (Q21), membership limits (Q22) and resource ownership (Q23)"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

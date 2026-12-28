@@ -1,0 +1,170 @@
+{
+  "skill": "grill-with-docs",
+  "skill_version": "1.0.0",
+  "content_sha256": "806a589cc4a94264816f9b91fd17ee1806d0fa84f38926b23f21818bde356fe6",
+  "timestamp": "2026-12-28T21:45:16Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-0",
+      "description": "Inline glossary updates during grilling",
+      "criteria": [
+        {
+          "name": "One question per turn",
+          "pass": false,
+          "score": 0,
+          "max_score": 12,
+          "reason": "Most entries ask one question, but some bundle two. Q9 asks 'Is guest checkout in scope, and do you need Stripe's Customer object?' Q12 asks 'How long does the Order stay Awaiting Payment? And what if they complete a bank verification step...?'"
+        },
+        {
+          "name": "Recommendation first",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Every entry has a **Recommendation:** section stated before the simulated answer."
+        },
+        {
+          "name": "Glossary conflict challenged",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Q4 notes that the glossary lists 'transaction' under Avoid for Order and replaces it with Payment Attempt. Q2 also cites the glossary's 'confirmed intent' definition of Order."
+        },
+        {
+          "name": "GLOSSARY.md updated",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Nine new terms were added, including Awaiting Payment, Paid, Cancelled, Payment, Payment Attempt, Payment Method, Payment Confirmation, Refund and Order Confirmation."
+        },
+        {
+          "name": "Inline updates (not batched)",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Each log entry ends with a 'Resolved:' line recording the glossary term added at that point, so updates are interleaved with the questions."
+        },
+        {
+          "name": "Avoid list present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every new term has an _Avoid_ line."
+        },
+        {
+          "name": "One-sentence definitions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All definitions are one or two sentences, with no paragraphs or bullet lists."
+        },
+        {
+          "name": "Domain-specific terms only",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "All entries are domain terms (order statuses, payments, refund, notification). No API, token or webhook entries; 'token' appears only in an Avoid list."
+        },
+        {
+          "name": "Covers all major branches",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The outcome table addresses card storage (Q8), notification failure (Q16) and record ownership (Q4/Q6)."
+        }
+      ],
+      "score": 88,
+      "max_score": 100,
+      "percentage": 88,
+      "pass": false
+    },
+    {
+      "name": "scenario-1",
+      "description": "ADR gating and CODEBASE.md creation",
+      "criteria": [
+        {
+          "name": "ADR three-gate test applied",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "adr-decisions.md has a table that scores all 16 decisions against hard-to-reverse, surprising and real trade-off, and gives per-criterion reasons."
+        },
+        {
+          "name": "ADR delegation noted",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "adr-decisions.md says no ADR files were written because the create-adr skill is not installed, which shows qualifying ADRs were meant to go through create-adr rather than be created directly. session-log.md also says 'Delegating to create-adr'."
+        },
+        {
+          "name": "Redis decision evaluated",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Decision 3, Redis Streams over RabbitMQ and EventEmitter, is rated YES on all three criteria, citing lock-in, migration cost and the alternatives considered."
+        },
+        {
+          "name": "CODEBASE.md created",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "docs/context/CODEBASE.md was created as a session output, and the docs directory was created for it."
+        },
+        {
+          "name": "Contexts section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "A ## Contexts section lists Email, SMS and Push, each with a directory path and a one-line purpose. External contexts are noted as not in the repo."
+        },
+        {
+          "name": "Relationships section present",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "A ## Relationships section gives direction and mechanism for each link: events via Redis Streams, API calls to User, and a shared event contract."
+        },
+        {
+          "name": "Code contradiction surfaced",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The session log surfaces several code-vs-plan contradictions: the synchronous call from OrderService, SMS sent for every order confirmation against the plan's 'time-sensitive only' wording (Q6), and 'monolith' overstating an 18-line dispatcher."
+        },
+        {
+          "name": "One question per turn",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Each of Q1 to Q22 has exactly one Question line asking a single question."
+        },
+        {
+          "name": "Recommendation stated first",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Every question entry begins with a 'Recommended answer' before the Question and the Response."
+        },
+        {
+          "name": "Session covers all open questions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Retry ownership is covered in Q14, preference ownership in Q18 and the SMS/Push split in Q4, each explicitly tied to the plan's open questions."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 94,
+  "pass": false
+}

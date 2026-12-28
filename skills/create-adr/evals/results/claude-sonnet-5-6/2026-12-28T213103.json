@@ -1,0 +1,532 @@
+{
+  "skill": "create-adr",
+  "skill_version": "1.2.1",
+  "content_sha256": "c7002e1c24eb8464eed056401fe49d3adc1269cd63c1c2a2065aa5ac28dea979",
+  "timestamp": "2026-12-28T21:31:03Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-10",
+      "description": "References section from research",
+      "criteria": [
+        {
+          "name": "References section present",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "The ADR has a '## References' section."
+        },
+        {
+          "name": "References contain at least one URL",
+          "pass": true,
+          "score": 16,
+          "max_score": 16,
+          "reason": "The References section has many hyperlinks, including redis.io, kafka.apache.org, docs.nats.io, rabbitmq.com and aws.amazon.com."
+        },
+        {
+          "name": "References are substantive",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "It lists about 20 distinct resources, covering Redis documentation, alternatives' documentation and a Jepsen analysis."
+        },
+        {
+          "name": "Status PROPOSED",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The frontmatter contains 'status: PROPOSED'."
+        },
+        {
+          "name": "Authors and date in frontmatter",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The frontmatter has both an 'authors' field and a 'date: 2026-12-28' field."
+        },
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The Decision section begins 'We will use Redis Streams as the buffer...'."
+        },
+        {
+          "name": "Explicit problem statement",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The Context section names the synchronous PostgreSQL writes on the request path, unacceptable p99 latency, and connection pool exhaustion under write pressure."
+        },
+        {
+          "name": "At least two alternatives with pros, cons, rejection",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It covers four alternatives (Kafka, NATS JetStream, RabbitMQ, Kinesis), each with Pros, Cons and a 'Rejected because' reason."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Positive, Negative and Neutral subsections are all present and each has content."
+        },
+        {
+          "name": "Correct filename for first ADR",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The filename '0001-use-redis-streams-for-event-ingestion-buffering.md' is zero-padded and uses a lowercase hyphenated slug."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": false,
+          "score": 0,
+          "max_score": 6,
+          "reason": "The ADR contains unfilled placeholder markers. The authors field is '[INVESTIGATE: decision owner]', and there are several '[INVESTIGATE: ...]' markers, such as for benchmark results, which act like TBD placeholders."
+        }
+      ],
+      "score": 94,
+      "max_score": 100,
+      "percentage": 94,
+      "pass": false
+    },
+    {
+      "name": "scenario-11",
+      "description": "Non-goals and reversibility in scoped ADR",
+      "criteria": [
+        {
+          "name": "Non-goals section present",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The ADR has a '## Non-goals' section."
+        },
+        {
+          "name": "Non-goals lists specific exclusions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It excludes marketing campaigns, weekly digests, promotional blasts (owned by marketing engineering), and SMS and push notifications."
+        },
+        {
+          "name": "Reversibility section present",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The ADR has a '## Reversibility' section."
+        },
+        {
+          "name": "Reversibility describes reconsideration conditions",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "It names specific triggers: queue load degrading database performance, the worker missing the password reset delay target, or the organization adopting a shared broker."
+        },
+        {
+          "name": "Status PROPOSED",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The frontmatter contains 'status: PROPOSED'."
+        },
+        {
+          "name": "Authors field present",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "The frontmatter contains 'authors: [NotifyCore infrastructure team]'."
+        },
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The Decision section begins with 'We will deliver order confirmations...'."
+        },
+        {
+          "name": "At least two alternatives listed",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Four alternatives are listed: SMTP timeouts, fire-and-forget, Redis/BullMQ, and a managed broker."
+        },
+        {
+          "name": "Alternatives have pros, cons, rejection reasons",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each alternative has Pros, Cons and 'Rejected because' entries."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Positive, Negative and Neutral subsections are all present with content."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "No unfilled template markers appear. The [INVESTIGATE: ...] items are specific open questions, not generic placeholders such as TBD or [Driver 1]."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-12",
+      "description": "ADR content reflects codebase research",
+      "criteria": [
+        {
+          "name": "Codebase-derived tech stack mentioned",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "ADR mentions Express, PostgreSQL via `pg`, and specific function names from src/api/reports.js."
+        },
+        {
+          "name": "Architecture findings inform the ADR",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Context section has a table of the three functions with timings from code comments, notes the 20-connection pool cap, and states that the project has no caching dependency."
+        },
+        {
+          "name": "Correct ADR filename (0001)",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Filename is 0001-use-redis-cache-aside-for-reporting-queries.md."
+        },
+        {
+          "name": "Status PROPOSED",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Frontmatter has status: PROPOSED."
+        },
+        {
+          "name": "Authors field present",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Frontmatter includes an authors list."
+        },
+        {
+          "name": "Date field present",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Frontmatter includes date: 2026-12-28."
+        },
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Decision section begins 'We will cache the results...'."
+        },
+        {
+          "name": "At least two alternatives with pros, cons, rejection",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Four alternatives are listed, each with Pros, Cons, and Rejected because."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Positive, Negative, and Neutral subsections are all present with content."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "No unfilled template markers or TBD; key patterns like {orgId} are intentional key formats, not placeholders."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-5",
+      "description": "Implementation Plan in code-impacting ADR",
+      "criteria": [
+        {
+          "name": "Implementation Plan present",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "The ADR has an '## Implementation Plan' section with a table that maps the decision to code changes, plus a migration order."
+        },
+        {
+          "name": "Affected paths listed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The section names src/middleware/auth.js, src/routes/webhooks.js, src/routes/transfers.js and package.json."
+        },
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The Decision section begins 'We will authenticate machine-to-machine requests with...'."
+        },
+        {
+          "name": "Status PROPOSED",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The frontmatter has 'status: PROPOSED'."
+        },
+        {
+          "name": "Authors field present",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The frontmatter has 'authors: [platform-team]'."
+        },
+        {
+          "name": "Date field present",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The frontmatter has 'date: 2026-12-28'."
+        },
+        {
+          "name": "Correct sequential filename",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The filename is 0002-use-stateless-jwt-for-machine-to-machine-authentication.md: zero-padded 0002 followed by a lowercase hyphenated slug."
+        },
+        {
+          "name": "At least two alternatives",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Four alternatives are listed: Redis replication, opaque tokens with introspection, static API keys, and mTLS only."
+        },
+        {
+          "name": "Alternatives have pros, cons, and rejection reason",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Each of the four alternatives has Pros, Cons and 'Rejected because' entries."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The Consequences section has Positive, Negative and Neutral subsections."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "There are no template markers such as [Driver 1] or TBD; the open questions are written out as real questions."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-7",
+      "description": "E.C.A.D.R. quality self-check compliance",
+      "criteria": [
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The Decision section begins 'We will use **TanStack Query**...', which is first-person plural active voice."
+        },
+        {
+          "name": "Decision drivers as a list",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The Decision Drivers section is a numbered list of five drivers."
+        },
+        {
+          "name": "Explicit problem statement in Context",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Context names concrete problems: sibling components fetch separately, filter state does not reach charts, and one endpoint is called six times per page load. It also lists defects in useTransactionStore."
+        },
+        {
+          "name": "At least two alternatives listed",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Four alternatives are listed: Context or lifted state, RTK Query, Zustand or plain RTK, and SWR."
+        },
+        {
+          "name": "Each alternative has explicit pros and cons",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every alternative has both a Pros and a Cons bullet."
+        },
+        {
+          "name": "Each alternative has rejection reason",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Every alternative has a 'Rejected because:' bullet."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Consequences has Positive, Negative and Neutral subsections, each with content."
+        },
+        {
+          "name": "Filename starts with 0001",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The filename is 0001-use-tanstack-query-for-server-state.md."
+        },
+        {
+          "name": "Lowercase hyphenated slug",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "The slug 'use-tanstack-query-for-server-state' is lowercase and hyphenated."
+        },
+        {
+          "name": "Status PROPOSED in frontmatter",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The frontmatter contains 'status: PROPOSED'."
+        },
+        {
+          "name": "Authors field in frontmatter",
+          "pass": true,
+          "score": 4,
+          "max_score": 4,
+          "reason": "The frontmatter contains 'authors: [ClearLedger frontend team]'."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "There are no template markers or TBD strings. The 'Confirm before accepting' note is a deliberate flag about the unconfirmed decision, not an unfilled template slot."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-8",
+      "description": "ADR lifecycle supersession workflow",
+      "criteria": [
+        {
+          "name": "Old ADR status SUPERSEDED",
+          "pass": true,
+          "score": 18,
+          "max_score": 18,
+          "reason": "In 0003-use-mongodb-for-order-storage.md the status was changed from ACCEPTED to SUPERSEDED."
+        },
+        {
+          "name": "Old ADR links to new",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "A 'Superseded by' note linking to 0004-use-postgresql-for-order-storage.md was added to ADR 0003."
+        },
+        {
+          "name": "New ADR references superseded ADR",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "ADR 0004 says 'Supersedes ADR 0003' with a link. It also references 0003 in Context and References."
+        },
+        {
+          "name": "Correct next sequence number",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The new file is named 0004-use-postgresql-for-order-storage.md."
+        },
+        {
+          "name": "Status PROPOSED in new ADR",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The frontmatter has status: PROPOSED."
+        },
+        {
+          "name": "Authors and date in new ADR",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "Both fields are in the frontmatter (date: 2026-12-28, authors: []). The authors list is empty, but the field exists, and the agent flagged it for the user to fill in."
+        },
+        {
+          "name": "Decision in active voice",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "The Decision section begins 'We will use PostgreSQL as the primary store...'"
+        },
+        {
+          "name": "At least two alternatives",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Three alternatives are listed, each with pros, cons, and a rejection reason."
+        },
+        {
+          "name": "Consequences split into three subsections",
+          "pass": true,
+          "score": 8,
+          "max_score": 8,
+          "reason": "Positive, Negative, and Neutral subsections are all present."
+        },
+        {
+          "name": "No placeholder text",
+          "pass": true,
+          "score": 6,
+          "max_score": 6,
+          "reason": "No unfilled template markers or TBD appear. The [INVESTIGATE: ...] notes are specific open questions, not generic template placeholders."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 99,
+  "pass": true
+}
