@@ -2,6 +2,7 @@
   "skill": "web-performance-audit",
   "skill_version": "1.0.0",
   "content_sha256": "2cf6243a2d2a1f1fe95052e82b1ebd36dee47ed6064da4499473661917661435",
+  "shipped_sha256": "179a45a572f9cf8a1ebdb039cb597ad319de640c3be40dfca66569e8b58d4817",
   "timestamp": "2026-12-28T21:51:50Z",
   "config": {
     "harness": "claude-code",

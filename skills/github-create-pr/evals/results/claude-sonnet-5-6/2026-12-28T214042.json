@@ -2,6 +2,7 @@
   "skill": "github-create-pr",
   "skill_version": "1.1.1",
   "content_sha256": "ee8b21551aa4a8d132a9abb5e40ff483d75e6413f580ca39aff83d4d84df9a6c",
+  "shipped_sha256": "26d0270fe9d410204304af5c02e4c32a0b1359e22396f473c6a512651c2826cc",
   "timestamp": "2026-12-28T21:40:42Z",
   "config": {
     "harness": "claude-code",

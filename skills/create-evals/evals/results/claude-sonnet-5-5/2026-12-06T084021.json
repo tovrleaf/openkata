@@ -1,6 +1,8 @@
 {
   "skill": "create-evals",
   "skill_version": "1.0.0",
+  "content_sha256": "01c528e9844f0d140c053ad73a6655b6e94303c9ca9d8b3e345e2535b71f6720",
+  "shipped_sha256": "719faf6f777a1fb1a3c80bb19f8bf75d6e9a4c6ba256ad0840e83a21efe20068",
   "timestamp": "2026-12-06T08:40:21Z",
   "config": {
     "harness": "claude-code",

@@ -2,6 +2,7 @@
   "skill": "grill-me",
   "skill_version": "1.0.1",
   "content_sha256": "1c0896f341148f63cec130c015ec11c829eb5cf8c8c937d20c47b5e8ae6353df",
+  "shipped_sha256": "d7e69b736eb3065058055401d069e028999fbdd5d6d3658970bb90bb6b0158fd",
   "timestamp": "2026-12-28T21:43:06Z",
   "config": {
     "harness": "claude-code",

@@ -1,6 +1,8 @@
 {
   "skill": "create-adr",
   "skill_version": "1.2.1",
+  "content_sha256": "5699a66efb5e57f8aeb4155a7f7090aeea47496f537510f0c23d14e6280154c4",
+  "shipped_sha256": "974368933e763cfd60697b57cc1f147fef83abb7e984984c33bbdf3583d4ce18",
   "timestamp": "2026-12-06T08:37:21Z",
   "config": {
     "harness": "claude-code",
