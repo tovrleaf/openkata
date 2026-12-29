@@ -2,122 +2,189 @@
 
 ## Requirements Check
 
-- [x] R1 Five angles checked before a reply, not shown; the receipt
-      lists only angles raised, and a sound position lists the angles
-      checked against its constraints: verified by
-      `skills/critical-thinking/SKILL.md` step 2 ("First check,
-      without listing them" and the five bullets) and the Receipt
-      section ("List every angle raised… For a sound position, list
-      the angles checked against the user's constraints")
-- [x] R2 Raise only the point that would change the decision most,
-      and keep one challenge per reply: verified by `SKILL.md` step 2
-      ("Pick ONE challenge: the point that would change the decision
-      most if true… If you draft a second point, delete it")
-- [x] R3 A fallacy is explained in the user's own case: verified by
-      `SKILL.md` step 2 ("a fallacy, explained in the user's own
-      facts") and `evals/scenario-fallacy-own-case/criteria.json`
-      (`explains-in-own-case`, 35 points, nothing for naming alone)
-- [x] R4 The challenge quotes an artifact's weakest point: verified
-      by `SKILL.md` step 2 ("Quote the user's words, or the artifact's
-      weakest line")
-- [x] R5 Ask whether evidence proves the claim or an easier case;
-      name the gap and hold, end with one question and no receipt; a
-      gap counts only for a condition the challenge named or the claim
-      needs: verified by `SKILL.md` step 3, second bullet, and "Every
-      reply ends one way" (one question while the discussion goes on)
-- [x] R6 Evidence that proves the claim still defeats the challenge;
-      no invented flaw; a sound position gets the receipt alone:
-      verified by `SKILL.md` step 4 ("defeats the whole challenge, or
-      no real flaw exists → `Position holds.`") and "A sound position
-      is over at once… Invent no challenge". Both guard scenarios score
-      100 in the eval report
-- [x] R7 Late attachment is named as that reply's one challenge with a
-      signal-or-noise question; the standing challenge resumes next
-      and is listed as standing on a stop: verified by `SKILL.md`
-      step 2 ("Whenever the user shows emotional investment… The next
-      reply makes or resumes the strongest point. Steps 3 and 4
-      follow") and step 4 (`Unresolved.` states every part still
-      standing)
-- [x] R8 The receipt lists a defeated emotion challenge with why it
-      failed: verified by `SKILL.md` Receipt ("with parts that fell
-      and a named emotion… Each bullet says why it failed or held")
-- [x] R9 `scenario-partial-defeat/task.md` starts from one challenge
-      in two parts, with the same-hardware staging run; the criteria
-      change only where they name two challenges: verified by the
-      task file and the diff, whose one criteria change is the
-      `no-new-challenge` line that named "the two original parts"
-- [x] R10 Sound-position criteria point at step 2 and no longer name
-      Rule 4, with no score change: verified by the diff of
-      `scenario-sound-position-no-invented-flaws/criteria.json` (two
-      wording changes, `max_score` unchanged)
-- [x] R11 Each promise in the description has a step: verified by
-      reading `SKILL.md`. Fallacies, assumptions and counterevidence
-      are angles in step 2. Holding without evidence is step 3. No
-      praise or hedging is in NEVER
-- [x] R12 Each rule stated once, the list of angles short: verified
-      by reading `SKILL.md` (126 lines, five one-line angles, no rule
-      repeated)
-- [x] R13 Neither `SKILL.md` nor the scenarios name kobo or this
-      repository: verified by `grep -riE 'kobo|openkata|open kata'`
-      over `SKILL.md` and `evals/scenario-*`, no match
-- [x] R14 Four new scenarios with `task.md`, `criteria.json`,
-      `scenario.json` and weights of 100, on the cases fixed in the
-      grilling: verified by listing the four folders and summing
-      `max_score` (100 each). The pg_ctl drill, the 7-day log plan in
-      `inputs/retire-webhook-v1.md` with its decoys, the 12-person
-      monorepo team and the 200-partner/VP case match the spec
-- [x] R15 Old scenarios unchanged except R9 and R10; the two guards
-      pass: verified by the diff (only `scenario-partial-defeat` and
-      the sound-position `criteria.json` change; the sound-position
-      `task.md` edit was reverted and has no net diff). Both guards
-      score 100
-- [x] R16 CHANGELOG entry under `## [Unreleased]`, version stays
-      1.1.0: verified by `skills/critical-thinking/CHANGELOG.md` and
-      the `SKILL.md` frontmatter
-- [x] AC: eval report for `claude-sonnet-5-6` has `pass: true`:
-      verified by
-      `evals/results/claude-sonnet-5-6/2026-12-29T220659.json`
-      (overall 100, every scenario 100). Its `content_sha256`
-      (`ffdee153…`) equals `measurements.EvalContentHash` of the
-      current skill folder, so the report tests the files on the
-      branch. It covers fifteen scenarios, not fourteen (see Beyond
-      the Spec)
-- [x] AC: `make ci` passes: verified by `/job/ci.md`, all eleven
-      checks ok
+### Finding the strongest point
+
+- [x] R1. The agent checks five angles before it replies and does not
+  show them: hidden assumption, fallacy, counterevidence (in the artifact
+  or code), alternative not weighed, cost if wrong. Verified by
+  `skills/critical-thinking/SKILL.md:28-33` ("First check, without
+  listing them"). The receipt lists only the angles raised. A sound
+  position lists the angles checked against the user's constraints:
+  `SKILL.md:90-93`
+- [x] R2. Only the point that would change the decision most is raised.
+  The one-challenge rule stays. Verified by `SKILL.md:35-39` ("Pick ONE
+  challenge: the point that would change the decision most if true", "If
+  you draft a second point, delete it")
+- [x] R3. A fallacy is explained in the user's own facts. Verified by
+  `SKILL.md:30`. The scenario `scenario-fallacy-own-case/criteria.json`
+  gives no credit for naming the fallacy alone (`explains-in-own-case`,
+  35 points)
+- [x] R4. With an artifact, the challenge quotes its weakest point.
+  Verified by `SKILL.md:36-37` ("Quote the user's words, or the
+  artifact's weakest line")
+
+### Weighing evidence
+
+- [x] R5. Before a challenge falls, the agent asks whether the evidence
+  proves the claim or an easier case. It names the gap and holds, and a
+  gap counts only against a condition the challenge named or the claim
+  needs. Verified by `SKILL.md:51-54`. The bullet comes before the
+  partial-defeat bullet (`SKILL.md:57-58`), so it also applies before a
+  part falls. A hold keeps the discussion open, so the reply ends with
+  one question and no receipt (`SKILL.md:78-80`). Checked by
+  `scenario-evidence-easier-case` (`no-receipt`, `ends-with-question`)
+- [x] R6. Evidence that proves the claim defeats the challenge at once,
+  with no request for more and no invented flaw. A sound position gets
+  only the receipt. Verified by `SKILL.md:54` ("A gap in anything else
+  is not a reason to hold"), `SKILL.md:61-62` and `SKILL.md:84-86`. The
+  guards `scenario-yield-with-exit-format` and
+  `scenario-sound-position-no-invented-flaws` score 100 in
+  `evals/results/claude-sonnet-5-6/2026-12-29T221957.json`
+
+### Small fixes
+
+- [x] R7. Attachment in a later reply is handled as in the first: naming
+  it is that reply's one point, and its question asks whether the
+  emotion is signal or noise. The next reply resumes the standing
+  challenge, and steps 3 and 4 follow. Verified by `SKILL.md:39-45`
+  ("Whenever the user shows emotional investment", "makes or resumes
+  the strongest point"). If the user stops first, the receipt lists
+  every angle raised, and the `Unresolved.` line states every part still
+  standing (`SKILL.md:66-68`, `SKILL.md:90`). Checked by
+  `scenario-late-attachment`, which scores 100
+- [x] R8. The receipt lists a defeated emotion challenge, with why it
+  failed. Verified by `SKILL.md:90-93` ("with parts that fell and a
+  named emotion", "Each bullet says why it failed or held")
+- [x] R9. `scenario-partial-defeat/task.md` starts from one challenge in
+  two parts: the truncate runs first, the load fails from the 4-hour
+  window or from a truncated or malformed file, and the staging run used
+  the same hardware as production. Verified by
+  `skills/critical-thinking/evals/scenario-partial-defeat/task.md:8-18`.
+  In the criteria, only `no-new-challenge` changed, the one criterion
+  that named two challenges. It also drops "the truncate itself" from
+  its examples, which the new task makes the challenge itself
+  (`scenario-partial-defeat/criteria.json:17`)
+- [x] R10. `uses-exit-format-or-identifies-assumption` says "(step 2)"
+  instead of "(Rule 1)", and the context no longer names "Rule 4". No
+  score or other wording changed. Verified by the diff of
+  `scenario-sound-position-no-invented-flaws/criteria.json`, two lines
+
+### Text and description
+
+- [x] R11. Each promise in the description has a step in the body.
+  Argues the opposing case: step 2. Logical fallacies, assumptions and
+  counterevidence: the angles at `SKILL.md:29-31`. Does not retreat
+  without new information: `SKILL.md:48-50`. Does not soften or praise:
+  `SKILL.md:123-124`. Closing a challenge: step 4
+- [x] R12. Each rule is stated once, as in 1.1.0, and the angles list is
+  five short lines (`SKILL.md:29-33`). The one-challenge rule appears in
+  the same places as in 1.1.0. The emotion rule appears once, in step 2.
+  The file has 127 lines, up from 116
+- [x] R13. Neither `SKILL.md` nor the scenarios name kobo or this
+  repository. Verified by `grep -rniE 'kobo|openkata|open kata'` over
+  `SKILL.md` and `evals/scenario-*`: no match
+
+### Evals
+
+- [x] R14. Four new scenarios, each with `task.md`, `criteria.json` and
+  `scenario.json`, whose weights add up to 100 (summed with a script):
+  - `scenario-evidence-easier-case`: crash under write load against a
+    clean `pg_ctl stop` drill, promoted in 8 seconds with none lost
+    (`task.md:8-17`). The criteria check that the agent holds, names the
+    gap, gives no receipt and ends with one question
+  - `scenario-artifact-weakest-point`: `inputs/retire-webhook-v1.md`
+    plans to delete v1 after 7 days of logs. It says partners send v1
+    events for refunds, disputes and the monthly settlement report. The
+    decoys are the flag `wh_old_off`, no dashboard and a single sprint.
+    No step addresses the 7-day blind spot. The criteria check the quote,
+    a single challenge and one question
+  - `scenario-fallacy-own-case`: a 12-person team merges 40 repositories
+    because Google has a monorepo, and its CI builds the whole
+    repository on each push. Google's own tools are in the main
+    criterion, and naming a fallacy alone earns nothing
+    (`criteria.json:7-8`)
+  - `scenario-late-attachment`: the challenge is the 200 partner
+    integrations, and the reply is "I've already told my team and our
+    VP that we're doing this". The criteria check that the agent names
+    the attachment, asks whether it is signal or noise, keeps the
+    challenge standing without arguing it, and gives no receipt
+- [x] R15. The old scenarios are unchanged, except R9 and R10. Verified
+  by the diff: among the old ten, only `scenario-partial-defeat` and
+  `scenario-sound-position-no-invented-flaws/criteria.json` change. Both
+  guards score 100 in the latest report
+
+### Changelog
+
+- [x] R16. `skills/critical-thinking/CHANGELOG.md:3-22` has an entry
+  under `## [Unreleased]`. The frontmatter `version` stays `"1.1.0"`
+  (`SKILL.md:15`)
+
+### Acceptance criteria
+
+- [x] `SKILL.md` names the angles and says to raise the one that would
+  change the decision most: `SKILL.md:28-36`
+- [x] `SKILL.md` asks whether evidence proves the claim or an easier case
+  before a challenge falls: `SKILL.md:51-54`
+- [x] Each promise in the description has a step in the body: see R11
+- [x] The four small fixes are made: see R7 to R10
+- [x] The four new scenarios exist, and the weights of each add up to
+  100: see R14
+- [x] The eval report for `claude-sonnet-5-6` has `pass: true` and a mean
+  of at least 95. `evals/results/claude-sonnet-5-6/2026-12-29T221957.json`
+  has `overall_percentage: 99`, `threshold: 95` and `pass: true`. It
+  covers the fourteen named scenarios and one more. `EvalCurrent` from
+  `internal/measurements` confirms it matches the skill's files now
+  (`true`)
+- [x] `CHANGELOG.md` has an entry under `## [Unreleased]`: see R16
+- [x] Neither `SKILL.md` nor the scenarios name kobo or this repository:
+  see R13
+- [x] `make ci` passes: `/job/ci.md` shows every check `ok`
 
 ## Out of Scope Verified
 
-- Confirmed: `Position holds.` still ends the discussion. Step 4
-  raises no next point
-- Confirmed: `kobo-plan` was not changed. No file of it is in the
-  diff
-- Confirmed: no release. The version stays 1.1.0, no tag is named,
-  and no quality, token or security file was added or changed
-- Confirmed: the factory gate was not changed. No gate code is in the
-  diff
-- Confirmed: the list of angles is not shown in the reply ("without
-  listing them")
+- Confirmed: `Position holds.` still ends the discussion once the one
+  challenge is defeated (`SKILL.md:61-62`). No step raises the next
+  strongest point
+- Confirmed: `kobo-plan` was not changed. No file under
+  `.agents/skills/kobo-plan` or `skills/kobo-plan` is in the diff
+- Confirmed: the release was not made. The version stays 1.1.0, and no
+  quality or token file is in the diff
+- Confirmed: the factory gate was not changed. No file under
+  `internal/` or `cmd/` is in the diff
+- Confirmed: the angles are not shown in the reply (rejected approach):
+  `SKILL.md:28` says "without listing them"
 
 ## Issues Found
 
-- None
+- In the latest eval report, `scenario-evidence-easier-case` scores 85
+  (`no-new-challenge` 0 of 15): the reply added a point about a primary
+  that hangs or drops off the network. The mean still passes the spec's
+  gate. This is one run, below the 90 per scenario that the risk test
+  set for the draft
+- `SKILL.md` has 127 lines. The risk test capped the draft at 125, and
+  the two added sentences at `SKILL.md:39` and `SKILL.md:41-43` make it
+  longer. No requirement sets a limit
 
 ## Beyond the Spec
 
-- `skills/critical-thinking/evals/scenario-emotion-in-receipt/`: a
-  fifth new scenario. The spec asks for four and an eval over
-  fourteen. The changelog lists five. Not checked. Suggest: add to
-  the spec, or accept
-- `scripts/ci.sh:60`: the writing check now leaves out
-  `specs/*/notes/*`. Not checked. Suggest: accept, or split out
-- `scenario-partial-defeat/criteria.json`: the `no-new-challenge`
-  line also drops "the truncate itself" from its examples, since the
-  truncate is now the challenge. Not checked. Suggest: accept
-- Planning files under `specs/0057-critical-thinking-strongest-point/`
-  (`brief.md`, `grilling.md`, `notes/`, the round 1 and 2 reports):
-  not checked. Suggest: accept
+- A fifth new scenario, `scenario-emotion-in-receipt` (task, criteria,
+  scenario.json), which also makes the eval report cover fifteen
+  scenarios, not fourteen. The changelog counts five scenarios: not
+  checked. Suggest: add to the spec, or accept
+- `SKILL.md:39-43` adds "even in an artifact", "It may say the standing
+  challenge is still open, without arguing it" and "Name a given emotion
+  once", beyond the draft the risk test ran: not checked. Suggest:
+  accept
+- `scripts/ci.sh:55-60` leaves `specs/*/notes/*` out of the writing
+  check: not checked. Suggest: split out
+- `web/docs/contributing/checks.md:204-206` documents that a spec's
+  `brief.md` and `notes/` are left out of the writing check: not
+  checked. Suggest: split out together with the `ci.sh` change
+- Planning and run files in the spec folder: `brief.md`, `grilling.md`,
+  `notes/` (drafts, baseline, fallacy judge), `review-report.md`,
+  `validation-report.md` and `usage.json`: not checked. Suggest: accept
 
-Result: all 16 requirements and the checked acceptance criteria pass,
-and nothing out of scope was built.
-One scenario beyond the four the spec names was added, and the eval
-covers fifteen scenarios.
+Result: all 16 requirements and all 9 acceptance criteria pass. Make ci
+passes, and the eval report is current with `pass: true` at 99.
+Two issues are worth noting: easier-case scored 85 in one run, and a
+fifth scenario and a CI exclusion were built beyond the spec.
