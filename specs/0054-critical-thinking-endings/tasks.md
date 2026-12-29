@@ -45,7 +45,7 @@ report.
   skills/critical-thinking/SKILL.md`
 
 ### 2. Add the three new eval scenarios
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The skill has scenarios for a changed position, a partial
   defeat and a discussion the user stops
 - **Boundary**: `skills/critical-thinking/evals/scenario-position-changed/`
@@ -81,3 +81,7 @@ report.
   - No version heading is added. It names no dev-only file
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   skills/critical-thinking/CHANGELOG.md`
+
+## Progress Log
+
+- 2026-12-29, task 2: test(critical-thinking): add scenarios for the new endings
