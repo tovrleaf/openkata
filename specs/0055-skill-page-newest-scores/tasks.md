@@ -151,7 +151,7 @@ the `_templ.go` files it writes:
   .changes/0055-skill-page-newest-scores.md`
 
 ### 5. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0055-skill-page-newest-scores/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -175,3 +175,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 2: feat(web): show the newest model's score on skills
 
 - 2026-12-29, task 3: feat(web): show one row of scores on the list and the skill page
+
+- 2026-12-29, task 5: test(web): check the score group ends without a separator

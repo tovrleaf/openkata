@@ -75,11 +75,16 @@ func TestSkillDetailScoreRow(t *testing.T) {
 				t.Errorf("links = %d, want %d", got, tt.figures)
 			}
 			if tt.group {
-				group := regexp.MustCompile(`(?s)<span class="artifact-scores">.*?</span><span class="artifact-sep artifact-sep--after-scores">`).FindString(meta)
-				if group == "" {
-					group = meta[strings.Index(meta, `artifact-scores`):strings.Index(meta, "artifact-sep--after-scores")]
+				end := strings.Index(meta, `<span class="artifact-sep artifact-sep--after-scores"`)
+				if end < 0 {
+					t.Fatalf("no separator after the group\n%s", meta)
 				}
-				if strings.HasSuffix(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(group), `<span class="artifact-sep artifact-sep--after-scores">`)), `<span class="artifact-sep">|</span>`) {
+				before := strings.TrimSpace(meta[:end])
+				if !strings.HasSuffix(before, "</span>") {
+					t.Fatalf("group does not end before the separator: %s", before)
+				}
+				group := strings.TrimSpace(strings.TrimSuffix(before, "</span>"))
+				if strings.HasSuffix(group, `<span class="artifact-sep">|</span>`) {
 					t.Errorf("group ends with a separator: %s", group)
 				}
 			}
