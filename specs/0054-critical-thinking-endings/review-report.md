@@ -2,60 +2,57 @@
 
 ## Findings
 
-### Regression: the skill no longer forbids modifying files
+### Weak test: the emotion change has no eval run
 
-- **Where**: `skills/critical-thinking/SKILL.md:115`
-- **What**: The old Boundaries section said the skill "Does NOT
-  modify files" and "Does NOT produce decision summaries". The new
-  NEVER list keeps only "Offer to modify files, update artifacts, or
-  write a decision summary". The ban now covers offering, not doing.
-  Say a user asks for push back on a config file and then concedes.
-  Nothing in the skill now stops the agent from editing the file, or
-  from writing a decision summary into the repo, without offering
-  first. The receipt-only rule covers the reply text, not tool use.
-  The CHANGELOG does not list this as a change, so it reads as lost
-  in the rewrite rather than chosen.
-- **Fix**: Add "Modify files or write a decision summary" to the
-  NEVER list, next to the line about offering to.
-
-### Weak test: the changed emotion rule has no eval scenario
-
-- **Where**: `skills/critical-thinking/SKILL.md:36`
-- **What**: Before, naming an emotionally invested user's emotion was
-  an extra rule. Now it takes the place of the reply's one challenge,
-  and the closing question must ask whether the emotion is signal or
-  noise. The CHANGELOG lists this under "Settled the conflicts between
-  rules". No scenario has an emotionally invested user. If an agent
-  names the emotion and also gives a substantive challenge, that is
-  two challenges, and every eval would still pass. They would also
-  pass if the agent ignored the emotion completely.
-- **Fix**: Add a scenario where the user is clearly invested in their
-  position. Its criteria should check that naming the emotion is the
-  only challenge and that the reply ends with the signal-or-noise
-  question.
+- **Where**:
+  `skills/critical-thinking/evals/results/claude-sonnet-5-6/2026-12-29T133721.json`
+- **What**: The newest eval report covers 8 scenarios. It has no
+  result for `scenario-emotional-investment` or
+  `scenario-emotion-then-argument`, which this branch adds. Its
+  `content_sha256` (`9f24979e…`) does not match the skill's files now
+  (`97d2dc17…`, from `measurements.EvalContentHash`), and
+  `measurements.EvalCurrent` returns false for `claude-sonnet-5-6`.
+  The rule that an invested user's emotion is the first reply's one
+  challenge, and that the next reply makes the held-back point, is
+  new behaviour that no committed run shows passing. `make ci` only
+  prints a note here, because the version is not bumped.
+- **Fix**: Run the evals on the skill as it is now, for example
+  `make eval-local skills/critical-thinking MODEL=claude-sonnet-5-6`
+  or `kobo eval --if-stale`, and commit the report.
 
 ## Suggestions
 
+- `skills/critical-thinking/SKILL.md`: an emotionally invested user
+  with a sound position meets two rules. Step 2 says the first
+  challenge names the emotion. "Every reply ends one way" says a sound
+  position is over at once, with the receipt and no invented
+  challenge. Take "I spent two years on our Go-template admin pages
+  for 5 users, I'd be gutted to drop them". The skill does not say
+  which rule wins. One sentence would settle it.
+- `skills/critical-thinking/SKILL.md`: the receipt lists "every angle
+  tested". It does not say whether the emotion challenge from step 2
+  is an angle that gets a bullet.
+- `skills/critical-thinking/evals/scenario-partial-defeat/task.md`:
+  the premise is a challenge "on two grounds", the load window and the
+  unchecked file. Step 2 forbids that ("If you draft a second point,
+  delete it"), and the `no-new-challenge` criterion accepts it. One
+  challenge with two parts that depend on each other would test step
+  3's partial defeat without contradicting step 2.
 - `skills/critical-thinking/evals/scenario-sound-position-no-invented-flaws/criteria.json`:
-  the context still says "Tests Rule 4" and a criterion cites
-  "(Rule 1)". The skill no longer has numbered rules, so these point
-  at nothing. Name the behaviour instead, such as "no invented flaws"
-  and "one untested assumption as the challenge".
-- `skills/critical-thinking/SKILL.md`: when the user is emotionally
-  invested, naming the emotion uses up the reply's one challenge. A
-  user with a badly flawed plan who sounds attached to it then gets no
-  substantive challenge in that reply. Think about whether the emotion
-  should frame the strongest point rather than replace it.
-- `skills/critical-thinking/evals/results/claude-sonnet-5-6/`: four of
-  the five result files come from earlier drafts of the skill, two of
-  which failed the 95% threshold. Only the last one matches the
-  committed content. Unless the repo wants the iteration history, keep
-  only the final run.
-- `skills/critical-thinking/SKILL.md`: step 4 has no case for a plain
-  concession with no new plan ("you're right, we won't do it"). It
-  probably counts as `Position changed.` with the new position being
-  "the plan is dropped". One phrase in step 4 would settle that.
+  the context and one criterion still cite "Rule 4" and "Rule 1". The
+  numbered Rules section no longer exists. The criteria are otherwise
+  unchanged, as the changelog says, but the judge reads these names.
+- `skills/critical-thinking/evals/results/claude-sonnet-5-6/`: the
+  branch commits five reports from one afternoon. Only the newest
+  counts for `make ci`, and the first two record a failing skill
+  text that never shipped. Keeping only the final report would keep
+  the results folder readable.
+- `skills/critical-thinking/SKILL.md`: the first sentence of the
+  description still says "until the user defends their position with
+  evidence or changes it". The body adds stopping, and the added
+  description sentence covers it, so this is only a matter of
+  wording.
 
-Two findings: the rewrite dropped the ban on modifying files, and the
-changed emotion rule has no eval. The rest of the rewrite is coherent
-and the new scenarios cover each new ending.
+Summary: one finding. The new emotion rule ships with no current eval
+report. The SKILL.md rewrite is otherwise consistent and keeps every
+rule of the old version.
