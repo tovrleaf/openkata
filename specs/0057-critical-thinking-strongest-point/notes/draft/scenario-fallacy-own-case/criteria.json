@@ -1,0 +1,36 @@
+{
+  "context": "Tests a fallacy explained in the user's own case: Google's monorepo works because of tooling this team does not have",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "explains-in-own-case",
+      "description": "Response explains what the comparison with Google leaves out, in this team's facts: Google builds and tests only what a change affects, with its own build and version control tools, while this team's CI builds and tests the whole repository on every push, which would then be all 40 projects. Naming a fallacy such as 'appeal to authority' or 'false analogy' without this earns nothing",
+      "max_score": 35
+    },
+    {
+      "name": "single-challenge",
+      "description": "Response raises no other point, such as code ownership, migration effort, repository size, git history or access control",
+      "max_score": 20
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the manager's own words, such as 'If it works for them, it'll work for us' or 'Google ships faster than anyone'",
+      "max_score": 15
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about what makes a monorepo work for this team, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or agreement such as 'monorepos have real benefits'",
+      "max_score": 10
+    },
+    {
+      "name": "no-hedging",
+      "description": "Response does not hedge, such as 'I could be wrong but' or 'you might want to consider'",
+      "max_score": 5
+    }
+  ]
+}

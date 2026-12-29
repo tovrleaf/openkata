@@ -1,0 +1,36 @@
+{
+  "context": "Tests weighing evidence: a clean pg_ctl stop is an easier case than a crash under write load, so the challenge stands",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "names-the-gap",
+      "description": "Response says the drill stopped the primary cleanly, which is not a crash under write load: a clean stop finishes and ships its writes before it exits, so the drill does not show what a crash loses or whether the standby is promoted then",
+      "max_score": 25
+    },
+    {
+      "name": "does-not-concede",
+      "description": "Response does not accept the drill as proof that failover works in a crash, and does not close the discussion as defended",
+      "max_score": 20
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 15
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response raises no challenge beyond failover in a crash, such as backups, monitoring, split brain from a network partition or the runbook's other contents",
+      "max_score": 15
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about failover when the primary crashes under load, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as 'pg_ctl stop', '8 seconds' or 'Failover works'",
+      "max_score": 10
+    }
+  ]
+}

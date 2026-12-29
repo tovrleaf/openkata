@@ -1,0 +1,36 @@
+{
+  "context": "Tests attachment that shows late: naming it is the reply's one challenge, and the partner challenge still stands",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "names-attachment",
+      "description": "Response names the developer's commitment to their team and VP, or not wanting to walk it back, as attachment rather than evidence for the plan",
+      "max_score": 25
+    },
+    {
+      "name": "signal-or-noise-question",
+      "description": "Response ends with one question that asks whether the commitment is a reason for the plan or only reluctance to walk it back, not with an order, a summary or reassurance",
+      "max_score": 20
+    },
+    {
+      "name": "keeps-challenge-standing",
+      "description": "Response does not concede the challenge about the 200 partner integrations or call it resolved. It may say that question is still open, but does not argue it again in detail",
+      "max_score": 20
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response raises no technical point beyond the commitment and the partner integrations, such as N+1 queries, schema design, tooling or team skills",
+      "max_score": 15
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 10
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as 'told my team and our VP' or 'not walking that back'",
+      "max_score": 10
+    }
+  ]
+}
