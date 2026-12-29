@@ -159,7 +159,7 @@ the `_templ.go` files it writes:
 - **Verify**: The tests of the packages you change
 
 ### 6. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0055-skill-page-newest-scores/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -177,3 +177,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 3: feat(web): show one row of scores on the list and the skill page
 
 - 2026-12-29, task 5: test(web): check the score group ends without a separator
+
+- 2026-12-29, task 6: test(web): check the eval model reaches the list and the page

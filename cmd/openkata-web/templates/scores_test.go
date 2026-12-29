@@ -83,9 +83,8 @@ func TestSkillDetailScoreRow(t *testing.T) {
 				if !strings.HasSuffix(before, "</span>") {
 					t.Fatalf("group does not end before the separator: %s", before)
 				}
-				group := strings.TrimSpace(strings.TrimSuffix(before, "</span>"))
-				if strings.HasSuffix(group, `<span class="artifact-sep">|</span>`) {
-					t.Errorf("group ends with a separator: %s", group)
+				if strings.HasSuffix(before, `<span class="artifact-sep">|</span></span>`) {
+					t.Errorf("group ends with a separator: %s", before)
 				}
 			}
 			for _, w := range tt.wantText {

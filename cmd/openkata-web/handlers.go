@@ -634,10 +634,10 @@ func tokenCount(t *versionindex.Tokens) *templates.TokenCount {
 	return &templates.TokenCount{Startup: t.Startup, Activation: t.Activation, Model: t.Model}
 }
 
-// benchmarkModels returns the models newest first, as newestModelFirst
-// orders them, so pages show them in the same order on every load. On
-// equal numbers the model named evalModel comes first. With an empty
-// evalModel the order is that of newestModelFirst.
+// benchmarkModels returns the models newest first, by the numbers in
+// their IDs, so pages show them in the same order on every load. On
+// equal numbers the model named evalModel comes first, then the order
+// is by name.
 func benchmarkModels(models map[string]versionindex.Model, evalModel string) []templates.BenchmarkModel {
 	var out []templates.BenchmarkModel
 	order := func(a, b string) int {
