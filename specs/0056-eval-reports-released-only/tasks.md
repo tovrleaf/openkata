@@ -132,7 +132,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 5. Pick a skill only for changes the eval tests, and keep one report
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The verifier of `kobo run` ignores changes to measurement
   files, and keeps one report of a skill and model on a branch
 - **Boundary**: `internal/factory/verify.go` (`evals`, `commitPaths`)
@@ -187,3 +187,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 1: feat(evals): write shipped_sha256 into each eval report
 
 - 2026-12-29, task 2: feat(evals): count a report only when it tested the release
+
+- 2026-12-29, task 5: feat(factory): pick skills by what the eval tests, keep one report

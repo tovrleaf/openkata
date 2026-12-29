@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -269,7 +270,7 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 	var skills []string
 	for _, p := range strings.Fields(changed) {
 		parts := strings.SplitN(p, "/", 3)
-		if len(parts) < 3 || seen[parts[1]] {
+		if len(parts) < 3 || seen[parts[1]] || !measurements.EvalCovers(parts[2]) {
 			continue
 		}
 		seen[parts[1]] = true
@@ -305,6 +306,9 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 			return nil, fmt.Errorf("the eval of %s: %w", dir, err)
 		}
 		results := path.Join(dir, "evals", "results", measurements.ResultsFolder(v.EvalModel))
+		if err := v.dropBranchReports(g, base, dir); err != nil {
+			return nil, err
+		}
 		msg := fmt.Sprintf("docs(skills): add the %s eval report of %s", v.EvalModel, path.Base(dir))
 		if err := commitPaths(g, msg, []string{results}); err != nil {
 			return nil, err
@@ -314,6 +318,31 @@ func (v *Verifier) evals(ctx context.Context, g Git, base string, round int) ([]
 		}
 	}
 	return failures, nil
+}
+
+// dropBranchReports removes the reports of the eval model that the
+// branch added since base, except the newest, so one report of the
+// branch stays. A report the base holds is never removed.
+func (v *Verifier) dropBranchReports(g Git, base, dir string) error {
+	folder := path.Join(dir, "evals", "results", measurements.ResultsFolder(v.EvalModel))
+	added, err := g.Run("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", folder)
+	if err != nil {
+		return err
+	}
+	_, newest, err := measurements.EvalCurrent(filepath.Join(v.Dir, dir), v.EvalModel)
+	if err != nil {
+		return err
+	}
+	for _, p := range strings.Fields(added) {
+		full := filepath.Join(v.Dir, filepath.FromSlash(p))
+		if path.Ext(p) != ".json" || full == newest {
+			continue
+		}
+		if err := os.Remove(full); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
 }
 
 // reportPassed reads whether an eval report passed.

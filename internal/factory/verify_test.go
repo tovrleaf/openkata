@@ -577,3 +577,56 @@ func TestRoundsSyncedLateNoRound(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// A branch that changes only a report and a file the eval does not
+// test picks no skill.
+func TestVerifyEvalSkipsMeasurementFiles(t *testing.T) {
+	dir := verifyRepo(t)
+	git(t, dir, "checkout", "-q", "main", "--", "skills")
+	os.WriteFile(filepath.Join(dir, "skills", "demo", "CHANGELOG.md"), []byte("# Changelog\n"), 0o644)
+	report := filepath.Join(dir, "skills", "demo", "evals", "results", "claude-sonnet-5-5", "2026-12-10.json")
+	os.MkdirAll(filepath.Dir(report), 0o755)
+	os.WriteFile(report, []byte("{}\n"), 0o644)
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-q", "-m", "docs(skills): add a report")
+
+	v, evals := verifier(t, dir, &fakeVerifyVM{verifier: passReport, reviewer: cleanReview})
+	v.Base = git(t, dir, "rev-parse", "HEAD~2")
+	if _, err := v.evals(context.Background(), Git{Dir: dir}, v.Base, 1); err != nil {
+		t.Fatal(err)
+	}
+	if len(*evals) != 0 {
+		t.Errorf("the eval ran for %q, want none", *evals)
+	}
+}
+
+// After a second eval, the folder holds one report of the branch. The
+// base's report stays.
+func TestVerifyEvalKeepsOneReport(t *testing.T) {
+	dir := verifyRepo(t)
+	folder := filepath.Join(dir, "skills", "demo", "evals", "results", "claude-sonnet-5-5")
+	os.MkdirAll(folder, 0o755)
+	os.WriteFile(filepath.Join(folder, "2026-12-01.json"), []byte("{}\n"), 0o644)
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-q", "-m", "docs(skills): add the base report")
+	base := git(t, dir, "rev-parse", "HEAD")
+	os.WriteFile(filepath.Join(folder, "2026-12-10.json"), []byte("{}\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "skills", "demo", "SKILL.md"), []byte("---\nname: demo\n---\nAgain.\n"), 0o644)
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-q", "-m", "docs(skills): add a branch report")
+
+	v, _ := verifier(t, dir, &fakeVerifyVM{verifier: passReport, reviewer: cleanReview})
+	v.Base = base
+	if _, err := v.evals(context.Background(), Git{Dir: dir}, base, 1); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"2026-12-01.json": true, "2026-12-10.json": false, "2026-12-16.json": true} {
+		_, err := os.Stat(filepath.Join(folder, name))
+		if (err == nil) != want {
+			t.Errorf("%s present = %v, want %v", name, err == nil, want)
+		}
+	}
+	if out := git(t, dir, "status", "--porcelain"); out != "" {
+		t.Errorf("the tree is not clean:\n%s", out)
+	}
+}

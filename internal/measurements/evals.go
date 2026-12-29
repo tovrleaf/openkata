@@ -125,7 +125,7 @@ func EvalContentHash(dir string) (string, error) {
 	}
 	var paths []string
 	for _, rel := range all {
-		if !exclude.FromInstall(rel) || isScenarioFile(rel) {
+		if EvalCovers(rel) {
 			paths = append(paths, rel)
 		}
 	}
@@ -141,6 +141,13 @@ func EvalContentHash(dir string) (string, error) {
 		sum.Write(data)
 	}
 	return hex.EncodeToString(sum.Sum(nil)), nil
+}
+
+// EvalCovers reports whether a change to rel, a slash-separated path
+// relative to the skill, changes what an eval tests. EvalContentHash
+// hashes exactly these files.
+func EvalCovers(rel string) bool {
+	return !exclude.FromInstall(rel) || isScenarioFile(rel)
 }
 
 // isScenarioFile reports whether rel, relative to the skill, is a file

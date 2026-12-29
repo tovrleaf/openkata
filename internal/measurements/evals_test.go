@@ -218,3 +218,17 @@ func TestEvalFilesInRepository(t *testing.T) {
 		t.Errorf("Uncommitted() = %v, %v, want SKILL.md and references/draft.md", got, err)
 	}
 }
+
+func TestEvalCovers(t *testing.T) {
+	for rel, want := range map[string]bool{
+		"SKILL.md":                        true,
+		"evals/scenario-1/task.md":        true,
+		"evals/scenario-1/inputs/a.txt":   true,
+		"evals/results/m/2026-12-16.json": false,
+		"CHANGELOG.md":                    false,
+	} {
+		if got := EvalCovers(rel); got != want {
+			t.Errorf("EvalCovers(%q) = %v, want %v", rel, got, want)
+		}
+	}
+}
