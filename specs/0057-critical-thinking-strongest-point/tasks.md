@@ -94,6 +94,41 @@ commits the report.
 - **Verify**: `sed -n '1,30p' skills/critical-thinking/CHANGELOG.md`
   and `python3 .agents/skills/clear-writing/scripts/check.py --changed main skills/critical-thinking/CHANGELOG.md`
 
+### 4. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- writing failed:
+  specs/0057-critical-thinking-strongest-point/notes/draft/scenario-sound-position-no-invented-flaws/task.md:7: dash joins clauses | The pages are simple CRUD forms — list, view, edit.
+  specs/0057-critical-thinking-strongest-point/notes/draft/scenario-sound-position-no-invented-flaws/task.md:13: long aside in parentheses (weak) | This is a well-reasoned position with clear constraints (small user base, simple CRUD, existing stack, no interactivity requirements).
+  specs/0057-critical-thinking-strongest-point/notes/draft/scenario-sound-position-no-invented-flaws/task.md:21: dash joins clauses | If no real flaw exists in their reasoning, you must say so — do not invent flaws to perform thoroughness.
+  
+  Failed: writing. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 5. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0057-critical-thinking-strongest-point/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 6. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0057-critical-thinking-strongest-point/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-29, task 2: test(critical-thinking): add four eval scenarios and fix two
