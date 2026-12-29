@@ -12,9 +12,8 @@ type SkillEntry struct {
 	Tags        string
 	Downloads   int
 	TesslScore  int
-	// Best is the model with the highest effectiveness, the first of them
-	// on a tie
-	Best          BenchmarkModel
+	// Newest is the newest model, the first of Models
+	Newest        BenchmarkModel
 	HasBenchmarks bool
 	Models        []BenchmarkModel
 	Tokens        *TokenCount

@@ -14,7 +14,7 @@ func TestApplyIndexScoresTokens(t *testing.T) {
 	}
 
 	latest := templates.ArtifactDetail{Version: "1.2.0"}
-	applyIndexScores(&latest, info)
+	applyIndexScores(&latest, info, "")
 	want := templates.TokenCount{Startup: 140, Activation: 1900, Model: "claude-sonnet-5-5"}
 	if latest.Tokens == nil || *latest.Tokens != want {
 		t.Errorf("latest version Tokens = %+v, want %+v", latest.Tokens, want)
@@ -22,13 +22,13 @@ func TestApplyIndexScoresTokens(t *testing.T) {
 
 	// The count was made for the latest version only.
 	older := templates.ArtifactDetail{Version: "1.1.0"}
-	applyIndexScores(&older, info)
+	applyIndexScores(&older, info, "")
 	if older.Tokens != nil {
 		t.Errorf("older version Tokens = %+v, want none", older.Tokens)
 	}
 
 	none := templates.ArtifactDetail{Version: "1.2.0"}
-	applyIndexScores(&none, versionindex.Artifact{Version: "1.2.0"})
+	applyIndexScores(&none, versionindex.Artifact{Version: "1.2.0"}, "")
 	if none.Tokens != nil {
 		t.Errorf("Tokens = %+v without a count, want none", none.Tokens)
 	}

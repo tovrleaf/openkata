@@ -408,12 +408,8 @@ func loadArtifactList(ctx context.Context, artifactType string) []templates.Skil
 		}
 		if artifactType == "skills" && len(info.Models) > 0 {
 			entry.HasBenchmarks = true
-			entry.Models = benchmarkModels(info.Models)
-			for _, m := range entry.Models {
-				if m.Effectiveness > entry.Best.Effectiveness {
-					entry.Best = m
-				}
-			}
+			entry.Models = benchmarkModels(info.Models, idx.EvalModel)
+			entry.Newest = entry.Models[0]
 		}
 		entries = append(entries, entry)
 	}
@@ -571,7 +567,7 @@ func loadArtifactDetailS3(ctx context.Context, artifactType, name, version, docF
 	}
 
 	if artifactType == "skills" {
-		applyIndexScores(detail, info)
+		applyIndexScores(detail, info, idx.EvalModel)
 	}
 
 	sort.Strings(detail.Files)
@@ -596,13 +592,13 @@ func versionsWith(listed []string, version string) []string {
 // entry. The index holds only the latest
 // version of an artifact, so a page for any other version gets none of them:
 // a result must never be shown for a version it was not run against.
-func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifact) {
+func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifact, evalModel string) {
 	if detail.Version != info.Version {
 		return
 	}
 	detail.TesslScore = info.TesslScore
 	detail.Published = info.Published
-	detail.Models = benchmarkModels(info.Models)
+	detail.Models = benchmarkModels(info.Models, evalModel)
 	detail.Tokens = tokenCount(info.Tokens)
 	detail.Security = securityScan(info.Security)
 }
@@ -639,10 +635,26 @@ func tokenCount(t *versionindex.Tokens) *templates.TokenCount {
 }
 
 // benchmarkModels returns the models newest first, as newestModelFirst
-// orders them, so pages show them in the same order on every load.
-func benchmarkModels(models map[string]versionindex.Model) []templates.BenchmarkModel {
+// orders them, so pages show them in the same order on every load. On
+// equal numbers the model named evalModel comes first. With an empty
+// evalModel the order is that of newestModelFirst.
+func benchmarkModels(models map[string]versionindex.Model, evalModel string) []templates.BenchmarkModel {
 	var out []templates.BenchmarkModel
-	for _, id := range slices.SortedFunc(maps.Keys(models), newestModelFirst) {
+	order := func(a, b string) int {
+		if c := newerModelNumbers(a, b); c != 0 {
+			return c
+		}
+		if a != b && evalModel != "" {
+			if a == evalModel {
+				return -1
+			}
+			if b == evalModel {
+				return 1
+			}
+		}
+		return strings.Compare(a, b)
+	}
+	for _, id := range slices.SortedFunc(maps.Keys(models), order) {
 		m := models[id]
 		bm := templates.BenchmarkModel{ID: id, Label: m.Label, Effectiveness: m.Effectiveness}
 		for _, s := range m.Scenarios {
@@ -659,10 +671,15 @@ func benchmarkModels(models map[string]versionindex.Model) []templates.Benchmark
 // first, so claude-sonnet-5-5 comes before claude-sonnet-4.6. IDs with
 // the same numbers are ordered by name.
 func newestModelFirst(a, b string) int {
-	if c := slices.CompareFunc(modelNumbers(b), modelNumbers(a), cmp.Compare[int]); c != 0 {
+	if c := newerModelNumbers(a, b); c != 0 {
 		return c
 	}
 	return strings.Compare(a, b)
+}
+
+// newerModelNumbers compares the numbers in two model IDs, highest first.
+func newerModelNumbers(a, b string) int {
+	return slices.CompareFunc(modelNumbers(b), modelNumbers(a), cmp.Compare[int])
 }
 
 // modelNumbers returns the runs of digits in a model ID, in order.
@@ -771,7 +788,7 @@ func loadArtifactDetailLocal(artifactType, name, version, docFile string) *templ
 	// Load benchmark data for skills
 	if artifactType == "skills" && bundled != nil {
 		if info, ok := bundled.Skills[name]; ok {
-			applyIndexScores(detail, info)
+			applyIndexScores(detail, info, bundled.EvalModel)
 		}
 	}
 	sort.Strings(detail.Files)

@@ -40,7 +40,7 @@ the `_templ.go` files it writes:
   ./cmd/generate-versions/...`
 
 ### 2. Order the models newest first and show the newest
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Both pages show the newest model's effectiveness, and a
   tie between equally new models goes to `eval_model`
 - **Boundary**: `cmd/openkata-web/handlers.go` (`loadArtifactList`,
@@ -155,3 +155,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 4: docs(site): describe the score row and the newest model
 
 - 2026-12-29, task 1: feat(versions): write the eval model into versions.json
+
+- 2026-12-29, task 2: feat(web): show the newest model's score on skills

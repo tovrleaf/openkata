@@ -10,7 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tovrleaf/openkata/cmd/openkata-web/templates"
 	"github.com/tovrleaf/openkata/internal/exclude"
+	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
 func TestStripFrontmatter(t *testing.T) {
@@ -1174,8 +1176,8 @@ func TestSkillDetailBenchmarksTab(t *testing.T) {
 	})
 }
 
-// The skills list shows models in the same order on every load, and a
-// tie for the best score goes to the first of them.
+// The skills list shows models in the same order on every load, and the
+// newest model is the first of them.
 func TestLoadArtifactListModelOrder(t *testing.T) {
 	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
 	useFakeBucket(t, fakeBucket{"versions.json": `{"skills": {"s": {"version": "1.0.0",
@@ -1190,8 +1192,8 @@ func TestLoadArtifactListModelOrder(t *testing.T) {
 		for _, m := range list[0].Models {
 			ids = append(ids, m.ID)
 		}
-		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].Best.ID != "b" || list[0].Best.Effectiveness != 90 {
-			t.Fatalf("models %s, best %s %d; want a,b,c,d and b 90", got, list[0].Best.ID, list[0].Best.Effectiveness)
+		if got := strings.Join(ids, ","); got != "a,b,c,d" || list[0].Newest.ID != "a" || list[0].Newest.Effectiveness != 70 {
+			t.Fatalf("models %s, newest %s %d; want a,b,c,d and a 70", got, list[0].Newest.ID, list[0].Newest.Effectiveness)
 		}
 	}
 }
@@ -1267,5 +1269,40 @@ func TestHandleVersionsJSON(t *testing.T) {
 	handleVersionsJSON(rec, httptest.NewRequest("GET", "/versions.json", nil))
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("no index: got %d, want 503", rec.Code)
+	}
+}
+
+// A skill with a better score on an older model shows the newest model's
+// score in the list and on the page.
+func TestNewestModelShownOnBothPages(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test")
+	useFakeBucket(t, fakeBucket{"versions.json": `{"skills": {"s": {"version": "1.0.0",
+	  "models": {"claude-sonnet-5-5": {"label": "Sonnet 5.5", "effectiveness": 100},
+	             "claude-sonnet-5-6": {"label": "Sonnet 5.6", "effectiveness": 93}}}}}`})
+	list := loadArtifactList(context.Background(), "skills")
+	if len(list) != 1 || list[0].Newest.ID != "claude-sonnet-5-6" || list[0].Newest.Effectiveness != 93 {
+		t.Fatalf("list = %+v, want newest claude-sonnet-5-6 with 93", list)
+	}
+	detail := &templates.ArtifactDetail{Version: "1.0.0"}
+	info := versionindex.Artifact{Version: "1.0.0", Models: map[string]versionindex.Model{
+		"claude-sonnet-5-5": {Label: "Sonnet 5.5", Effectiveness: 100},
+		"claude-sonnet-5-6": {Label: "Sonnet 5.6", Effectiveness: 93},
+	}}
+	applyIndexScores(detail, info, "")
+	if len(detail.Models) != 2 || detail.Models[0].ID != "claude-sonnet-5-6" || detail.Models[0].Effectiveness != 93 {
+		t.Fatalf("page models = %+v, want claude-sonnet-5-6 with 93 first", detail.Models)
+	}
+}
+
+// Equally new models: the one eval_model names comes first. Without it
+// the order is by name.
+func TestBenchmarkModelsEvalModelTie(t *testing.T) {
+	models := map[string]versionindex.Model{"claude-opus-5-6": {}, "claude-sonnet-5-6": {}}
+	first := func(eval string) string { return benchmarkModels(models, eval)[0].ID }
+	if got := first("claude-sonnet-5-6"); got != "claude-sonnet-5-6" {
+		t.Errorf("with eval_model first = %s, want claude-sonnet-5-6", got)
+	}
+	if got := first(""); got != "claude-opus-5-6" {
+		t.Errorf("without eval_model first = %s, want claude-opus-5-6", got)
 	}
 }

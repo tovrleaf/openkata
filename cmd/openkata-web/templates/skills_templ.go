@@ -255,7 +255,7 @@ func Skills(skills []SkillEntry) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var16 string
-						templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.ResolveAttributeValue("Effectiveness with " + ModelLabel(s.Best))
+						templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.ResolveAttributeValue("Effectiveness with " + ModelLabel(s.Newest))
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/skills.templ`, Line: 55, Col: 113}
 						}
@@ -267,7 +267,7 @@ func Skills(skills []SkillEntry) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						if icon := ModelIcon(s.Best); icon != "" {
+						if icon := ModelIcon(s.Newest); icon != "" {
 							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<img class=\"artifact-score-icon\" src=\"")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
@@ -291,7 +291,7 @@ func Skills(skills []SkillEntry) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var18 string
-						templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs("Effectiveness with " + ModelLabel(s.Best) + ": ")
+						templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs("Effectiveness with " + ModelLabel(s.Newest) + ": ")
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/skills.templ`, Line: 59, Col: 93}
 						}
@@ -304,7 +304,7 @@ func Skills(skills []SkillEntry) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var19 string
-						templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d%%", s.Best.Effectiveness))
+						templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf("%d%%", s.Newest.Effectiveness))
 						if templ_7745c5c3_Err != nil {
 							return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/openkata-web/templates/skills.templ`, Line: 59, Col: 145}
 						}
