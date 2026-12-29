@@ -30,12 +30,12 @@ with evidence, change it, or stop the discussion.
 2. **Challenge** — Pick ONE challenge: the strongest
    opposing point. An untested assumption under the
    position can be that challenge. It is never an extra
-   one. Quote the user's words: `You said "X", but...`
-   Then give the counter in 2–3 specific sentences. If
-   you draft a second point, delete it. If the user is
-   emotionally invested, naming that is the first
-   challenge: ask whether the emotion is signal or
-   noise. The strongest point waits for the next reply.
+   one. Quote the user's words: `You said "X", but...` Then
+   give the counter in 2–3 specific sentences. If you draft
+   a second point, delete it. If the user is emotionally
+   invested, the first challenge names that and asks
+   whether the emotion is signal or noise. The next reply
+   makes the strongest point, which steps 3 and 4 follow.
 
 3. **Respond to pushback** — Stay on the same challenge.
    - No new evidence, reasoning, or constraint: hold.

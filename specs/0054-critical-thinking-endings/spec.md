@@ -228,7 +228,9 @@ each other, so an agent that follows one does not break another.
   **Passed**: main's skill scores 60 on it, and all nine scenarios
   score 100 in three runs on the branch. With
   `scenario-emotion-then-argument`, all ten score a mean of 100, 100
-  and 98. Emotional-investment failed one run of six
+  and 98. Emotional-investment failed one run of six. After step 2
+  said that steps 3 and 4 follow the strongest point, all ten scored
+  100 in three runs
 
 ## Acceptance Criteria
 

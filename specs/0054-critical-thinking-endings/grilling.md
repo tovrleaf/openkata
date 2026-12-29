@@ -70,3 +70,7 @@
   tests that reply. The review's suggestions also restored two lost
   rules: no speculation about unstated requirements, and direct, not
   aggressive
+- **The second local review: steps 3 and 4 still read as if they
+  forbid the held-back point.** Not blocking, but fixed: step 2 says
+  steps 3 and 4 follow that point. The review found no blocking
+  problem
