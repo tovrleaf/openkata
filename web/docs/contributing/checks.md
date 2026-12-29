@@ -201,7 +201,9 @@ clear-writing script. It flags long sentences and other hard reading.
 The files are Markdown, text and `.templ` files. Eval fixtures under
 `evals/` are left out, since some hold hard text on purpose. So are
 `validation-report.md` and `review-report.md` in a spec folder, which
-`kobo run` commits as its agents wrote them.
+`kobo run` commits as its agents wrote them. So are a spec's
+`brief.md` and its `notes/` folder, which hold the brief and the
+planning drafts.
 
 **Runs** `python3 .agents/skills/clear-writing/scripts/check.py
 --changed <base> <files>`.
