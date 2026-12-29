@@ -1,23 +1,23 @@
 {
   "spec": 54,
-  "jobs": 66,
-  "seconds": 3015.6696763769996,
+  "jobs": 84,
+  "seconds": 3418.406564669999,
   "tokens": {
-    "input": 458,
-    "output": 74589,
-    "cache_write": 429690,
-    "cache_read": 4979538
+    "input": 552,
+    "output": 92930,
+    "cache_write": 501528,
+    "cache_read": 6086163
   },
-  "cost_usd": 4.5422555,
+  "cost_usd": 5.4808801,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 210,
-        "output": 49900,
-        "cache_write": 215342,
-        "cache_read": 3319544
+        "input": 262,
+        "output": 63239,
+        "cache_write": 276982,
+        "cache_read": 4212127
       },
-      "cost_usd": 3.3854847999999995
+      "cost_usd": 4.324109399999999
     },
     "claude-sonnet-5-5": {
       "tokens": {
@@ -31,7 +31,7 @@
   },
   "roles": {
     "builder": {
-      "jobs": 12,
+      "jobs": 13,
       "tokens": {
         "input": 164,
         "output": 18247,
@@ -41,17 +41,17 @@
       "cost_usd": 1.1567706999999998
     },
     "eval agent": {
-      "jobs": 21,
+      "jobs": 28,
       "tokens": {
-        "input": 118,
-        "output": 13509,
-        "cache_write": 34211,
-        "cache_read": 603450
+        "input": 160,
+        "output": 18511,
+        "cache_write": 44409,
+        "cache_read": 817492
       },
       "cost_usd": 0
     },
     "eval judge": {
-      "jobs": 21,
+      "jobs": 28,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -61,7 +61,7 @@
       "cost_usd": 0
     },
     "make ci": {
-      "jobs": 4,
+      "jobs": 5,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -71,24 +71,24 @@
       "cost_usd": 0
     },
     "reviewer": {
-      "jobs": 4,
+      "jobs": 5,
       "tokens": {
-        "input": 90,
-        "output": 16234,
-        "cache_write": 83097,
-        "cache_read": 1422509
+        "input": 124,
+        "output": 23292,
+        "cache_write": 108458,
+        "cache_read": 1997428
       },
-      "cost_usd": 1.7033344000000001
+      "cost_usd": 2.1625022
     },
     "verifier": {
-      "jobs": 4,
+      "jobs": 5,
       "tokens": {
-        "input": 86,
-        "output": 26599,
-        "cache_write": 109480,
-        "cache_read": 1329932
+        "input": 104,
+        "output": 32880,
+        "cache_write": 145759,
+        "cache_read": 1647596
       },
-      "cost_usd": 1.6821504
+      "cost_usd": 2.1616072
     }
   },
   "notes": [
