@@ -12,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/tovrleaf/openkata/internal/evalresults"
+	"github.com/tovrleaf/openkata/internal/measurements"
 	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
@@ -73,7 +74,7 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, mainDir
 			case "skills":
 				if mainDir != "" {
 					skillDir := filepath.Join(mainDir, "skills", name)
-					info.Models = evalresults.ForVersion(readReportFiles(skillDir), latest)
+					info.Models = evalresults.ForVersion(readReportFiles(skillDir), latest, shippedHash(skillDir, latest))
 					addMeasurements(&info, skillDir, readPublic(ctx, client, bucket, versionPrefix))
 				}
 				versions.Skills[name] = info
@@ -85,6 +86,17 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, mainDir
 		}
 	}
 	return versions, nil
+}
+
+// shippedHash returns the shipped_sha256 of the security file for a skill
+// version, read from the skill folder, or "" when there is none. A report
+// counts only when it holds this hash.
+func shippedHash(skillDir, version string) string {
+	s, ok := measurements.SecurityFor(skillDir, version)
+	if !ok {
+		return ""
+	}
+	return s.ShippedSHA256
 }
 
 // readPublic reports whether the version's tessl plugin file says the

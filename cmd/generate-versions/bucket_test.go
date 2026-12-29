@@ -81,7 +81,7 @@ func (f *fakeBucket) ListObjectsV2(ctx context.Context, in *s3.ListObjectsV2Inpu
 
 func report(version, label string, overall float64) string {
 	return fmt.Sprintf(
-		`{"skill_version":%q,"config":{"model_label":%q},"overall_percentage":%v,`+
+		`{"skill_version":%q,"shipped_sha256":"h","config":{"model_label":%q},"overall_percentage":%v,`+
 			`"scenarios":[{"name":"scenario-1","description":"first","percentage":%v,"pass":true}]}`,
 		version, label, overall, overall)
 }
@@ -263,7 +263,7 @@ func testMain(t *testing.T) string {
 		"skills/delta/evals/quality/2026-06-01T100000.json": `{"skill_version":"2.0.0","score":88}`,
 		// A token count for another version does not count.
 		"skills/delta/evals/tokens/2026-06-01T100000.json": `{"skill_version":"1.0.0","startup":1,"activation":2,"model":"m"}`,
-		"skills/alpha/evals/security/2026-06-01T100000.json": `{"skill_version":"1.10.0","scanner":"SkillSpector","scanner_version":"2.14.0",` +
+		"skills/alpha/evals/security/2026-06-01T100000.json": `{"skill_version":"1.10.0","shipped_sha256":"h","scanner":"SkillSpector","scanner_version":"2.14.0",` +
 			`"score":16,"band":"LOW","findings":[{"rule":"TM1","severity":"MEDIUM","pattern":"Tool Parameter Abuse","file":"SKILL.md","line":3,"llm_verdict":"disagreed"}],` +
 			`"llm_only_findings":[],"accepted_findings":[{"rule":"AST4","severity":"MEDIUM","pattern":"subprocess","file":"scripts/a.py","line":9,"reason":"Safe."}]}`,
 		// A scan of another version does not count, and the baseline is
@@ -344,6 +344,7 @@ func TestBuildIndexFromBucketReadsReportsFromMain(t *testing.T) {
 		"skills/alpha/evals/results/m4/2026-07-03T100000.json": report("1.9.0", "Model four", 70),
 		// beta has reports only on main.
 		"skills/beta/evals/results/m1/2026-07-01T100000.json": report("1.0.0", "Model one", 60),
+		"skills/beta/evals/security/2026-07-01T100000.json":   `{"skill_version":"1.0.0","shipped_sha256":"h","band":"LOW"}`,
 		// A skill that is not in the bucket is not indexed.
 		"skills/unreleased/evals/results/m1/2026-07-01T100000.json": report("0.1.0", "Model one", 50),
 	})
@@ -379,7 +380,7 @@ func TestLocalAndBucketAgree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("buildIndexFromBucket() error = %v", err)
 	}
-	local := evalresults.ForVersion(readReportFiles(filepath.Join(main, "skills", "alpha")), "1.10.0")
+	local := evalresults.ForVersion(readReportFiles(filepath.Join(main, "skills", "alpha")), "1.10.0", "h")
 	if !reflect.DeepEqual(idx.Skills["alpha"].Models, local) {
 		t.Errorf("bucket models = %+v\nlocal models = %+v\nwant the same", idx.Skills["alpha"].Models, local)
 	}

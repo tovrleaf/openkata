@@ -37,7 +37,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./internal/evals/...`
 
 ### 2. Count a report only when it tested the release
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Both indexes show, for each model, the newest report whose
   `shipped_sha256` matches the version's security file
 - **Boundary**: `internal/evalresults/evalresults.go` and its test,
@@ -185,3 +185,5 @@ the `_templ.go` files it writes:
 ## Progress Log
 
 - 2026-12-29, task 1: feat(evals): write shipped_sha256 into each eval report
+
+- 2026-12-29, task 2: feat(evals): count a report only when it tested the release

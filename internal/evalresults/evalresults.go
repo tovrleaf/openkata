@@ -23,6 +23,7 @@ type File struct {
 // report is the part of a runner report that the index needs.
 type report struct {
 	SkillVersion      string  `json:"skill_version"`
+	ShippedSHA256     string  `json:"shipped_sha256"`
 	OverallPercentage float64 `json:"overall_percentage"`
 	Config            struct {
 		ModelLabel string `json:"model_label"`
@@ -38,12 +39,18 @@ type report struct {
 // ForVersion returns the effectiveness of a skill by model, keyed by the
 // model folder name, or nil when no report counts.
 //
-// For each model, the newest report that parses and was run against
-// version counts. Reports are ordered by file name, which is their time. A
-// newer report for another version, such as one for a release still to
-// come, does not hide it. This is the rule of internal/measurements. Files
-// that are not "<model>/<name>.json" are ignored.
-func ForVersion(files []File, version string) map[string]versionindex.Model {
+// For each model, the newest report that parses and tested the release
+// counts. A report tested the release when its skill_version is version
+// and its shipped_sha256 equals shipped, the hash of the version's
+// security file. A report without shipped_sha256 never counts, and an
+// empty shipped counts no report. Reports are ordered by file name, which
+// is their time. A newer report that does not count, such as one for text
+// not yet released, does not hide an older one that does. Files that are
+// not "<model>/<name>.json" are ignored.
+func ForVersion(files []File, version, shipped string) map[string]versionindex.Model {
+	if shipped == "" {
+		return nil
+	}
 	// A path given twice is one report: the later copy wins.
 	byPath := map[string]File{}
 	for _, f := range files {
@@ -61,7 +68,7 @@ func ForVersion(files []File, version string) map[string]versionindex.Model {
 		sort.Slice(fs, func(i, j int) bool { return fileName(fs[i].Path) > fileName(fs[j].Path) })
 		for _, f := range fs {
 			var r report
-			if json.Unmarshal(f.Data, &r) != nil || r.SkillVersion != version {
+			if json.Unmarshal(f.Data, &r) != nil || r.SkillVersion != version || r.ShippedSHA256 != shipped {
 				continue
 			}
 			models[model] = toModel(r)

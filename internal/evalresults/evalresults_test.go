@@ -17,7 +17,7 @@ func reportJSON(version, label string, overall float64, scenarios ...string) []b
 		s += sc
 	}
 	return []byte(fmt.Sprintf(
-		`{"skill":"x","skill_version":%q,"config":{"model_label":%q},"overall_percentage":%v,"scenarios":[%s]}`,
+		`{"skill":"x","skill_version":%q,"config":{"model_label":%q},"overall_percentage":%v,"scenarios":[%s],"shipped_sha256":"h"}`,
 		version, label, overall, s))
 }
 
@@ -154,7 +154,7 @@ func TestForVersion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ForVersion(tt.files, tt.version)
+			got := ForVersion(tt.files, tt.version, "h")
 			if len(got) != len(tt.want) {
 				t.Fatalf("ForVersion(%q) has %d models %v, want %d %v", tt.version, len(got), got, len(tt.want), tt.want)
 			}
@@ -182,9 +182,86 @@ func TestForVersionIgnoresInputOrder(t *testing.T) {
 	a := File{Path: "m/2026-06-01T100000.json", Data: reportJSON("1.0.0", "M", 60)}
 	b := File{Path: "m/2026-06-09T100000.json", Data: reportJSON("1.0.0", "M", 80)}
 	for _, files := range [][]File{{a, b}, {b, a}} {
-		got := ForVersion(files, "1.0.0")
+		got := ForVersion(files, "1.0.0", "h")
 		if got["m"].Effectiveness != 80 {
 			t.Errorf("ForVersion(%v) effectiveness = %d, want 80 whatever the order", []string{files[0].Path, files[1].Path}, got["m"].Effectiveness)
 		}
+	}
+}
+
+// reportWithHash builds a report for version 1.0.0 with the given
+// shipped_sha256, left out when hash is empty.
+func reportWithHash(hash string, overall float64) []byte {
+	h := ""
+	if hash != "" {
+		h = fmt.Sprintf(`,"shipped_sha256":%q`, hash)
+	}
+	return []byte(fmt.Sprintf(
+		`{"skill_version":"1.0.0","config":{"model_label":"M"},"overall_percentage":%v,"scenarios":[]%s}`,
+		overall, h))
+}
+
+func TestForVersionShippedHash(t *testing.T) {
+	tests := []struct {
+		name    string
+		files   []File
+		shipped string
+		want    int // effectiveness, or -1 for no model
+	}{
+		{
+			name:    "a matching report counts",
+			files:   []File{{Path: "m/2026-06-01T100000.json", Data: reportWithHash("aaa", 70)}},
+			shipped: "aaa",
+			want:    70,
+		},
+		{
+			name: "a newer report of unreleased text leaves the older one",
+			files: []File{
+				{Path: "m/2026-06-01T100000.json", Data: reportWithHash("aaa", 70)},
+				{Path: "m/2026-06-09T100000.json", Data: reportWithHash("bbb", 90)},
+			},
+			shipped: "aaa",
+			want:    70,
+		},
+		{
+			name:    "a report without the hash does not count",
+			files:   []File{{Path: "m/2026-06-01T100000.json", Data: reportWithHash("", 70)}},
+			shipped: "aaa",
+			want:    -1,
+		},
+		{
+			name:    "with no security file no report counts",
+			files:   []File{{Path: "m/2026-06-01T100000.json", Data: reportWithHash("", 70)}},
+			shipped: "",
+			want:    -1,
+		},
+		{
+			name: "a new model counts after a scenario changed",
+			files: []File{
+				{Path: "m/2026-06-01T100000.json", Data: reportWithHash("aaa", 70)},
+				{Path: "other/2026-06-09T100000.json", Data: []byte(`{"skill_version":"1.0.0","shipped_sha256":"aaa","content_sha256":"new","config":{"model_label":"O"},"overall_percentage":80}`)},
+			},
+			shipped: "aaa",
+			want:    70,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ForVersion(tt.files, "1.0.0", tt.shipped)
+			if tt.want < 0 {
+				if got != nil {
+					t.Fatalf("ForVersion() = %v, want no models", got)
+				}
+				return
+			}
+			if got["m"].Effectiveness != tt.want {
+				t.Errorf("ForVersion()[m] effectiveness = %d, want %d", got["m"].Effectiveness, tt.want)
+			}
+		})
+	}
+	// The new model's report counts too, whatever its scenarios hash to.
+	files := tests[4].files
+	if got := ForVersion(files, "1.0.0", "aaa"); got["other"].Effectiveness != 80 {
+		t.Errorf("ForVersion()[other] effectiveness = %d, want 80", got["other"].Effectiveness)
 	}
 }
