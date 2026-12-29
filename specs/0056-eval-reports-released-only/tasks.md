@@ -182,6 +182,14 @@ the `_templ.go` files it writes:
     HEAD <files>`
 - **Verify**: `make ci ONLY=writing,fragments` passes
 
+### 7. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0056-eval-reports-released-only/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-29, task 1: feat(evals): write shipped_sha256 into each eval report
