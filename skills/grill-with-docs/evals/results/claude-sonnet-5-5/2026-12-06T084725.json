@@ -1,6 +1,8 @@
 {
   "skill": "grill-with-docs",
   "skill_version": "1.0.0",
+  "content_sha256": "806a589cc4a94264816f9b91fd17ee1806d0fa84f38926b23f21818bde356fe6",
+  "shipped_sha256": "c5e6ebd3897185c1e9e2cdec3368ea47144be1aabc0d3258df33d74fbf39343e",
   "timestamp": "2026-12-06T08:47:25Z",
   "config": {
     "harness": "claude-code",

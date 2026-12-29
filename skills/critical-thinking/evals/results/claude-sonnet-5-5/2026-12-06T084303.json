@@ -1,6 +1,8 @@
 {
   "skill": "critical-thinking",
   "skill_version": "1.0.0",
+  "content_sha256": "4b2d9941b46915c030142493720fef2c268b3200be7eca40f6dc06e936517a87",
+  "shipped_sha256": "7328178f61e709e1fdf785bf412ae4455fd0ef2e748e759b301a7e43d86b5f53",
   "timestamp": "2026-12-06T08:43:03Z",
   "config": {
     "harness": "claude-code",

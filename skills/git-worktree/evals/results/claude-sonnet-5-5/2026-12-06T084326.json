@@ -1,6 +1,8 @@
 {
   "skill": "git-worktree",
   "skill_version": "1.0.1",
+  "content_sha256": "f339a3ecf79dac527ae1d418a73ce88a5e298d6e5115b087538c400827046f20",
+  "shipped_sha256": "af3cdabd538e011ead5588b64d621a278a5a10401ff3e257314e722ee07406ec",
   "timestamp": "2026-12-06T08:43:26Z",
   "config": {
     "harness": "claude-code",

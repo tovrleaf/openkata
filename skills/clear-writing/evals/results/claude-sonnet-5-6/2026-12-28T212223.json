@@ -2,6 +2,7 @@
   "skill": "clear-writing",
   "skill_version": "1.0.0",
   "content_sha256": "dcc3b9b331c4fb19f91d2e942617c55fcff62f72162be658552387b6f37ff6ab",
+  "shipped_sha256": "702715789b23430b37bd0da0a50b2620da90662449fc5cd0211eb5765fd5f1b0",
   "timestamp": "2026-12-28T21:22:23Z",
   "config": {
     "harness": "claude-code",

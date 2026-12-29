@@ -1,6 +1,8 @@
 {
   "skill": "create-profile",
   "skill_version": "1.1.0",
+  "content_sha256": "8770059cce95d5c8a0cae88ee9c14fc43eda91ccd7d888c9c54a9d8e1da51447",
+  "shipped_sha256": "2c0b3c18994c2f05861de83f37cf825c181158b911257f3ee78c1de784848493",
   "timestamp": "2026-12-06T08:40:50Z",
   "config": {
     "harness": "claude-code",

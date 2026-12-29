@@ -1,6 +1,8 @@
 {
   "skill": "spec-workflow",
   "skill_version": "1.2.1",
+  "content_sha256": "e94d002ba4594b739833a5a6071828218949d18ef35c1b31e01d2ceb4fb8488d",
+  "shipped_sha256": "3c0c67ba1e7d5b108364d3c1cc6548b789e100c2ce57fc3896e9fece2f4c153d",
   "timestamp": "2026-12-06T08:49:29Z",
   "config": {
     "harness": "claude-code",

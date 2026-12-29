@@ -2,6 +2,7 @@
   "skill": "makefile-conventions",
   "skill_version": "1.0.1",
   "content_sha256": "317fa9deb6f46e347faae1592c70c1d2549c175a5b9fa7e3391b4214d7c6c2bb",
+  "shipped_sha256": "bcb6384d2a6ed99f6999b9c3fe1fb5cc222f875c2590c64927e662faf0cb93fe",
   "timestamp": "2026-12-28T21:46:06Z",
   "config": {
     "harness": "claude-code",

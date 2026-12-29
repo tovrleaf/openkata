@@ -1,6 +1,8 @@
 {
   "skill": "critical-thinking",
   "skill_version": "1.0.0",
+  "content_sha256": "f86d51598208528921afa6e57eb5597e76b120b88f22716cc2dc22d0bf7a3341",
+  "shipped_sha256": "7328178f61e709e1fdf785bf412ae4455fd0ef2e748e759b301a7e43d86b5f53",
   "timestamp": "2026-06-22T07:51:03Z",
   "config": {
     "backend": "kiro",
