@@ -169,6 +169,14 @@ report.
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 12. Fix what the reviewer found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 3, in `specs/0054-critical-thinking-endings/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-29, task 2: test(critical-thinking): add scenarios for the new endings
