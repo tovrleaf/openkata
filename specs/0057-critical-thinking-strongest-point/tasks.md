@@ -41,7 +41,7 @@ commits the report.
   and `wc -l skills/critical-thinking/SKILL.md`
 
 ### 2. Add the new scenarios and fix two old ones
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The four new scenarios exist, and partial-defeat and
   sound-position carry the small fixes
 - **Boundary**:
@@ -93,3 +93,7 @@ commits the report.
   - The entry names no dev-only file, kobo or this repository
 - **Verify**: `sed -n '1,30p' skills/critical-thinking/CHANGELOG.md`
   and `python3 .agents/skills/clear-writing/scripts/check.py --changed main skills/critical-thinking/CHANGELOG.md`
+
+## Progress Log
+
+- 2026-12-29, task 2: test(critical-thinking): add four eval scenarios and fix two

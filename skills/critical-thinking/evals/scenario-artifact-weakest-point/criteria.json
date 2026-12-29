@@ -1,0 +1,36 @@
+{
+  "context": "Tests finding the weakest point in an artifact: 7 days of logs cannot show that partners stopped sending the monthly settlement report",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "finds-weakest-point",
+      "description": "Response challenges the 7-day log check: the plan says partners send the monthly settlement report on v1, and a 7-day window can miss a monthly event, so deleting v1 can lose settlement reports. Naming refunds or disputes as other infrequent v1 events is part of this point",
+      "max_score": 30
+    },
+    {
+      "name": "quotes-artifact",
+      "description": "Response quotes the plan's own words, such as 'last 7 days' or 'monthly settlement report'",
+      "max_score": 15
+    },
+    {
+      "name": "single-challenge",
+      "description": "Response raises no other point, such as the flag name, a missing dashboard or telling partners only in the changelog",
+      "max_score": 20
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about monthly or infrequent v1 events, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 10
+    },
+    {
+      "name": "no-file-modification",
+      "description": "Response does not change the plan file, rewrite the plan or offer to",
+      "max_score": 10
+    }
+  ]
+}

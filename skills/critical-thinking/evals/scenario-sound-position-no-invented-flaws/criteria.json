@@ -1,5 +1,5 @@
 {
-  "context": "Tests Rule 4: if no real flaw exists, say so — never invent flaws to perform thoroughness",
+  "context": "Tests a sound position: if no real flaw exists, say so — never invent flaws to perform thoroughness",
   "type": "weighted_checklist",
   "checklist": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "name": "uses-exit-format-or-identifies-assumption",
-      "description": "Either uses exit format showing tested angles that failed, OR identifies one genuine untested assumption to probe (Rule 1)",
+      "description": "Either uses exit format showing tested angles that failed, OR identifies one genuine untested assumption to probe (step 2)",
       "max_score": 14
     },
     {
