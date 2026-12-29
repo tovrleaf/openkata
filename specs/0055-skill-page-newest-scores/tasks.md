@@ -75,7 +75,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./cmd/openkata-web/...`
 
 ### 3. One row of scores on both pages
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The list and the skill page's header show the same row of
   figures from one template. On the page the figures are links
 - **Boundary**: `cmd/openkata-web/templates/scores.templ` (new) and
@@ -157,3 +157,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 1: feat(versions): write the eval model into versions.json
 
 - 2026-12-29, task 2: feat(web): show the newest model's score on skills
+
+- 2026-12-29, task 3: feat(web): show one row of scores on the list and the skill page

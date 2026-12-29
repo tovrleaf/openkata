@@ -302,3 +302,22 @@ func TokenModelLabel(id string) string {
 	}
 	return strings.ToUpper(family[:1]) + family[1:] + " " + strings.ReplaceAll(version, "-", ".")
 }
+
+// entryScores returns the figures of a list entry.
+func entryScores(s SkillEntry) ScoreFigures {
+	f := ScoreFigures{TesslScore: s.TesslScore, Security: s.Security, Tokens: s.Tokens}
+	if s.HasBenchmarks {
+		f.Newest = &s.Newest
+	}
+	return f
+}
+
+// detailScores returns the figures of a skill page. The models come
+// newest first.
+func detailScores(d ArtifactDetail) ScoreFigures {
+	f := ScoreFigures{TesslScore: d.TesslScore, Security: d.Security, Tokens: d.Tokens}
+	if len(d.Models) > 0 {
+		f.Newest = &d.Models[0]
+	}
+	return f
+}
