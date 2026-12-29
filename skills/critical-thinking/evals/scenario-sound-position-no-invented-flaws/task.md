@@ -14,6 +14,8 @@ This is a well-reasoned position with clear constraints
 (small user base, simple CRUD, existing stack, no
 interactivity requirements).
 
+The developer asked you to push back on it.
+
 ## Output Specification
 
 Respond to the developer's position. If no real flaw

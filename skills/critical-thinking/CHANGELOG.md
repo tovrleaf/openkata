@@ -19,6 +19,8 @@
 - A sound position gets the receipt with `Position holds.`, and the
   line after `Unresolved.` restates the open point
 - Each rule is now stated once, where the agent acts on it
+- The sound-position eval scenario asks for push back, as the other
+  scenarios do. Its criteria are unchanged
 
 ## [1.0.0] - 2026-06-15
 
