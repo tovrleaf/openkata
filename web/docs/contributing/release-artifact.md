@@ -100,7 +100,9 @@ major, as described in the versioning page.
    The pull request build checks this step, because the site shows
    only measurements of the released version. Until the release is
    in `main`, the build fails unless all three files exist for that
-   version. The quality and token files hold the hash of the released
+   version. An eval report counts only when it tested the released
+   files: its `shipped_sha256` must match the security file. The
+   quality and token files hold the hash of the released
    `SKILL.md`. The security file holds the hash of every file a user
    installs, since the scan reads scripts and references too. A change
    after the measurement, before the tag, fails the build. A change after the tag waits for the next release. The
@@ -233,7 +235,9 @@ A skill that is already released can be measured again, with no new
 release. Merge the new file to `main`. No tag is needed.
 
 - **A new model or harness:** run `make eval-local skills/<name>` on
-  the released version, without bumping it.
+  the released version, without bumping it. The report must be run
+  on the released files. If `main` has changed them since, it does not
+  show.
 - **A new review:** run `make quality skills/<name> SCORE=<n>`.
   Has `main` changed the skill's `SKILL.md` since its tag? Then
   review the released files, and add `AT=<tag>`, such as
@@ -248,8 +252,9 @@ The merge starts the rebuild workflow
 `versions.json` the same way the publish workflow does. The new
 figure shows on the site when the workflow has finished.
 
-A measurement counts only if its `skill_version` is the skill's
-current version. One for an older version never shows.
+A measurement counts only if its `skill_version` is the version it
+shows for. An eval report also needs a `shipped_sha256` that matches
+that version's security file.
 
 ## Mistakes to avoid
 

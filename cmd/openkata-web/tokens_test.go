@@ -33,3 +33,38 @@ func TestApplyIndexScoresTokens(t *testing.T) {
 		t.Errorf("Tokens = %+v without a count, want none", none.Tokens)
 	}
 }
+
+func TestApplyIndexScoresOlderVersion(t *testing.T) {
+	info := versionindex.Artifact{
+		Version:    "1.2.0",
+		TesslScore: 90,
+		Models:     map[string]versionindex.Model{"claude-sonnet-5-6": {Effectiveness: 80}},
+		Versions: map[string]versionindex.Version{
+			"1.1.0": {Models: map[string]versionindex.Model{
+				"claude-sonnet-5-5": {Effectiveness: 70},
+				"claude-sonnet-5-6": {Effectiveness: 75},
+			}},
+		},
+	}
+
+	older := templates.ArtifactDetail{Version: "1.1.0"}
+	applyIndexScores(&older, info, "")
+	if len(older.Models) != 2 || older.Models[0].ID != "claude-sonnet-5-6" || older.Models[0].Effectiveness != 75 {
+		t.Errorf("older Models = %+v, want claude-sonnet-5-6 with 75 first", older.Models)
+	}
+	if older.TesslScore != 0 || older.Tokens != nil || older.Security != nil {
+		t.Errorf("older version got latest-only scores: %+v", older)
+	}
+
+	unlisted := templates.ArtifactDetail{Version: "1.0.0"}
+	applyIndexScores(&unlisted, info, "")
+	if len(unlisted.Models) != 0 {
+		t.Errorf("unlisted Models = %+v, want none", unlisted.Models)
+	}
+
+	latest := templates.ArtifactDetail{Version: "1.2.0"}
+	applyIndexScores(&latest, info, "")
+	if len(latest.Models) != 1 || latest.TesslScore != 90 {
+		t.Errorf("latest = %+v, want its own models and score", latest)
+	}
+}

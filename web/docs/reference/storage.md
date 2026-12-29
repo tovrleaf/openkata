@@ -115,7 +115,8 @@ Both modes write the eval results (`models`), the quality score
 kind, the newest file for the skill's current version, as
 [how we score skills](scoring.md#one-rule-for-every-measurement)
 describes. So a measurement for the current version can be merged
-after the tag.
+after the tag. An eval report merged after a release shows only when
+it tested the released files.
 
 ### Which copy is used
 

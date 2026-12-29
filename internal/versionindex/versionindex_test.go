@@ -211,3 +211,28 @@ func TestEvalModelRoundTrip(t *testing.T) {
 		t.Errorf("empty EvalModel was written:\n%s", empty)
 	}
 }
+
+func TestVersionsRoundTrip(t *testing.T) {
+	idx := New()
+	idx.Skills["a"] = Artifact{Version: "2.0.0", Versions: map[string]Version{
+		"1.0.0": {Models: map[string]Model{"m": {Label: "M", Effectiveness: 5}}},
+	}}
+	data, err := idx.Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Skills["a"].Versions["1.0.0"].Models["m"].Effectiveness != 5 {
+		t.Errorf("versions lost in round trip: %s", data)
+	}
+	if !strings.Contains(string(data), `"versions"`) {
+		t.Errorf("no versions key: %s", data)
+	}
+	data, _ = New().Marshal()
+	if strings.Contains(string(data), `"versions"`) {
+		t.Error("empty versions written")
+	}
+}

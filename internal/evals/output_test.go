@@ -96,6 +96,14 @@ func TestWriteJSONOutput(t *testing.T) {
 	if out.ContentSHA256 != wantHash {
 		t.Errorf("content_sha256 = %q, want %q", out.ContentSHA256, wantHash)
 	}
+	files, err := measurements.Shipped(testSkill, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantShipped := measurements.ShippedHash(files)
+	if out.ShippedSHA256 == "" || out.ShippedSHA256 != wantShipped {
+		t.Errorf("shipped_sha256 = %q, want %q", out.ShippedSHA256, wantShipped)
+	}
 }
 
 func TestWriteJSONOutputDirectory(t *testing.T) {
@@ -234,6 +242,9 @@ func TestWriteJSONOutputUnfinished(t *testing.T) {
 	json.Unmarshal(data, &got)
 	if got.ContentSHA256 != "" {
 		t.Errorf("an unfinished report has the hash %q", got.ContentSHA256)
+	}
+	if got.ShippedSHA256 == "" {
+		t.Error("an unfinished report has no shipped hash")
 	}
 	result.Scenarios[0].Err = nil
 	if err := WriteJSONOutput(out, "s", skill, Config{}, result, true); err != nil {

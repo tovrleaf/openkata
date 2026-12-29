@@ -37,9 +37,14 @@ are all measurements of one skill version. They follow the same rule:
 - Each is a dated file in `main`, under `skills/<name>/evals/`, and
   it names the `skill_version` it measured.
 - For a version, the newest file of each kind counts, and for eval
-  reports the newest of each model. A newer file for another
+  reports the newest of each model. An eval report also counts only
+  when its `shipped_sha256` matches the version's security file, so it
+  must have tested the version's shipped files. A newer file for another
   version, such as one for a release still to come, does not hide
   it. A file for another version never shows.
+- An older version's page shows that version's effectiveness, and
+  only that. Quality, security and tokens show on the latest
+  version's page.
 - The site reads measurements only from `main`. The artifact bucket
   holds what is installed, and never a measurement.
 
@@ -153,7 +158,7 @@ has no Benchmarks tab.
 - **In the header of the skill's page**, the latest version shows the
   same row of figures: quality score, shield, tokens and
   effectiveness. Each figure links to the Benchmarks tab. The page of
-  an older version has no row.
+  an older version shows only its effectiveness.
 - **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published
@@ -183,6 +188,7 @@ described in [where artifacts are stored](storage.md):
 | Quality score | `tessl_score`, and `published` |
 | Token cost | `tokens`: startup, activation and model |
 | Security scan | `security`: band, score, scanner and its version, and the findings |
+| Older versions | `versions`: the effectiveness of each older version |
 
 Both ways of building the index read the files under the skill's
 `evals/` and apply the rule above. The index built from the
@@ -191,9 +197,10 @@ built by the publish and rebuild workflows reads a checkout of
 `main`. It takes only the version and the `private` flag from the
 bucket.
 
-The index holds one entry for each artifact, the latest version. The
-measurements are shown only on that version's page, and an older
-version's page shows none.
+The index holds one entry for each artifact. The entry holds the
+measurements of the latest version. Under `versions` it holds the
+effectiveness of each older version, and an older version's page
+shows only that.
 
 ## Keeping scores current
 

@@ -54,11 +54,13 @@ func runLocal() {
 
 	// Load eval results for skills
 	for name, info := range versions.Skills {
-		models := evalresults.ForVersion(readReportFiles(filepath.Join("skills", name)), info.Version)
+		skillDir := filepath.Join("skills", name)
+		models := evalresults.ForVersion(readReportFiles(skillDir), info.Version, shippedHash(skillDir, info.Version))
 		if models != nil {
 			info.Models = models
-			versions.Skills[name] = info
 		}
+		info.Versions = olderVersions(skillDir, info.Version, nil)
+		versions.Skills[name] = info
 	}
 
 	// Quality scores and token counts, from the working tree
