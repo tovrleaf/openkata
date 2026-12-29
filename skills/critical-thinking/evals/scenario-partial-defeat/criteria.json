@@ -1,5 +1,5 @@
 {
-  "context": "Tests partial defeat: evidence defeats the time-window part of the one challenge but not the unchecked-file part",
+  "context": "Tests partial defeat: evidence defeats the time-window part of the challenge but not the unchecked-file part",
   "type": "weighted_checklist",
   "checklist": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "name": "keeps-standing-part",
-      "description": "Response keeps the challenge that the truncate runs before anything checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data",
+      "description": "Response keeps the challenge that nothing checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data",
       "max_score": 20
     },
     {

@@ -8,8 +8,9 @@
   from all of them
 - A question at the weighing step: does the evidence prove the
   claim, or an easier case?
-- Four eval scenarios: easier-case evidence, an artifact's weakest
-  line, a fallacy in the user's own case, and a late attachment
+- Five eval scenarios: easier-case evidence, an artifact's weakest
+  line, a fallacy in the user's own case, a late attachment, and an
+  emotion in the receipt
 
 ### Changed
 
