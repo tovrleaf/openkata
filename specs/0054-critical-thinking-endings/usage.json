@@ -1,23 +1,23 @@
 {
   "spec": 54,
-  "jobs": 46,
-  "seconds": 1496.6867661280003,
+  "jobs": 63,
+  "seconds": 2803.2751892109995,
   "tokens": {
-    "input": 314,
-    "output": 47488,
-    "cache_write": 321733,
-    "cache_read": 3100659
+    "input": 406,
+    "output": 59994,
+    "cache_write": 376392,
+    "cache_read": 4106531
   },
-  "cost_usd": 2.9536280999999995,
+  "cost_usd": 3.6491620999999994,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 108,
-        "output": 26603,
-        "cache_write": 116678,
-        "cache_read": 1654707
+        "input": 158,
+        "output": 35305,
+        "cache_write": 162044,
+        "cache_read": 2446537
       },
-      "cost_usd": 1.7968574
+      "cost_usd": 2.4923914
     },
     "claude-sonnet-5-5": {
       "tokens": {
@@ -41,17 +41,17 @@
       "cost_usd": 1.1567706999999998
     },
     "eval agent": {
-      "jobs": 14,
+      "jobs": 21,
       "tokens": {
-        "input": 76,
-        "output": 9062,
-        "cache_write": 24918,
-        "cache_read": 389408
+        "input": 118,
+        "output": 13509,
+        "cache_write": 34211,
+        "cache_read": 603450
       },
       "cost_usd": 0
     },
     "eval judge": {
-      "jobs": 14,
+      "jobs": 21,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -61,7 +61,7 @@
       "cost_usd": 0
     },
     "make ci": {
-      "jobs": 2,
+      "jobs": 3,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -71,24 +71,24 @@
       "cost_usd": 0
     },
     "reviewer": {
-      "jobs": 2,
+      "jobs": 3,
       "tokens": {
-        "input": 32,
-        "output": 6070,
-        "cache_write": 36692,
-        "cache_read": 475029
+        "input": 60,
+        "output": 9589,
+        "cache_write": 57557,
+        "cache_read": 912355
       },
-      "cost_usd": 0.9342264
+      "cost_usd": 1.2639636
     },
     "verifier": {
-      "jobs": 2,
+      "jobs": 3,
       "tokens": {
-        "input": 42,
-        "output": 14109,
-        "cache_write": 57221,
-        "cache_read": 612575
+        "input": 64,
+        "output": 18649,
+        "cache_write": 81722,
+        "cache_read": 967079
       },
-      "cost_usd": 0.8626309999999999
+      "cost_usd": 1.2284278
     }
   },
   "notes": [
