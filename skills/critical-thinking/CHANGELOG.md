@@ -16,11 +16,15 @@
   changes position or stops
 - Settled the conflicts between rules on assumptions, closing
   questions, obvious choices and naming emotion
-- A sound position gets the receipt with `Position holds.`, and the
-  line after `Unresolved.` restates the open point
+- A sound position gets the receipt with `Position holds.`, unless an
+  untested assumption that matters is left: that is the one challenge
+- The line after `Position changed.` states the new position, and the
+  line after `Unresolved.` states every part of the challenge that
+  still stands
 - Each rule is now stated once, where the agent acts on it
 - The sound-position eval scenario asks for push back, as the other
-  scenarios do. Its criteria are unchanged
+  scenarios do. Its criteria are unchanged: they accept the receipt,
+  or one untested assumption that matters as the challenge
 
 ## [1.0.0] - 2026-06-15
 

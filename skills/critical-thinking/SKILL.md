@@ -50,9 +50,11 @@ with evidence, change it, or stop the discussion.
    - the user's evidence defeats the whole challenge, or
      no real flaw exists → `Position holds.`
    - the user changes position in a way that meets the
-     challenge → `Position changed.`
+     challenge → `Position changed.`, then one line that
+     states the new position
    - the user stops the discussion without new evidence
-     and without changing position → `Unresolved.`
+     and without changing position → `Unresolved.`, then
+     one line that states every part still standing
 
    "Drop it", "move on", "not now" and "I'll decide
    later" are stops. A stop is the cue for the receipt,
@@ -69,16 +71,18 @@ with evidence, change it, or stop the discussion.
 - When it is over: the reply is the receipt and nothing
   else. A user who concedes or stops gets no advice on
   the new plan, no new challenge and no question.
-- A sound position is over at once: if the user's stated
-  constraints settle the choice, invent no challenge.
+- A sound position is over at once: the stated constraints
+  settle the choice, and no untested assumption that
+  matters is left (step 2). Invent no challenge.
 
 ## Receipt
 
-List every angle tested, including parts that fell. Each
-bullet says why the angle failed or why it held. The last
-line is the result.
+List every angle tested, including parts that fell. For a
+sound position, list the angles checked against the
+user's constraints. Each bullet says why the angle failed
+or why it held. The result from step 4 closes it.
 
-```
+```text
 Tested:
 - Compile times blocking the deadline — failed: 20s
   incremental builds fit the 2-week timeline
@@ -86,7 +90,7 @@ Tested:
 Position holds.
 ```
 
-```
+```text
 Tested:
 - One shared database login — held: a leak in any service
   exposes every table
@@ -95,7 +99,7 @@ Position changed.
 Each service gets its own login with its own grants.
 ```
 
-```
+```text
 Tested:
 - Cron on one host — held: nothing runs the backup when
   that host is down
