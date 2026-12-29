@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- Ending `Position changed.` for a user who changes their position
+- Ending `Unresolved.` for a user who stops without new evidence
+- Rule that a partly defeated challenge is not dropped: the receipt
+  lists every angle tested
+- Three eval scenarios, one for each new case
+
+### Changed
+
+- Description now covers closing a challenge when the user concedes,
+  changes position or stops
+- Settled the conflicts between rules on assumptions, closing
+  questions, obvious choices and naming emotion
+- Each rule is now stated once, where the agent acts on it
+
 ## [1.0.0] - 2026-06-15
 
 ### Added

@@ -67,7 +67,7 @@ report.
   lists files in the three new folders only
 
 ### 3. Add the changelog entry
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The skill's changelog says what the next release changes
 - **Boundary**: `skills/critical-thinking/CHANGELOG.md`
 - **Key files**: `specs/0054-critical-thinking-endings/spec.md`
@@ -87,3 +87,5 @@ report.
 - 2026-12-29, task 2: test(critical-thinking): add scenarios for the new endings
 
 - 2026-12-29, task 1: feat(critical-thinking): add Position changed and Unresolved endings
+
+- 2026-12-29, task 3: docs(critical-thinking): add changelog entry for the new endings
