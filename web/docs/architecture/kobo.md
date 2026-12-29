@@ -67,7 +67,9 @@ auto-merge.](kobo/path.svg)
    running task. The host checks and commits each task's work.
 5. **Verify.** When every task is done, the evals of changed skills
    run when their reports are stale. Then `make ci` runs in a VM and
-   checks those reports. Then kumite and the review run side by side,
+   checks those reports. Those reports do not show on the site until the
+   release. A change only to measurement files does not pick a skill.
+   Then kumite and the review run side by side,
    each in its own VM. Each source that fails adds a fix task to `tasks.md`, and the
    build runs again. A keiko gets at most 3 rounds.
 6. **Pull request.** A PR writer VM writes the description with

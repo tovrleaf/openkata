@@ -159,7 +159,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./internal/factory/... ./internal/measurements/...`
 
 ### 6. Write the docs and the changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs say which reports count and how older versions
   show, and the change has a changelog fragment
 - **Boundary**: `web/docs/reference/evals.md`,
@@ -189,3 +189,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 2: feat(evals): count a report only when it tested the release
 
 - 2026-12-29, task 5: feat(factory): pick skills by what the eval tests, keep one report
+
+- 2026-12-29, task 6: docs(evals): say which eval reports count for a version

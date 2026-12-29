@@ -110,7 +110,9 @@ release notes. See
 quality score and a token count for its `SKILL.md`. A skill with evals
 also needs a current eval report for the model that `evals.model` in
 `openkata.yaml` names. A report is current when it holds the hash of
-the skill's files as they are now, in its `content_sha256`. The site
+the skill's files as they are now, in its `content_sha256`. The `content_sha256` decides whether a
+report is current. The `shipped_sha256` decides whether the site shows
+it: it must match the security file of the version. The site
 shows these numbers on the skill's page, so a release must not ship
 without them.
 

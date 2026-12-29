@@ -291,7 +291,10 @@ The report holds:
 - the time
 - the harness and the agent's model, and the judge's harness and model
 - the threshold
-- `content_sha256`, the hash of what the eval tested
+- `content_sha256`, the hash of what the eval tested: the installed
+  files and the scenarios
+- `shipped_sha256`, the hash of the installed files alone. The site
+  compares it with the version's security file
 - every scenario, with its criteria and points
 - the overall percentage, and whether it passed
 
@@ -305,15 +308,22 @@ The
 from the repository, as described in
 [where artifacts are stored](storage.md). The live index reads them
 only from `main`, never from the released version in the bucket. For
-each model it takes the newest report whose `skill_version` is the
-skill's current version, so a report for an older version never
-shows up. The overall result becomes that
+each model it takes the newest report that counts for the version. A
+report counts when it names the version in `skill_version` and its
+`shipped_sha256` is the one in that version's security file. A report
+without `shipped_sha256` never counts, and a version without a
+security file has no reports that count. A newer report that does not
+count does not hide an older one that does. The overall result becomes that
 model's effectiveness, and `--model-label` becomes its name on the
 site. These are the figures
 on the Benchmarks tab, described in
 [using the catalog](../guides/using-the-catalog.md).
 
-A report for the current version can be merged to `main` after the
+`kobo run` commits reports of unreleased text, because `make ci` and
+the next round need them. Those reports do not show on the site. They
+show only when the skill is released with the same files.
+
+A report for a released version can be merged to `main` after the
 release. Merging it rebuilds the live index, so it shows without a new
 release. See
 [adding a measurement after the release](../contributing/release-artifact.md#adding-a-measurement-after-the-release).
@@ -408,9 +418,10 @@ model runs the skills first, and the old judge scores it:
 The roles of `kobo run` have models of their own, under `factory.roles`.
 Move them separately too.
 
-Commit a report only when the skill's files are the released ones. The
-site files a report under the skill's current version, even if
-`SKILL.md` has changed since that version's tag. Compare it with
+A report shows on the site only when it tested the released files.
+`kobo run` commits reports of unreleased text, and they stay hidden
+until the release. To add a model after the release, run the eval on
+the released files. Compare them with
 `git diff <tag> HEAD -- skills/<name>/SKILL.md`. For a changed skill,
-use the run to compare models, and leave the report out until the skill
-is released.
+use the run to compare models, and expect no site score until the
+skill is released.

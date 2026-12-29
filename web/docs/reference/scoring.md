@@ -37,9 +37,14 @@ are all measurements of one skill version. They follow the same rule:
 - Each is a dated file in `main`, under `skills/<name>/evals/`, and
   it names the `skill_version` it measured.
 - For a version, the newest file of each kind counts, and for eval
-  reports the newest of each model. A newer file for another
+  reports the newest of each model. An eval report also counts only
+  when its `shipped_sha256` matches the version's security file, so it
+  must have tested the version's shipped files. A newer file for another
   version, such as one for a release still to come, does not hide
   it. A file for another version never shows.
+- An older version's page shows that version's effectiveness, and
+  only that. Quality, security and tokens show on the latest
+  version's page.
 - The site reads measurements only from `main`. The artifact bucket
   holds what is installed, and never a measurement.
 
