@@ -118,7 +118,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 7. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0054-critical-thinking-endings/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -138,3 +138,5 @@ report.
 - 2026-12-29, task 5: fix(critical-thinking): fix two failures from the round 1 eval
 
 - 2026-12-29, task 6: fix(critical-thinking): state the follow-on line and sound-position receipt
+
+- 2026-12-29, task 7: docs(critical-thinking): shorten the sound-position sentence

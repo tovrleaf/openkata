@@ -66,9 +66,9 @@ with evidence, change it, or stop the discussion.
   summary, not reassurance.
 - When it is over: the reply is the receipt and nothing
   else: no advice, no new challenge, no question.
-- A sound position is over at once: if the stated
-  constraints settle the choice and no assumption they
-  leave untested matters, invent no challenge. Write no
+- A sound position is over at once. The stated constraints
+  settle the choice, and no untested assumption matters.
+  Invent no challenge. Write no
   sentence before `Tested:`. The bullets are the angles
   that failed against those constraints, then
   `Position holds.` No advice, no question.
