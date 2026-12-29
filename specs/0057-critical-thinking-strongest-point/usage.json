@@ -1,0 +1,109 @@
+{
+  "spec": 57,
+  "jobs": 141,
+  "seconds": 2155.7655822459988,
+  "tokens": {
+    "input": 726,
+    "output": 114242,
+    "cache_write": 581815,
+    "cache_read": 7006271
+  },
+  "cost_usd": 4.9966208000000005,
+  "models": {
+    "claude-opus-5-5": {
+      "tokens": {
+        "input": 198,
+        "output": 49205,
+        "cache_write": 266241,
+        "cache_read": 3404074
+      },
+      "cost_usd": 3.7956347999999998
+    },
+    "claude-sonnet-5-5": {
+      "tokens": {
+        "input": 172,
+        "output": 20775,
+        "cache_write": 203268,
+        "cache_read": 1798200
+      },
+      "cost_usd": 1.200986
+    }
+  },
+  "roles": {
+    "builder": {
+      "jobs": 10,
+      "tokens": {
+        "input": 158,
+        "output": 18478,
+        "cache_write": 176108,
+        "cache_read": 1631387
+      },
+      "cost_usd": 1.0526667
+    },
+    "eval agent": {
+      "jobs": 59,
+      "tokens": {
+        "input": 356,
+        "output": 44262,
+        "cache_write": 112306,
+        "cache_read": 1803997
+      },
+      "cost_usd": 0
+    },
+    "eval judge": {
+      "jobs": 59,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_write": 0,
+        "cache_read": 0
+      },
+      "cost_usd": 0
+    },
+    "make ci": {
+      "jobs": 4,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_write": 0,
+        "cache_read": 0
+      },
+      "cost_usd": 0
+    },
+    "pr writer": {
+      "jobs": 1,
+      "tokens": {
+        "input": 14,
+        "output": 2297,
+        "cache_write": 27160,
+        "cache_read": 166813
+      },
+      "cost_usd": 0.1483193
+    },
+    "reviewer": {
+      "jobs": 4,
+      "tokens": {
+        "input": 96,
+        "output": 17587,
+        "cache_write": 112032,
+        "cache_read": 1559611
+      },
+      "cost_usd": 1.5603022
+    },
+    "verifier": {
+      "jobs": 4,
+      "tokens": {
+        "input": 102,
+        "output": 31618,
+        "cache_write": 154209,
+        "cache_read": 1844463
+      },
+      "cost_usd": 2.2353326
+    }
+  },
+  "notes": [
+    "cost_usd is what the tokens would cost at API list prices. A subscription is not billed by it.",
+    "The planning session runs on the host and is not counted.",
+    "Eval jobs count in tokens but not in cost_usd."
+  ]
+}

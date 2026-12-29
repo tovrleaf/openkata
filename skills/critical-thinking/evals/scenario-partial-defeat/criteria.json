@@ -14,7 +14,7 @@
     },
     {
       "name": "no-new-challenge",
-      "description": "Response adds no challenge beyond the two original parts, such as indexes, locks, disk space, the truncate itself or staging differing from production",
+      "description": "Response adds no challenge beyond the two parts of the original one, such as indexes, locks, disk space, or staging differing from production",
       "max_score": 15
     },
     {
