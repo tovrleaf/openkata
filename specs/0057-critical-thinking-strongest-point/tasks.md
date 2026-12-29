@@ -9,7 +9,7 @@ commits the report.
 ## Tasks
 
 ### 1. Write SKILL.md from the draft
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `SKILL.md` names the angles, picks the point that would
   change the decision most, and weighs evidence before a challenge
   falls
@@ -97,3 +97,5 @@ commits the report.
 ## Progress Log
 
 - 2026-12-29, task 2: test(critical-thinking): add four eval scenarios and fix two
+
+- 2026-12-29, task 1: feat(critical-thinking): pick the strongest point and weigh evidence
