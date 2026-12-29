@@ -146,10 +146,14 @@ has no Benchmarks tab.
   risk and the SkillSpector version. A skill with
   a token count shows its
   activation count, such as `1.9k tok`. A skill with eval results
-  shows its best
-  effectiveness and the model that earned it, for example `96%`
-  with a model name. If two models tie, one of them is named.
-  Expanding the entry lists the score of every model.
+  shows the effectiveness of its newest model and the model's name,
+  for example `96%`. If two models are equally new, the model the
+  evals run with comes first. Expanding the entry lists the score of
+  every model.
+- **In the header of the skill's page**, the latest version shows the
+  same row of figures: quality score, shield, tokens and
+  effectiveness. Each figure links to the Benchmarks tab. The page of
+  an older version has no row.
 - **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published

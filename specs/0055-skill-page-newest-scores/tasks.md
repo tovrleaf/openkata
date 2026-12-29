@@ -127,7 +127,7 @@ the `_templ.go` files it writes:
   generate && go test ./cmd/openkata-web/...`
 
 ### 4. Docs and changelog fragment
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The docs and the release notes describe the row and the
   newest model
 - **Boundary**: `web/docs/reference/scoring.md` ("Where the scores
@@ -151,3 +151,5 @@ the `_templ.go` files it writes:
   .changes/0055-skill-page-newest-scores.md`
 
 ## Progress Log
+
+- 2026-12-29, task 4: docs(site): describe the score row and the newest model
