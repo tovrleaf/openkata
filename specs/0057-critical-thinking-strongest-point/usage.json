@@ -1,0 +1,99 @@
+{
+  "spec": 57,
+  "jobs": 106,
+  "seconds": 1646.4943091209996,
+  "tokens": {
+    "input": 548,
+    "output": 85310,
+    "cache_write": 445300,
+    "cache_read": 5102986
+  },
+  "cost_usd": 3.6875626,
+  "models": {
+    "claude-opus-5-5": {
+      "tokens": {
+        "input": 140,
+        "output": 34619,
+        "cache_write": 197160,
+        "cache_read": 2281551
+      },
+      "cost_usd": 2.7265302
+    },
+    "claude-sonnet-5-5": {
+      "tokens": {
+        "input": 142,
+        "output": 17013,
+        "cache_write": 160767,
+        "cache_read": 1475504
+      },
+      "cost_usd": 0.9610324
+    }
+  },
+  "roles": {
+    "builder": {
+      "jobs": 9,
+      "tokens": {
+        "input": 142,
+        "output": 17013,
+        "cache_write": 160767,
+        "cache_read": 1475504
+      },
+      "cost_usd": 0.9610324
+    },
+    "eval agent": {
+      "jobs": 44,
+      "tokens": {
+        "input": 266,
+        "output": 33678,
+        "cache_write": 87373,
+        "cache_read": 1345931
+      },
+      "cost_usd": 0
+    },
+    "eval judge": {
+      "jobs": 44,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_write": 0,
+        "cache_read": 0
+      },
+      "cost_usd": 0
+    },
+    "make ci": {
+      "jobs": 3,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_write": 0,
+        "cache_read": 0
+      },
+      "cost_usd": 0
+    },
+    "reviewer": {
+      "jobs": 3,
+      "tokens": {
+        "input": 64,
+        "output": 12354,
+        "cache_write": 84997,
+        "cache_read": 978848
+      },
+      "cost_usd": 1.1230816
+    },
+    "verifier": {
+      "jobs": 3,
+      "tokens": {
+        "input": 76,
+        "output": 22265,
+        "cache_write": 112163,
+        "cache_read": 1302703
+      },
+      "cost_usd": 1.6034486000000001
+    }
+  },
+  "notes": [
+    "cost_usd is what the tokens would cost at API list prices. A subscription is not billed by it.",
+    "The planning session runs on the host and is not counted.",
+    "Eval jobs count in tokens but not in cost_usd."
+  ]
+}
