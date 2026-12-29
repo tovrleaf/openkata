@@ -170,7 +170,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 12. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0054-critical-thinking-endings/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -199,3 +199,10 @@ report.
   draft again, without the two rules NEVER repeated. The
   sound-position task asks for push back. See
   `notes/rerun-after-run-1.md`. The round-2 reports no longer apply
+
+- 2026-12-29, task 12: done by the planner. Commit 5bef5ae fixes the
+  reviewer's first finding: step 4 states the line after `Position
+  changed.` and `Unresolved.`. The user declined the second finding:
+  the old sound-position criteria stay, as requirement 15 says. They
+  accept the receipt, or one untested assumption that matters as the
+  challenge, and `SKILL.md` now names that case
