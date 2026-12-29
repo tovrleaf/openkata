@@ -83,7 +83,7 @@ report.
   skills/critical-thinking/CHANGELOG.md`
 
 ### 4. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None
@@ -132,3 +132,5 @@ report.
 - 2026-12-29, task 1: feat(critical-thinking): add Position changed and Unresolved endings
 
 - 2026-12-29, task 3: docs(critical-thinking): add changelog entry for the new endings
+
+- 2026-12-29, task 4: fix(critical-thinking): shorten sentences in two eval tasks
