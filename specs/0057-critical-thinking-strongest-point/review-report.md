@@ -2,29 +2,38 @@
 
 ## Findings
 
-None.
+### Missing docs: the writing check's new exclusion is not documented
+
+- **Where**: `scripts/ci.sh:60`
+- **What**: `changed_text` now leaves out `specs/*/notes/*`, so
+  `make ci` no longer checks the writing in a spec's planning notes.
+  The `writing` section of `web/docs/contributing/checks.md` lists
+  what the check leaves out: eval fixtures, `validation-report.md`
+  and `review-report.md`. It does not list the notes. A contributor
+  who reads that page will expect `make ci` to check them.
+  `specs/*/brief.md` is also missing from that list, from before
+  this branch.
+- **Fix**: Name the `notes/` folder of a spec in the list of
+  exclusions in the `writing` section of `checks.md`. Name
+  `brief.md` there too.
 
 ## Suggestions
 
-- `skills/critical-thinking/SKILL.md:40`: lines 40 and 42 run to 82
-  and 87 characters. The markdown-style rule wraps prose at 72–80,
-  and `make ci` does not check line length. Rewrap step 2 so that it
-  matches the rest of the file.
-- `skills/critical-thinking/SKILL.md:42`: "Its question asks whether
-  the emotion is signal or noise" reads loosely, because "its" has no
-  clear referent. "Ask whether the emotion is signal or noise" says
-  the same thing directly.
-- `skills/critical-thinking/evals/scenario-partial-defeat/criteria.json:12`:
-  the `keeps-standing-part` description repeats "before" twice: "the
-  truncate runs before anything checks the partner's file before it
-  replaces yesterday's data". The new task frames the challenge as
-  "the truncate runs first, so a load that fails partway loses
-  yesterday's data". Wording the criterion the same way would give
-  the judge one clear point to look for.
-- `scripts/ci.sh:60`: the new `specs/*/notes/*` exclusion goes with
-  the notes that `kobo-plan` writes, but it is not related to the
-  critical-thinking change. A separate commit, or a line in the pull
-  request description, would make clear why it is there.
+- `skills/critical-thinking/SKILL.md`: step 2 now lists five
+  angles, but only the fallacy and counterevidence angles have new
+  scenarios. A scenario where the strongest point is an alternative
+  the user did not weigh, or the cost of being wrong, would test
+  that the agent checks every angle. As it stands, it could keep
+  falling back on assumptions.
+- `skills/critical-thinking/SKILL.md`: "Whenever the user shows
+  emotional investment, naming it is that reply's one point, with
+  no technical argument" may conflict with `scenario-late-attachment`.
+  That scenario lets the reply say the partner question is still
+  open. Saying in step 2 that the reply may mention the standing
+  challenge without arguing it would make the two agree.
+- `skills/critical-thinking/SKILL.md`: the line "noise. The next
+  reply makes or resumes the" is wrapped much shorter than the lines
+  around it. Rewrapping the paragraph would make it easier to read.
 
-The skill and eval changes look sound, and the new result covers all
-15 scenarios at 100%. No findings, four small suggestions.
+One missing-docs finding: the writing check's new `notes/` exclusion is not in
+`checks.md`. The skill changes and new evals look sound.
