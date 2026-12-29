@@ -82,6 +82,49 @@ report.
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   skills/critical-thinking/CHANGELOG.md`
 
+### 4. Fix what make ci found in round 1
+- **Status**: Pending
+- **Goal**: Fix what make ci found in round 1
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that make ci found is fixed
+- **Verify**: Fix each check below. The builder VM cannot run `make ci`, since it has no `.git`
+- **Details**: the output of the failed checks:
+  
+  ```text
+  --- writing failed:
+  specs/0054-critical-thinking-endings/notes/draft/scenario-partial-defeat/task.md:8: long (36 words), tangled (3 clauses) | You challenged the plan on two grounds: the load will not finish within the 4-hour window, and nothing checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data.
+  specs/0054-critical-thinking-endings/notes/draft/scenario-position-changed/task.md:3: long (26 words) | A developer asked you to push back hard on their plan to keep user sessions in an in-memory map on each of their three app servers.
+  specs/0054-critical-thinking-endings/notes/draft/scenario-position-changed/task.md:5: long (26 words) | You challenged the plan: a user's next request often lands on another server, where the session does not exist, so users get logged out at random.
+  
+  Failed: writing. See web/docs/contributing/checks.md.
+  make: *** [mk/dev.mk:16: ci] Error 1
+  ```
+
+### 5. Fix what the eval of skills/critical-thinking found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the eval of skills/critical-thinking found in round 1, in `skills/critical-thinking/evals/results/claude-sonnet-5-6`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the eval of skills/critical-thinking found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 6. Fix what the verifier found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the verifier found in round 1, in `specs/0054-critical-thinking-endings/validation-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the verifier found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
+### 7. Fix what the reviewer found in round 1
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 1, in `specs/0054-critical-thinking-endings/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-29, task 2: test(critical-thinking): add scenarios for the new endings
