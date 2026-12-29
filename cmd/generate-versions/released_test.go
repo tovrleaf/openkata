@@ -17,7 +17,7 @@ import (
 func releasedSkill(t *testing.T, root, version string) {
 	t.Helper()
 	rep := func(hash string, pct int) string {
-		return `{"skill_version":"` + version + `","shipped_sha256":"` + hash +
+		return `{"skill_version":"` + version + `","content_sha256":"c","shipped_sha256":"` + hash +
 			`","config":{"model_label":"M"},"overall_percentage":` + string(rune('0'+pct/10)) + `0}`
 	}
 	writeReports(t, root, map[string]string{
@@ -83,7 +83,7 @@ func olderSkill(t *testing.T, root string) {
 		files["skills/alpha/evals/security/2026-06-0"+string(rune('1'+i))+"T100000.json"] =
 			`{"skill_version":"` + v + `","shipped_sha256":"h` + v + `","band":"LOW"}`
 		files["skills/alpha/evals/results/m1/2026-06-0"+string(rune('1'+i))+"T100000.json"] =
-			`{"skill_version":"` + v + `","shipped_sha256":"h` + v + `","config":{"model_label":"M"},"overall_percentage":` + string(rune('5'+i)) + `0}`
+			`{"skill_version":"` + v + `","content_sha256":"c","shipped_sha256":"h` + v + `","config":{"model_label":"M"},"overall_percentage":` + string(rune('5'+i)) + `0}`
 	}
 	writeReports(t, root, files)
 }

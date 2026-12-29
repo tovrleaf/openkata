@@ -151,7 +151,8 @@ commit, so a file git ignores changes nothing. A file not committed
 yet counts. `kobo eval` names those files, because the PR build's
 checkout lacks them and finds the report stale.
 A scenario that did not finish, such as one stopped by the usage
-limit, scores 0. Its report gets no hash, so the next run tries again.
+limit, scores 0. Its report gets no content hash, so the next run tries
+again. Its score is partial, so the site never shows it.
 
 `kobo run` uses this rule for each skill a work item changed, and
 runs only the evals that are stale. `make ci` uses it too: a skill
@@ -311,8 +312,9 @@ only from `main`, never from the released version in the bucket. For
 each model it takes the newest report that counts for the version. A
 report counts when it names the version in `skill_version` and its
 `shipped_sha256` is the one in that version's security file. A report
-without `shipped_sha256` never counts, and a version without a
-security file has no reports that count. A newer report that does not
+without `shipped_sha256` never counts, and neither does one without
+`content_sha256`, the mark of a run that did not finish. A version
+without a security file has no reports that count. A newer report that does not
 count does not hide an older one that does. The overall result becomes that
 model's effectiveness, and `--model-label` becomes its name on the
 site. These are the figures

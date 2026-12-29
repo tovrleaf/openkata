@@ -17,7 +17,7 @@ func reportJSON(version, label string, overall float64, scenarios ...string) []b
 		s += sc
 	}
 	return []byte(fmt.Sprintf(
-		`{"skill":"x","skill_version":%q,"config":{"model_label":%q},"overall_percentage":%v,"scenarios":[%s],"shipped_sha256":"h"}`,
+		`{"skill":"x","skill_version":%q,"config":{"model_label":%q},"overall_percentage":%v,"scenarios":[%s],"content_sha256":"c","shipped_sha256":"h"}`,
 		version, label, overall, s))
 }
 
@@ -197,8 +197,16 @@ func reportWithHash(hash string, overall float64) []byte {
 		h = fmt.Sprintf(`,"shipped_sha256":%q`, hash)
 	}
 	return []byte(fmt.Sprintf(
-		`{"skill_version":"1.0.0","config":{"model_label":"M"},"overall_percentage":%v,"scenarios":[]%s}`,
+		`{"skill_version":"1.0.0","content_sha256":"c","config":{"model_label":"M"},"overall_percentage":%v,"scenarios":[]%s}`,
 		overall, h))
+}
+
+// unfinishedReport builds a report for version 1.0.0 whose run did not
+// finish: it has the shipped hash but no content_sha256.
+func unfinishedReport(hash string, overall float64) []byte {
+	return []byte(fmt.Sprintf(
+		`{"skill_version":"1.0.0","shipped_sha256":%q,"config":{"model_label":"M"},"overall_percentage":%v,"scenarios":[]}`,
+		hash, overall))
 }
 
 func TestForVersionShippedHash(t *testing.T) {
@@ -228,6 +236,21 @@ func TestForVersionShippedHash(t *testing.T) {
 			files:   []File{{Path: "m/2026-06-01T100000.json", Data: reportWithHash("", 70)}},
 			shipped: "aaa",
 			want:    -1,
+		},
+		{
+			name:    "a report of an unfinished run does not count",
+			files:   []File{{Path: "m/2026-06-01T100000.json", Data: unfinishedReport("aaa", 40)}},
+			shipped: "aaa",
+			want:    -1,
+		},
+		{
+			name: "a newer unfinished report leaves the older one",
+			files: []File{
+				{Path: "m/2026-06-01T100000.json", Data: reportWithHash("aaa", 70)},
+				{Path: "m/2026-06-09T100000.json", Data: unfinishedReport("aaa", 40)},
+			},
+			shipped: "aaa",
+			want:    70,
 		},
 		{
 			name:    "with no security file no report counts",
@@ -260,7 +283,12 @@ func TestForVersionShippedHash(t *testing.T) {
 		})
 	}
 	// The new model's report counts too, whatever its scenarios hash to.
-	files := tests[4].files
+	var files []File
+	for _, tt := range tests {
+		if tt.name == "a new model counts after a scenario changed" {
+			files = tt.files
+		}
+	}
 	if got := ForVersion(files, "1.0.0", "aaa"); got["other"].Effectiveness != 80 {
 		t.Errorf("ForVersion()[other] effectiveness = %d, want 80", got["other"].Effectiveness)
 	}

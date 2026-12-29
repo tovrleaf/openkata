@@ -81,7 +81,7 @@ func (f *fakeBucket) ListObjectsV2(ctx context.Context, in *s3.ListObjectsV2Inpu
 
 func report(version, label string, overall float64) string {
 	return fmt.Sprintf(
-		`{"skill_version":%q,"shipped_sha256":"h","config":{"model_label":%q},"overall_percentage":%v,`+
+		`{"skill_version":%q,"content_sha256":"c","shipped_sha256":"h","config":{"model_label":%q},"overall_percentage":%v,`+
 			`"scenarios":[{"name":"scenario-1","description":"first","percentage":%v,"pass":true}]}`,
 		version, label, overall, overall)
 }

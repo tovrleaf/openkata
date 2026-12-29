@@ -23,6 +23,7 @@ type File struct {
 // report is the part of a runner report that the index needs.
 type report struct {
 	SkillVersion      string  `json:"skill_version"`
+	ContentSHA256     string  `json:"content_sha256"`
 	ShippedSHA256     string  `json:"shipped_sha256"`
 	OverallPercentage float64 `json:"overall_percentage"`
 	Config            struct {
@@ -43,7 +44,9 @@ type report struct {
 // counts. A report tested the release when its skill_version is version
 // and its shipped_sha256 equals shipped, the hash of the version's
 // security file. A report without shipped_sha256 never counts, and an
-// empty shipped counts no report. Reports are ordered by file name, which
+// empty shipped counts no report. Neither does a report without
+// content_sha256: the runner leaves it out when a scenario did not
+// finish, so its score is partial. Reports are ordered by file name, which
 // is their time. A newer report that does not count, such as one for text
 // not yet released, does not hide an older one that does. Files that are
 // not "<model>/<name>.json" are ignored.
@@ -68,7 +71,7 @@ func ForVersion(files []File, version, shipped string) map[string]versionindex.M
 		sort.Slice(fs, func(i, j int) bool { return fileName(fs[i].Path) > fileName(fs[j].Path) })
 		for _, f := range fs {
 			var r report
-			if json.Unmarshal(f.Data, &r) != nil || r.SkillVersion != version || r.ShippedSHA256 != shipped {
+			if json.Unmarshal(f.Data, &r) != nil || r.SkillVersion != version || r.ShippedSHA256 != shipped || r.ContentSHA256 == "" {
 				continue
 			}
 			models[model] = toModel(r)
