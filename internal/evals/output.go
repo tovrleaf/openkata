@@ -54,7 +54,10 @@ type JSONOutput struct {
 	SkillVersion string `json:"skill_version"`
 	// ContentSHA256 hashes the files this eval tested, so a later run can
 	// tell whether the report is still current.
-	ContentSHA256     string           `json:"content_sha256,omitempty"`
+	ContentSHA256 string `json:"content_sha256,omitempty"`
+	// ShippedSHA256 hashes the files a user installs, as the security
+	// scan does, so the site can tell whether the report tested a release.
+	ShippedSHA256     string           `json:"shipped_sha256"`
 	Timestamp         string           `json:"timestamp"`
 	Config            JSONOutputConfig `json:"config"`
 	Threshold         int              `json:"threshold"`
@@ -138,10 +141,15 @@ func WriteJSONOutput(outputPath string, skill string, skillPath string, cfg Conf
 			return fmt.Errorf("hashing %s: %w", skillPath, err)
 		}
 	}
+	files, err := measurements.Shipped(skillPath, "")
+	if err != nil {
+		return fmt.Errorf("listing shipped files of %s: %w", skillPath, err)
+	}
 	out := JSONOutput{
 		Skill:         skill,
 		SkillVersion:  parseSkillVersion(skillPath),
 		ContentSHA256: hash,
+		ShippedSHA256: measurements.ShippedHash(files),
 		Timestamp:     now.Format(time.RFC3339),
 		Config: JSONOutputConfig{
 			Harness:      cfg.Harness,

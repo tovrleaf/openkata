@@ -17,7 +17,7 @@ the `_templ.go` files it writes:
 ## Tasks
 
 ### 1. Write the shipped hash into each report
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Every new eval report holds `shipped_sha256`, made as the
   security scan makes it
 - **Boundary**: `internal/evals/output.go` and `internal/evals/output_test.go`
@@ -183,3 +183,5 @@ the `_templ.go` files it writes:
 - **Verify**: `make ci ONLY=writing,fragments` passes
 
 ## Progress Log
+
+- 2026-12-29, task 1: feat(evals): write shipped_sha256 into each eval report
