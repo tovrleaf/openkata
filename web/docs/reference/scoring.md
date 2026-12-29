@@ -158,7 +158,7 @@ has no Benchmarks tab.
 - **In the header of the skill's page**, the latest version shows the
   same row of figures: quality score, shield, tokens and
   effectiveness. Each figure links to the Benchmarks tab. The page of
-  an older version has no row.
+  an older version shows only its effectiveness.
 - **On the skill's page**, the Benchmarks tab holds:
   - the **Quality score**, linked to the registry page, with a
     **View on Tessl Registry** link when the skill is published
@@ -188,6 +188,7 @@ described in [where artifacts are stored](storage.md):
 | Quality score | `tessl_score`, and `published` |
 | Token cost | `tokens`: startup, activation and model |
 | Security scan | `security`: band, score, scanner and its version, and the findings |
+| Older versions | `versions`: the effectiveness of each older version |
 
 Both ways of building the index read the files under the skill's
 `evals/` and apply the rule above. The index built from the
@@ -196,9 +197,10 @@ built by the publish and rebuild workflows reads a checkout of
 `main`. It takes only the version and the `private` flag from the
 bucket.
 
-The index holds one entry for each artifact, the latest version. The
-measurements are shown only on that version's page, and an older
-version's page shows none.
+The index holds one entry for each artifact. The entry holds the
+measurements of the latest version. Under `versions` it holds the
+effectiveness of each older version, and an older version's page
+shows only that.
 
 ## Keeping scores current
 

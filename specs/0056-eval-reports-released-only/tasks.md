@@ -183,7 +183,7 @@ the `_templ.go` files it writes:
 - **Verify**: `make ci ONLY=writing,fragments` passes
 
 ### 7. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0056-eval-reports-released-only/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -203,3 +203,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 3: feat(generate-versions): add older skill versions to the index
 
 - 2026-12-29, task 4: feat(web): show older version scores and name models from ID
+
+- 2026-12-29, task 7: docs(scoring): say an older version shows its effectiveness

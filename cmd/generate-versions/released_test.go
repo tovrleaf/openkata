@@ -113,7 +113,6 @@ func TestBucketIndexHoldsOlderVersions(t *testing.T) {
 	if _, ok := a.Versions["2.0.0"]; ok {
 		t.Error("Versions holds 2.0.0, which is above the latest")
 	}
-	b.objects["skills/alpha/1.1.0/SKILL.md"] = ""
 	delete(b.objects, "skills/alpha/1.1.0/SKILL.md")
 	idx, err = buildIndexFromBucket(context.Background(), b, "bucket", root)
 	if err != nil {
