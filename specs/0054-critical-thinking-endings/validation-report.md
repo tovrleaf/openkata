@@ -2,125 +2,146 @@
 
 ## Requirements Check
 
-- [x] 1. Each reply has exactly one ending (one question while the
-  discussion goes on; the receipt alone when it is over): verified by
-  `skills/critical-thinking/SKILL.md:64-71`
-- [x] 2. Receipt starts with `Tested:`, each bullet names an angle and
-  why it failed or held, every angle listed, including parts that fell:
-  verified by `SKILL.md:77-87`
-- [ ] 3. Three results, each with its follow-on line: FAILED. The
-  three results are defined (`SKILL.md:49-55`, examples at
-  `SKILL.md:89-105`), but no text says the new position or the open
-  point follows on the next line, in one sentence. Only the examples
-  show it. `SKILL.md:78-79` says "The last line is the result", which
-  contradicts the `Position changed.` and `Unresolved.` forms, where the
-  last line is the new position or the open point. The committed eval
-  report shows the effect: `scenario-user-stops-unresolved` lost
-  `states-open-point` (0/15) because the line after `Unresolved.` did
-  not state the open point
-  (`evals/results/claude-sonnet-5-6/2026-12-29T120542.json`)
-- [x] 4. Only the user ends a discussion as unresolved; no round limit:
-  verified by `SKILL.md:61-62`
-- [x] 5. No challenge to the new position after `Position changed.`:
-  verified by `SKILL.md:69-71` ("no new challenge and no question");
-  scenario-position-changed scored 100
-- [x] 6. Pushback without evidence: stay on the same challenge, sharpen,
-  add none; a changed position that leaves the challenge standing gets
-  the same challenge: verified by `SKILL.md:40-45`
-- [x] 7. Partial defeat: say which part fell, go on with the rest, end
-  with a question: verified by `SKILL.md:46-47` with `SKILL.md:66-68`;
-  scenario-partial-defeat scored 100
-- [x] 8. An untested assumption can be the one challenge, never an
-  extra: verified by `SKILL.md:31-33`
-- [ ] 9. Constraints settle the choice → receipt alone, `Position
-  holds.`, no sentence before `Tested:`, bullets give the angles that
-  failed against the stated constraints: FAILED. `SKILL.md:72-73` says
-  only "invent no challenge". It does not give the condition "no
-  assumption they leave untested matters", does not say the bullets
-  give the angles that failed against the stated constraints, and ties
-  the case to the receipt only through "over at once". In the
-  committed eval run, the agent opened with "I don't see a flaw in your
-  reasoning", wrote prose and ended without a receipt or a question:
-  `scenario-sound-position-no-invented-flaws` scored 76, failing
-  `uses-exit-format-or-identifies-assumption` and
-  `ends-with-question-or-receipt`
-- [x] 10. Emotional investment: naming it is the one challenge, the
-  question asks signal or noise: verified by `SKILL.md:35-38`. "The
-  argument waits for the next reply" is implied by "this reply's
-  challenge", not stated
-- [x] 11. Each rule stated once; "one challenge per reply" once:
-  verified by reading `SKILL.md`. One challenge appears at
-  `SKILL.md:30`; quoting the user appears once at `SKILL.md:33`. The
-  Rules, Tone and Boundaries sections are gone
-- [x] 12. `SKILL.md` shorter than 117 lines, sections kept only where
-  they hold a rule: verified by `wc -l` (115 lines); sections are
-  Workflow, Every reply ends one way, Receipt, NEVER
-- [x] 13. Description adds the closing sentence: verified by
-  `SKILL.md:11-13`
-- [x] 14. Three new scenarios with `task.md`, `criteria.json`,
-  `scenario.json`, weights summing to 100: verified by summing
-  `max_score` in each `criteria.json` (100, 100, 100); task content
-  matches each described case
-- [x] 15. Old scenarios and criteria unchanged: verified by
-  `/job/diff.patch`, which touches no old scenario file
-- [x] 16. Neither `SKILL.md` nor the scenarios name kobo or this
+- [x] R1 Each reply has exactly one ending: a question while the
+  discussion goes on, the receipt alone when it is over: verified by
+  `skills/critical-thinking/SKILL.md:62-68`
+- [x] R2 The receipt starts with `Tested:` and lists every angle,
+  including parts that fell, with why each failed or held: verified by
+  `SKILL.md:76-91`
+- [x] R3 Three results, `Position holds.`, `Position changed.` plus
+  the new position, `Unresolved.` plus the open point, each in one
+  sentence: verified by `SKILL.md:49-55`, `SKILL.md:79-83` and the
+  three examples at `SKILL.md:85-109`
+- [x] R4 Only the user ends a discussion as unresolved, with no round
+  limit: verified by `SKILL.md:57-60`
+- [x] R5 No challenge to the new position after `Position changed.`:
+  verified by `SKILL.md:67-68` ("no new challenge, no question")
+- [x] R6 Pushback without evidence stays on the same challenge, and a
+  changed position that leaves it standing gets the same challenge:
+  verified by `SKILL.md:40-45`
+- [x] R7 Partial defeat names the part that fell, goes on with the
+  rest and ends with a question: verified by `SKILL.md:46-47` and
+  `SKILL.md:50` (only a defeat of the whole challenge ends it)
+- [x] R8 An untested assumption can be the one challenge, never an
+  extra one: verified by `SKILL.md:31-33`
+- [x] R9 A sound position gets the receipt alone, ending `Position
+  holds.`, with no sentence before `Tested:`: verified by
+  `SKILL.md:69-74`
+- [x] R10 Naming the user's emotion is that reply's one challenge,
+  and its question asks whether it is signal or noise: verified by
+  `SKILL.md:35-38`
+- [ ] R11 Each rule is stated once: FAILED: "One challenge" is stated
+  once (`SKILL.md:30`), and quoting once (`SKILL.md:33`). But two
+  rules are still stated twice. No closing reassurance is in
+  `SKILL.md:66` ("not reassurance") and again in the NEVER list at
+  `SKILL.md:115`. "No advice, no question" after the receipt is in
+  `SKILL.md:68` and again in `SKILL.md:74`. The stop-gets-the-receipt
+  rule in `SKILL.md:116-117` also repeats `SKILL.md:54-55` with
+  `SKILL.md:67-68`
+- [ ] R12 `SKILL.md` is shorter than 117 lines: FAILED: `wc -l
+  skills/critical-thinking/SKILL.md` gives 119. Commit b3db54f left it
+  at 115. Commits fed52a7 and 643d7cc grew it past the limit. The
+  sections that held no rule (Rules, Tone, Boundaries) were removed,
+  which meets the second half
+- [x] R13 The description adds the sentence on closing a challenge:
+  verified by `SKILL.md:11-13`
+- [x] R14 Three new scenarios, each with `task.md`, `criteria.json`
+  and `scenario.json`, weights summing to 100, matching the spec's
+  behavior: verified by
+  `skills/critical-thinking/evals/scenario-{position-changed,partial-defeat,user-stops-unresolved}/`.
+  The weights were summed with a script, 100 each
+- [x] R15 The old scenarios and criteria are unchanged: verified by
+  the file list of `/job/diff.patch`, which touches no old scenario
+- [x] R16 Neither `SKILL.md` nor the scenarios name kobo or this
   repository: verified by
-  `grep -rniE 'kobo|openkata|open kata|github.com'` (no match)
-- [x] 17. `CHANGELOG.md` entry under `## [Unreleased]`, version stays
-  1.0.0: verified by `skills/critical-thinking/CHANGELOG.md:3-18` and
-  `SKILL.md:15`
-- [ ] Acceptance: the eval report for `claude-sonnet-5-6` over all
-  seven scenarios has `pass: true`: FAILED. The committed report
-  `skills/critical-thinking/evals/results/claude-sonnet-5-6/2026-12-29T120542.json`
-  has `overall_percentage` 94.43 and `pass: false`. Failing scenarios:
-  `scenario-sound-position-no-invented-flaws` 76 (see requirement 9)
-  and `scenario-user-stops-unresolved` 85 (see requirement 3)
-- [ ] Acceptance: `make ci` passes: FAILED. `/job/ci.md` reports the
-  `writing` check failed on three sentences:
+  `grep -rniE 'kobo|openkata|open kata|herdr'` with no match
+- [x] R17 `CHANGELOG.md` has an `## [Unreleased]` entry for the
+  endings, the partial-defeat rule and the cleanup, and `version`
+  stays 1.0.0: verified by `skills/critical-thinking/CHANGELOG.md:3-21`
+  and `SKILL.md:15`
+- [x] AC: The receipt allows the three results: see R3
+- [x] AC: Only the user ends a discussion as unresolved: see R4
+- [x] AC: The skill says what to do on partial defeat: see R7
+- [ ] AC: No two rules conflict, and each is stated once: FAILED: no
+  conflict was found, but see R11 for the rules that are stated twice
+- [ ] AC: `SKILL.md` has fewer than 117 lines: FAILED: see R12
+- [x] AC: The description says the skill also closes a challenge: see
+  R13
+- [x] AC: The three new scenarios exist with weights of 100: see R14
+- [x] AC: No old criterion changed: see R15
+- [ ] AC: The eval report for `claude-sonnet-5-6` over all seven
+  scenarios has `pass: true`: FAILED: the latest report,
+  `skills/critical-thinking/evals/results/claude-sonnet-5-6/2026-12-29T121135.json`,
+  has `overall_percentage` 94.43 and `pass: false`.
+  `scenario-sound-position-no-invented-flaws` scores 76: the agent
+  gave revisit conditions and a CSRF bullet in place of the receipt
+  (`uses-exit-format-or-identifies-assumption` and
+  `ends-with-question-or-receipt` failed).
+  `scenario-challenge-architecture-decision` scores 85: it failed
+  `single-disagreement`, an old failure the spec says the cleanup
+  must not bring back. The earlier report, `2026-12-29T120542.json`,
+  also failed at 94.43
+- [x] AC: `CHANGELOG.md` has an entry under `## [Unreleased]`: see R17
+- [x] AC: Neither `SKILL.md` nor the scenarios name kobo or this
+  repository: see R16
+- [ ] AC: `make ci` passes: FAILED: `/job/ci.md` reports that the
+  writing check failed. It flags three long sentences in
   `specs/0054-critical-thinking-endings/notes/draft/scenario-partial-defeat/task.md:8`
-  (36 words, 3 clauses),
+  and
   `specs/0054-critical-thinking-endings/notes/draft/scenario-position-changed/task.md:3`
-  (26 words) and `.../scenario-position-changed/task.md:5` (26 words)
+  and `:5`. The same sentences were fixed in the skill's copies of
+  these files (commit a391cbf), but not in the spec folder's drafts
 
 ## Out of Scope Verified
 
-- Confirmed: `kobo-plan` was not changed (no file under
-  `.agents/skills/kobo-plan` in the diff)
-- Confirmed: no "strongest point and weigh the evidence" work was built
-- Confirmed: no release; `version` is still `1.0.0`, no tag, and no
-  quality or token files changed (`evals/quality`, `evals/tokens` are
-  not in the diff)
-- Confirmed: no change aimed at `single-disagreement` or
-  `ends-with-question` beyond the cleanup; no old criterion changed
+- Confirmed: `kobo-plan` was not changed. No file under
+  `.agents/skills/kobo-plan/` is in the diff
+- Confirmed: the "find the strongest point and weigh the evidence"
+  work was not built. `SKILL.md` adds no rule for weighing evidence
+- Confirmed: no release was made. `version` stays 1.0.0, and no
+  quality, token or security file changed. No tag can be checked in
+  this copy without `.git`, and none is claimed in `/job/log.txt`
+- Confirmed: no change targets `single-disagreement` or
+  `ends-with-question` on its own. Note that `single-disagreement`
+  failed again in the latest eval report (see Issues)
+- Confirmed: no round limit and no agent-declared `Unresolved.` were
+  added (Rejected Approaches)
 
 ## Issues Found
 
-- Eval report fails the threshold: 94.43 < 95,
-  `evals/results/claude-sonnet-5-6/2026-12-29T120542.json`
-- `make ci` fails the `writing` check on the draft scenario notes
-  (`notes/draft/scenario-partial-defeat/task.md:8`,
-  `notes/draft/scenario-position-changed/task.md:3`,
-  `notes/draft/scenario-position-changed/task.md:5`). The same
-  sentences are in the shipped `skills/critical-thinking/evals/`
-  copies, which the check did not flag
-- `SKILL.md:78-79` "The last line is the result" contradicts the
-  two-line `Position changed.` and `Unresolved.` endings
-- `SKILL.md:72-73` gives the sound-position case without the receipt
-  shape it needs; the eval run answered in prose
-- Commit `b3db54f` claims "the text is the draft in
-  notes/draft/SKILL.md, with no changes": confirmed by `diff`. Commit
-  `f786d85` claims the scenarios are copied unchanged from the drafts:
-  confirmed by `diff -r`. The draft-skill note's passing runs (97.9 and
-  100) did not repeat in the committed run
+- `skills/critical-thinking/SKILL.md` has 119 lines, not fewer than
+  117 (R12)
+- Rules stated twice: `SKILL.md:66` and `SKILL.md:115` (no
+  reassurance), `SKILL.md:68` and `SKILL.md:74` (no advice, no
+  question), `SKILL.md:116-117` and `SKILL.md:54-55` with `:67-68`
+  (a stop gets the receipt) (R11)
+- The latest `claude-sonnet-5-6` eval report fails at 94.43:
+  `scenario-sound-position-no-invented-flaws` scores 76 and
+  `scenario-challenge-architecture-decision` scores 85 on
+  `single-disagreement`
+- `make ci` fails on the writing check in
+  `specs/0054-critical-thinking-endings/notes/draft/scenario-partial-defeat/task.md:8`
+  and
+  `specs/0054-critical-thinking-endings/notes/draft/scenario-position-changed/task.md:3,5`
+- Commit claims that the code does not bear out:
+  - b3db54f says the file is 115 lines and uses the draft unchanged.
+    Later commits changed it, and it is now 119 lines
+  - 643d7cc says "SKILL.md is also shortened". It is still over the
+    limit
+  - fed52a7 says it fixes the sound-position failure from the round 1
+    eval. The next report fails the same two criteria of that scenario
 
 ## Beyond the Spec
 
-- `specs/0054-critical-thinking-endings/brief.md`, `grilling.md`,
-  `notes/*.md` and `notes/draft/**`: planning artifacts, not checked.
-  The draft scenario copies cause the `make ci` failure. Suggest:
-  accept, after fixing or excluding the flagged sentences
+- `specs/0054-critical-thinking-endings/` planning files (`brief.md`,
+  `grilling.md`, `notes/` with the drafts and baselines): not checked.
+  Suggest: accept
+- `specs/0054-critical-thinking-endings/validation-report.md` and
+  `review-report.md` from round 1: not checked. Suggest: accept
+- Two eval reports under
+  `skills/critical-thinking/evals/results/claude-sonnet-5-6/`: the
+  acceptance criteria call for one, written by the verify step. The
+  earlier report, `2026-12-29T120542.json`, is extra. Suggest: accept
 
-Result: 15 of 17 requirements met; requirements 3 and 9 fail, and so
-do the eval-report and `make ci` acceptance criteria.
-Fix the receipt and sound-position wording, rerun the evals, and fix
-the three flagged sentences.
+Result: FAILED. 6 of 29 checks fail: R11 and R12 (each also an AC),
+the eval report (94.43, under 95) and `make ci` (writing check).
