@@ -285,6 +285,25 @@ a.badge:hover {
   color: var(--color-border);
 }
 
+/* The group of figures: one row, shared by the list and the skill page */
+.artifact-scores {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-md);
+  white-space: nowrap;
+}
+
+/* A link keeps each figure's own color, with no underline until hover */
+.artifact-score-link {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.artifact-score-link:hover .artifact-score,
+.artifact-score-link:focus-visible .artifact-score {
+  text-decoration: underline;
+}
+
 .artifact-number {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
@@ -407,11 +426,19 @@ a.badge:hover {
 }
 
 .detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   color: var(--color-ink-muted);
   margin-bottom: var(--space-sm);
   margin-left: calc(4.5rem + var(--space-lg));
+}
+
+.detail-meta .artifact-scores {
+  gap: var(--space-sm);
 }
 
 .detail-description {
@@ -1293,12 +1320,40 @@ section {
     grid-column: 1 / -1;
     grid-row: 3;
     flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-md);
+    gap: var(--space-xs) 0.5ch;
     flex-shrink: 1;
   }
 
-  .artifact-sep {
+  /* A middle dot in place of each bar. The group takes a whole line,
+     and the separator after it is hidden, so no line starts or ends
+     with a dot. */
+  .artifact-summary .artifact-sep,
+  .detail-meta .artifact-sep {
+    font-size: 0;
+  }
+
+  .artifact-summary .artifact-sep::before,
+  .detail-meta .artifact-sep::before {
+    content: "\00B7";
+    font-size: var(--font-size-sm);
+  }
+
+  .artifact-models .artifact-sep {
     display: none;
+  }
+
+  .artifact-sep--after-scores {
+    display: none;
+  }
+
+  .artifact-scores {
+    display: flex;
+    flex-basis: 100%;
+    gap: 0.5ch;
+  }
+
+  .detail-meta .artifact-scores {
+    gap: 0.5ch;
   }
 
   .artifact-toggle-icon {
@@ -1364,12 +1419,15 @@ section {
     align-self: center;
   }
 
+  /* Its own full-width row under the title and the version menu */
   .detail-meta {
-    grid-row: 3;
-    grid-column: 2;
+    grid-row: 4;
+    grid-column: 1 / -1;
     margin-left: 0;
     align-self: center;
-    text-align: center;
+    justify-content: flex-start;
+    text-align: left;
+    gap: var(--space-xs) 0.5ch;
   }
 
   .artifact-tags {
@@ -1378,7 +1436,7 @@ section {
 
   .detail-header .artifact-tags {
     padding-left: 0;
-    grid-row: 4;
+    grid-row: 5;
     grid-column: 1 / -1;
   }
 

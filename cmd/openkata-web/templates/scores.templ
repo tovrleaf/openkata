@@ -1,0 +1,102 @@
+package templates
+
+import (
+	"fmt"
+
+	"github.com/tovrleaf/openkata/internal/assets"
+)
+
+// ScoreFigures holds what the row of scores shows. A zero or nil field
+// is a figure the skill does not have. Newest is the newest model.
+type ScoreFigures struct {
+	TesslScore int
+	Security   *SecurityScan
+	Tokens     *TokenCount
+	Newest     *BenchmarkModel
+}
+
+// Count returns how many figures there are.
+func (f ScoreFigures) Count() int {
+	n := 0
+	if f.TesslScore > 0 {
+		n++
+	}
+	if f.Security != nil {
+		n++
+	}
+	if f.Tokens != nil {
+		n++
+	}
+	if f.Newest != nil {
+		n++
+	}
+	return n
+}
+
+// ScoreRow renders the group of figures and the separator after it.
+// With link set, each figure links to the Benchmarks tab. With no
+// figure it renders nothing.
+templ ScoreRow(f ScoreFigures, link bool) {
+	if f.Count() > 0 {
+		{{ left := f.Count() }}
+		<span class="artifact-scores">
+			if f.TesslScore > 0 {
+				{{ left-- }}
+				@scoreLink(link) {
+					<span class="artifact-score artifact-quality" title="Quality score from Tessl">
+						<img class="artifact-score-icon benchmark-tessl-logo--light" src={ assets.URL("img/tessl-icon-black.svg") } alt=""/>
+						<img class="artifact-score-icon benchmark-tessl-logo--dark" src={ assets.URL("img/tessl-icon-white.svg") } alt=""/>
+						<span class="visually-hidden">Quality score from Tessl: </span>{ fmt.Sprintf("%d%%", f.TesslScore) }
+					</span>
+				}
+				if left > 0 {
+					<span class="artifact-sep">|</span>
+				}
+			}
+			if f.Security != nil {
+				{{ left-- }}
+				@scoreLink(link) {
+					<span class={ "artifact-score", "artifact-security", SecurityBandClass(f.Security.Band) } title={ SecurityTitle(*f.Security) }>
+						@SecurityShield()
+						<span class="visually-hidden">{ "Security: " + SecurityBandLabel(f.Security.Band) }</span>
+					</span>
+				}
+				if left > 0 {
+					<span class="artifact-sep">|</span>
+				}
+			}
+			if f.Tokens != nil {
+				{{ left-- }}
+				@scoreLink(link) {
+					<span class={ "artifact-score", "artifact-tokens", templ.KV("artifact-tokens--warn", f.Tokens.Activation > TokenWarnAbove) } title={ fmt.Sprintf("%d tokens when the skill is used, counted with %s", f.Tokens.Activation, TokenModelLabel(f.Tokens.Model)) }>
+						<span class="visually-hidden">Tokens on activation: </span>{ FormatTokens(f.Tokens.Activation) } tok
+					</span>
+				}
+				if left > 0 {
+					<span class="artifact-sep">|</span>
+				}
+			}
+			if f.Newest != nil {
+				@scoreLink(link) {
+					<span class="artifact-score artifact-effectiveness" title={ "Effectiveness with " + ModelLabel(*f.Newest) }>
+						if icon := ModelIcon(*f.Newest); icon != "" {
+							<img class="artifact-score-icon" src={ assets.URL(icon) } alt=""/>
+						}
+						<span class="visually-hidden">{ "Effectiveness with " + ModelLabel(*f.Newest) + ": " }</span>{ fmt.Sprintf("%d%%", f.Newest.Effectiveness) }
+					</span>
+				}
+			}
+		</span>
+		<span class="artifact-sep artifact-sep--after-scores">|</span>
+	}
+}
+
+templ scoreLink(link bool) {
+	if link {
+		<a class="artifact-score-link" href="#benchmarks">
+			{ children... }
+		</a>
+	} else {
+		{ children... }
+	}
+}

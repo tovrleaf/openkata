@@ -1,0 +1,89 @@
+{
+  "spec": 55,
+  "jobs": 13,
+  "seconds": 885.698452291,
+  "tokens": {
+    "input": 280,
+    "output": 60747,
+    "cache_write": 365278,
+    "cache_read": 4908630
+  },
+  "cost_usd": 3.9251269000000004,
+  "models": {
+    "claude-opus-5-5": {
+      "tokens": {
+        "input": 148,
+        "output": 34378,
+        "cache_write": 176907,
+        "cache_read": 3134179
+      },
+      "cost_usd": 2.7302438
+    },
+    "claude-sonnet-5-5": {
+      "tokens": {
+        "input": 132,
+        "output": 26369,
+        "cache_write": 188371,
+        "cache_read": 1774451
+      },
+      "cost_usd": 1.1948831
+    }
+  },
+  "roles": {
+    "builder": {
+      "jobs": 6,
+      "tokens": {
+        "input": 120,
+        "output": 24824,
+        "cache_write": 166697,
+        "cache_read": 1657143
+      },
+      "cost_usd": 1.0809823
+    },
+    "make ci": {
+      "jobs": 2,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_write": 0,
+        "cache_read": 0
+      },
+      "cost_usd": 0
+    },
+    "pr writer": {
+      "jobs": 1,
+      "tokens": {
+        "input": 12,
+        "output": 1545,
+        "cache_write": 21674,
+        "cache_read": 117308
+      },
+      "cost_usd": 0.1139008
+    },
+    "reviewer": {
+      "jobs": 2,
+      "tokens": {
+        "input": 76,
+        "output": 12381,
+        "cache_write": 80748,
+        "cache_read": 1560800
+      },
+      "cost_usd": 1.2060680000000001
+    },
+    "verifier": {
+      "jobs": 2,
+      "tokens": {
+        "input": 72,
+        "output": 21997,
+        "cache_write": 96159,
+        "cache_read": 1573379
+      },
+      "cost_usd": 1.5241758
+    }
+  },
+  "notes": [
+    "cost_usd is what the tokens would cost at API list prices. A subscription is not billed by it.",
+    "The planning session runs on the host and is not counted.",
+    "Eval jobs count in tokens but not in cost_usd."
+  ]
+}

@@ -54,6 +54,7 @@ templ SkillDetailPage(skill ArtifactDetail) {
 					</div>
 				</div>
 				<p class="detail-meta">
+					@ScoreRow(detailScores(skill), true)
 					<span class="detail-downloads">{ fmt.Sprintf("%d", skill.Downloads) } ↓</span>
 					<span class="artifact-sep">|</span>
 					<a class="detail-download" href={ templ.SafeURL(fmt.Sprintf("/skills/%s/archive", skill.Name)) }>.tar.gz</a>

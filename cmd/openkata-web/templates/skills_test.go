@@ -17,7 +17,7 @@ func TestSkillsListScores(t *testing.T) {
 	}{
 		{
 			name:  "both scores come before the downloads, each saying what it measures",
-			entry: SkillEntry{Name: "s", TesslScore: 99, HasBenchmarks: true, Best: claude, Models: []BenchmarkModel{claude}},
+			entry: SkillEntry{Name: "s", TesslScore: 99, HasBenchmarks: true, Newest: claude, Models: []BenchmarkModel{claude}},
 			want: []string{
 				`(?s)title="Quality score from Tessl"><img [^>]*tessl-icon-black.*?Quality score from Tessl: </span>99%.*` +
 					`title="Effectiveness with Sonnet 5.5"><img class="artifact-score-icon" src="[^"]*claude-icon[^"]*".*?Effectiveness with Sonnet 5.5: </span>88%.*` +
@@ -26,7 +26,7 @@ func TestSkillsListScores(t *testing.T) {
 		},
 		{
 			name:  "a model from another maker has no icon",
-			entry: SkillEntry{Name: "s", HasBenchmarks: true, Best: BenchmarkModel{ID: "gpt-6", Label: "GPT 6", Effectiveness: 80}},
+			entry: SkillEntry{Name: "s", HasBenchmarks: true, Newest: BenchmarkModel{ID: "gpt-6", Label: "GPT 6", Effectiveness: 80}},
 			want:  []string{`title="Effectiveness with GPT 6"><span class="visually-hidden">`},
 		},
 		{

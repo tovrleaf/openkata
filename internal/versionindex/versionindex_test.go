@@ -191,3 +191,23 @@ func TestCompareSorts(t *testing.T) {
 		t.Errorf("sorted = %v, want %v", got, want)
 	}
 }
+
+func TestEvalModelRoundTrip(t *testing.T) {
+	idx := New()
+	idx.EvalModel = "claude-test-9"
+	data, err := idx.Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.EvalModel != "claude-test-9" {
+		t.Errorf("EvalModel = %q, want claude-test-9", got.EvalModel)
+	}
+	empty, _ := New().Marshal()
+	if strings.Contains(string(empty), "eval_model") {
+		t.Errorf("empty EvalModel was written:\n%s", empty)
+	}
+}

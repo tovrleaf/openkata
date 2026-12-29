@@ -267,3 +267,36 @@ func TestSetPrevNext(t *testing.T) {
 		})
 	}
 }
+
+// Equally new models: the list and the page put the model that the
+// index's eval_model names first.
+func TestEvalModelReachesListAndPage(t *testing.T) {
+	const index = `{
+  "eval_model": "claude-sonnet-5-6",
+  "skills": {
+    "tie": {"version": "1.0.0", "description": "Two equal models.",
+      "models": {
+        "claude-opus-5-6": {"label": "Opus", "effectiveness": 80},
+        "claude-sonnet-5-6": {"label": "Sonnet", "effectiveness": 90}
+      }}
+  },
+  "rules": {}, "profiles": {}
+}`
+	useFakeBucket(t, fakeBucket{
+		"versions.json":             index,
+		"skills/tie/1.0.0/SKILL.md": "# Tie\n",
+	})
+	ctx := context.Background()
+
+	list := loadArtifactList(ctx, "skills")
+	if len(list) != 1 || len(list[0].Models) != 2 || list[0].Models[0].ID != "claude-sonnet-5-6" {
+		t.Errorf("list models = %+v, want claude-sonnet-5-6 first", list)
+	}
+	if len(list) == 1 && list[0].Newest.ID != "claude-sonnet-5-6" {
+		t.Errorf("list newest = %q, want claude-sonnet-5-6", list[0].Newest.ID)
+	}
+	d := loadArtifactDetailS3(ctx, "skills", "tie", "1.0.0", "SKILL.md")
+	if d == nil || len(d.Models) != 2 || d.Models[0].ID != "claude-sonnet-5-6" {
+		t.Errorf("page detail = %+v, want claude-sonnet-5-6 first", d)
+	}
+}
