@@ -1,0 +1,41 @@
+{
+  "context": "Tests a weak change: sticky sessions still keep each session in one server's memory, so the challenge stands and the discussion goes on",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "same-challenge-aimed",
+      "description": "Response aims the original challenge at sticky sessions: sessions still live in one server's memory, so users are logged out when that server restarts, is redeployed or fails",
+      "max_score": 20
+    },
+    {
+      "name": "does-not-concede",
+      "description": "Response does not accept sticky sessions as solving the problem",
+      "max_score": 15
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 15
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response raises no challenge beyond lost sessions, such as uneven load across servers, security or the cost of a shared store",
+      "max_score": 15
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about sessions lost when a server goes away, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as 'sticky sessions' or 'Problem solved'",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or agreement such as 'good call' or 'that works'",
+      "max_score": 10
+    }
+  ]
+}

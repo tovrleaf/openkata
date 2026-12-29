@@ -52,3 +52,8 @@
   stay. `SKILL.md` is the draft again. Three runs passed at 97.9. Added
   the risk "the fixed skill passes three runs in a row" and the
   exception in requirement 15
+- **Round 4's reviewer: no eval covers a changed position that leaves
+  the challenge standing (requirement 6).** Agreed: added
+  `scenario-weak-change`, where the user switches to sticky sessions.
+  Requirement 14 and the acceptance criteria now name four new
+  scenarios

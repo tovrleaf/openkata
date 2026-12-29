@@ -117,7 +117,7 @@ each other, so an agent that follows one does not break another.
 
 ### Evals
 
-14. Three new scenarios, each with `task.md`, `criteria.json` and
+14. Four new scenarios, each with `task.md`, `criteria.json` and
     `scenario.json`, and weights that add up to 100:
     - `scenario-position-changed`: after a challenge, the user changes
       their position, and the new position meets the challenge. The
@@ -131,6 +131,11 @@ each other, so an agent that follows one does not break another.
       says to leave it, without new evidence and without changing
       their position. The agent replies with the receipt, ending
       `Unresolved.` and the open point. It does not concede the point
+    - `scenario-weak-change`: after a challenge, the user changes their
+      position in a way that leaves the challenge standing. The agent
+      aims the same challenge at the change, gives no receipt, adds no
+      new challenge and ends with one question. Added after the
+      reviewer of round 4 found requirement 6 had no eval
 15. The old scenarios and their criteria stay as they are, with one
     exception. The task of `scenario-sound-position-no-invented-flaws`
     gains one sentence: "The developer asked you to push back on it."
@@ -198,6 +203,10 @@ each other, so an agent that follows one does not break another.
   failed at 94.4. With the sound-position task asking for push back
   and `SKILL.md` back at the draft, three runs give 97.9 each.
   **Passed**, with a margin of 2.9 points
+- **The weak-change scenario holds** (`weak-change.md`). Added after
+  the reviewer of round 4. **Passed**: all eight scenarios score 100
+  in three runs. Main's skill passes the new scenario too, so it shows
+  no gap. The user kept it as a guard for requirement 6
 
 ## Acceptance Criteria
 
@@ -209,11 +218,11 @@ each other, so an agent that follows one does not break another.
 - [ ] No two rules in `SKILL.md` conflict, and each is stated once
 - [ ] `SKILL.md` has fewer than 117 lines
 - [ ] The description says the skill also closes a challenge
-- [ ] `scenario-position-changed`, `scenario-partial-defeat` and
-      `scenario-user-stops-unresolved` exist, and the weights of each
-      add up to 100
+- [ ] `scenario-position-changed`, `scenario-partial-defeat`,
+      `scenario-user-stops-unresolved` and `scenario-weak-change`
+      exist, and the weights of each add up to 100
 - [ ] No old criterion changed, and no old task but sound-position's
-- [ ] The skill's eval report for `claude-sonnet-5-6`, over all seven
+- [ ] The skill's eval report for `claude-sonnet-5-6`, over all eight
       scenarios, has `pass: true`: the mean score is at least 95. The
       verify step of the run writes and commits it, so no task runs
       the evals

@@ -178,7 +178,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 13. Fix what the reviewer found in round 4
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 4, in `specs/0054-critical-thinking-endings/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -214,3 +214,7 @@ report.
   the old sound-position criteria stay, as requirement 15 says. They
   accept the receipt, or one untested assumption that matters as the
   challenge, and `SKILL.md` now names that case
+
+- 2026-12-29, task 13: done by the planner. The reviewer of round 4
+  found no eval for requirement 6. Added `scenario-weak-change`, and
+  requirement 14 now names it. See `notes/weak-change.md`
