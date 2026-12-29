@@ -2,52 +2,41 @@
 
 ## Findings
 
-### Missing docs: scoring page still says older versions show no scores
-
-- **Where**: `web/docs/reference/scoring.md:161` and
-  `web/docs/reference/scoring.md:198`
-- **What**: The branch makes an older version's page show its own
-  effectiveness. `applyIndexScores` in `cmd/openkata-web/handlers.go`
-  now reads `info.Versions`, and the changelog fragment says the row of
-  scores shows it. The same page still says "The page of an older
-  version has no row" (line 161). It also says "The index holds one
-  entry for each artifact, the latest version ... an older version's
-  page shows none" (lines 198–200). The "In the index" table above
-  those lines does not list the new `versions` key. The branch added a
-  bullet at line 45 that says the opposite, so the page now contradicts
-  itself.
-- **Fix**: Change lines 161 and 198–200 to say that an older version's
-  page shows only its effectiveness, read from `versions`. Add a
-  `versions` row to the table.
+None.
 
 ## Suggestions
 
-- `internal/evals/output.go`: an unfinished report (a scenario
-  errored) has no `content_sha256`, but it now gets a `shipped_sha256`,
-  and the test asserts that it does. `evalresults.ForVersion` does not
-  check whether a report finished. So a partial run of the released
-  files counts on the site, and it hides an older complete report for
-  that model. This was already the case before the branch, but the
-  shipped hash now presents such a report as one that "tested the
-  release". Consider leaving `shipped_sha256` empty on an unfinished
-  report, the way `content_sha256` is left empty.
-- `cmd/generate-versions/released_test.go`: in
-  `TestBucketIndexHoldsOlderVersions`, the line
-  `b.objects["skills/alpha/1.1.0/SKILL.md"] = ""` just before the
-  `delete` of the same key does nothing and can go.
-- `cmd/generate-versions/released_test.go`: the two local tests repeat
-  the same git setup and `runLocal` harness. A small helper would
-  shorten them. `string(rune('0'+pct/10)) + "0"` would also read better
-  as `fmt.Sprint(pct)`.
-- `cmd/generate-versions/bucket.go`: in local mode `olderVersions` gets
-  a nil `keep`, so it lists any lower version that has a security file,
-  tagged or not. This does no harm while the version selector lists
-  only tagged versions. Filtering by tags would make both modes follow
-  the same rule.
-- `web/docs/architecture/kobo.md`: "A change only to measurement files
-  does not pick a skill" would be clearer if it named the rule: only a
-  change to an installed file or a scenario file starts a skill's
-  eval.
+- `internal/factory/verify.go`: `dropBranchReports` removes every
+  report of the eval model that the branch added, except the newest.
+  Suppose a branch adds a report of the released files on purpose and
+  also edits the skill. The verifier's new report then deletes the
+  released one, and after the merge that model has no score on the site
+  until the next release. To avoid this, remove only the reports that
+  earlier verifier rounds committed, or keep the reports whose
+  `shipped_sha256` matches the version's security file.
+- `web/docs/architecture/kobo.md`: the Verify step does not say that
+  each new eval round deletes the reports of the earlier rounds and
+  keeps one report per branch. A reader of the branch history will see
+  those deletion commits, so one sentence explaining them would help.
+- `internal/evals/output.go`: a report with a scenario that did not
+  finish now has a `shipped_sha256`, and `TestWriteJSONOutputUnfinished`
+  asserts it. On the site, such a report can count as the release's
+  score. Older code counted these reports too, and `kobo run` stops on
+  them. But a report written by hand with `make eval-local` could still
+  show a partial score. Consider skipping unfinished reports in
+  `evalresults.ForVersion`, or leaving their shipped hash empty.
+- `cmd/generate-versions/main.go`: local mode calls `olderVersions`
+  with no filter. So it lists every version below the latest that has a
+  security file, even a version that was never tagged. The bucket mode
+  checks the version list. Filtering by the tags `runLocal` already
+  reads would make the two modes agree.
+- `cmd/generate-versions/released_test.go`: the two local tests copy the
+  same `git init`/`commit`/`tag` loop and the `runLocal` output setup.
+  A small helper would shorten them.
+- `internal/evalresults/evalresults_test.go`: the case "a new model
+  counts after a scenario changed" checks model `m`, and its real check
+  sits after the table loop. Moving that check into the case, or into a
+  separate test, would make the test easier to read.
 
-One stale-docs finding. The code and tests look sound, and the tests
-of every changed package pass.
+The branch builds, the tests of all changed packages pass, every
+committed report has a `shipped_sha256`, and I found no blocking issues.
