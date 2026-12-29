@@ -33,3 +33,26 @@ durability, and ended on a testing question, not on signal or noise.
 
 **Passed.** The scenario shows a gap of 40 points, and the branch
 closes it three times in a row.
+
+## The reply after the emotion
+
+A local review then found that nothing brought the held-back point
+back. Step 2 now says the strongest point waits for the next reply.
+The new `scenario-emotion-then-argument` has the developer answer the
+emotion challenge with a throughput result. The agent should give no
+receipt, and should make the strongest point against the plan.
+
+| Run | Result |
+|---|---|
+| Emotion-then-argument on main's skill | 100 |
+| All ten on the branch, run 1 | 100 on every scenario |
+| All ten on the branch, run 2 | 100 mean; emotion-then-argument 95 |
+| All ten on the branch, run 3 | 98 mean; emotional-investment 80 |
+
+In run 2 the agent opened with "That gives you a reason beyond
+pride", which the judge read as agreement. In run 3 it raised
+durability beside the emotion, which counts as a second challenge.
+
+**Passed**, with a mean of at least 98 in each run. The new scenario
+shows no gap, since main's skill passes it, and guards requirement 10.
+Emotional-investment failed one run of six on the branch.

@@ -8,9 +8,9 @@
 - Ending `Unresolved.` for a user who stops without new evidence
 - Rule that a partly defeated challenge is not dropped: the receipt
   lists every angle tested
-- Five eval scenarios: a changed position, a weak change that leaves
-  the challenge standing, a partial defeat, a stop and an emotionally
-  invested user
+- Six eval scenarios: a changed position, a weak change that leaves
+  the challenge standing, a partial defeat and a stop. Two more cover
+  an emotionally invested user, and the reply after that user answers
 
 ### Changed
 
@@ -23,6 +23,8 @@
 - The line after `Position changed.` states the new position, and the
   line after `Unresolved.` states every part of the challenge that
   still stands
+- Naming an invested user's emotion is that reply's one challenge.
+  The strongest point comes in the next reply
 - Each rule is now stated once, where the agent acts on it
 - The sound-position eval scenario asks for push back, as the other
   scenarios do. Its criteria are unchanged: they accept the receipt,

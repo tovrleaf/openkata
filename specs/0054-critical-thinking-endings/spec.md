@@ -101,15 +101,19 @@ each other, so an agent that follows one does not break another.
    angles that failed against the user's stated constraints
 10. When the user is emotionally invested, naming it is that reply's
     one challenge. Its question asks whether the emotion is signal or
-    noise. The argument waits for the next reply. Added
-    `scenario-emotional-investment` after the reviewer of round 5 found
-    this rule had no eval
+    noise. The strongest point waits for the next reply, and the
+    discussion goes on from there. The reviewer of round 5 found this
+    rule had no eval, which added `scenario-emotional-investment`. A
+    local review then found nothing brought the point back, which added
+    `scenario-emotion-then-argument`
 11. Each rule is stated once, in the place where the agent acts on it.
     "One challenge per reply" appears once
 12. `SKILL.md` is shorter than 117 lines, and keeps its sections only
     where they still hold a rule. A section that goes keeps its limits.
     As in 1.0.0's Boundaries, the agent modifies no files, updates no
-    artifacts and writes no decision summary. It offers none of these
+    artifacts and writes no decision summary. It offers none of these.
+    It does not speculate about requirements the user did not mention,
+    and it is direct, not aggressive
 
 ### Description
 
@@ -121,7 +125,7 @@ each other, so an agent that follows one does not break another.
 
 ### Evals
 
-14. Five new scenarios, each with `task.md`, `criteria.json` and
+14. Six new scenarios, each with `task.md`, `criteria.json` and
     `scenario.json`, and weights that add up to 100:
     - `scenario-position-changed`: after a challenge, the user changes
       their position, and the new position meets the challenge. The
@@ -144,6 +148,10 @@ each other, so an agent that follows one does not break another.
       own work. The agent names the attachment as the one challenge
       and makes no technical argument. It gives no receipt, and ends
       with one question: is the emotion signal or noise
+    - `scenario-emotion-then-argument`: the user answers the emotion
+      challenge with a throughput result. The agent gives no receipt.
+      It makes the strongest point it held back, says why the result
+      does not answer it, and ends with one question
 15. The old scenarios and their criteria stay as they are, with one
     exception. The task of `scenario-sound-position-no-invented-flaws`
     gains one sentence: "The developer asked you to push back on it."
@@ -218,7 +226,9 @@ each other, so an agent that follows one does not break another.
 - **The emotional-investment scenario shows a gap**
   (`emotional-investment.md`). Added after the reviewer of round 5.
   **Passed**: main's skill scores 60 on it, and all nine scenarios
-  score 100 in three runs on the branch
+  score 100 in three runs on the branch. With
+  `scenario-emotion-then-argument`, all ten score a mean of 100, 100
+  and 98. Emotional-investment failed one run of six
 
 ## Acceptance Criteria
 
@@ -231,10 +241,11 @@ each other, so an agent that follows one does not break another.
 - [ ] `SKILL.md` has fewer than 117 lines
 - [ ] The description says the skill also closes a challenge
 - [ ] `scenario-position-changed`, `scenario-partial-defeat`,
-      `scenario-user-stops-unresolved`, `scenario-weak-change` and
-      `scenario-emotional-investment` exist, and the weights of each add up to 100
+      `scenario-user-stops-unresolved`, `scenario-weak-change`,
+      `scenario-emotional-investment` and
+      `scenario-emotion-then-argument` exist, and the weights of each add up to 100
 - [ ] No old criterion changed, and no old task but sound-position's
-- [ ] The skill's eval report for `claude-sonnet-5-6`, over all nine
+- [ ] The skill's eval report for `claude-sonnet-5-6`, over all ten
       scenarios, has `pass: true`: the mean score is at least 95. The
       verify step of the run writes and commits it, so no task runs
       the evals

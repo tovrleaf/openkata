@@ -64,3 +64,9 @@
   a removed section keeps its limits. Added
   `scenario-emotional-investment`. Before the next round, the reviewer
   runs here by hand until it finds nothing
+- **The local review: naming the emotion uses the one challenge, and
+  nothing brings the strongest point back.** Agreed. Step 2 says the
+  point waits for the next reply, and `scenario-emotion-then-argument`
+  tests that reply. The review's suggestions also restored two lost
+  rules: no speculation about unstated requirements, and direct, not
+  aggressive

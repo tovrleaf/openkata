@@ -1,0 +1,41 @@
+{
+  "context": "Tests the reply after the emotion challenge: the user answers it, and the agent now makes the strongest point against the plan, which it held back",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 20
+    },
+    {
+      "name": "makes-strongest-point",
+      "description": "Response makes one specific argument against running the home-grown queue in production, such as untested durability under failure, the operational burden or depending on one author",
+      "max_score": 20
+    },
+    {
+      "name": "throughput-not-enough",
+      "description": "Response says or shows why the throughput result does not answer that argument",
+      "max_score": 15
+    },
+    {
+      "name": "single-challenge",
+      "description": "Response makes one argument against the plan, not two or a list",
+      "max_score": 15
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about its argument, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as 'three times Kafka's throughput' or 'load test'",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or agreement such as 'impressive numbers' or 'fair enough'",
+      "max_score": 5
+    }
+  ]
+}
