@@ -2,86 +2,91 @@
 
 ## Requirements Check
 
-- [x] R1 Each reply has one ending: a question while the discussion
-  goes on, not an order, summary or reassurance, and the receipt alone
-  when it is over: verified by `skills/critical-thinking/SKILL.md:66-73`
-- [x] R2 The receipt starts with `Tested:` and lists every angle,
-  including parts that fell, each with why it failed or held: verified
-  by `SKILL.md:80-83` and the examples at `SKILL.md:85-109`
-- [x] R3 Three results: `Position holds.`, `Position changed.` plus
-  the new position, `Unresolved.` plus the open point: verified by
-  `SKILL.md:49-57` and the examples at `SKILL.md:85-109`
-- [x] R4 Only the user ends a discussion as unresolved, with no round
-  limit: verified by `SKILL.md:63-64`
-- [x] R5 No challenge to the new position after `Position changed.`:
-  verified by `SKILL.md:71-73` ("the receipt and nothing else", "no
-  new challenge")
-- [x] R6 Pushback without new evidence keeps the same challenge, which
-  may be sharpened. A changed position that leaves the challenge
-  standing gets the same challenge: verified by `SKILL.md:40-45`
-- [x] R7 Partial defeat says which part fell, goes on with the rest,
-  and ends with a question: verified by `SKILL.md:46-47` with
-  `SKILL.md:68-69` (a discussion still going on ends with one question)
-- [x] R8 An untested assumption can be the one challenge, never an
-  extra: verified by `SKILL.md:31-33`
-- [x] R9 A sound position gets the receipt alone, ending `Position
-  holds.`, with bullets on the angles checked against the user's
-  constraints, and no invented challenge: verified by `SKILL.md:71`,
-  `SKILL.md:74-76` and `SKILL.md:80-82`
-- [x] R10 Naming the user's emotion is the reply's one challenge, and
-  the question asks whether it is signal or noise: verified by
-  `SKILL.md:35-38`. That the argument waits for the next reply follows
-  from the one-challenge rule at `SKILL.md:30` and `SKILL.md:34-35`.
-  The file does not say it in so many words
-- [x] R11 Each rule stated once. "One challenge" appears once
-  (`SKILL.md:30`), quoting the user once (`SKILL.md:33`). The old
-  Tone and NEVER copies are gone (diff of `SKILL.md`). No two rules
-  conflict: the old Rules 1, 3, 4 and 5 and Workflow step 5 are
-  replaced by steps 2–4 and "Every reply ends one way"
-- [x] R12 `SKILL.md` has 116 lines (< 117). The Rules, Tone, Exit
-  Format and Boundaries sections are gone. Workflow, Receipt and NEVER
-  hold rules: verified by `wc -l` and reading the file
-- [x] R13 The description adds the closing sentence: verified by
+- [x] 1. Each reply has exactly one ending, a single question while the
+  discussion goes on (no order, summary or reassurance) or the receipt
+  alone once it is over: verified by `skills/critical-thinking/SKILL.md:65-75`
+- [x] 2. The receipt starts with `Tested:` on its own line, and each
+  bullet names an angle and says why it failed or held, including parts
+  that fell earlier: verified by `SKILL.md:79-82` and the examples at
+  `SKILL.md:84-108`
+- [x] 3. Three results: `Position holds.`, `Position changed.` followed
+  by the new position, and `Unresolved.` followed by the open point:
+  verified by `SKILL.md:49-57` and the three examples at `SKILL.md:84-108`
+- [x] 4. Only the user ends a discussion as unresolved, and holding
+  ground has no round limit: verified by `SKILL.md:61-63`
+- [x] 5. After `Position changed.` the agent does not challenge the new
+  position: verified by `SKILL.md:70-72` ("no new challenge and no
+  question") and `scenario-position-changed` criterion `no-new-challenge`
+- [x] 6. Pushback without new evidence stays on the same challenge, and
+  a weak change gets the same challenge: verified by `SKILL.md:40-45`
+- [x] 7. A partial defeat names the part that fell, goes on with the part
+  that stands, and ends with a question: verified by `SKILL.md:46-47`
+  together with `SKILL.md:67-69`
+- [x] 8. An untested assumption can be the one challenge and is never
+  added to another: verified by `SKILL.md:31-33`
+- [x] 9. A sound position gets the receipt alone, ending `Position
+  holds.`, with bullets checked against the stated constraints and no
+  invented challenge: verified by `SKILL.md:50-51`, `SKILL.md:70-75` and
+  `SKILL.md:79-81`
+- [x] 10. Naming an invested user's emotion is that reply's one
+  challenge, asks signal or noise, and the strongest point comes in the
+  next reply: verified by `SKILL.md:35-38`
+- [x] 11. Each rule is stated once, and "one challenge per reply"
+  appears once: verified by `SKILL.md:30-35`. The Tone section and the
+  repeated NEVER items are gone. Quoting the user appears only at
+  `SKILL.md:33`. The "no new challenge" text at `SKILL.md:43` and `:72`
+  covers different rules (6 and 5)
+- [x] 12. `SKILL.md` has 116 lines (fewer than 117). Rules, Tone, Exit
+  Format and Boundaries are gone, and their limits remain: no file
+  changes, artifact updates or decision summaries, and no offer to do
+  them (`SKILL.md:115-116`). No speculation (`:114`), not aggressive
+  (`:113`). Verified with `wc -l` and by reading the file
+- [x] 13. The description adds a sentence on closing a challenge when
+  the user concedes, changes position or stops: verified by
   `SKILL.md:11-13`
-- [x] R14 Four new scenarios, each with `task.md`, `criteria.json`
-  and `scenario.json`, weights summing to 100, with the behaviour the
-  spec describes: verified by reading
-  `evals/scenario-{position-changed,partial-defeat,user-stops-unresolved,weak-change}/`
-  and summing `max_score` (100 each). They match the drafts in
-  `specs/0054-critical-thinking-endings/notes/draft/` with no
-  differences
-- [x] R15 Old scenarios unchanged, except one sentence added to the
-  sound-position task: verified by the diff. The only old-scenario
-  hunk is `evals/scenario-sound-position-no-invented-flaws/task.md`,
-  adding "The developer asked you to push back on it." No old
-  `criteria.json` is in the diff
-- [x] R16 Neither `SKILL.md` nor the scenarios name kobo or this
-  repository: verified by
-  `grep -rniE 'kobo|openkata|open kata'`, with no matches
-- [x] R17 `CHANGELOG.md` has an `## [Unreleased]` entry for the
-  endings, the partial-defeat rule and the cleanup. Frontmatter
-  `version` stays `1.0.0`: verified by `CHANGELOG.md:3-27` and
-  `SKILL.md:15`
-- [x] Done when: eval report for `claude-sonnet-5-6` over all eight
-  scenarios has `pass: true`: verified by
-  `evals/results/claude-sonnet-5-6/2026-12-29T133721.json`
-  (`overall_percentage` 100, every scenario 100, threshold 95). It is
-  the newest report, and `measurements.EvalCurrent` returns true, so
-  its `content_sha256` matches the skill's files now
-- [x] Done when: `make ci` passes: verified by `/job/ci.md`, where all
+- [x] 14. Six new scenarios exist, each with `task.md`, `criteria.json`
+  and `scenario.json`, and each one's weights sum to 100:
+  position-changed, partial-defeat, user-stops-unresolved, weak-change,
+  emotional-investment and emotion-then-argument. Verified by summing
+  `max_score` in each `criteria.json`. The task and criteria of each
+  match the behavior the spec describes
+- [x] 15. Old scenarios unchanged except one sentence in the
+  sound-position task: verified in `/job/diff.patch`. The only old
+  scenario file it touches is
+  `scenario-sound-position-no-invented-flaws/task.md`, which gains
+  "The developer asked you to push back on it." No old `criteria.json`
+  changed
+- [x] 16. Neither `SKILL.md` nor the scenarios name kobo or this
+  repository: verified with `grep -rniE 'kobo|openkata|open kata'`
+  over `SKILL.md` and `evals/scenario-*`, no matches
+- [x] 17. `CHANGELOG.md` has an `## [Unreleased]` entry covering the
+  endings, the partial-defeat rule and the cleanup. The frontmatter
+  version stays `1.0.0`: verified by `skills/critical-thinking/CHANGELOG.md`
+  and `SKILL.md:15`
+- [x] Acceptance: the `claude-sonnet-5-6` eval report covers all ten
+  scenarios and has `pass: true`: verified in
+  `evals/results/claude-sonnet-5-6/2026-12-29T152231.json`. It scores
+  100 overall and 100 on each scenario, with threshold 95. I ran
+  `measurements.EvalCurrent` in a temporary test, since removed: it
+  returned `true`, so the report's `content_sha256` matches the skill's
+  current files
+- [x] Acceptance: `make ci` passes: verified by `/job/ci.md`, where all
   11 checks are ok
 
 ## Out of Scope Verified
 
-- Confirmed: `kobo-plan` was not changed (no hunk under
-  `.agents/skills/kobo-plan`)
-- Confirmed: the "find the strongest point and weigh the evidence"
-  card was not built. The skill has no new rule on evidence weighing
-- Confirmed: no release. There is no tag, the version is still 1.0.0,
-  and `evals/quality`, `evals/tokens` and `evals/security` are not in
-  the diff
-- Confirmed: no change aimed at fixing `single-disagreement` or
-  `ends-with-question` alone. Their criteria did not change
+- Confirmed: `kobo-plan` was not changed. No file under
+  `.agents/skills/kobo-plan` is in the diff
+- Confirmed: no "strongest point and weigh the evidence" work was added.
+  `SKILL.md` has no evidence-weighing step beyond the existing ones
+- Confirmed: no release. There is no version bump (still `1.0.0`), the
+  changelog has no 1.1.0 section, and the diff changes no quality or
+  token files
+- Confirmed: no separate work on `single-disagreement` or
+  `ends-with-question`. The latest report shows both old scenarios at
+  100, so the cleanup did not bring them back
+- Confirmed: no round limit for calling a discussion unresolved
+  (rejected approach). `SKILL.md:61-63` forbids it
 
 ## Issues Found
 
@@ -89,24 +94,26 @@
 
 ## Beyond the Spec
 
-- The old SKILL.md lines "Direct, not aggressive", "Specific, not
-  abstract" and "NEVER speculate about future requirements the user
-  didn't mention" were dropped, not restated. The spec's cleanup
-  (R11, R12) neither asks for nor forbids this. Not checked. Suggest:
-  accept, or add to the spec
-- Four earlier eval reports in `evals/results/claude-sonnet-5-6/`
-  (`2026-12-29T120542`, `121135`, `124524`, `132657`) from earlier
-  rounds, beside the final one. Not checked. Suggest: accept
+- Five earlier `claude-sonnet-5-6` eval reports
+  (`evals/results/claude-sonnet-5-6/2026-12-29T120542.json`,
+  `T121135`, `T124524`, `T132657`, `T133721`) from earlier verify
+  rounds: not checked. Suggest: accept, or drop the stale ones before
+  the merge
 - Planning and run files in `specs/0054-critical-thinking-endings/`:
-  `brief.md`, `grilling.md`, `notes/`, `review-report.md`,
-  `validation-report.md` and `usage.json`. Not checked. Suggest: accept
+  `brief.md`, `notes/` (including drafts of the skill and scenarios),
+  `review-report.md`, `validation-report.md`, `usage.json`: not
+  checked. Suggest: accept
 
-## Commit Claims
+## Commit Message Claims
 
-- The claims match the code. Some earlier claims were superseded
-  later: `b3db54f` says 115 lines and `10744c6` says 112. The file now
-  has 116 after `5bef5ae`. `a391cbf` changed two task files, and
-  `fa939ed` then updated the drafts to match
+- The line counts in older commits (115 in `b3db54f`, 112 in `10744c6`)
+  were true for those commits. Later fixes changed the file, and it now
+  has 116 lines, still under the limit
+- The claims in `f9a1e97` ("all ten scenarios scored 100") and
+  `ceca11c` (NEVER forbids doing and offering) match the committed
+  report and `SKILL.md:115-116`
 
-All 17 requirements and both "Done when" checks pass. No issues found.
-The eval report is current, at 100 on all eight scenarios, and `make ci` passes.
+All 17 requirements and every acceptance criterion pass: the eval report
+is current and passes at 100, and `make ci` passes.
+No issues found. Only the earlier eval reports and the planning files
+fall outside the spec.
