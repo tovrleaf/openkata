@@ -95,7 +95,7 @@ commits the report.
   and `python3 .agents/skills/clear-writing/scripts/check.py --changed main skills/critical-thinking/CHANGELOG.md`
 
 ### 4. Fix what make ci found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 1
 - **Boundary**: `*`
 - **Depends**: None
@@ -136,3 +136,5 @@ commits the report.
 - 2026-12-29, task 1: feat(critical-thinking): pick the strongest point and weigh evidence
 
 - 2026-12-29, task 3: docs(critical-thinking): add the 1.2.0 changelog entry
+
+- 2026-12-29, task 4: fix(critical-thinking): reword flagged eval sentences
