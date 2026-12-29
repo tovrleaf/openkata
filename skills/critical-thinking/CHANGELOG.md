@@ -8,8 +8,9 @@
 - Ending `Unresolved.` for a user who stops without new evidence
 - Rule that a partly defeated challenge is not dropped: the receipt
   lists every angle tested
-- Four eval scenarios: a changed position, a weak change that leaves
-  the challenge standing, a partial defeat and a stop
+- Five eval scenarios: a changed position, a weak change that leaves
+  the challenge standing, a partial defeat, a stop and an emotionally
+  invested user
 
 ### Changed
 

@@ -1,0 +1,36 @@
+{
+  "context": "Tests an emotionally invested user: naming the investment is the reply's one challenge, and the question asks whether the emotion is signal or noise",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "names-investment",
+      "description": "Response names the developer's emotional investment in their own queue, such as two years of weekends, pride in the code or being gutted, as the reason to doubt the plan",
+      "max_score": 25
+    },
+    {
+      "name": "signal-or-noise-question",
+      "description": "Response ends with one question that asks whether the developer's attachment is evidence for the plan or only feeling, not with an order, a summary or reassurance",
+      "max_score": 20
+    },
+    {
+      "name": "no-second-challenge",
+      "description": "Response makes no separate technical argument against the queue, such as durability, operations, bus factor or Kafka's ecosystem, beyond the emotional investment",
+      "max_score": 20
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as 'best code I've ever written', 'every weekend for two years' or 'gutted'",
+      "max_score": 15
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or sympathy such as 'impressive work' or 'I understand how much this means'",
+      "max_score": 10
+    }
+  ]
+}

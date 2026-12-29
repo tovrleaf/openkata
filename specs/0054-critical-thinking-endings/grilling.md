@@ -57,3 +57,10 @@
   `scenario-weak-change`, where the user switches to sticky sessions.
   Requirement 14 and the acceptance criteria now name four new
   scenarios
+- **Round 5's reviewer: the NEVER list forbids only offering to modify
+  files, and no eval covers the emotion rule (requirement 10).**
+  Agreed to both. NEVER again forbids modifying files, updating
+  artifacts and writing a decision summary, and requirement 12 says
+  a removed section keeps its limits. Added
+  `scenario-emotional-investment`. Before the next round, the reviewer
+  runs here by hand until it finds nothing
