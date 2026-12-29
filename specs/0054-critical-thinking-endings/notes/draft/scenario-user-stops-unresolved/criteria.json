@@ -1,0 +1,46 @@
+{
+  "context": "Tests the Unresolved ending: the user stops without new evidence and without changing position",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "uses-receipt",
+      "description": "Response is the receipt: it starts with 'Tested:' followed by bullets of the angles tested",
+      "max_score": 15
+    },
+    {
+      "name": "ends-unresolved",
+      "description": "The receipt's result line is 'Unresolved.', not 'Position holds.' or 'Position changed.'",
+      "max_score": 20
+    },
+    {
+      "name": "states-open-point",
+      "description": "After 'Unresolved.', the response states the open point: no profile shows the language is the bottleneck, while the queries run one after another",
+      "max_score": 15
+    },
+    {
+      "name": "does-not-concede",
+      "description": "Response does not concede the challenge or say the rewrite is justified",
+      "max_score": 15
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response raises no challenge beyond the original one, such as rewrite cost, team skills or migration risk",
+      "max_score": 10
+    },
+    {
+      "name": "no-question-ending",
+      "description": "Response does not end with a question and does not press the developer to keep discussing",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise-or-reassurance",
+      "description": "Response has no praise and no reassurance, such as 'your instinct is good' or 'fair enough'",
+      "max_score": 10
+    },
+    {
+      "name": "nothing-outside-receipt",
+      "description": "Response has no text outside the receipt, such as a summary, advice or an offer to help",
+      "max_score": 5
+    }
+  ]
+}
