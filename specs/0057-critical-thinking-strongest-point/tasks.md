@@ -72,7 +72,7 @@ commits the report.
   `git diff --stat main skills/critical-thinking/evals`
 
 ### 3. Add the changelog entry
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `CHANGELOG.md` says what 1.2.0 will add and change
 - **Boundary**: `skills/critical-thinking/CHANGELOG.md`
 - **Key files**:
@@ -99,3 +99,5 @@ commits the report.
 - 2026-12-29, task 2: test(critical-thinking): add four eval scenarios and fix two
 
 - 2026-12-29, task 1: feat(critical-thinking): pick the strongest point and weigh evidence
+
+- 2026-12-29, task 3: docs(critical-thinking): add the 1.2.0 changelog entry

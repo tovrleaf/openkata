@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- Five angles to check before a challenge, so the challenge picks
+  from all of them
+- A question at the weighing step: does the evidence prove the
+  claim, or an easier case?
+- Four eval scenarios: easier-case evidence, an artifact's weakest
+  line, a fallacy in the user's own case, and a late attachment
+
+### Changed
+
+- The challenge is the point that would change the decision most
+- A fallacy is explained in the user's own facts
+- Emotional investment is named in any reply
+- The receipt lists a named emotion, and only the angles raised
+- The partial-defeat scenario starts from one challenge in two parts
+- The sound-position criteria name no rule
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
