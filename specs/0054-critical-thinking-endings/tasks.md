@@ -9,7 +9,7 @@ report.
 ## Tasks
 
 ### 1. Rewrite SKILL.md with the three endings
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `SKILL.md` has the three endings and the partial-defeat
   rule, and states each rule once, with no two in conflict
 - **Boundary**: `skills/critical-thinking/SKILL.md`
@@ -85,3 +85,5 @@ report.
 ## Progress Log
 
 - 2026-12-29, task 2: test(critical-thinking): add scenarios for the new endings
+
+- 2026-12-29, task 1: feat(critical-thinking): add Position changed and Unresolved endings
