@@ -14,6 +14,10 @@ import (
 // Index is the content of versions.json: one map of artifacts for each
 // type, keyed by artifact name.
 type Index struct {
+	// EvalModel is the model of evals.model in openkata.yaml. It is left
+	// out when empty.
+	EvalModel string `json:"eval_model,omitempty"`
+
 	Skills   map[string]Artifact `json:"skills"`
 	Rules    map[string]Artifact `json:"rules"`
 	Profiles map[string]Artifact `json:"profiles"`

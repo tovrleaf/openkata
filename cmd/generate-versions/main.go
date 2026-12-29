@@ -15,6 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/tovrleaf/openkata/internal/evalresults"
+	"github.com/tovrleaf/openkata/internal/settings"
 	"github.com/tovrleaf/openkata/internal/versionindex"
 )
 
@@ -41,6 +42,10 @@ func runLocal() {
 	}
 
 	versions := versionindex.New()
+	if err := setEvalModel(versions, "."); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
+	}
 
 	// Scan skills
 	scanLocal("skills", "SKILL.md", func(name string, info versionindex.Artifact) {
@@ -99,6 +104,17 @@ func runLocal() {
 	fmt.Println(string(data))
 }
 
+// setEvalModel sets the index's eval model from evals.model in the
+// openkata.yaml under root. A file that fails to load is an error.
+func setEvalModel(versions *versionindex.Index, root string) error {
+	s, _, err := settings.Load(root, nil)
+	if err != nil {
+		return fmt.Errorf("settings: %w", err)
+	}
+	versions.EvalModel = s.Evals.Model
+	return nil
+}
+
 func scanLocal(dir, mdFile string, add func(string, versionindex.Artifact)) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -155,6 +171,9 @@ func runS3() {
 	client := s3.NewFromConfig(cfg)
 	// Stop before the upload: a partial index would replace the live one.
 	versions, err := buildIndexFromBucket(ctx, client, bucket, *reports)
+	if err == nil {
+		err = setEvalModel(versions, ".")
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)

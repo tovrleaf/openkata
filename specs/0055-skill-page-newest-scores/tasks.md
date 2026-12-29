@@ -13,7 +13,7 @@ the `_templ.go` files it writes:
 ## Tasks
 
 ### 1. Write the eval model into versions.json
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `versions.json` names the model of `evals.model` in a
   top-level field `eval_model`, and the index is rebuilt when
   `openkata.yaml` changes
@@ -153,3 +153,5 @@ the `_templ.go` files it writes:
 ## Progress Log
 
 - 2026-12-29, task 4: docs(site): describe the score row and the newest model
+
+- 2026-12-29, task 1: feat(versions): write the eval model into versions.json
