@@ -27,14 +27,21 @@ type Index struct {
 // version. The remaining fields are only written when there is something
 // to say, and only skills have them.
 type Artifact struct {
-	Version     string           `json:"version"`
-	Description string           `json:"description"`
-	Tags        string           `json:"tags,omitempty"`
-	Models      map[string]Model `json:"models,omitempty"`
-	TesslScore  int              `json:"tessl_score,omitempty"`
-	Published   bool             `json:"published,omitempty"`
-	Tokens      *Tokens          `json:"tokens,omitempty"`
-	Security    *Security        `json:"security,omitempty"`
+	Version     string             `json:"version"`
+	Description string             `json:"description"`
+	Tags        string             `json:"tags,omitempty"`
+	Models      map[string]Model   `json:"models,omitempty"`
+	Versions    map[string]Version `json:"versions,omitempty"`
+	TesslScore  int                `json:"tessl_score,omitempty"`
+	Published   bool               `json:"published,omitempty"`
+	Tokens      *Tokens            `json:"tokens,omitempty"`
+	Security    *Security          `json:"security,omitempty"`
+}
+
+// Version holds what the index says about one older version of a skill:
+// the models of its eval reports.
+type Version struct {
+	Models map[string]Model `json:"models"`
 }
 
 // Security is the SkillSpector scan of a skill version. Band is LOW,

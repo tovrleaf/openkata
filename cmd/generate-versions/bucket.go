@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -75,6 +76,9 @@ func buildIndexFromBucket(ctx context.Context, client bucketAPI, bucket, mainDir
 				if mainDir != "" {
 					skillDir := filepath.Join(mainDir, "skills", name)
 					info.Models = evalresults.ForVersion(readReportFiles(skillDir), latest, shippedHash(skillDir, latest))
+					info.Versions = olderVersions(skillDir, latest, func(v string) bool {
+						return slices.Contains(versionList, v)
+					})
 					addMeasurements(&info, skillDir, readPublic(ctx, client, bucket, versionPrefix))
 				}
 				versions.Skills[name] = info
@@ -97,6 +101,36 @@ func shippedHash(skillDir, version string) string {
 		return ""
 	}
 	return s.ShippedSHA256
+}
+
+// olderVersions returns the models of each version below latest that has a
+// security file, found by the shipped hash as for the latest version.
+// A version with no model is left out. When keep is not nil, only the
+// versions it accepts are looked at.
+func olderVersions(skillDir, latest string, keep func(string) bool) map[string]versionindex.Version {
+	var out map[string]versionindex.Version
+	files := readReportFiles(skillDir)
+	for _, f := range measurements.ReadDir(skillDir, measurements.SecurityDir) {
+		var head struct {
+			SkillVersion string `json:"skill_version"`
+		}
+		if json.Unmarshal(f.Data, &head) != nil || head.SkillVersion == "" {
+			continue
+		}
+		v := head.SkillVersion
+		if versionindex.Compare(v, latest) >= 0 || (keep != nil && !keep(v)) {
+			continue
+		}
+		models := evalresults.ForVersion(files, v, shippedHash(skillDir, v))
+		if len(models) == 0 {
+			continue
+		}
+		if out == nil {
+			out = map[string]versionindex.Version{}
+		}
+		out[v] = versionindex.Version{Models: models}
+	}
+	return out
 }
 
 // readPublic reports whether the version's tessl plugin file says the

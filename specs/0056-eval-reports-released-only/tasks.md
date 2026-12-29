@@ -74,7 +74,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./internal/evalresults/... ./cmd/generate-versions/...`
 
 ### 3. Put the older versions into the index
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `versions.json` holds the models of each older version with
   a security file
 - **Boundary**: `internal/versionindex/versionindex.go` and its test,
@@ -191,3 +191,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 5: feat(factory): pick skills by what the eval tests, keep one report
 
 - 2026-12-29, task 6: docs(evals): say which eval reports count for a version
+
+- 2026-12-29, task 3: feat(generate-versions): add older skill versions to the index
