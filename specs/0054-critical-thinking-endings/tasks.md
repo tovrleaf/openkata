@@ -110,7 +110,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 6. Fix what the verifier found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 1, in `specs/0054-critical-thinking-endings/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -136,3 +136,5 @@ report.
 - 2026-12-29, task 4: fix(critical-thinking): shorten sentences in two eval tasks
 
 - 2026-12-29, task 5: fix(critical-thinking): fix two failures from the round 1 eval
+
+- 2026-12-29, task 6: fix(critical-thinking): state the follow-on line and sound-position receipt
