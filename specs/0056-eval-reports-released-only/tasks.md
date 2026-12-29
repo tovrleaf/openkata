@@ -102,7 +102,7 @@ the `_templ.go` files it writes:
 - **Verify**: `go test ./internal/versionindex/... ./cmd/generate-versions/...`
 
 ### 4. Show an older version's scores and name models from their ID
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: An older version's page shows its effectiveness and its
   models, and a model without a label is named like "Sonnet 5.6"
 - **Boundary**: `cmd/openkata-web/handlers.go` (`applyIndexScores` and
@@ -193,3 +193,5 @@ the `_templ.go` files it writes:
 - 2026-12-29, task 6: docs(evals): say which eval reports count for a version
 
 - 2026-12-29, task 3: feat(generate-versions): add older skill versions to the index
+
+- 2026-12-29, task 4: feat(web): show older version scores and name models from ID

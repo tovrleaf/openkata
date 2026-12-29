@@ -175,13 +175,13 @@ func ScenarioBarClass(score int) string {
 	}
 }
 
-// ModelLabel returns the name a model is shown under: its label, or its ID
-// when the report has no label.
+// ModelLabel returns the name a model is shown under: its label, or a name
+// made from its ID when the report has no label.
 func ModelLabel(m BenchmarkModel) string {
 	if m.Label != "" {
 		return m.Label
 	}
-	return m.ID
+	return TokenModelLabel(m.ID)
 }
 
 // ModelIcon returns the static path of the icon shown before a model's

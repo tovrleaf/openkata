@@ -30,7 +30,7 @@ func TestSkillDetailScenarioTabs(t *testing.T) {
 		{"the first model's tab is selected",
 			`id="scenario-tab-claude-sonnet-5-5" class="tab scenario-tab active"[^>]*aria-pressed="true"[^>]*>Sonnet 5.5<`},
 		{"the other model's tab is not selected and falls back to its ID",
-			`id="scenario-tab-claude-sonnet-4.6" class="tab scenario-tab"[^>]*aria-pressed="false"[^>]*>claude-sonnet-4.6<`},
+			`id="scenario-tab-claude-sonnet-4.6" class="tab scenario-tab"[^>]*aria-pressed="false"[^>]*>Sonnet 4.6<`},
 		{"the first model's scenarios are shown",
 			`id="scenario-panel-claude-sonnet-5-5">`},
 		{"the other model's scenarios are hidden",

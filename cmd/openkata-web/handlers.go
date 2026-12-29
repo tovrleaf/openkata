@@ -589,11 +589,15 @@ func versionsWith(listed []string, version string) []string {
 
 // applyIndexScores sets the quality score, the published flag, the
 // benchmark models, the token count and the security scan from the index
-// entry. The index holds only the latest
-// version of an artifact, so a page for any other version gets none of them:
-// a result must never be shown for a version it was not run against.
+// entry. Only the latest version gets all of them. A page for an older
+// version gets only the models the index lists for that version, and none
+// when it lists none: a result must never be shown for a version it was
+// not run against.
 func applyIndexScores(detail *templates.ArtifactDetail, info versionindex.Artifact, evalModel string) {
 	if detail.Version != info.Version {
+		if older, ok := info.Versions[detail.Version]; ok {
+			detail.Models = benchmarkModels(older.Models, evalModel)
+		}
 		return
 	}
 	detail.TesslScore = info.TesslScore
