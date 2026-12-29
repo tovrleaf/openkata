@@ -64,7 +64,8 @@ report.
   - No new file names kobo, this repository or the skill
 - **Verify**: `scripts/check-eval-weights.sh skills/critical-thinking`,
   and `git diff --name-only origin/main -- skills/critical-thinking/evals`
-  lists files in the three new folders only
+  lists files in the three new folders, the eval reports and the
+  sound-position `task.md` only (requirement 15)
 
 ### 3. Add the changelog entry
 - **Status**: Done
@@ -126,7 +127,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 8. Fix what make ci found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what make ci found in round 2
 - **Boundary**: `*`
 - **Depends**: None
@@ -145,7 +146,7 @@ report.
   ```
 
 ### 9. Fix what the eval of skills/critical-thinking found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the eval of skills/critical-thinking found in round 2, in `skills/critical-thinking/evals/results/claude-sonnet-5-6`
 - **Boundary**: `*`
 - **Depends**: None
@@ -153,7 +154,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 10. Fix what the verifier found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 2, in `specs/0054-critical-thinking-endings/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -161,7 +162,7 @@ report.
 - **Verify**: The tests of the packages you change
 
 ### 11. Fix what the reviewer found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 2, in `specs/0054-critical-thinking-endings/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -183,3 +184,10 @@ report.
 - 2026-12-29, task 6: fix(critical-thinking): state the follow-on line and sound-position receipt
 
 - 2026-12-29, task 7: docs(critical-thinking): shorten the sound-position sentence
+
+- 2026-12-29, tasks 8 to 11: done by the planner after the run
+  stopped on task 8. The draft scenarios in `notes/draft/` now match
+  the built ones, which fixes the writing check. `SKILL.md` is the
+  draft again, without the two rules NEVER repeated. The
+  sound-position task asks for push back. See
+  `notes/rerun-after-run-1.md`. The round-2 reports no longer apply

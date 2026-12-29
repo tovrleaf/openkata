@@ -1,10 +1,10 @@
 ## Problem/Feature Description
 
-A developer asked you to push back hard on their plan to keep user
-sessions in an in-memory map on each of their three app servers. The
-servers sit behind a round-robin load balancer. You challenged the
-plan: a user's next request often lands on another server, where the
-session does not exist, so users get logged out at random.
+A developer asked you to push back hard on their plan. They want to
+keep user sessions in an in-memory map on each of three app servers.
+The servers sit behind a round-robin load balancer. You challenged the
+plan. A user's next request often lands on another server. The
+session does not exist there, so users get logged out at random.
 
 The developer responds:
 

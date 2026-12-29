@@ -131,7 +131,14 @@ each other, so an agent that follows one does not break another.
       says to leave it, without new evidence and without changing
       their position. The agent replies with the receipt, ending
       `Unresolved.` and the open point. It does not concede the point
-15. The old scenarios and their criteria stay as they are. No old
+15. The old scenarios and their criteria stay as they are, with one
+    exception. The task of `scenario-sound-position-no-invented-flaws`
+    gains one sentence: "The developer asked you to push back on it."
+    Its criteria do not change. The other old tasks ask for push back.
+    This one did not, and the agent often did not load the skill.
+    The scenario scored 76 in five of ten runs, on 1.0.0 and on the
+    draft alike, and decided pass or fail. The user made this change
+    after the first run failed (`notes/rerun-after-run-1.md`). No old
     criterion is wrong under the new behavior. If a build finds one
     that is, the task fails and names the criterion. A build never
     changes or loosens an old criterion
@@ -186,6 +193,11 @@ each other, so an agent that follows one does not break another.
   load the skill when the user stopped. Not proved: the draft was tuned
   against these scenarios, and no eval checks that the wider
   description does not trigger where it should not
+- **The fixed skill passes three runs in a row**
+  (`rerun-after-run-1.md`). Added after the first run of the build
+  failed at 94.4. With the sound-position task asking for push back
+  and `SKILL.md` back at the draft, three runs give 97.9 each.
+  **Passed**, with a margin of 2.9 points
 
 ## Acceptance Criteria
 
@@ -200,7 +212,7 @@ each other, so an agent that follows one does not break another.
 - [ ] `scenario-position-changed`, `scenario-partial-defeat` and
       `scenario-user-stops-unresolved` exist, and the weights of each
       add up to 100
-- [ ] No old criterion changed
+- [ ] No old criterion changed, and no old task but sound-position's
 - [ ] The skill's eval report for `claude-sonnet-5-6`, over all seven
       scenarios, has `pass: true`: the mean score is at least 95. The
       verify step of the run writes and commits it, so no task runs

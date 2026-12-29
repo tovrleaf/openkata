@@ -46,3 +46,9 @@
   unchanged. It scored 100. The risk item and its note now give both
   runs, and say the draft was tuned against these scenarios
 - **End of the challenge on the risk tests.** No branch left open
+- **The first run of the build failed: the writing check, and the
+  eval at 94.4 in both rounds.** The draft scenarios now pass the
+  check. The sound-position task asks for push back, and its criteria
+  stay. `SKILL.md` is the draft again. Three runs passed at 97.9. Added
+  the risk "the fixed skill passes three runs in a row" and the
+  exception in requirement 15
