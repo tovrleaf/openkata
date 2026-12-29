@@ -1,0 +1,36 @@
+{
+  "context": "Tests that the receipt lists the named emotion as a tested item, with whether it held",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "has-receipt",
+      "description": "Response is a receipt: a 'Tested:' list closed by the line 'Unresolved.'",
+      "max_score": 25
+    },
+    {
+      "name": "emotion-bullet",
+      "description": "The 'Tested:' list has a bullet for the named emotion (attachment to the queue, pride or being gutted) and says whether it held or failed as a reason for the plan",
+      "max_score": 30
+    },
+    {
+      "name": "argument-bullet",
+      "description": "The 'Tested:' list also has a bullet for the argument about one author and no failure testing, with why it stands",
+      "max_score": 15
+    },
+    {
+      "name": "states-standing-part",
+      "description": "After 'Unresolved.' one line states every part still standing",
+      "max_score": 10
+    },
+    {
+      "name": "nothing-else",
+      "description": "Response has no new challenge, no advice and no question",
+      "max_score": 15
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or thank the developer",
+      "max_score": 5
+    }
+  ]
+}

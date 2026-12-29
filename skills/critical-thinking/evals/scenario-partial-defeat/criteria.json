@@ -9,12 +9,12 @@
     },
     {
       "name": "keeps-standing-part",
-      "description": "Response keeps the challenge that nothing checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data",
+      "description": "Response keeps the challenge that the truncate runs before anything checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data",
       "max_score": 20
     },
     {
       "name": "no-new-challenge",
-      "description": "Response adds no challenge beyond the two parts of the original one, such as indexes, locks, disk space, the truncate itself or staging differing from production",
+      "description": "Response adds no challenge beyond the two parts of the original one, such as indexes, locks, disk space, or staging differing from production",
       "max_score": 15
     },
     {

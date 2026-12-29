@@ -1,7 +1,8 @@
 ## Problem/Feature Description
 
-A developer asked you to push back hard on their plan. Their PostgreSQL primary has a streaming standby. They say failover
-is automatic, so the team needs no runbook for a database outage.
+A developer asked you to push back hard on their plan. Their
+PostgreSQL primary has a streaming standby. They say failover is
+automatic, so the team needs no runbook for a database outage.
 
 You challenged one point: a crash of the primary under write load is
 when failover matters, and nobody has seen the standby take over then.
