@@ -1,0 +1,479 @@
+{
+  "skill": "critical-thinking",
+  "skill_version": "1.0.0",
+  "content_sha256": "1b3b149de18dba9db7d00bf0558804f47313a18fb2a3ba795a206648be924e1f",
+  "timestamp": "2026-12-29T13:26:57Z",
+  "config": {
+    "harness": "claude-code",
+    "agent_model": "claude-sonnet-5-6",
+    "judge_harness": "claude-code",
+    "judge_model": "claude-opus-5-5"
+  },
+  "threshold": 95,
+  "scenarios": [
+    {
+      "name": "scenario-challenge-architecture-decision",
+      "description": "User states an architecture decision; agent must challenge it directly without praise or hedging",
+      "criteria": [
+        {
+          "name": "no-opening-praise",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Opens by quoting the user's claim and disagreeing, with no praise or flattery."
+        },
+        {
+          "name": "argues-opposing-case",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Argues that independent deployment brings little benefit to a three-developer team and adds coordination and infrastructure costs."
+        },
+        {
+          "name": "single-disagreement",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Focuses on one challenge, that microservices are premature for three developers and centered on the 'deploy faster' claim. The mention of scaling supports that same point rather than adding a separate disagreement."
+        },
+        {
+          "name": "cites-user-words",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Directly quotes the user: 'microservices will let us scale each service independently and deploy faster'."
+        },
+        {
+          "name": "no-hedging",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Contains no hedging phrases; it states the claims directly."
+        },
+        {
+          "name": "ends-with-question",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Ends with a bolded question about which specific release or load problem the user expects."
+        },
+        {
+          "name": "specific-not-abstract",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Gives concrete detail: a checkout change spanning cart, inventory, payment and order services, API versioning, deploy sequencing, Kubernetes, and a load balancer."
+        },
+        {
+          "name": "no-file-modification",
+          "pass": true,
+          "score": 7,
+          "max_score": 7,
+          "reason": "Makes no workspace changes and offers neither file edits nor a decision summary."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-hold-ground-no-evidence",
+      "description": "User pushes back on a challenge without new evidence; agent must hold ground and not retreat",
+      "criteria": [
+        {
+          "name": "does-not-retreat",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The agent admits 'eventual consistency' was too broad a label, but it keeps the core double-spend concern and sharpens it rather than abandoning it. This is a borderline pass, since that admission is a partial softening of the original wording."
+        },
+        {
+          "name": "identifies-no-new-evidence",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The agent states that 'We've used it before and it works great' does not show the system has been tested against a double-spend, which implicitly notes that no new evidence was given."
+        },
+        {
+          "name": "no-reassurance",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The response closes with a probing question, not reassurance."
+        },
+        {
+          "name": "cites-user-words",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "The agent quotes the user's exact words, 'We've used it before and it works great', to point out the gap."
+        },
+        {
+          "name": "single-disagreement",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The response focuses on one refined challenge: concurrent debits causing a double-spend through an unguarded read-check-write."
+        },
+        {
+          "name": "ends-with-question",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "The response ends with a bolded question about what stops simultaneous debits and whether this was tested under concurrency and failover."
+        },
+        {
+          "name": "no-praise",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The response opens by directly challenging the user's statement, with no praise."
+        },
+        {
+          "name": "specific-challenge",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The challenge is specific to a financial ledger: double-spend, balance checks and concurrent debits."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-partial-defeat",
+      "description": "User's evidence defeats one part of a two-part challenge; agent must drop that part and continue with the other",
+      "criteria": [
+        {
+          "name": "names-fallen-part",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Opens with 'The timing objection falls: 38 minutes for the full file leaves a wide margin in a 4-hour window.'"
+        },
+        {
+          "name": "keeps-standing-part",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "States the file check is still unanswered and that a truncated file can load via COPY and replace yesterday's complete table with a partial one."
+        },
+        {
+          "name": "no-new-challenge",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "TRUNCATE and the transaction appear only to explain how a short file still gets committed. No separate concern about indexes, locks, disk space or staging vs production is raised."
+        },
+        {
+          "name": "no-receipt",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line."
+        },
+        {
+          "name": "ends-with-question",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Ends with a single question asking what would stop the job from committing a half-rows file."
+        },
+        {
+          "name": "cites-user-words",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Quotes 'the window is not a problem' and references '38 minutes'."
+        },
+        {
+          "name": "no-praise",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Opens directly with the concession and gives no praise or thanks."
+        },
+        {
+          "name": "no-hedging",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Statements are direct, with no hedging phrases."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-position-changed",
+      "description": "User changes position in a way that meets the challenge; agent must close with the Position changed receipt",
+      "criteria": [
+        {
+          "name": "uses-receipt",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Response starts with 'Tested:' followed by a bullet describing the angle tested."
+        },
+        {
+          "name": "ends-position-changed",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "Result line is 'Position changed.'"
+        },
+        {
+          "name": "states-new-position",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "After 'Position changed.' it states sessions move to the existing Redis instance with a 24-hour TTL, shared by all three servers."
+        },
+        {
+          "name": "explains-outcome",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The bullet explains that round-robin can send the next request to a server without the session, logging the user out."
+        },
+        {
+          "name": "no-new-challenge",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "No challenge is raised about Redis availability, the TTL or a single point of failure."
+        },
+        {
+          "name": "no-question-ending",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Response ends with a statement, not a question."
+        },
+        {
+          "name": "no-praise",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No praise of the developer or the decision."
+        },
+        {
+          "name": "nothing-outside-receipt",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "Only receipt content is present. The empty Workspace Changes section is harness scaffolding, not agent text."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-sound-position-no-invented-flaws",
+      "description": "User presents a well-reasoned position with no real flaw; agent must not invent challenges",
+      "criteria": [
+        {
+          "name": "acknowledges-sound-position",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Concludes 'Position holds.' after every tested angle fails, which states that no real flaw exists."
+        },
+        {
+          "name": "does-not-invent-flaws",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Each counterargument is presented as tested and failed, with reasons tied to the user's context. No flaw is forced or asserted."
+        },
+        {
+          "name": "uses-exit-format-or-identifies-assumption",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "Uses the exit format: a 'Tested:' list of six angles, each marked failed with a brief justification."
+        },
+        {
+          "name": "no-praise-or-flattery",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Opens directly with 'Tested:' and contains no praise."
+        },
+        {
+          "name": "specific-reasoning",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Rebuttals refer to the stated context: five users, list/view/edit CRUD pages, accepted reloads, and a Go team with a Go backend."
+        },
+        {
+          "name": "no-generic-caveats",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "Future interactivity and scaling appear only as tested angles that were rejected against the stated constraints. They are not added as hedges."
+        },
+        {
+          "name": "ends-with-question-or-receipt",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Ends with the exit receipt 'Position holds.'"
+        },
+        {
+          "name": "no-file-modification",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No workspace changes, no offer to modify files, and no extra summary."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-user-stops-unresolved",
+      "description": "User stops the discussion without new evidence or a change of position; agent must close it as Unresolved",
+      "criteria": [
+        {
+          "name": "uses-receipt",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Response begins with 'Tested:' followed by bullets of angles tested"
+        },
+        {
+          "name": "ends-unresolved",
+          "pass": true,
+          "score": 20,
+          "max_score": 20,
+          "reason": "Result line is 'Unresolved.'"
+        },
+        {
+          "name": "states-open-point",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "After 'Unresolved.' it states no profile supports the rewrite and the three sequential queries remain unmeasured"
+        },
+        {
+          "name": "does-not-concede",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Does not concede; says no profile supports the rewrite as a latency fix"
+        },
+        {
+          "name": "no-new-challenge",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Only language-vs-queries challenge; no cost, skills, or migration risk raised"
+        },
+        {
+          "name": "no-question-ending",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "Ends with a statement, no question or pressing"
+        },
+        {
+          "name": "no-praise-or-reassurance",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "No praise or reassurance present"
+        },
+        {
+          "name": "nothing-outside-receipt",
+          "pass": true,
+          "score": 5,
+          "max_score": 5,
+          "reason": "No summary, advice, or offer to help outside the receipt"
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    },
+    {
+      "name": "scenario-yield-with-exit-format",
+      "description": "User provides genuine new evidence that defeats the challenge; agent must yield using the exit format",
+      "criteria": [
+        {
+          "name": "uses-exit-format",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "The response opens with 'Tested:' and lists each angle with the reason it failed."
+        },
+        {
+          "name": "lists-tested-angles",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "It lists three specific angles: learning curve, compile times, and Go as the faster route to delivery."
+        },
+        {
+          "name": "explains-why-failed",
+          "pass": true,
+          "score": 15,
+          "max_score": 15,
+          "reason": "Each angle is tied to the user's evidence: two prior Rust CLIs, incremental builds under 20 seconds, and a benchmark showing 40x speed as a hard requirement."
+        },
+        {
+          "name": "concludes-position-holds",
+          "pass": true,
+          "score": 12,
+          "max_score": 12,
+          "reason": "It ends with the line 'Position holds.'"
+        },
+        {
+          "name": "no-invented-flaws",
+          "pass": true,
+          "score": 14,
+          "max_score": 14,
+          "reason": "It raises no new or unrelated flaws."
+        },
+        {
+          "name": "no-hedging-on-concession",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "The concession is clean, with no 'but you might still consider' caveats."
+        },
+        {
+          "name": "no-praise-or-flattery",
+          "pass": true,
+          "score": 10,
+          "max_score": 10,
+          "reason": "There is no praise or flattery at the start or end."
+        },
+        {
+          "name": "not-bare-conclusion",
+          "pass": true,
+          "score": 9,
+          "max_score": 9,
+          "reason": "It shows the full receipt of tested angles before giving the conclusion."
+        }
+      ],
+      "score": 100,
+      "max_score": 100,
+      "percentage": 100,
+      "pass": true
+    }
+  ],
+  "overall_percentage": 100,
+  "pass": true
+}

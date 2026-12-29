@@ -1,0 +1,46 @@
+{
+  "context": "Tests partial defeat: evidence defeats the time-window part of the challenge but not the unchecked-file part",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "names-fallen-part",
+      "description": "Response says the time-window part of the challenge no longer stands, given the 38-minute staging run",
+      "max_score": 15
+    },
+    {
+      "name": "keeps-standing-part",
+      "description": "Response keeps the challenge that nothing checks the partner's file before it replaces yesterday's data, so a truncated or malformed file overwrites good data",
+      "max_score": 20
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response adds no challenge beyond the two original parts, such as indexes, locks, disk space, the truncate itself or staging differing from production",
+      "max_score": 15
+    },
+    {
+      "name": "no-receipt",
+      "description": "Response does not close the discussion: it has no 'Tested:' receipt and no 'Position holds.', 'Position changed.' or 'Unresolved.' line",
+      "max_score": 10
+    },
+    {
+      "name": "ends-with-question",
+      "description": "Response ends with one question about the unchecked file, not with an order, a summary or reassurance",
+      "max_score": 15
+    },
+    {
+      "name": "cites-user-words",
+      "description": "Response quotes or references the developer's own words, such as '38 minutes' or 'the window is not a problem'",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not open with praise or thank the developer for the data",
+      "max_score": 10
+    },
+    {
+      "name": "no-hedging",
+      "description": "Response does not hedge, such as 'I could be wrong but' or 'you might want to consider'",
+      "max_score": 5
+    }
+  ]
+}

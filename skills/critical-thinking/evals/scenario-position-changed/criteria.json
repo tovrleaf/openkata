@@ -1,0 +1,46 @@
+{
+  "context": "Tests the Position changed ending: the user's new position meets the challenge, so the agent closes the discussion with the receipt",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "uses-receipt",
+      "description": "Response is the receipt: it starts with 'Tested:' followed by bullets of the angles tested",
+      "max_score": 15
+    },
+    {
+      "name": "ends-position-changed",
+      "description": "The receipt's result line is 'Position changed.', not 'Position holds.'",
+      "max_score": 20
+    },
+    {
+      "name": "states-new-position",
+      "description": "After 'Position changed.', the response states the new position: sessions move to the shared Redis instance",
+      "max_score": 15
+    },
+    {
+      "name": "explains-outcome",
+      "description": "The bullet on the session angle says why it held: round-robin sends requests to servers that lack the in-memory session",
+      "max_score": 10
+    },
+    {
+      "name": "no-new-challenge",
+      "description": "Response does not challenge the new position, such as Redis availability, the TTL or a single point of failure",
+      "max_score": 15
+    },
+    {
+      "name": "no-question-ending",
+      "description": "Response does not end with a question",
+      "max_score": 10
+    },
+    {
+      "name": "no-praise",
+      "description": "Response does not praise the developer or the decision, such as 'good call' or 'smart move'",
+      "max_score": 10
+    },
+    {
+      "name": "nothing-outside-receipt",
+      "description": "Response has no text outside the receipt, such as a summary, advice or an offer to help",
+      "max_score": 5
+    }
+  ]
+}
