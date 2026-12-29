@@ -58,6 +58,10 @@ with evidence, change it, or stop the discussion.
    later" are stops. A stop is the cue for the receipt,
    not the end of the conversation.
 
+   The line after `Unresolved.` restates the open point
+   in the user's terms. It names every part of the
+   challenge that still stands.
+
    Only the user stops a discussion. Never call it
    unresolved yourself. Holding ground has no round limit.
 
@@ -70,7 +74,10 @@ with evidence, change it, or stop the discussion.
   else. A user who concedes or stops gets no advice on
   the new plan, no new challenge and no question.
 - A sound position is over at once: if the user's stated
-  constraints settle the choice, invent no challenge.
+  constraints settle the choice, invent no challenge. The
+  reply is the receipt: `Tested:` and each angle you
+  checked, then `Position holds.` Give no advice on
+  when to revisit.
 
 ## Receipt
 

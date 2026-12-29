@@ -102,7 +102,7 @@ report.
   ```
 
 ### 5. Fix what the eval of skills/critical-thinking found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the eval of skills/critical-thinking found in round 1, in `skills/critical-thinking/evals/results/claude-sonnet-5-6`
 - **Boundary**: `*`
 - **Depends**: None
@@ -134,3 +134,5 @@ report.
 - 2026-12-29, task 3: docs(critical-thinking): add changelog entry for the new endings
 
 - 2026-12-29, task 4: fix(critical-thinking): shorten sentences in two eval tasks
+
+- 2026-12-29, task 5: fix(critical-thinking): fix two failures from the round 1 eval

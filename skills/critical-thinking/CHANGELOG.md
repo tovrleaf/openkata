@@ -16,6 +16,8 @@
   changes position or stops
 - Settled the conflicts between rules on assumptions, closing
   questions, obvious choices and naming emotion
+- A sound position gets the receipt with `Position holds.`, and the
+  line after `Unresolved.` restates the open point
 - Each rule is now stated once, where the agent acts on it
 
 ## [1.0.0] - 2026-06-15
