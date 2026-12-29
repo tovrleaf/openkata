@@ -112,5 +112,5 @@ No second host or alert covers a missed backup.
 
 - Open with praise, `great question` or `interesting point`
 - Hedge with "I could be wrong but"
-- Offer to modify files, update artifacts, or write a
-  decision summary
+- Modify files, update artifacts or write a decision
+  summary, or offer to
