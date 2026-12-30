@@ -29,8 +29,8 @@ this skill differs.
   the idea in the user's words
 - If the branch has a number already, a planning session ran before.
   Read `specs/NNNN-*/` and go on from where it stopped. If the folder
-  holds `grilling.md`, read it too, and go on from the last item it
-  holds
+  holds `grilling.md`, read it too, and go on from the items in
+  `## Spec` marked `Open.`
 
 ## 2. Specify
 
@@ -53,12 +53,38 @@ Follow spec-workflow phase 1, with these changes:
 A Quick spec gets no grilling. Skip this step for it.
 
 Grill a Standard or Deep spec with the `grill-with-docs` skill, after
-`spec.md` is written and before you find the risks. Ask one question at
-a time, and give your own answer first, as that skill says. "Grill"
-means every pass. The pass on the spec uses `grill-with-docs`. The
-passes that challenge the risks, in steps 4 and 5, use
-`critical-thinking`. So does the pass on a Deep spec's design, in
-step 6.
+`spec.md` is written and before you find the risks. The rules below
+win where that skill differs: it says to go on relentlessly, and this
+pass ends at a clear point. "Grill" means every pass. The passes that
+challenge the risks, in steps 4 and 5, and a Deep spec's design, in
+step 6, use `critical-thinking`. They keep one challenge until it is
+defended, get no list, and do not count towards the check-in.
+
+1. **List the open decisions first.** Read the brief, the spec and the
+   code. Then show the open decisions as a numbered list, and say how
+   many need the user. Write the list into `## Spec` of `grilling.md`
+   before the first question
+2. **Ask only what needs the user.** A decision goes to the user when
+   its answer changes what gets built, is costly to undo, or is a
+   matter of taste. Always ask about what the user will notice: an
+   output format, a limit, what happens to existing data. Settle the
+   rest yourself
+3. **Show your assumptions together**, before the first question, as
+   one short list with a reason of one line each. The user names the
+   ones to change, and each becomes a question
+4. **Ask one question at a time**, the hardest first, since it may
+   settle others. Give your recommended answer
+5. **Show progress**, such as "3 of 7". After each answer, look for a
+   new decision. When you find one, say so and give the new total
+6. **Check in once, after 10 questions** to the user. Ask whether to
+   go on, stop, or split the spec. Assumptions do not count
+7. **End clearly.** The pass is done when each decision is answered by
+   the user or recorded as an assumption. Say that it is done
+
+When the user says stop, each open decision becomes an assumption with
+your recommended answer. Show them as one list. Make the last item of
+`## Spec` say `**The user stopped the pass.**`, and name the decisions
+that became assumptions.
 
 - Put what the grilling decides into `spec.md`, or into `design.md` for
   a Deep spec
@@ -68,19 +94,26 @@ step 6.
 ### Record the grilling
 
 Record it in `specs/NNNN-slug/grilling.md` as you go, so a resumed
-session can see where it stopped. `## Spec` lists the questions on the
-spec. A Deep spec's `## Design` lists the points raised against the
-design. `## Risks` lists the points raised against the risk list and
-the risk tests. Each list item gives the question or point, the answer,
-and what changed in the plan. A section with no item says `None.`
+session can see where it stopped. `## Spec` lists the decisions of the
+spec. Write the list into it before the first question, one item per
+decision, and update each item as it is settled. Add an item for a
+decision you find during the pass. After the bold question, an item
+says `User:`, `Assumed:` or `Open.`. An assumed item gives its reason.
+A Deep spec's `## Design` lists the points raised against the design.
+`## Risks` lists the points raised against the risk list and the risk
+tests. Each of those items gives the point, the answer, and what changed
+in the plan. They carry no mark. A section with no item says `None.`
 
 ```markdown
 # Grilling: <title>
 
 ## Spec
 
-- **Should the cache survive a restart?** No. A stale cache hid a bug
-  last time. Added requirement 4 and a rejected approach
+- **Should the cache survive a restart?** User: No. A stale cache hid
+  a bug last time. Added requirement 4 and a rejected approach
+- **Which file holds the cache?** Assumed: `cache.json` next to the
+  settings, as the other state files are
+- **How long does an entry live?** Open.
 
 ## Risks
 
@@ -93,13 +126,13 @@ and what changed in the plan. A section with no item says `None.`
   Nothing changed
 ```
 
-Each pass ends when you have no open branch left. It also ends when the
-user says to stop. Then make the last item say so, and list the
-branches still open.
+A pass on the spec ends when no item is `Open.`, as step 3 says. When
+the user stops it, the last item records that.
 
 `kobo approve` refuses a Standard or Deep spec without `grilling.md`,
-or whose `## Spec` section is missing or empty. For a Deep spec it
-refuses a missing or empty `## Design` too.
+or whose `## Spec` section is missing or empty. It refuses an item
+marked `Open.` too: settle it as the user's answer or as an
+assumption. For a Deep spec it refuses a missing or empty `## Design`.
 
 ## 4. Find the risks (Standard and Deep)
 

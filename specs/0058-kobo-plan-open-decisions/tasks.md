@@ -1,7 +1,7 @@
 # Tasks: kobo-plan: Show the Open Decisions and End the Grilling Clearly
 
 ### 1. Rewrite the spec pass in kobo-plan
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo-plan` lists the open decisions, asks only what needs
   the user, and ends the spec pass at a clear point
 - **Boundary**: `.agents/skills/kobo-plan/SKILL.md`,
@@ -60,3 +60,7 @@
 - **Verify**: `python3 .agents/skills/clear-writing/scripts/check.py
   --changed main web/docs/architecture/kobo.md
   .changes/0058-kobo-plan-open-decisions.md`
+
+## Progress Log
+
+- 2026-12-30, task 1: feat(kobo-plan): list open decisions and end the spec pass clearly
