@@ -2,42 +2,44 @@
 
 ## Findings
 
-### Bug: an Open item whose question holds a `*` passes approve
+### Bug: `kobo approve` treats an unmarked answer that starts with "Open" as an open item
 
 - **Where**: `internal/factory/approve.go:367`
-- **What**: `openItem` captures the bold question with `([^*]+)`, so a
-  question that contains an asterisk never matches. With `## Spec`
-  holding ``- **Use `*.json` files?** Open.``, `openItems` returns
-  nothing and `kobo approve` accepts the spec with an unsettled
-  decision. I ran the case on a copy of the package: the result is
-  `[]`. Questions that name globs or pointers, such as `*.go` or
-  `*Config`, are common in this repo's specs
-- **Fix**: Match the question lazily up to the closing marker, as in
-  `^[-*]\s+\*\*(.+?)\*\*\s*Open(?:[.:]|\s|$)`, and add a test case
-  with a `*` in the question
+- **What**: `openItem` matches `Open` followed by `.`, `:`, any
+  whitespace or the end of the line. The skill defines the mark only
+  as `Open.`. Take a `grilling.md` written before this change, where
+  items carry no mark, such as
+  `- **Should the port start closed?** Open by default, as the brief asks.`
+  `openItems` returns `Should the port start closed?`, and
+  `kobo approve` refuses the spec with "is marked Open.". I checked
+  this with a probe test against `openItems`. No test covers the
+  whitespace or end-of-line forms. The tests cover only `Open.` and
+  `Open:`.
+- **Fix**: Match only the documented marks, `Open.` and possibly
+  `Open:`, and drop the `\s|$` alternatives. Add a test for an
+  unmarked item whose answer starts with the word "Open".
 
 ## Suggestions
 
-- `internal/factory/approve.go`: an item with no mark whose answer
-  starts with the word "Open", such as `- **Which license?** Open
-  source, MIT.`, is reported as open. The format always puts a mark
-  first, so this only hits old or malformed files. Matching `Open.`
-  or `Open:` only, without a bare space, would avoid it. Otherwise,
-  an error message that quotes the item would make the cause plain
 - `internal/factory/approve.go`: `openItems` and `grillingSection`
-  each walk the `## name` section with their own copy of the heading
-  and loop logic. A shared helper that returns the section's lines
-  would keep the two in step
-- `internal/factory/approve.go`: a nested item (`  - **Sub?** Open.`)
-  is joined to its parent and not checked. The skill never nests
-  items, so this is fine today. A comment saying so would help
-- `.agents/skills/kobo-plan/SKILL.md`: "as Record the grilling in
-  step 3 says" reads as a broken sentence. Write "as "Record the
-  grilling" in step 3 says", or link the heading
-- `.agents/skills/kobo-plan/SKILL.md`: the skill says each `## Spec`
-  item carries `User:`, `Assumed:` or `Open.`, but `kobo approve`
-  accepts an item with no mark. Say that this is on purpose, to
-  accept older files, or make approve check for a mark
+  both find the "## name" section and stop at the next heading of
+  level 2 or higher. One shared helper that returns the section's
+  lines would keep the two from drifting apart.
+- `internal/factory/approve.go`: the error quotes the question with
+  `"%s"`. A question that holds `"` reads oddly. `%q` or the
+  backticks used elsewhere would avoid that.
+- `web/docs/architecture/kobo.md`: two lines of the rewrapped list
+  item go past 80 characters ("...For a Standard or Deep spec it
+  also" and "branch as the [GitHub App](#the-github-app). Then it
+  renames the work branch to"). Rewrap the paragraph.
+- `.agents/skills/kobo-plan/SKILL.md`: the line "A pass on the spec
+  ends when no item is `Open.`, as item 7 of step 3 says. When" goes
+  past 80 characters.
+- `.agents/skills/kobo-plan/SKILL.md`: the stop marker
+  `**The user stopped the pass.**` is a bold item with no
+  `User:`/`Assumed:`/`Open.` mark, which breaks the rule that every
+  `## Spec` item carries one. Name it as the one exception in
+  "Record the grilling".
 
-One bug: the `Open.` check misses questions that contain `*`. The
-rest of the change is sound and tested.
+One small bug in the regex that finds `Open.` items. The rest of the
+change is consistent and tested.
