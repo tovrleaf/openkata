@@ -358,7 +358,77 @@ func checkGrilling(file string, deep bool) []string {
 			problems = append(problems, fmt.Sprintf(`grilling.md: the "## %s" section is missing or empty: list each question and its answer, or write None.`, name))
 		}
 	}
+	for _, q := range openItems(string(data), "Spec") {
+		problems = append(problems, fmt.Sprintf(`grilling.md: the item "%s" in "## Spec" is marked Open.: settle it, as the user's answer or as an assumption.`, q))
+	}
 	return problems
+}
+
+// openItems returns the bold question of each list item of the "## name"
+// section that is marked open. An item's wrapped lines are joined.
+func openItems(text, name string) []string {
+	heading := regexp.MustCompile(`^##\s+` + name + `\s*$`)
+	var items []string
+	var cur []string
+	flush := func() {
+		if len(cur) > 0 {
+			items = append(items, strings.Join(cur, " "))
+			cur = nil
+		}
+	}
+	in := false
+	for _, l := range strings.Split(text, "\n") {
+		l = strings.TrimRight(l, "\r")
+		if heading.MatchString(l) {
+			in = true
+			continue
+		}
+		if !in {
+			continue
+		}
+		if m := anyHeading.FindStringSubmatch(l); m != nil && len(m[1]) <= 2 {
+			break
+		}
+		switch {
+		case strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* "):
+			flush()
+			cur = []string{strings.TrimSpace(l)}
+		case strings.TrimSpace(l) == "":
+			flush()
+		case cur != nil:
+			cur = append(cur, strings.TrimSpace(l))
+		}
+	}
+	flush()
+	var open []string
+	for _, it := range items {
+		if q, ok := openQuestion(it); ok {
+			open = append(open, q)
+		}
+	}
+	return open
+}
+
+// openQuestion returns the bold question of item, a list item on one
+// line, when the item is marked open. The question ends at the first
+// "**" after the opening one, so a later bold span is never part of it.
+// The text after it must start with exactly "Open.", followed by a
+// space or the end.
+func openQuestion(item string) (string, bool) {
+	rest := strings.TrimLeft(item[1:], " \t")
+	if !strings.HasPrefix(rest, "**") {
+		return "", false
+	}
+	end := strings.Index(rest[2:], "**")
+	if end < 0 {
+		return "", false
+	}
+	q := rest[2 : 2+end]
+	after := strings.TrimLeft(rest[2+end+2:], " \t")
+	if after != "Open." && !strings.HasPrefix(after, "Open. ") {
+		return "", false
+	}
+	return q, true
 }
 
 // grillingSection reports whether text has a "## name" section with a

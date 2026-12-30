@@ -45,13 +45,17 @@ auto-merge.](kobo/path.svg)
    `kobo-plan`. It runs the phases of spec-workflow, writes
    `spec.md`, `design.md` and `tasks.md`, and runs the [risk
    tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
-   spec's design. For those specs it also challenges the risk list and
-   each risk test with `critical-thinking`. It records all of it in
-   `grilling.md`. `kobo approve` checks the file's sections on the
-   spec and the design. When it makes the spec folder, `kobo number`
-   reserves the spec number. It adds a line to `spec-numbers.txt` on the
-   `specs-index` branch and pushes that branch as the [GitHub
-   App](#the-github-app). Then it renames the work branch to
+   spec's design. In the spec pass, the planner lists the open
+   decisions first and asks only what needs you. It settles the rest
+   itself and shows them as assumptions. For a Standard or Deep spec it also
+   challenges the risk list and each risk test with
+   `critical-thinking`. It records all of it in `grilling.md`. It marks
+   each item of `## Spec` as `User:`, `Assumed:` or `Open.`.
+   `kobo approve` checks the file's sections on the spec and the
+   design, and refuses an item marked `Open.`. When it makes the spec
+   folder, `kobo number` reserves the spec number. It adds a line to
+   `spec-numbers.txt` on the `specs-index` branch and pushes that
+   branch as the [GitHub App](#the-github-app). Then it renames the work branch to
    `feature/NNNN-<slug>`. See [Spec numbers](#spec-numbers).
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,
