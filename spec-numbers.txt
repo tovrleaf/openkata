@@ -55,3 +55,4 @@
 0055 feature/0055-skill-page-newest-scores 2026-12-29
 0056 feature/0056-eval-reports-released-only 2026-12-29
 0057 feature/0057-critical-thinking-strongest-point 2026-12-29
+0058 feature/0058-kobo-plan-open-decisions 2026-12-30
