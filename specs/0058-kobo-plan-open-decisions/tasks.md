@@ -78,7 +78,7 @@
 - **Verify**: The tests of the packages you change
 
 ### 6. Fix what the reviewer found in round 3
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 3, in `specs/0058-kobo-plan-open-decisions/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -96,3 +96,5 @@
 - 2026-12-30, task 4: fix(kobo): refuse open items with text after the mark
 
 - 2026-12-30, task 5: fix(kobo-plan): point steps 4 and 6 at the grilling format
+
+- 2026-12-30, task 6: fix(factory): catch open items whose question has an asterisk

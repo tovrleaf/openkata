@@ -364,7 +364,7 @@ func checkGrilling(file string, deep bool) []string {
 	return problems
 }
 
-var openItem = regexp.MustCompile(`^[-*]\s+\*\*([^*]+)\*\*\s*Open(?:[.:]|\s|$)`)
+var openItem = regexp.MustCompile(`^[-*]\s+\*\*(.+?)\*\*\s*Open(?:[.:]|\s|$)`)
 
 // openItems returns the bold question of each list item of the "## name"
 // section whose text after the question starts with "Open". An item's wrapped
