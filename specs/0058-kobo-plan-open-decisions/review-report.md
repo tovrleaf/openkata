@@ -2,43 +2,41 @@
 
 ## Findings
 
-### Bug: an open item with text after `Open.` passes `kobo approve`
+### Bug: steps 4 and 6 point at the wrong part of step 3
 
-- **Where**: `internal/factory/approve.go:367`
-- **What**: `openItem` matches an item only when `Open.` is the last
-  thing in it (`Open\.\s*$`). The planner is told to give a recommended
-  answer for each decision, so items such as
-  `- **How long does an entry live?** Open. Recommended: one day` or
-  `- **B?** Open: waiting on the user` are likely. `openItems` returns
-  nothing for both, and `kobo approve` accepts a spec with unsettled
-  decisions. A probe test on
-  `"- **How long?** Open. Recommended: one day\n- **B?** Open: waiting\n- **C?** Open.\n"`
-  returned only `[C?]`.
-- **Fix**: Match the mark at the start of the text after the bold
-  question, for example `\*\*(.+?)\*\*\s*Open\b`, and add a test case
-  with text after `Open.`. Or have the skill say that an open item holds
-  nothing after `Open.`.
+- **Where**: `.agents/skills/kobo-plan/SKILL.md:162` and
+  `.agents/skills/kobo-plan/SKILL.md:200`
+- **What**: Steps 4 and 6 say to record a challenge in `grilling.md`
+  "as item 7 of step 3 says". Item 7 of step 3 is "End clearly", which
+  says when the spec pass ends. How to record the grilling is in the
+  "Record the grilling" subsection, which these lines pointed to as
+  "as step 3 says" before the branch. A planner who follows the
+  reference finds no format for `## Risks` or `## Design` items. Line
+  129 uses the same phrase and is right there, so this looks like the
+  phrase was replaced in every place, not just the one that needed it.
+- **Fix**: Put back "as step 3 says" on lines 162 and 200, or name the
+  subsection: "as Record the grilling in step 3 says".
 
 ## Suggestions
 
-- `.agents/skills/kobo-plan/SKILL.md`: "A pass on the spec ends when no
-  item is `Open.`, as step 3 says" points at the wrong place. Inside
-  step 3, numbered item 3 is "Show your assumptions together"; the end
-  of the pass is item 7, "End clearly".
-- `internal/factory/approve.go`: `openItems` and `grillingSection`
-  both find the `## name` section and stop at the next `#`/`##`
-  heading with the same code. A shared helper that returns the
-  section's lines would keep the two in step.
-- `internal/factory/approve.go`: the non-greedy `\*\*(.+?)\*\*` reaches
-  across bold spans, so a settled item that ends in `**word** Open.`
-  is reported as open, with the wrong question in the message.
-  Matching the question with `[^*]+`, as `riskName` does, avoids this.
-- `internal/factory/approve_test.go`: no test shows that an item
-  marked `Open.` under `## Risks` or `## Design` is left alone, which
-  is what the code means to do.
-- `web/docs/architecture/kobo.md:55`: the line "design, and refuses an
-  item marked `Open.`. When it makes the spec folder, `kobo number`"
-  runs past 80 characters; rewrap the paragraph.
+- `.agents/skills/kobo-plan/SKILL.md:31`: a resumed session now goes
+  on "from the items in `## Spec` marked `Open.`". A session that
+  stopped during the risk or design challenge has no open spec items,
+  so this line no longer says where to go on. The general "go on from
+  where it stopped" covers it loosely. One clause about the last item
+  under `## Risks` or `## Design` would close the gap.
+- `internal/factory/approve.go:368`: `openItem` matches only `Open`
+  with a capital O, straight after the bold question. A hand-written
+  `open.` or `**Q?** — Open.` slips through `kobo approve`. The skill
+  fixes the exact form, so this is fine as is. A case-insensitive
+  match would make the check less brittle.
+- `internal/factory/approve.go:374`: `openItems` repeats the section
+  walk of `grillingSection` and `checkRisks`. A shared helper that
+  returns a section's lines would make the three easier to keep in
+  step.
+- `web/docs/architecture/kobo.md:51`: "For those specs" now follows
+  two sentences about the spec pass, so "those specs" reads less
+  clearly than before. "For a Standard or Deep spec" would be plainer.
 
-One bug: the `Open.` check misses open items that carry any text after
-the mark. The rest of the change is sound and its tests pass.
+The Go check and its tests are sound and pass; one wrong cross-reference
+in the kobo-plan skill blocks the pull request.
