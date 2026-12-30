@@ -62,7 +62,7 @@
   .changes/0058-kobo-plan-open-decisions.md`
 
 ### 4. Fix what the reviewer found in round 1
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 1, in `specs/0058-kobo-plan-open-decisions/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -76,3 +76,5 @@
 - 2026-12-30, task 2: feat(factory): refuse an open item in kobo approve
 
 - 2026-12-30, task 3: docs(kobo): describe the open decisions list and the Open. refusal
+
+- 2026-12-30, task 4: fix(kobo): refuse open items with text after the mark

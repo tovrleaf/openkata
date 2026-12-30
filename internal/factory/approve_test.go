@@ -259,10 +259,13 @@ func TestApproveGrilling(t *testing.T) {
 		body string
 		want string
 	}{
-		"open item":                         {"- **Which file?** Open.\n", "Which file?"},
-		"open item with a wrapped question": {"- **Should the cache survive\n  a restart?** Open.\n", "Should the cache survive a restart?"},
-		"assumptions only":                  {"- **Which file?** Assumed: `a.json`, as the others are.\n", ""},
-		"item with no mark":                 {"- **Which file?** The user chose a.json.\n", ""},
+		"open item":                          {"- **Which file?** Open.\n", "Which file?"},
+		"open item with a wrapped question":  {"- **Should the cache survive\n  a restart?** Open.\n", "Should the cache survive a restart?"},
+		"open item with text after the mark": {"- **How long?** Open. Recommended: one day\n", "How long?"},
+		"open item with a colon":             {"- **Who?** Open: waiting on the user\n", "Who?"},
+		"open item under Risks only":         {"- **Which file?** Assumed: a.json.\n\n## Risks\n\n- **R?** Open.\n", ""},
+		"assumptions only":                   {"- **Which file?** Assumed: `a.json`, as the others are.\n", ""},
+		"item with no mark":                  {"- **Which file?** The user chose a.json.\n", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			files := goodPlan()

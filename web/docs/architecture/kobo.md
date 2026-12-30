@@ -52,10 +52,10 @@ auto-merge.](kobo/path.svg)
    `critical-thinking`. It records all of it in `grilling.md`. It marks
    each item of `## Spec` as `User:`, `Assumed:` or `Open.`.
    `kobo approve` checks the file's sections on the spec and the
-   design, and refuses an item marked `Open.`. When it makes the spec folder, `kobo number`
-   reserves the spec number. It adds a line to `spec-numbers.txt` on the
-   `specs-index` branch and pushes that branch as the [GitHub
-   App](#the-github-app). Then it renames the work branch to
+   design, and refuses an item marked `Open.`. When it makes the spec
+   folder, `kobo number` reserves the spec number. It adds a line to
+   `spec-numbers.txt` on the `specs-index` branch and pushes that
+   branch as the [GitHub App](#the-github-app). Then it renames the work branch to
    `feature/NNNN-<slug>`. See [Spec numbers](#spec-numbers).
 3. **Approve.** `kobo approve` checks the plan and sets the spec's
    status to Implementing. It copies the brief into the spec folder,

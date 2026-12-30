@@ -126,7 +126,7 @@ in the plan. They carry no mark. A section with no item says `None.`
   Nothing changed
 ```
 
-A pass on the spec ends when no item is `Open.`, as step 3 says. When
+A pass on the spec ends when no item is `Open.`, as item 7 of step 3 says. When
 the user stops it, the last item records that.
 
 `kobo approve` refuses a Standard or Deep spec without `grilling.md`,
@@ -159,7 +159,7 @@ Argue the strongest case that the plan assumes something the list does
 not name. This matters most when the list says `None.` Go on until the
 user has defended the list or added the risk. A risk added this way
 gets a risk test in step 5, like any other. Record the challenge in
-`grilling.md` under `## Risks`, as step 3 says. Only a Standard or Deep
+`grilling.md` under `## Risks`, as item 7 of step 3 says. Only a Standard or Deep
 spec has a risk list to challenge.
 
 ## 5. Run a risk test for each risk
@@ -197,7 +197,7 @@ Then grill `design.md` with the `critical-thinking` skill, before you
 write `tasks.md`. Only a Deep spec has a design to grill. Go on until
 the user has defended each point it raised or changed the design. Put
 what the grilling decides into `design.md`, and record it in
-`grilling.md` under `## Design`, as step 3 says.
+`grilling.md` under `## Design`, as item 7 of step 3 says.
 
 ## 7. Write tasks.md
 
