@@ -47,7 +47,7 @@ auto-merge.](kobo/path.svg)
    tests](#risk-tests). It grills a Standard or Deep spec, and a Deep
    spec's design. In the spec pass, the planner lists the open
    decisions first and asks only what needs you. It settles the rest
-   itself and shows them as assumptions. For those specs it also
+   itself and shows them as assumptions. For a Standard or Deep spec it also
    challenges the risk list and each risk test with
    `critical-thinking`. It records all of it in `grilling.md`. It marks
    each item of `## Spec` as `User:`, `Assumed:` or `Open.`.

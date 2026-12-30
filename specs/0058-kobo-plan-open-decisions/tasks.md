@@ -70,7 +70,7 @@
 - **Verify**: The tests of the packages you change
 
 ### 5. Fix what the reviewer found in round 2
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 2, in `specs/0058-kobo-plan-open-decisions/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -86,3 +86,5 @@
 - 2026-12-30, task 3: docs(kobo): describe the open decisions list and the Open. refusal
 
 - 2026-12-30, task 4: fix(kobo): refuse open items with text after the mark
+
+- 2026-12-30, task 5: fix(kobo-plan): point steps 4 and 6 at the grilling format
