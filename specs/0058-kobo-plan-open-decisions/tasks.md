@@ -43,7 +43,7 @@
 - **Verify**: `go test ./internal/factory/...`
 
 ### 3. Describe the change in the docs
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: The architecture page and the changelog fragment match the
   new grilling
 - **Boundary**: `web/docs/architecture/kobo.md`,
@@ -66,3 +66,5 @@
 - 2026-12-30, task 1: feat(kobo-plan): list open decisions and end the spec pass clearly
 
 - 2026-12-30, task 2: feat(factory): refuse an open item in kobo approve
+
+- 2026-12-30, task 3: docs(kobo): describe the open decisions list and the Open. refusal
