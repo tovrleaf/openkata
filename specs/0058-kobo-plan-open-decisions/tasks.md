@@ -86,7 +86,7 @@
 - **Verify**: The tests of the packages you change
 
 ### 7. Fix what the verifier found in round 4
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the verifier found in round 4, in `specs/0058-kobo-plan-open-decisions/validation-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -94,7 +94,7 @@
 - **Verify**: The tests of the packages you change
 
 ### 8. Fix what the reviewer found in round 4
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: Fix what the reviewer found in round 4, in `specs/0058-kobo-plan-open-decisions/review-report.md`
 - **Boundary**: `*`
 - **Depends**: None
@@ -114,3 +114,5 @@
 - 2026-12-30, task 5: fix(kobo-plan): point steps 4 and 6 at the grilling format
 
 - 2026-12-30, task 6: fix(factory): catch open items whose question has an asterisk
+
+- 2026-12-30, tasks 7 and 8: fixed by hand in c8a80c4, fix(factory): find the open mark without a regex
