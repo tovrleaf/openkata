@@ -77,6 +77,14 @@
 - **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
 - **Verify**: The tests of the packages you change
 
+### 6. Fix what the reviewer found in round 3
+- **Status**: Pending
+- **Goal**: Fix what the reviewer found in round 3, in `specs/0058-kobo-plan-open-decisions/review-report.md`
+- **Boundary**: `*`
+- **Depends**: None
+- **Done when**: Every problem that the reviewer found is fixed, or the report says why it is not one
+- **Verify**: The tests of the packages you change
+
 ## Progress Log
 
 - 2026-12-30, task 1: feat(kobo-plan): list open decisions and end the spec pass clearly

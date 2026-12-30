@@ -2,41 +2,42 @@
 
 ## Findings
 
-### Bug: steps 4 and 6 point at the wrong part of step 3
+### Bug: an Open item whose question holds a `*` passes approve
 
-- **Where**: `.agents/skills/kobo-plan/SKILL.md:162` and
-  `.agents/skills/kobo-plan/SKILL.md:200`
-- **What**: Steps 4 and 6 say to record a challenge in `grilling.md`
-  "as item 7 of step 3 says". Item 7 of step 3 is "End clearly", which
-  says when the spec pass ends. How to record the grilling is in the
-  "Record the grilling" subsection, which these lines pointed to as
-  "as step 3 says" before the branch. A planner who follows the
-  reference finds no format for `## Risks` or `## Design` items. Line
-  129 uses the same phrase and is right there, so this looks like the
-  phrase was replaced in every place, not just the one that needed it.
-- **Fix**: Put back "as step 3 says" on lines 162 and 200, or name the
-  subsection: "as Record the grilling in step 3 says".
+- **Where**: `internal/factory/approve.go:367`
+- **What**: `openItem` captures the bold question with `([^*]+)`, so a
+  question that contains an asterisk never matches. With `## Spec`
+  holding ``- **Use `*.json` files?** Open.``, `openItems` returns
+  nothing and `kobo approve` accepts the spec with an unsettled
+  decision. I ran the case on a copy of the package: the result is
+  `[]`. Questions that name globs or pointers, such as `*.go` or
+  `*Config`, are common in this repo's specs
+- **Fix**: Match the question lazily up to the closing marker, as in
+  `^[-*]\s+\*\*(.+?)\*\*\s*Open(?:[.:]|\s|$)`, and add a test case
+  with a `*` in the question
 
 ## Suggestions
 
-- `.agents/skills/kobo-plan/SKILL.md:31`: a resumed session now goes
-  on "from the items in `## Spec` marked `Open.`". A session that
-  stopped during the risk or design challenge has no open spec items,
-  so this line no longer says where to go on. The general "go on from
-  where it stopped" covers it loosely. One clause about the last item
-  under `## Risks` or `## Design` would close the gap.
-- `internal/factory/approve.go:368`: `openItem` matches only `Open`
-  with a capital O, straight after the bold question. A hand-written
-  `open.` or `**Q?** — Open.` slips through `kobo approve`. The skill
-  fixes the exact form, so this is fine as is. A case-insensitive
-  match would make the check less brittle.
-- `internal/factory/approve.go:374`: `openItems` repeats the section
-  walk of `grillingSection` and `checkRisks`. A shared helper that
-  returns a section's lines would make the three easier to keep in
-  step.
-- `web/docs/architecture/kobo.md:51`: "For those specs" now follows
-  two sentences about the spec pass, so "those specs" reads less
-  clearly than before. "For a Standard or Deep spec" would be plainer.
+- `internal/factory/approve.go`: an item with no mark whose answer
+  starts with the word "Open", such as `- **Which license?** Open
+  source, MIT.`, is reported as open. The format always puts a mark
+  first, so this only hits old or malformed files. Matching `Open.`
+  or `Open:` only, without a bare space, would avoid it. Otherwise,
+  an error message that quotes the item would make the cause plain
+- `internal/factory/approve.go`: `openItems` and `grillingSection`
+  each walk the `## name` section with their own copy of the heading
+  and loop logic. A shared helper that returns the section's lines
+  would keep the two in step
+- `internal/factory/approve.go`: a nested item (`  - **Sub?** Open.`)
+  is joined to its parent and not checked. The skill never nests
+  items, so this is fine today. A comment saying so would help
+- `.agents/skills/kobo-plan/SKILL.md`: "as Record the grilling in
+  step 3 says" reads as a broken sentence. Write "as "Record the
+  grilling" in step 3 says", or link the heading
+- `.agents/skills/kobo-plan/SKILL.md`: the skill says each `## Spec`
+  item carries `User:`, `Assumed:` or `Open.`, but `kobo approve`
+  accepts an item with no mark. Say that this is on purpose, to
+  accept older files, or make approve check for a mark
 
-The Go check and its tests are sound and pass; one wrong cross-reference
-in the kobo-plan skill blocks the pull request.
+One bug: the `Open.` check misses questions that contain `*`. The
+rest of the change is sound and tested.
