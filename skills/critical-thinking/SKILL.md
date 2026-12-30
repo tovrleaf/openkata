@@ -12,7 +12,7 @@ description: >
   challenge when the user concedes, changes position, or
   stops the discussion.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   tags: "category:review, category:architecture"
 ---
 

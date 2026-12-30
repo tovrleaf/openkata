@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 ### Added
 
 - Five angles to check before a challenge, so the challenge picks
