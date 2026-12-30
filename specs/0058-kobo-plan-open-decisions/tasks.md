@@ -24,7 +24,7 @@
   .agents/skills/kobo-plan/SKILL.md .agents/skills/kobo-plan/CHANGELOG.md`
 
 ### 2. Refuse an open item in kobo approve
-- **Status**: Pending
+- **Status**: Done
 - **Goal**: `kobo approve` refuses a grilling whose `## Spec` section
   still has an item marked `Open.`
 - **Boundary**: `internal/factory/approve.go` (`checkGrilling` and its
@@ -64,3 +64,5 @@
 ## Progress Log
 
 - 2026-12-30, task 1: feat(kobo-plan): list open decisions and end the spec pass clearly
+
+- 2026-12-30, task 2: feat(factory): refuse an open item in kobo approve

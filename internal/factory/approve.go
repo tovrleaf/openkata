@@ -358,7 +358,58 @@ func checkGrilling(file string, deep bool) []string {
 			problems = append(problems, fmt.Sprintf(`grilling.md: the "## %s" section is missing or empty: list each question and its answer, or write None.`, name))
 		}
 	}
+	for _, q := range openItems(string(data), "Spec") {
+		problems = append(problems, fmt.Sprintf(`grilling.md: the item "%s" in "## Spec" is marked Open.: settle it, as the user's answer or as an assumption.`, q))
+	}
 	return problems
+}
+
+var openItem = regexp.MustCompile(`^[-*]\s+\*\*(.+?)\*\*\s*Open\.\s*$`)
+
+// openItems returns the bold question of each list item of the "## name"
+// section whose text after the question is "Open.". An item's wrapped
+// lines are joined.
+func openItems(text, name string) []string {
+	heading := regexp.MustCompile(`^##\s+` + name + `\s*$`)
+	var items []string
+	var cur []string
+	flush := func() {
+		if len(cur) > 0 {
+			items = append(items, strings.Join(cur, " "))
+			cur = nil
+		}
+	}
+	in := false
+	for _, l := range strings.Split(text, "\n") {
+		l = strings.TrimRight(l, "\r")
+		if heading.MatchString(l) {
+			in = true
+			continue
+		}
+		if !in {
+			continue
+		}
+		if m := anyHeading.FindStringSubmatch(l); m != nil && len(m[1]) <= 2 {
+			break
+		}
+		switch {
+		case strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* "):
+			flush()
+			cur = []string{strings.TrimSpace(l)}
+		case strings.TrimSpace(l) == "":
+			flush()
+		case cur != nil:
+			cur = append(cur, strings.TrimSpace(l))
+		}
+	}
+	flush()
+	var open []string
+	for _, it := range items {
+		if m := openItem.FindStringSubmatch(it); m != nil {
+			open = append(open, m[1])
+		}
+	}
+	return open
 }
 
 // grillingSection reports whether text has a "## name" section with a
