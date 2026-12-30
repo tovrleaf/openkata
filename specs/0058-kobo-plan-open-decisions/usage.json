@@ -1,32 +1,32 @@
 {
   "spec": 58,
-  "jobs": 21,
-  "seconds": 1016.773702292,
+  "jobs": 25,
+  "seconds": 1206.5932869170001,
   "tokens": {
-    "input": 286,
-    "output": 58465,
-    "cache_write": 341012,
-    "cache_read": 3567676
+    "input": 332,
+    "output": 67622,
+    "cache_write": 395659,
+    "cache_read": 4127727
   },
-  "cost_usd": 3.5795676999999997,
+  "cost_usd": 4.202312199999999,
   "models": {
     "claude-opus-5-5": {
       "tokens": {
-        "input": 152,
-        "output": 39872,
-        "cache_write": 166613,
-        "cache_read": 2080541
+        "input": 184,
+        "output": 47401,
+        "cache_write": 201494,
+        "cache_read": 2496655
       },
-      "cost_usd": 2.5470601999999998
+      "cost_usd": 3.0600389999999997
     },
     "claude-sonnet-5-5": {
       "tokens": {
-        "input": 134,
-        "output": 18593,
-        "cache_write": 174399,
-        "cache_read": 1487135
+        "input": 148,
+        "output": 20221,
+        "cache_write": 194165,
+        "cache_read": 1631072
       },
-      "cost_usd": 1.0325075000000001
+      "cost_usd": 1.1422732000000002
     }
   },
   "roles": {
@@ -41,7 +41,7 @@
       "cost_usd": 1.0325075000000001
     },
     "make ci": {
-      "jobs": 4,
+      "jobs": 5,
       "tokens": {
         "input": 0,
         "output": 0,
@@ -50,25 +50,35 @@
       },
       "cost_usd": 0
     },
-    "reviewer": {
-      "jobs": 4,
+    "pr writer": {
+      "jobs": 1,
       "tokens": {
-        "input": 74,
-        "output": 15098,
-        "cache_write": 66697,
-        "cache_read": 923978
+        "input": 14,
+        "output": 1628,
+        "cache_write": 19766,
+        "cache_read": 143937
       },
-      "cost_usd": 1.0206275999999999
+      "cost_usd": 0.10976569999999998
+    },
+    "reviewer": {
+      "jobs": 5,
+      "tokens": {
+        "input": 90,
+        "output": 17802,
+        "cache_write": 79524,
+        "cache_read": 1115156
+      },
+      "cost_usd": 1.2156231999999998
     },
     "verifier": {
-      "jobs": 4,
+      "jobs": 5,
       "tokens": {
-        "input": 78,
-        "output": 24774,
-        "cache_write": 99916,
-        "cache_read": 1156563
+        "input": 94,
+        "output": 29599,
+        "cache_write": 121970,
+        "cache_read": 1381499
       },
-      "cost_usd": 1.5264326
+      "cost_usd": 1.8444158
     }
   },
   "notes": [
