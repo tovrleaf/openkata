@@ -262,11 +262,14 @@ func TestApproveGrilling(t *testing.T) {
 		"open item":                             {"- **Which file?** Open.\n", "Which file?"},
 		"open item with a wrapped question":     {"- **Should the cache survive\n  a restart?** Open.\n", "Should the cache survive a restart?"},
 		"open item with text after the mark":    {"- **How long?** Open. Recommended: one day\n", "How long?"},
-		"open item with a colon":                {"- **Who?** Open: waiting on the user\n", "Who?"},
 		"open item with a star in the question": {"- **Use `*.json` files?** Open.\n", "Use `*.json` files?"},
 		"open item under Risks only":            {"- **Which file?** Assumed: a.json.\n\n## Risks\n\n- **R?** Open.\n", ""},
 		"assumptions only":                      {"- **Which file?** Assumed: `a.json`, as the others are.\n", ""},
 		"item with no mark":                     {"- **Which file?** The user chose a.json.\n", ""},
+		"later bold span that starts with Open": {"- **Which mode?** Assumed: **Open access**, as now.\n", ""},
+		"unmarked answer that starts with Open": {"- **Should the port start closed?** Open by default, as the brief asks.\n", ""},
+		"Open with a colon is no mark":          {"- **Who?** Open: waiting on the user\n", ""},
+		"open item with a bold span after":      {"- **Which mode?** Open. Maybe **Open access**\n", "Which mode?"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			files := goodPlan()

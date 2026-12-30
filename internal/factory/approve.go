@@ -364,11 +364,8 @@ func checkGrilling(file string, deep bool) []string {
 	return problems
 }
 
-var openItem = regexp.MustCompile(`^[-*]\s+\*\*(.+?)\*\*\s*Open(?:[.:]|\s|$)`)
-
 // openItems returns the bold question of each list item of the "## name"
-// section whose text after the question starts with "Open". An item's wrapped
-// lines are joined.
+// section that is marked open. An item's wrapped lines are joined.
 func openItems(text, name string) []string {
 	heading := regexp.MustCompile(`^##\s+` + name + `\s*$`)
 	var items []string
@@ -405,11 +402,33 @@ func openItems(text, name string) []string {
 	flush()
 	var open []string
 	for _, it := range items {
-		if m := openItem.FindStringSubmatch(it); m != nil {
-			open = append(open, m[1])
+		if q, ok := openQuestion(it); ok {
+			open = append(open, q)
 		}
 	}
 	return open
+}
+
+// openQuestion returns the bold question of item, a list item on one
+// line, when the item is marked open. The question ends at the first
+// "**" after the opening one, so a later bold span is never part of it.
+// The text after it must start with exactly "Open.", followed by a
+// space or the end.
+func openQuestion(item string) (string, bool) {
+	rest := strings.TrimLeft(item[1:], " \t")
+	if !strings.HasPrefix(rest, "**") {
+		return "", false
+	}
+	end := strings.Index(rest[2:], "**")
+	if end < 0 {
+		return "", false
+	}
+	q := rest[2 : 2+end]
+	after := strings.TrimLeft(rest[2+end+2:], " \t")
+	if after != "Open." && !strings.HasPrefix(after, "Open. ") {
+		return "", false
+	}
+	return q, true
 }
 
 // grillingSection reports whether text has a "## name" section with a
